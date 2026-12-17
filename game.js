@@ -102,7 +102,7 @@ function freeSpot(g, fromX, fromY, minD, maxD, r) {
 
 // ---------------------------------------------------------------- state ----
 function defaultRun() {
-  return { mode: 'hardcore', char: 'survivor', special: CONFIG.meta.characters[0].special,
+  return { mode: 'hardcore', char: 'survivor', stage: 'yard', special: CONFIG.meta.characters[0].special,
     mods: { dmg: 1, range: 1, fire: 1, speed: 1, mag: 1, reload: 1, jam: 1, xp: 1, magnet: 1 }, start: { blaster: 0, antidote: false, armor: false, sock: 0, allies: 0 } };
 }
 const magOf = (g, b) => Math.max(1, Math.round(b.mag * g.mods.mag));
@@ -112,7 +112,7 @@ function newGame(run) {
   run = run || (typeof Meta !== 'undefined' && Meta.p ? Meta.runConfig() : defaultRun());
   const g = {
     run, mods: run.mods, noises: [], marks: [], power: 0, shake: 0, balls: [], beams: [], spitT: 0, chatT: 0,
-    obstacles: buildObstacles(), nav: null,
+    obstacles: [], zones: [], stage: null, nav: null,
     t: 0, phase: 1, mode: 'playing', // mode: playing | levelup | end
     p: {
       x: A.width / 2, y: A.height / 2, r: P.radius, dx: 1, dy: 0,
@@ -130,6 +130,10 @@ function newGame(run) {
     floaters: [], banner: null,
     kills: 0, tally: 0, humanSec: null, result: null, time: 0,
   };
+  // stage: map, ground zones and gimmicks
+  g.stage = typeof stageById === 'function' ? stageById(run.stage || 'yard') : { id: 'yard', name: 'Snowy Backyard' };
+  if (g.stage.id !== 'yard' && typeof buildStageObstacles === 'function') { const b = buildStageObstacles(g.stage); g.obstacles = b.obs; g.zones = b.zones; }
+  else g.obstacles = buildObstacles();
   const st = run.start;
   g.p.blaster = st.blaster; g.p.ammo = magOf(g, CONFIG.blasters[st.blaster]); g.p.antidote = !!st.antidote; g.p.armor = !!st.armor; g.p.sockLvl = st.sock || 0;
   g.p.spT = 3; g.p.stunT = 0; g.p.dashT = 0;
@@ -270,8 +274,16 @@ function steerDir(g, z, target) {
 }
 
 // Static scenery (snow mounds, bushes, candy-cane stakes): purely visual.
+const DECOR_MIX = {
+  yard: [['mound', 0.55], ['bush', 0.25], ['stake', 0.12], ['rock', 0.08]],
+  lake: [['mound', 0.45], ['crack', 0.3], ['rock', 0.15], ['bush', 0.1]],
+  shop: [['sawdust', 0.45], ['bolt', 0.3], ['block', 0.25]],
+  lot: [['slush', 0.45], ['oil', 0.25], ['cart', 0.12], ['mound', 0.18]],
+  forest: [['mound', 0.35], ['bush', 0.35], ['mushroom', 0.15], ['stake', 0.15]],
+};
 function buildDecor(g) {
-  const A = CONFIG.arena, rng = mulberry32(A.seed + 7), out = [];
+  const A = CONFIG.arena, sid = (g.stage && g.stage.id) || 'yard', rng = mulberry32(((g.stage && g.stage.seed) || A.seed) + 7), out = [];
+  const mix = DECOR_MIX[sid] || DECOR_MIX.yard;
   for (let i = 0, tries = 0; i < 150 && tries < 1000; tries++) {
     const x = 40 + rng() * (A.width - 80), y = 40 + rng() * (A.height - 80), roll = rng();
     let bad = false;
@@ -279,7 +291,11 @@ function buildDecor(g) {
       if (o.shape === 'circle' ? (x - o.x) ** 2 + (y - o.y) ** 2 < (o.r + 30) ** 2 : (x > o.x - 30 && x < o.x + o.w + 30 && y > o.y - 30 && y < o.y + o.h + 30)) { bad = true; break; }
     }
     if (bad) continue;
-    out.push({ x, y, kind: roll < 0.55 ? 'mound' : roll < 0.8 ? 'bush' : roll < 0.92 ? 'stake' : 'rock', s: 0.7 + rng() * 0.9, a: rng() * 6.28 });
+    let kind = mix[mix.length - 1][0], acc = 0;
+    for (const [k, w] of mix) { acc += w; if (roll < acc) { kind = k; break; } }
+    const onIce = g.zones.some((z) => z.kind === 'ice' && inZone(z, x, y)), onBelt = g.zones.some((z) => z.kind === 'belt' && inZone(z, x, y));
+    if (onBelt || (onIce && kind !== 'crack') || (sid === 'lake' && kind === 'crack' && !onIce)) continue;
+    out.push({ x, y, kind, s: 0.7 + rng() * 0.9, a: rng() * 6.28 });
     i++;
   }
   return out;
@@ -298,7 +314,8 @@ function rollType(g, self) {
   for (const z of g.zombies) if (z !== self && !z.dead) counts[z.type] = (counts[z.type] || 0) + 1;
   for (const k in types) {
     const d = types[k];
-    if (g.t >= d.fromSec && d.weight > 0 && (d.max == null || (counts[k] || 0) < d.max)) w[k] = d.weight;
+    const tm = (g.stage && g.stage.typeMult && g.stage.typeMult[k]) || 1;
+    if (g.t >= d.fromSec && d.weight > 0 && (d.max == null || (counts[k] || 0) < d.max * Math.max(1, tm))) w[k] = d.weight * tm;
   }
   if (!Object.keys(w).length) w.basic = 1;
   return pickWeighted(w);
@@ -617,6 +634,7 @@ function updateZombies(g, dt) {
     if (def.shield) { const turn = def.turnRate * dt; z.face += clamp(angDiff(want, z.face), -turn, turn); }
     else z.face = want;
     if (z.slowT > 0) { z.slowT -= dt; vx *= 0.5; vy *= 0.5; }
+    if (g.zones.length) [vx, vy] = groundMove(g, z, vx, vy, dt);
     z.x += vx * dt; z.y += vy * dt;
   }
   // separation so the horde doesn't collapse into one dot
@@ -835,7 +853,7 @@ function updateBullets(g, dt) {
     for (let k = 0; k < n && !b.dead; k++) {
       b.lx = b.x; b.ly = b.y;
       b.x += b.vx * dt / n; b.y += b.vy * dt / n;
-      if (blockedAt(g, b.x, b.y)) { b.dead = true; b.cause = 'wall'; puff(g, b.lx, b.ly, '#ffffff', 3, 60, 0.3); break; }
+      if (blockedAt(g, b.x, b.y)) { b.dead = true; b.cause = 'wall'; puff(g, b.lx, b.ly, '#ffffff', 3, 60, 0.3); if (typeof stageDartHit === 'function') stageDartHit(g, b.x, b.y); break; }
       if (b.owner === 'p' && g.lamps && g.lamps.length && hitLamps(g, b.x, b.y, 2)) { b.dead = true; break; }
       if (b.deflected) continue;
       if (b.owner === 'p') {
@@ -1080,7 +1098,8 @@ function updateHumanPlayer(g, dt, inp) {
   const sprintMult = staminaStep(g, p, dt, inp, !stunned);
   if (p.sprinting && Math.random() < dt * 14) puff(g, p.x - p.dx * 8 + rand(-4, 4), p.y + p.r * 0.7, '#e8f2ff', 1, 30, 0.35);
   const sp = P.speed * g.mods.speed * (p.eff.speed > 0 ? CONFIG.powerups.speed.mult : 1) * sprintMult;
-  if (!stunned) { p.x += inp.mx * sp * dt; p.y += inp.my * sp * dt; }
+  const [mvx, mvy] = groundMove(g, p, stunned ? 0 : inp.mx * sp, stunned ? 0 : inp.my * sp, dt);
+  p.x += mvx * dt; p.y += mvy * dt;
   resolve(g, p);
   if (inp.special && !stunned) useSpecial(g, inp);
 
@@ -1115,7 +1134,8 @@ function updateZombiePlayer(g, dt, inp) {
   }
   const m = Math.hypot(inp.mx, inp.my);
   if (m > 0.05) { p.dx = inp.mx / m; p.dy = inp.my / m; }
-  p.x += inp.mx * P.zombieSpeed * dt; p.y += inp.my * P.zombieSpeed * dt;
+  const [mvx, mvy] = groundMove(g, p, inp.mx * P.zombieSpeed, inp.my * P.zombieSpeed, dt);
+  p.x += mvx * dt; p.y += mvy * dt;
   resolve(g, p);
   if (p.needBase) {                                  // freshly turned: must get clear of the humans before tagging
     p.respT -= dt;
@@ -1230,6 +1250,7 @@ function updateGame(g, dt, inp) {
   updateZanta(g, dt);
   updateHumans(g, dt);
   updateNoises(g, dt);
+  if (typeof updateStage === 'function') updateStage(g, dt);
   updateGrenades(g, dt);
   updateBalls(g, dt);
   updateBullets(g, dt);

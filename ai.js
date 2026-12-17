@@ -233,6 +233,7 @@ function updateHumans(g, dt) {
     if (inRange) h.face = Math.atan2(best.y - h.y, best.x - h.x);
     else if (vx || vy) h.face = Math.atan2(vy, vx);
     else h.face = h.slotA + Math.sin(h.scan) * 0.9;      // idle: look outward, scanning
+    if (g.zones.length) [vx, vy] = groundMove(g, h, vx, vy, dt);
     const prevX = h.x, prevY = h.y;
     h.x += vx * dt; h.y += vy * dt;
     resolve(g, h);

@@ -12,7 +12,7 @@ const Meta = {
   _timer: null,
 
   key(n) { return (String(n || 'anonymous').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'anonymous').slice(0, 16); },
-  blank() { return { brains: 0, up: {}, chars: { survivor: 1 }, sel: 'survivor', runs: 0, rev: 0 }; },
+  blank() { return { brains: 0, up: {}, chars: { survivor: 1 }, sel: 'survivor', runs: 0, rev: 0, stage: 'yard', best: {} }; },
   _all() { try { return JSON.parse(localStorage.getItem(this.KEY)) || {}; } catch (e) { return {}; } },
   _write(d) { try { localStorage.setItem(this.KEY, JSON.stringify(d)); } catch (e) { /* storage unavailable */ } },
   hasRemote() { return !!(CONFIG.leaderboard && CONFIG.leaderboard.remoteUrl); },
@@ -70,6 +70,9 @@ const Meta = {
     this.p.brains -= c.cost; this.p.chars[id] = 1; this.p.sel = id; this.save(); return true;
   },
   select(id) { if (this.owns(id)) { this.p.sel = id; this.save(); } },
+  // ---- stages ----
+  stage() { const s = (this.p && this.p.stage) || 'yard'; return stageUnlocked(s, this.p && this.p.best) ? s : 'yard'; },
+  selectStage(id) { if (stageUnlocked(id, this.p.best)) { this.p.stage = id; this.save(); } },
   selected() { return this.mode === 'hardcore' ? 'survivor' : (this.owns(this.p.sel) ? this.p.sel : 'survivor'); },
 
   // Everything newGame() needs: character, stat multipliers, starting kit.
@@ -85,7 +88,7 @@ const Meta = {
     }
     for (const k in ch.mods) mods[k] *= ch.mods[k];
     if (ch.start) Object.assign(start, ch.start, { blaster: start.blaster, allies: start.allies, antidote: start.antidote || !!ch.start.antidote });
-    return { mode: this.mode, char: ch.id, special: ch.special, mods, start };
+    return { mode: this.mode, char: ch.id, special: ch.special, mods, start, stage: this.stage() };
   },
 
   // Brains for a finished run. Returns {earned, total}.
@@ -95,7 +98,12 @@ const Meta = {
     b += (g.coins || 0) * CONFIG.vs.coins.brainsEach;
     b *= hard ? M.hardcoreMult : 1 + 0.1 * this.level('brains');
     const earned = Math.max(1, Math.round(b));
+    this.p.best = this.p.best || {};
+    const sid = (g.stage && g.stage.id) || 'yard', before = STAGES.filter((s) => stageUnlocked(s.id, this.p.best)).length;
+    this.p.best[sid] = Math.max(this.p.best[sid] || 0, Math.floor(r.humanSec || 0));
+    const after = STAGES.filter((s) => stageUnlocked(s.id, this.p.best));
     this.p.brains += earned; this.p.runs++; this.save();
+    if (after.length > before) return { earned, total: this.p.brains, unlocked: after[after.length - 1].name };
     return { earned, total: this.p.brains };
   },
 };

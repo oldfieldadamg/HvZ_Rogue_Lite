@@ -15,8 +15,8 @@ function metaHeader(ctx, title, tab) {
 }
 
 // Scrollable list of cards. items: [{h, draw(ctx, x, y, w, h, addBtn)}]
-function metaList(ctx, items) {
-  const s = UI.s, top = 152 * s, bottom = UI.h - 66 * s, gap = 8 * s, colW = Math.min(600 * s, UI.w - 20), x0 = UI.w / 2 - colW / 2;
+function metaList(ctx, items, topY) {
+  const s = UI.s, top = topY || 152 * s, bottom = UI.h - 66 * s, gap = 8 * s, colW = Math.min(600 * s, UI.w - 20), x0 = UI.w / 2 - colW / 2;
   let total = 0; for (const it of items) total += it.h * s + gap;
   const maxScroll = Math.max(0, total - (bottom - top));
   Settings.scroll = clamp(Settings.scroll, 0, maxScroll);
@@ -79,4 +79,50 @@ function drawChars(ctx) {
     },
   }));
   metaList(ctx, items);
+}
+
+// ---------------------------------------------------------------- stages ----
+function drawStages(ctx) {
+  backdrop(ctx);
+  const s = UI.s, cx = UI.w / 2;
+  text(ctx, 'STAGES', cx, 30 * s, 30, CONFIG.theme.gold, 'center');
+  text(ctx, CONFIG.stages.unlockAll ? 'Event mode: every stage is open!' : 'Survive long enough on one stage to open the next.', cx, 62 * s, 13, '#cfe6ff', 'center', false);
+  button(ctx, 'title', 'BACK', cx, UI.h - 34 * s, 160, 44, CONFIG.theme.red);
+  const best = (Meta.p && Meta.p.best) || {}, cur = Meta.stage();
+  const items = STAGES.map((st) => ({
+    h: 96,
+    draw(c, x, y, w, h, addBtn) {
+      const open = stageUnlocked(st.id, best), sel = cur === st.id;
+      if (sel) { c.lineWidth = 3; c.strokeStyle = CONFIG.theme.gold; rrect(c, x, y, w, h, 10 * s); c.stroke(); }
+      // preview swatch: the stage's ground with its icon
+      const pw = 64 * s, px = x + 10 * s, py = y + (h - pw) / 2;
+      c.save(); rrect(c, px, py, pw, pw, 8 * s); c.clip();
+      c.fillStyle = groundPattern(c, st); c.fillRect(px, py, pw, pw);
+      if (st.id === 'lake') { c.fillStyle = '#bfe0f5'; c.beginPath(); c.ellipse(px + pw / 2, py + pw / 2, pw * 0.42, pw * 0.3, 0, 0, 6.3); c.fill(); }
+      if (st.id === 'shop') { c.fillStyle = '#4a4f58'; c.fillRect(px, py + pw * 0.4, pw, pw * 0.2); c.fillStyle = '#ffd166'; c.fillRect(px + pw * 0.2, py + pw * 0.48, pw * 0.6, 3); }
+      if (st.id === 'yard') c.fillStyle = 'rgba(0,0,0,0)';
+      c.fillStyle = 'rgba(0,0,0,' + (open ? 0.1 : 0.55) + ')'; c.fillRect(px, py, pw, pw);
+      c.restore();
+      drawIcon(c, open ? st.icon : 'chest', px + pw / 2, py + pw / 2, pw * 0.55);
+      const tx = px + pw + 12 * s;
+      text(c, st.name, tx, y + 20 * s, 17, open ? '#fff' : '#aab', 'left');
+      wrapLeft(c, st.blurb, tx, y + 42 * s, w - (tx - x) - 120 * s, 12, '#cfe6ff');
+      const b = best[st.id];
+      text(c, open ? (b ? 'Your best here: ' + fmtTime(b) : 'Not played yet') : 'Locked: survive ' + fmtTime(st.unlock.sec) + ' on ' + stageById(st.unlock.stage).name, tx, y + 80 * s, 11, open ? '#ffd166' : '#ff9a9a', 'left', false);
+      const bw = 100 * s, bh = 38 * s, bx = x + w - bw - 10 * s, by = y + (h - bh) / 2;
+      if (sel) cardButton(c, '', 'SELECTED', bx, by, bw, bh, '#555', addBtn, false);
+      else cardButton(c, 'stage:' + st.id, open ? 'PLAY HERE' : 'LOCKED', bx, by, bw, bh, '#1d6b8a', addBtn, open);
+    },
+  }));
+  const save = UI.h; metaList(ctx, items, 84 * s);
+}
+function wrapLeft(ctx, str, x, y, maxW, size, color) {
+  ctx.font = Math.round(size * UI.s) + 'px system-ui, Arial, sans-serif';
+  const words = str.split(' '); let line = '', yy = y;
+  for (const w of words) {
+    const t = line ? line + ' ' + w : w;
+    if (ctx.measureText(t).width > maxW && line) { text(ctx, line, x, yy, size, color, 'left', false); line = w; yy += size * UI.s * 1.25; }
+    else line = t;
+  }
+  if (line) text(ctx, line, x, yy, size, color, 'left', false);
 }

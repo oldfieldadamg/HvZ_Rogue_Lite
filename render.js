@@ -65,31 +65,52 @@ function backdrop(ctx) {
 }
 
 // ----------------------------------------------------------------- title ---
+// Club logo (Club Z13, Detroit). Drawn on the title, end screen and leaderboard when loaded.
+const Z13 = (typeof Image !== 'undefined') ? Object.assign(new Image(), { src: 'assets/z13-logo.jpg' }) : null;
+function drawLogo(ctx, cx, cy, size) {
+  if (!Z13 || !Z13.complete || !Z13.naturalWidth) return false;
+  ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, size / 2, 0, 6.3); ctx.clip();
+  ctx.drawImage(Z13, cx - size / 2, cy - size / 2, size, size); ctx.restore();
+  ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.beginPath(); ctx.arc(cx, cy, size / 2, 0, 6.3); ctx.stroke();
+  return true;
+}
+
 function drawTitle(ctx, nameEl) {
   backdrop(ctx);
-  const cx = UI.w / 2, s = UI.s;
-  text(ctx, 'HvZ', cx, UI.h * 0.14, 58, CONFIG.theme.gold, 'center');
-  text(ctx, 'CHRISTMAS SURVIVORS', cx, UI.h * 0.14 + 52 * s, 30, '#fff', 'center');
-  text(ctx, 'Survive 10 minutes as a human. One tag and you join the horde.', cx, UI.h * 0.14 + 92 * s, 16, '#cfe6ff', 'center', false);
-  const ny = UI.h * 0.14 + 150 * s;
-  text(ctx, 'Your name', cx, ny - 22 * s, 14, '#cfe6ff', 'center', false);
+  const s = UI.s, wide = UI.w > UI.h * 1.25 && UI.h < 620;   // short landscape phone: two columns
+  const hard = Meta.mode === 'hardcore', ch = Meta.charDef(Meta.selected()), st = stageById(Meta.stage());
+  const L = wide ? UI.w * 0.3 : UI.w / 2, R = wide ? UI.w * 0.7 : UI.w / 2;
+  let y = wide ? UI.h * 0.12 : UI.h * 0.08;
+  const logo = (wide ? 70 : 84) * s;
+  if (drawLogo(ctx, L, y + logo / 2, logo)) y += logo + 8 * s;
+  text(ctx, 'HvZ', L, y + 22 * s, wide ? 44 : 52, CONFIG.theme.gold, 'center'); y += 56 * s;
+  text(ctx, 'CHRISTMAS SURVIVORS', L, y, wide ? 24 : 28, '#fff', 'center'); y += 26 * s;
+  text(ctx, 'Club Z13  -  Detroit', L, y, 13, '#ff9ecb', 'center'); y += 22 * s;
+  text(ctx, 'Survive 10 minutes. One tag and you join the horde.', L, y, 13, '#cfe6ff', 'center', false); y += 34 * s;
+  text(ctx, 'Your name', L, y - 6 * s, 13, '#cfe6ff', 'center', false);
   nameEl.style.display = 'block';
-  nameEl.style.left = (cx - 110 * s) + 'px'; nameEl.style.top = (ny - 4 * s) + 'px';
+  nameEl.style.left = (L - 110 * s) + 'px'; nameEl.style.top = (y + 4 * s) + 'px';
   nameEl.style.width = (220 * s) + 'px'; nameEl.style.fontSize = Math.round(18 * s) + 'px';
-  const hard = Meta.mode === 'hardcore', ch = Meta.charDef(Meta.selected());
-  button(ctx, 'start', 'START RUN', cx, ny + 64 * s, 250, 54, CONFIG.theme.red);
-  button(ctx, 'mode', hard ? 'MODE: HARDCORE' : 'MODE: UPGRADES', cx, ny + 124 * s, 250, 40, hard ? '#7a1a1a' : '#2c6e49');
-  text(ctx, hard ? 'No upgrades, no unlocks. Own leaderboard.' : 'Playing as ' + ch.name + '  |  Brains: ' + (Meta.p ? Meta.p.brains : 0), cx, ny + 154 * s, 13, hard ? '#ff9a9a' : '#bfe9a6', 'center', false);
-  button(ctx, 'workshop', 'WORKSHOP', cx - 80 * s, ny + 192 * s, 152, 40, '#6b4a9a', 16);
-  button(ctx, 'chars', 'CHARACTERS', cx + 80 * s, ny + 192 * s, 152, 40, '#6b4a9a', 16);
-  button(ctx, 'board', 'LEADERBOARD', cx - 80 * s, ny + 238 * s, 152, 40, CONFIG.theme.green, 16);
-  button(ctx, 'settings', 'SETTINGS', cx + 80 * s, ny + 238 * s, 152, 40, '#33506b', 16);
+  y += 52 * s;
   const best = Store.getBest();
-  if (best) text(ctx, 'Best: ' + fmtTime(best.sec) + (best.win ? ' (HUMANS WIN)' : '') + ' - ' + best.name, cx, ny + 280 * s, 15, CONFIG.theme.gold, 'center');
+  if (wide) {
+    if (best) text(ctx, 'Best: ' + fmtTime(best.sec) + (best.win ? ' (WIN)' : '') + ' - ' + best.name, L, y + 6 * s, 13, CONFIG.theme.gold, 'center');
+    y = UI.h * 0.12;
+  }
+  const bx = R;
+  button(ctx, 'start', 'START RUN', bx, y + 24 * s, 250, 50, CONFIG.theme.red); y += 58 * s;
+  button(ctx, 'stages', 'STAGE: ' + st.name, bx, y + 18 * s, 250, 36, '#1d6b8a', 15); y += 42 * s;
+  button(ctx, 'mode', hard ? 'MODE: HARDCORE' : 'MODE: UPGRADES', bx, y + 18 * s, 250, 36, hard ? '#7a1a1a' : '#2c6e49', 16); y += 40 * s;
+  text(ctx, hard ? 'No upgrades or unlocks. Own leaderboard.' : 'Playing as ' + ch.name + '  |  Brains: ' + (Meta.p ? Meta.p.brains : 0), bx, y + 4 * s, 12, hard ? '#ff9a9a' : '#bfe9a6', 'center', false); y += 18 * s;
+  button(ctx, 'workshop', 'WORKSHOP', bx - 64 * s, y + 18 * s, 122, 36, '#6b4a9a', 14);
+  button(ctx, 'chars', 'CHARACTERS', bx + 64 * s, y + 18 * s, 122, 36, '#6b4a9a', 14); y += 42 * s;
+  button(ctx, 'board', 'LEADERBOARD', bx - 64 * s, y + 18 * s, 122, 36, CONFIG.theme.green, 14);
+  button(ctx, 'settings', 'SETTINGS', bx + 64 * s, y + 18 * s, 122, 36, '#33506b', 14); y += 46 * s;
+  if (!wide && best) { text(ctx, 'Best: ' + fmtTime(best.sec) + (best.win ? ' (HUMANS WIN)' : '') + ' - ' + best.name, bx, y + 4 * s, 14, CONFIG.theme.gold, 'center'); y += 24 * s; }
   const lines = Input.isTouch
-    ? ['Drag to move. Blasters fire automatically.', 'FIRE = manual shot, SPECIAL = your character move.']
-    : ['WASD / arrows to move. Blasters fire automatically.', 'Space or click = manual shot.  E = character special move.', 'ESC = pause / settings.  Debug: ] = skip 1 min,  L = level up'];
-  lines.forEach((l, i) => text(ctx, l, cx, ny + 310 * s + i * 20 * s, 13, '#9fc4e8', 'center', false));
+    ? ['Drag to move (push to the edge to SPRINT). Blasters auto-fire.', 'FIRE = manual shot, SPECIAL = character move.']
+    : ['WASD / arrows move, SHIFT sprints. Blasters fire automatically.', 'Space / click = manual shot.  E = special.  ESC = pause.'];
+  if (y + lines.length * 18 * s < UI.h - 4) lines.forEach((l, i) => text(ctx, l, bx, y + 6 * s + i * 18 * s, 12, '#9fc4e8', 'center', false));
 }
 
 // -------------------------------------------------------------- leaderboard
@@ -111,7 +132,8 @@ function drawBoard(ctx, displayMode, mode) {
     text(ctx, (i + 1) + '.', x0 + 12, y, fs, col);
     text(ctx, e.name, x0 + 60 * s, y, fs, col);
     text(ctx, fmtTime(e.sec) + (e.win ? '  WIN' : ''), x0 + colW * 0.5, y, fs, col);
-    text(ctx, (Meta.charDef(e.char || 'survivor').name), x0 + colW * 0.72, y, fs * 0.65, '#bfe9a6', 'left', false);
+    text(ctx, (Meta.charDef(e.char || 'survivor').name), x0 + colW * 0.7, y - fs * 0.3 * s, fs * 0.6, '#bfe9a6', 'left', false);
+    text(ctx, stageById(e.stage || 'yard').name, x0 + colW * 0.7, y + fs * 0.35 * s, fs * 0.5, '#9fc4e8', 'left', false);
     text(ctx, (e.tagged || 0) + ' tags', x0 + colW - 12, y, fs * 0.8, '#cfe6ff', 'right');
   });
   if (!displayMode) button(ctx, 'title', 'BACK', cx, UI.h - 50 * s, 200, 46, CONFIG.theme.red);
@@ -182,6 +204,7 @@ function treeBulbs(o) {
 
 function drawObstacle(ctx, o, t) {
   if (o.temp !== undefined && o.temp < 2.5 && Math.floor(t * 8) % 2) ctx.globalAlpha = 0.45;
+  if (drawStageObstacle(ctx, o, t)) { ctx.globalAlpha = 1; return; }
   if (o.kind === 'tree') {
     shadow(ctx, o.x + o.r * 0.3, o.y + o.r * 0.55, o.r * 1.45, 1.1);
     ctx.fillStyle = '#4a2f17'; ctx.fillRect(o.x - 5, o.y + o.r * 0.4, 10, o.r * 0.9);
@@ -245,6 +268,7 @@ function dartShape(ctx, x, y, a, len) {
 }
 
 function drawDecor(ctx, d) {
+  if (drawStageDecor(ctx, d)) return;
   if (d.kind === 'mound') {
     ctx.fillStyle = 'rgba(120,150,185,0.25)'; ctx.beginPath(); ctx.ellipse(d.x + 3, d.y + 4, 26 * d.s, 11 * d.s, d.a * 0.2, 0, 6.3); ctx.fill();
     ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.ellipse(d.x, d.y, 24 * d.s, 10 * d.s, d.a * 0.2, 0, 6.3); ctx.fill();
@@ -281,7 +305,7 @@ function glowSprite(hex) {
   return glowCache[hex];
 }
 function applyLighting(ctx, g, t, vis) {
-  const L = CONFIG.lighting, D = L.darkness; if (D <= 0) return;
+  const L = CONFIG.lighting, D = Math.min(0.96, L.darkness * ((g.stage && g.stage.dark) || 1)); if (D <= 0) return;
   const cv = ctx.canvas, z = UI.z, dpr = UI.dpr, p = g.p;
   if (!lightCanvas) { lightCanvas = document.createElement('canvas'); lightCtx = lightCanvas.getContext('2d'); lightSprite = makeSprite('255,255,255'); }
   if (lightCanvas.width !== cv.width || lightCanvas.height !== cv.height) { lightCanvas.width = cv.width; lightCanvas.height = cv.height; }
@@ -293,11 +317,12 @@ function applyLighting(ctx, g, t, vis) {
   hole(p.x, p.y, L.playerRadius, 1);
   if (p.kick > 0.5) hole(p.x, p.y, L.playerRadius * 1.25, p.kick * 0.5);       // muzzle flash lights up a bit more
   for (const h of g.humans) if (vis(h.x, h.y, L.allyRadius)) hole(h.x, h.y, L.allyRadius, h.state === 'tagged' ? 0.4 : 0.9);
-  for (const o of g.obstacles) if (o.kind === 'tree' && vis(o.x, o.y, L.treeRadius)) hole(o.x, o.y - o.r * 0.6, L.treeRadius, 0.85);
+  for (const o of g.obstacles) if (o.kind === 'tree' && !o.pine && !o.cane && vis(o.x, o.y, L.treeRadius)) hole(o.x, o.y - o.r * 0.6, L.treeRadius, 0.85);
   for (const pr of g.presents) if (vis(pr.x, pr.y, L.presentRadius)) hole(pr.x, pr.y, L.presentRadius, 0.9);
   for (const gem of g.gems) if (vis(gem.x, gem.y, 30)) hole(gem.x, gem.y, 30, 0.6);
   if (g.base) hole(g.base.x, g.base.y, CONFIG.player.baseRadius * 1.5, 0.9);
   vsLights(hole, null, g, vis, t);
+  stageLights(hole, null, g, vis, t);
   for (const zb of g.zombies) if (vis(zb.x, zb.y, 40)) hole(zb.x, zb.y, zb.state === 'planted' ? 120 : 36, zb.state === 'planted' ? 0.9 : 0.4);
   if (g.zanta) hole(g.zanta.x, g.zanta.y, 190, 0.95);
   for (const bl of g.blasts) hole(bl.x, bl.y, bl.r * 2.2, 0.9 * (bl.t / bl.max));
@@ -309,7 +334,7 @@ function applyLighting(ctx, g, t, vis) {
   const glow = (c, x, y, r, a) => { ctx.globalAlpha = a; ctx.drawImage(glowSprite(c), x - r, y - r, r * 2, r * 2); };
   glow(p.eff.cloak > 0 ? '#4dd2ff' : '#ffc27a', p.x, p.y, p.eff.cloak > 0 ? 170 : 150, p.eff.cloak > 0 ? 0.3 : 0.13);
   if (p.kick > 0.3) glow('#ffd37a', p.x, p.y, 110, p.kick * 0.3);
-  for (const o of g.obstacles) if (o.kind === 'tree' && vis(o.x, o.y, 120)) {
+  for (const o of g.obstacles) if (o.kind === 'tree' && !o.pine && !o.cane && vis(o.x, o.y, 120)) {
     glow('#ffe2a0', o.x, o.y - o.r * 0.6, o.r * 2.4, 0.1);
     for (const b of treeBulbs(o)) glow(b.c, b.x, b.y, 20, 0.3 + 0.35 * (0.5 + 0.5 * Math.sin(t * 3 + b.ph)));
   }
@@ -319,6 +344,7 @@ function applyLighting(ctx, g, t, vis) {
   for (const zb of g.zombies) if (zb.state === 'planted' && vis(zb.x, zb.y, 120)) glow('#ff7a00', zb.x, zb.y, 110, 0.35 + 0.2 * Math.sin(t * 6));
   if (g.zanta) glow('#ff2b2b', g.zanta.x, g.zanta.y, 130, 0.3 + 0.1 * Math.sin(t * 4));
   vsLights(() => {}, glow, g, vis, t);
+  stageLights(null, glow, g, vis, t);
   for (const bl of g.blasts) glow('#ffffff', bl.x, bl.y, bl.r * 1.6, 0.35 * (bl.t / bl.max));
   ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
 }
@@ -506,9 +532,9 @@ function drawWorld(ctx, g) {
   if (A.width < vw) UI.camX = (A.width - vw) / 2; if (A.height < vh) UI.camY = (A.height - vh) / 2;
   if (g.shake > 0.05) { UI.camX += (Math.random() - 0.5) * 2 * g.shake; UI.camY += (Math.random() - 0.5) * 2 * g.shake; }
   if (UI.pixel) { const q = z * UI.dpr; UI.camX = Math.round(UI.camX * q) / q; UI.camY = Math.round(UI.camY * q) / q; }   // snap camera to the pixel grid
-  ctx.fillStyle = T.outside; ctx.fillRect(0, 0, UI.w, UI.h);
+  ctx.fillStyle = (g.stage && g.stage.outside) || T.outside; ctx.fillRect(0, 0, UI.w, UI.h);
   ctx.setTransform(UI.dpr * z, 0, 0, UI.dpr * z, -UI.camX * z * UI.dpr, -UI.camY * z * UI.dpr);
-  ctx.fillStyle = snowPattern; ctx.fillRect(0, 0, A.width, A.height);
+  drawGround(ctx, g, t);
   // candy-stripe border
   ctx.lineWidth = 14; ctx.strokeStyle = '#fff'; ctx.strokeRect(-7, -7, A.width + 14, A.height + 14);
   ctx.strokeStyle = T.red; ctx.setLineDash([30, 30]); ctx.strokeRect(-7, -7, A.width + 14, A.height + 14); ctx.setLineDash([]);
@@ -663,7 +689,7 @@ function drawWorld(ctx, g) {
     ctx.globalAlpha = Math.min(1, f.t * 2); ctx.font = 'bold 16px system-ui'; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = '#102030';
     ctx.strokeText(f.text, f.x, f.y); ctx.fillStyle = f.color; ctx.fillText(f.text, f.x, f.y); ctx.globalAlpha = 1;
   }
-  drawSnowfall(ctx, t);
+  if (!(g.stage && g.stage.indoor)) drawSnowfall(ctx, t);
   if (CONFIG.lighting.darkness > 0) drawVignette(ctx);
   ctx.setTransform(UI.dpr, 0, 0, UI.dpr, 0, 0);
 }

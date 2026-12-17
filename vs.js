@@ -15,7 +15,7 @@ function vsInit(g) {
   g.rerolls = V.rerolls; g.skips = V.skips; g.banishes = V.banishes; g.banishMode = false;
   g.coins = 0; g.chests = []; g.pickups = []; g.snowballs = []; g.sentries = []; g.lamps = [];
   g.eliteT = V.elite.firstSec; g.congaT = V.conga.firstSec; g.auraT = 0; g.snowT = 1.5; g.sentryT = 3;
-  for (let i = 0; i < V.lamps.count; i++) spawnLamp(g);
+  for (let i = 0; i < ((g.stage && g.stage.lamps) || V.lamps.count); i++) spawnLamp(g);
 }
 
 const isWeaponMax = (g, id) => id === 'sock' ? g.p.sockLvl >= CONFIG.sock.maxLevel : id === 'cane' ? g.p.caneLvl >= CONFIG.cane.maxLevel : (g.inv.w[id] || 0) >= CONFIG.vs.weapons[id].max;

@@ -29,6 +29,7 @@ const Store = {
       tagged: entry.tagged | 0,
       mode: entry.mode === 'upgrades' ? 'upgrades' : 'hardcore',   // two boards: runs with upgrades vs hardcore
       char: entry.char || 'survivor',
+      stage: String(entry.stage || 'yard').slice(0, 12),
       date: Date.now(),
     };
     const d = this.load();

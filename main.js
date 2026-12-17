@@ -31,6 +31,8 @@
     else if (id === 'board') openBoard();
     else if (id === 'mode') Meta.toggleMode();
     else if (id === 'workshop' || id === 'chars') { Meta.use(nameEl.value); screen = id; Settings.scroll = 0; }
+    else if (id === 'stages') { Meta.use(nameEl.value); screen = 'stages'; Settings.scroll = 0; }
+    else if (id.indexOf('stage:') === 0) { Meta.selectStage(id.slice(6)); screen = 'title'; }
     else if (id.indexOf('buy:') === 0) Meta.buy(id.slice(4));
     else if (id.indexOf('char:') === 0) { const c = id.slice(5); if (Meta.owns(c)) Meta.select(c); else Meta.unlock(c); }
     else if (id === 'bm:up') boardMode = 'upgrades';
@@ -81,7 +83,7 @@
     }
     Input.captureMove = screen === 'game' && game && game.mode === 'playing' && !paused;
     if (!Input.captureMove) { Input.joy = null; Input.fireId = null; }
-    Input.scrollMode = screen === 'settings' || screen === 'workshop' || screen === 'chars';
+    Input.scrollMode = screen === 'settings' || screen === 'workshop' || screen === 'chars' || screen === 'stages';
     if (Input.scrollDy) { Settings.scroll += Input.scrollDy; Input.scrollDy = 0; }
 
     if (screen === 'title') {
@@ -97,6 +99,7 @@
 
     if (screen === 'workshop') drawWorkshop(ctx);
     if (screen === 'chars') drawChars(ctx);
+    if (screen === 'stages') drawStages(ctx);
 
     if (screen === 'settings') drawSettings(ctx, !!game);
 
@@ -122,7 +125,7 @@
       }
       if (game.mode === 'end' && game.result && !game.result.saved) {
         game.result.saved = true;
-        Store.addScore({ name: nameEl.value.trim() || 'Anonymous', sec: game.result.humanSec, win: game.result.win, tagged: game.result.tally, mode: game.run.mode, char: game.run.char });
+        Store.addScore({ name: nameEl.value.trim() || 'Anonymous', sec: game.result.humanSec, win: game.result.win, tagged: game.result.tally, mode: game.run.mode, char: game.run.char, stage: game.stage.id });
         game.result.brains = Meta.award(game);
       }
       drawWorldPixel(ctx, game);

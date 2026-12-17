@@ -147,6 +147,10 @@ const CONFIG = {
     allySprint: 1.45,
   },
 
+  stages: {
+    unlockAll: false,       // event mode: every stage open from the start (also in Settings)
+  },
+
   // Survivors-style layer (vs.js).
   vs: {
     maxWeapons: 4,          // blaster + 3 more (sock, cane, snowball, aura, sentry)

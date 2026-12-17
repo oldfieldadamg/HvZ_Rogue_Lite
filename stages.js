@@ -1,0 +1,169 @@
+'use strict';
+// Stages (pure logic). Each stage has its own palette, obstacles, ground zones, gimmick and music.
+//   yard   - Snowy Backyard: the original map
+//   lake   - Frozen Lake: a huge sheet of slippery ice with ice-fishing huts
+//   shop   - North Pole Workshop: conveyor belts shove everyone around
+//   lot    - Mall Parking Lot: hit a parked car and its alarm draws the horde
+//   forest - Candy Cane Forest: dense, dark, and full of spitters
+// Unlock: survive `unlock.sec` on the `unlock.stage` stage (or turn on Settings > Unlock all stages).
+
+const STAGES = [
+  { id: 'yard', name: 'Snowy Backyard', blurb: 'Where it all began. Trees, snowmen and a LOT of presents.',
+    seed: 1225, obstacleCount: 55, mix: { tree: 40, snowman: 15, gifts: 25, fence: 20 },
+    ground: { kind: 'snow', base: '#eef5fb', dark: '#d3e2ef', light: '#ffffff' }, outside: '#1b2a3a', dark: 1,
+    music: ['jingle', 'wish', 'deck', 'silent'], icon: 'star' },
+  { id: 'lake', name: 'Frozen Lake', blurb: 'The middle is solid ice. Everyone slides - zombies too.',
+    seed: 1888, obstacleCount: 46, mix: { pine: 26, hut: 18, reeds: 22, rock: 18, snowman: 6 },
+    ground: { kind: 'snow', base: '#e6eef8', dark: '#c6d6ea', light: '#ffffff' }, outside: '#14223a', dark: 1.05,
+    zones: 'lake', music: ['carol', 'silent', 'firstnoel'], icon: 'freeze',
+    unlock: { stage: 'yard', sec: 180 } },
+  { id: 'shop', name: "North Pole Workshop", blurb: 'Conveyor belts carry you (and the horde) around the toy factory.',
+    seed: 1224, obstacleCount: 44, mix: { bench: 30, toys: 24, pillar: 22, gifts: 16 },
+    ground: { kind: 'planks', base: '#8a5a34', dark: '#6e4426', light: '#a56d40' }, outside: '#2a1408', dark: 0.7,
+    zones: 'belts', indoor: true, music: ['housetop', 'jolly', 'deck'], icon: 'sentry',
+    unlock: { stage: 'lake', sec: 180 } },
+  { id: 'lot', name: 'Mall Parking Lot', blurb: 'Detroit, Christmas Eve. Darts that hit a car set off its alarm - and the horde hears it.',
+    seed: 313, obstacleCount: 48, mix: { car: 52, snowbank: 18, cartcorral: 10, tree: 8 },
+    ground: { kind: 'asphalt', base: '#3d4249', dark: '#30353b', light: '#4b525a' }, outside: '#101418', dark: 1.1,
+    lamps: 26, music: ['wenceslas', 'tannenbaum', 'jingle'], icon: 'coin',
+    unlock: { stage: 'shop', sec: 240 } },
+  { id: 'forest', name: 'Candy Cane Forest', blurb: 'Dense, dark woods. Spitters love it here.',
+    seed: 2512, obstacleCount: 95, mix: { pine: 55, canetree: 25, rock: 12, reeds: 8 },
+    ground: { kind: 'snow', base: '#dde8f0', dark: '#bccbd8', light: '#f4f8fb' }, outside: '#0b1512', dark: 1.22,
+    typeMult: { spitter: 2.2, noodle: 1.4 }, music: ['godrest', 'carol', 'silent'], icon: 'cane',
+    unlock: { stage: 'lot', sec: 240 } },
+];
+const stageById = (id) => STAGES.find((s) => s.id === id) || STAGES[0];
+
+function stageUnlocked(id, best) {
+  const st = stageById(id);
+  if (!st.unlock || (CONFIG.stages && CONFIG.stages.unlockAll)) return true;
+  return ((best || {})[st.unlock.stage] || 0) >= st.unlock.sec;
+}
+
+// obstacle shapes by kind
+const OB_KINDS = {
+  tree:      (r) => ({ shape: 'circle', r: 26 + r() * 16 }),
+  pine:      (r) => ({ shape: 'circle', r: 22 + r() * 18, kind: 'tree', pine: true }),
+  canetree:  (r) => ({ shape: 'circle', r: 24 + r() * 10, kind: 'tree', cane: true }),
+  snowman:   (r) => ({ shape: 'circle', r: 22 + r() * 8 }),
+  rock:      (r) => ({ shape: 'circle', r: 16 + r() * 16 }),
+  reeds:     (r) => ({ shape: 'circle', r: 14 + r() * 8 }),
+  pillar:    (r) => ({ shape: 'circle', r: 16 + r() * 6 }),
+  gifts:     (r) => ({ shape: 'rect', w: 60 + r() * 80, h: 50 + r() * 60 }),
+  fence:     (r) => { const h = r() < 0.5, len = 160 + r() * 160; return { shape: 'rect', w: h ? len : 18, h: h ? 18 : len }; },
+  hut:       (r) => ({ shape: 'rect', w: 70 + r() * 30, h: 60 + r() * 20 }),
+  bench:     (r) => { const h = r() < 0.6; return { shape: 'rect', w: h ? 150 + r() * 80 : 56, h: h ? 56 : 150 + r() * 80 }; },
+  toys:      (r) => ({ shape: 'rect', w: 60 + r() * 50, h: 50 + r() * 40 }),
+  car:       (r) => { const h = r() < 0.5; return { shape: 'rect', w: h ? 92 : 46, h: h ? 46 : 92, color: ['#c8102e', '#2b5fa8', '#e8e8ea', '#2a2a30', '#6a7480', '#0b6e4f', '#d9a21b'][Math.floor(r() * 7)] }; },
+  snowbank:  (r) => { const h = r() < 0.5, len = 120 + r() * 120; return { shape: 'rect', w: h ? len : 40, h: h ? 40 : len }; },
+  cartcorral:(r) => { const h = r() < 0.5; return { shape: 'rect', w: h ? 110 : 30, h: h ? 30 : 110 }; },
+};
+
+function buildZones(st, rng) {
+  const A = CONFIG.arena, out = [];
+  if (st.zones === 'lake') {
+    out.push({ kind: 'ice', shape: 'ellipse', x: A.width / 2, y: A.height / 2, rx: 1050, ry: 620 });
+    for (let i = 0; i < 4; i++) out.push({ kind: 'ice', shape: 'ellipse', x: 250 + rng() * (A.width - 500), y: i % 2 ? 200 + rng() * 150 : A.height - 200 - rng() * 150, rx: 140 + rng() * 120, ry: 90 + rng() * 60 });
+  } else if (st.zones === 'belts') {
+    for (let i = 0, tries = 0; i < 9 && tries < 300; tries++) {
+      const horiz = rng() < 0.6, len = 320 + rng() * 260, w = horiz ? len : 64, h = horiz ? 64 : len;
+      const x = 120 + rng() * (A.width - 240 - w), y = 120 + rng() * (A.height - 240 - h);
+      if (Math.hypot(x + w / 2 - A.width / 2, y + h / 2 - A.height / 2) < 220) continue;
+      if (out.some((b) => x < b.x + b.w + 60 && x + w + 60 > b.x && y < b.y + b.h + 60 && y + h + 60 > b.y)) continue;
+      const dir = rng() < 0.5 ? 1 : -1;
+      out.push({ kind: 'belt', shape: 'rect', x, y, w, h, dx: horiz ? dir : 0, dy: horiz ? 0 : dir, speed: 120 });
+      i++;
+    }
+  }
+  return out;
+}
+
+function inZone(z, x, y) {
+  if (z.shape === 'ellipse') return ((x - z.x) / z.rx) ** 2 + ((y - z.y) / z.ry) ** 2 < 1;
+  return x > z.x && x < z.x + z.w && y > z.y && y < z.y + z.h;
+}
+function zoneAt(g, x, y) { if (g.zones) for (const z of g.zones) if (inZone(z, x, y)) return z; return null; }
+
+// Ice: velocity changes slowly (you slide). Belts: add the belt's speed. Returns [vx, vy].
+function groundMove(g, e, vx, vy, dt) {
+  const z = g.zones && g.zones.length ? zoneAt(g, e.x, e.y) : null;
+  if (z && z.kind === 'ice') {
+    if (e.svx === undefined) { e.svx = vx; e.svy = vy; }
+    const k = Math.min(1, dt * 2.2);
+    e.svx += (vx - e.svx) * k; e.svy += (vy - e.svy) * k;
+    e.onIce = true;
+    return [e.svx, e.svy];
+  }
+  e.svx = vx; e.svy = vy; e.onIce = false;
+  if (z && z.kind === 'belt') return [vx + z.dx * z.speed, vy + z.dy * z.speed];
+  return [vx, vy];
+}
+
+function buildStageObstacles(st) {
+  const A = CONFIG.arena, rng = mulberry32(st.seed), obs = [];
+  const zones = buildZones(st, rng);
+  const kinds = Object.keys(st.mix);
+  const cx = A.width / 2, cy = A.height / 2;
+  let tries = 0;
+  while (obs.length < st.obstacleCount && tries++ < 6000) {
+    let roll = rng() * kinds.reduce((s, k) => s + st.mix[k], 0), kind = kinds[0];
+    for (const k of kinds) { roll -= st.mix[k]; if (roll <= 0) { kind = k; break; } }
+    const o = Object.assign({ kind, x: 0, y: 0 }, OB_KINDS[kind](rng));
+    if (st.id === 'lot' && kind === 'car') o.alarmT = 0;
+    const bw = o.shape === 'circle' ? o.r * 2 : o.w, bh = o.shape === 'circle' ? o.r * 2 : o.h;
+    let px = 90 + rng() * (A.width - 180 - bw), py = 90 + rng() * (A.height - 180 - bh);
+    if (st.id === 'lot' && o.kind === 'car') { px = Math.round(px / 50) * 50; py = Math.round(py / 50) * 50; }   // cars line up in rows
+    if (o.shape === 'circle') { o.x = px + o.r; o.y = py + o.r; } else { o.x = px; o.y = py; }
+    const ox = px + bw / 2, oy = py + bh / 2;
+    if (Math.hypot(ox - cx, oy - cy) < 260) continue;   // keep the start clear
+    // keep ice clear except huts (ice fishing!) and keep belts clear entirely
+    const onZone = zones.some((z) => inZone(z, ox, oy) || inZone(z, px, py) || inZone(z, px + bw, py + bh) || inZone(z, px + bw, py) || inZone(z, px, py + bh));
+    if (onZone && !(o.kind === 'hut')) continue;
+    const m = st.id === 'forest' ? 36 : st.id === 'lot' && o.kind === 'car' ? 18 : 70; let ok = true;
+    for (const q of obs) if (px < q.bx + q.bw + m && px + bw + m > q.bx && py < q.by + q.bh + m && py + bh + m > q.by) { ok = false; break; }
+    if (!ok) continue;
+    o.bx = px; o.by = py; o.bw = bw; o.bh = bh;
+    obs.push(o);
+  }
+  return { obs, zones };
+}
+
+function obstacleAt(g, x, y) {
+  for (const o of g.obstacles) {
+    if (x < o.bx || x > o.bx + o.bw || y < o.by || y > o.by + o.bh) continue;
+    if (o.shape === 'circle' ? (x - o.x) ** 2 + (y - o.y) ** 2 < o.r * o.r : true) return o;
+  }
+  return null;
+}
+
+// a dart hit something solid at (x, y)
+function stageDartHit(g, x, y) {
+  if (g.stage.id !== 'lot') return;
+  const o = obstacleAt(g, x + 0.01, y + 0.01) || obstacleAt(g, x, y);
+  if (!o || o.kind !== 'car') return;
+  if ((o.alarmT || 0) > 0) { o.alarmT = Math.max(o.alarmT, 4); return; }
+  o.alarmT = 6;
+  emitNoise(g, o.x + o.w / 2, o.y + o.h / 2, 950);
+  say(g, o.x + o.w / 2, o.y - 10, 'WEE-OO WEE-OO!', '#ff6b6b');
+  if (g.phase === 1 && Math.random() < 0.5) say(g, g.p.x, g.p.y - 34, pick(['Oops.', 'Not the car!', "That's gonna draw a crowd...", 'My bad!']), '#cfe6ff');
+}
+
+function updateStage(g, dt) {
+  if (g.stage.id === 'lot') {
+    for (const o of g.obstacles) if (o.alarmT > 0) {
+      o.alarmT -= dt;
+      o.honkT = (o.honkT || 0) - dt;
+      if (o.honkT <= 0) { o.honkT = 1; emitNoise(g, o.x + o.w / 2, o.y + o.h / 2, 700); if (Math.random() < 0.4) say(g, o.x + o.w / 2, o.y - 8, 'WEE-OO!', '#ff6b6b'); }
+    }
+  }
+  if (g.zones && g.zones.length) {                 // belts carry gems, darts on the ground and presents too
+    for (const z of g.zones) {
+      if (z.kind !== 'belt') continue;
+      const mv = (o) => { if (inZone(z, o.x, o.y)) { o.x += z.dx * z.speed * dt; o.y += z.dy * z.speed * dt; } };
+      for (const gem of g.gems) mv(gem);
+      for (const d of g.darts) mv(d);
+      for (const pr of g.presents) mv(pr);
+    }
+  }
+}

@@ -156,5 +156,38 @@ console.log('files:', files.join(', '));
   run('CONFIG').zombies.count = 120;
 }
 
+// ---- stages ----
+for (const st of run('STAGES')) {
+  const r = run('defaultRun()'); r.stage = st.id;
+  const g = run('newGame')(r);
+  let err = null;
+  try { for (let t = 0; t < 90; t++) step(g, 1, { ...idle, mx: Math.cos(t), my: Math.sin(t * 0.7) }); } catch (e) { err = e; }
+  check('stage ' + st.id + ': ' + g.obstacles.length + ' obstacles, ' + g.zones.length + ' zones, runs 90s', !err && g.obstacles.length > 20, err && err.message);
+  // player start spot is free
+  const g2 = run('newGame')(r);
+  check('stage ' + st.id + ': start spot is clear', !run('pointBlocked')(g2, g2.p.x, g2.p.y));
+}
+{
+  const r = run('defaultRun()'); r.stage = 'lake';
+  const g = run('newGame')(r); g.zombies.length = 0; run('CONFIG').zombies.count = 0; g.humans.length = 0;
+  const p = g.p; p.x = 1600; p.y = 1000;
+  step(g, 1, { ...idle, mx: 1 }); step(g, 0.3, idle);
+  check('ice: you keep sliding after letting go', p.svx > 40, Math.round(p.svx));
+  r.stage = 'shop'; const g2 = run('newGame')(r); g2.zombies.length = 0; g2.humans.length = 0;
+  const belt = g2.zones[0]; g2.p.x = belt.x + belt.w / 2; g2.p.y = belt.y + belt.h / 2; const x0 = g2.p.x, y0 = g2.p.y;
+  step(g2, 0.5, idle);
+  check('workshop: a conveyor belt carries you', Math.hypot(g2.p.x - x0, g2.p.y - y0) > 30, Math.round(Math.hypot(g2.p.x - x0, g2.p.y - y0)));
+  r.stage = 'lot'; const g3 = run('newGame')(r);
+  const car = g3.obstacles.find((o) => o.kind === 'car');
+  run('stageDartHit')(g3, car.x + car.w / 2, car.y + car.h / 2);
+  check('parking lot: hitting a car sets off its alarm + noise', car.alarmT > 0 && g3.noises.some((n) => n.r >= 900));
+  run('CONFIG').zombies.count = 120;
+}
+{
+  const best = {};
+  check('only the backyard is open at first', run('STAGES').filter((s) => run('stageUnlocked')(s.id, best)).length === 1);
+  best.yard = 200; check('surviving 3:00 in the yard opens the lake', run('stageUnlocked')('lake', best));
+}
+
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);
