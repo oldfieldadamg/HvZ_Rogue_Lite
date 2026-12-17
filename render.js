@@ -163,13 +163,18 @@ function shade(ctx, x, y, r) {
   ctx.fillStyle = 'rgba(0,0,30,0.12)'; ctx.beginPath(); ctx.arc(x + r * 0.35, y + r * 0.4, r * 0.55, 0, 6.3); ctx.fill();
 }
 // Arms holding a foam blaster out front.
-function armsGun(ctx, x, y, r, a, sleeve, moab, band, noArms) {
+function armsGun(ctx, x, y, r, a, sleeve, moab, band, noArms, gun, kick) {
   const c = Math.cos(a), s = Math.sin(a), px = -s, py = c;
   ctx.lineCap = 'round'; ctx.lineWidth = r * 0.34; ctx.strokeStyle = sleeve;
   if (!noArms) for (const k of [-1, 1]) { ctx.beginPath(); ctx.moveTo(x + px * k * r * 0.8, y + py * k * r * 0.8); ctx.lineTo(x + c * r * 1.15 + px * k * r * 0.2, y + s * r * 1.15 + py * k * r * 0.2); ctx.stroke(); }
   if (band && !noArms) {                            // orange bandana tied round each upper arm
     ctx.strokeStyle = band; ctx.lineWidth = r * 0.5;
     for (const k of [-1, 1]) { const bx = x + px * k * r * 0.82 + c * r * 0.3, by = y + py * k * r * 0.82 + s * r * 0.3; ctx.beginPath(); ctx.moveTo(bx - c * 2, by - s * 2); ctx.lineTo(bx + c * 2.5, by + s * 2.5); ctx.stroke(); }
+  }
+  if (gun && typeof BLASTERS !== 'undefined' && BLASTERS.has(gun)) {   // pixel-art blaster in the hands
+    const k = r >= 12 ? 2 : 1.5, hx = x + c * r * 0.35, hy = y + s * r * 0.35 + 5;
+    BLASTERS.draw(ctx, gun, hx, hy, a, k, kick || 0, (kick || 0) > 0.15);
+    ctx.lineCap = 'butt'; return;
   }
   const L = moab ? 22 : 15;
   ctx.lineWidth = r * (moab ? 0.55 : 0.42); ctx.strokeStyle = '#2b2f36'; ctx.beginPath(); ctx.moveTo(x + c * r * 0.8, y + s * r * 0.8); ctx.lineTo(x + c * (r + L), y + s * (r + L)); ctx.stroke();
@@ -574,8 +579,10 @@ function drawWorld(ctx, g) {
     ctx.globalAlpha = h.state === 'tagged' ? 0.5 : 1;
     shadow(ctx, h.x, h.y, h.r);
     if (CONFIG.visual.sprites) {
+      const behind = Math.sin(h.face || 0) < -0.4, gun = h.gun || 'outlaw', kk = Math.max(0, (h.kick || 0));
+      if (h.state === 'active' && behind) armsGun(ctx, h.x, h.y - 2, h.r, h.face || 0, '#2b5fa8', false, '#ff8a00', true, gun, kk);
       Sprites.human(ctx, h, 'ally' + (h.look | 0), h.face || 0);
-      if (h.state === 'active') armsGun(ctx, h.x, h.y - 2, h.r, h.face || 0, '#2b5fa8', false, '#ff8a00', true);
+      if (h.state === 'active' && !behind) armsGun(ctx, h.x, h.y - 2, h.r, h.face || 0, '#2b5fa8', false, '#ff8a00', true, gun, kk);
     } else {
     if (h.state === 'active') armsGun(ctx, h.x, h.y, h.r, h.face || 0, '#2b5fa8', false, '#ff8a00');
     disc(ctx, h.x, h.y, h.r, h.state === 'tagged' ? '#9fb4c8' : '#5aa9ff', '#1b4b8a'); shade(ctx, h.x, h.y, h.r); hat(ctx, h.x, h.y - h.r * 0.2, h.r * 0.8);
@@ -602,8 +609,12 @@ function drawWorld(ctx, g) {
     shadow(ctx, p.x, p.y, p.r);
     const pa = p.aimT > 0 ? p.aim : Math.atan2(p.dy, p.dx), moab = CONFIG.blasters[p.blaster].id === 'moab';
     if (CONFIG.visual.sprites) {
+      const gun = CONFIG.blasters[p.blaster].id, behind = Math.sin(pa) < -0.4;
+      if (gun === 'proton') drawProtonPack(ctx, p.x, p.y, p.r, pa, false);
+      if (behind) armsGun(ctx, p.x, p.y - 2, p.r, pa, '#1f4d99', moab, '#ff8a00', true, gun, p.kick);
       Sprites.human(ctx, p, g.run.char, pa);
-      armsGun(ctx, p.x, p.y - 2, p.r, pa, '#1f4d99', moab, '#ff8a00', true);
+      if (!behind) armsGun(ctx, p.x, p.y - 2, p.r, pa, '#1f4d99', moab, '#ff8a00', true, gun, p.kick);
+      if (gun === 'proton') drawProtonPack(ctx, p.x, p.y, p.r, pa, true);
     } else {
     armsGun(ctx, p.x, p.y, p.r, pa, '#1f4d99', moab, '#ff8a00');
     disc(ctx, p.x, p.y, p.r, '#2a6fdb', '#fff'); shade(ctx, p.x, p.y, p.r); hat(ctx, p.x, p.y - p.r * 0.2, p.r * 0.9);
@@ -660,7 +671,9 @@ function drawWorld(ctx, g) {
   }
   for (const h of g.humans) if (h.stunT > 0 && vis(h.x, h.y, 20)) for (let k = 0; k < 3; k++) { const a = t * 5 + k * 2.1; ctx.fillStyle = '#ffd166'; ctx.fillRect(Math.round(h.x + Math.cos(a) * 12 - 2), Math.round(h.y - 24 + Math.sin(a) * 4 - 2), 4, 4); }
   drawVsAir(ctx, g, vis);
-  for (const gr of g.grenades) { disc(ctx, gr.x, gr.y, 7, '#fff', '#c8102e'); ctx.fillStyle = '#c8102e'; ctx.fillRect(gr.x - 7, gr.y - 1.5, 14, 3); }
+  for (const gr of g.grenades) {
+    ctx.save(); ctx.translate(gr.x, gr.y); ctx.rotate(gr.life * 9); drawIcon(ctx, 'sock', 0, 0, gr.mini ? 12 : 18); ctx.restore();
+  }
   for (const bl of g.blasts) {
     const k = 1 - bl.t / bl.max;
     ctx.globalAlpha = 0.5 * (1 - k); disc(ctx, bl.x, bl.y, bl.r * (0.3 + 0.7 * k), '#fff', '#c8102e'); ctx.globalAlpha = 1;

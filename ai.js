@@ -16,6 +16,9 @@ const ALLY_PERS = {
   socker:   { flee: 1.0, shoot: 1.0, speed: 1.0, slotR: 110, label: 'sock thrower' },
 };
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
+// ally blasters: magazine, fire-rate multiplier, reload seconds
+const ALLY_GUN = { jolt: { mag: 1, rate: 1.5, reload: 0.9 }, outlaw: { mag: 5, rate: 1, reload: 1.1 }, stryfe: { mag: 14, rate: 0.75, reload: 1.6 }, fdl3: { mag: 22, rate: 0.6, reload: 2.1 } };
+const ALLY_GUNS = { brave: ['stryfe', 'fdl3', 'stryfe'], cautious: ['outlaw', 'jolt', 'stryfe'], scout: ['outlaw', 'jolt'], socker: ['outlaw', 'stryfe'] };
 
 function emitNoise(g, x, y, r) { g.noises.push({ x, y, r, t: 0.45 }); }
 function mark(g, e, ch, color) { if (g.marks.length < 40) g.marks.push({ e, ch, color, t: 0.9 }); }
@@ -128,7 +131,8 @@ function initAlly(g, h) {
   h.name = free.length ? pick(free) : pick(ALLY_NAMES);
   h.pers = pick(Object.keys(ALLY_PERS));
   h.slotA = rand(0, 6.283); h.slotR = ALLY_PERS[h.pers].slotR * rand(0.85, 1.15);
-  h.mag = 6 + Math.floor(Math.random() * 7); h.ammo = h.mag; h.reloadT = 0;
+  h.gun = pick(ALLY_GUNS[h.pers]);
+  const G = ALLY_GUN[h.gun]; h.mag = G.mag; h.ammo = h.mag; h.reloadT = 0; h.kick = 0;
   h.stam = 1; h.sprint = false; h.sockT = rand(6, 12); h.noiseT = 0; h.scan = rand(0, 6.28);
 }
 
@@ -166,7 +170,7 @@ function updateHumans(g, dt) {
     if (!h.name) initAlly(g, h);
     const PS = ALLY_PERS[h.pers];
     if (h.stunT > 0) { h.stunT -= dt; continue; }
-    h.shootT -= dt; h.sockT -= dt; h.noiseT -= dt;
+    h.shootT -= dt; h.sockT -= dt; h.noiseT -= dt; h.kick = Math.max(0, (h.kick || 0) - dt * 7);
     if (h.reloadT > 0) { h.reloadT -= dt; if (h.reloadT <= 0) h.ammo = h.mag; }
 
     let best = null, bd = Infinity;
@@ -214,9 +218,9 @@ function updateHumans(g, dt) {
     if (inRange && h.shootT <= 0 && h.reloadT <= 0 && h.ammo > 0 && segClear(g, h.x, h.y, best.x, best.y, 2)) {
       const a = Math.atan2(best.y - h.y, best.x - h.x) + rand(-0.14, 0.14);   // not perfectly accurate
       g.bullets.push({ x: h.x, y: h.y, vx: Math.cos(a) * H.bulletSpeed, vy: Math.sin(a) * H.bulletSpeed, life: 0.9, dmg: H.bulletDamage, pierce: 0, owner: 'h', src: h, hit: [], color: '#9bd1ff' });
-      h.shootT = (H.shootCooldown + rand(0, 0.3)) * PS.shoot;
+      h.shootT = (H.shootCooldown + rand(0, 0.3)) * PS.shoot * ALLY_GUN[h.gun].rate; h.kick = 1;
       if (h.noiseT <= 0) { emitNoise(g, h.x, h.y, 300); h.noiseT = 0.6; }
-      if (--h.ammo <= 0) { h.reloadT = rand(1.4, 2.1); if (Math.random() < 0.35) say(g, h.x, h.y - 22, pick(['Reloading!', 'Mag out!', 'Cover me!']), '#cfe6ff'); }
+      if (--h.ammo <= 0) { h.reloadT = ALLY_GUN[h.gun].reload * rand(0.9, 1.3); if (Math.random() < 0.35) say(g, h.x, h.y - 22, pick(['Reloading!', 'Mag out!', 'Cover me!']), '#cfe6ff'); }
     }
     if (h.pers === 'socker' && best && d > 90 && d < 320 && h.sockT <= 0) {
       g.grenades.push({ x: h.x, y: h.y, tx: best.x, ty: best.y, life: 1.4, ally: true });
