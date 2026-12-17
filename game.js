@@ -109,7 +109,7 @@ function newGame() {
       x: A.width / 2, y: A.height / 2, r: P.radius, dx: 1, dy: 0,
       antidote: false, armor: false, invuln: 0,
       eff: { speed: 0, rapid: 0, shield: 0, cloak: 0 },
-      fireT: 0.3, blaster: 0, ammo: CONFIG.blasters[0].mag, reloadT: 0, reloadTotal: 1, kick: 0, aim: 0, aimT: 0, sockLvl: 0, sockT: 2, caneLvl: 0, caneA: 0,
+      fireT: 0.3, blaster: 0, ammo: CONFIG.blasters[0].mag, reloadT: 0, jamT: 0, jamTotal: 3, reloadTotal: 1, kick: 0, aim: 0, aimT: 0, sockLvl: 0, sockT: 2, caneLvl: 0, caneA: 0,
       hp: P.zombieHp, downed: 0,
     },
     level: 1, xp: 0, choices: null,
@@ -123,6 +123,8 @@ function newGame() {
   };
   g.nav = buildNav(g.obstacles);
   g.decor = buildDecor(g);
+  g.base = freeSpot(g, CONFIG.arena.width / 2, CONFIG.arena.height / 2, 0, 300, 70);
+  g.colT = CONFIG.zombies.tactics.columnEverySec; g.formation = null;
   for (let i = 0; i < CONFIG.zombies.count; i++) spawnZombie(g);
   for (let i = 0; i < CONFIG.humans.count; i++) g.humans.push(makeHuman(g, CONFIG.humans.startMinDist, CONFIG.humans.startMaxDist));   // you start with allies
   return g;
@@ -363,6 +365,75 @@ function seenByHumans(g, z) {
   for (const h of g.humans) if (!h.dead && h.state === 'active' && see(h)) return true;
   return false;
 }
+// ---- late-game tactics: tank escorts and column rushes ----
+function updateTactics(g, dt) {
+  const T = CONFIG.zombies.tactics;
+  if (g.t < T.fromSec) return;
+  const zs = g.zombies, F = g.formation;
+  const ok = (z) => z && !z.dead && z.state === 'active';
+  const tanks = [];
+  for (const z of zs) { z.escN = 0; if (ok(z) && CONFIG.zombies.types[z.type].immortal) tanks.push(z); }
+  for (const z of zs) {
+    if (z.col && !ok(z)) z.col = null;
+    if (z.escort) { if (ok(z.escort)) z.escort.escN++; else z.escort = null; }
+    if (!ok(z)) z.escort = null;
+  }
+  // escorts: shelter behind a tank
+  if (tanks.length) for (const z of zs) {
+    if (!ok(z) || z.col || z.escort) continue;
+    const d = CONFIG.zombies.types[z.type];
+    if (d.immortal || d.plants) continue;
+    let best = null, bd = T.escortRange * T.escortRange;
+    for (const k of tanks) { const q = (k.x - z.x) ** 2 + (k.y - z.y) ** 2; if (q < bd && k.escN < T.escortsPerTank) { bd = q; best = k; } }
+    if (best) { z.escort = best; z.escIdx = best.escN++; z.slot = z.slot || { x: z.x, y: z.y }; }
+  }
+  // column rush
+  if (F) {
+    F.t += dt;
+    const live = F.members.filter((z) => z.col && ok(z));
+    if (F.state === 'form') {
+      const ready = live.every((z) => Math.hypot(z.col.x - z.x, z.col.y - z.y) < 40);
+      if (live.length < 3 || (!ready && F.t < T.formSec)) { if (live.length < 3) endColumn(g, T); }
+      else if (ready || F.t >= T.formSec) {
+        F.state = 'rush'; F.t = 0;
+        for (const z of live) say(g, z.x, z.y - z.r - 10, 'RUSH!', '#ff8a3c');
+        if (g.phase === 1) banner(g, 'COLUMN RUSH!', '#ff8a3c', 2);
+      }
+    } else if (F.t >= T.rushSec || live.length < 2) endColumn(g, T);
+    return;
+  }
+  g.colT -= dt;
+  if (g.colT > 0) return;
+  g.colT = 6;
+  const pts = [];
+  if (g.phase === 1 && g.p.eff.cloak <= 0) pts.push(g.p);
+  for (const h of g.humans) if (!h.dead && h.state === 'active') pts.push(h);
+  if (!pts.length) return;
+  let cx = 0, cy = 0; for (const q of pts) { cx += q.x; cy += q.y; } cx /= pts.length; cy /= pts.length;
+  const A = CONFIG.arena;
+  for (let tr = 0; tr < 8; tr++) {
+    const a = rand(0, 6.283), ux = Math.cos(a), uy = Math.sin(a);
+    const sx = cx + ux * T.stagingDist, sy = cy + uy * T.stagingDist;
+    if (sx < 100 || sy < 100 || sx > A.width - 100 || sy > A.height - 100) continue;
+    const last = { x: sx + ux * T.columnSpacing * (T.columnSize - 1), y: sy + uy * T.columnSpacing * (T.columnSize - 1) };
+    if (last.x < 40 || last.y < 40 || last.x > A.width - 40 || last.y > A.height - 40) continue;
+    if (!segClear(g, last.x, last.y, cx, cy, 14)) continue;
+    const cand = zs.filter((z) => ok(z) && !z.col && !z.escort && !CONFIG.zombies.types[z.type].immortal && !CONFIG.zombies.types[z.type].plants && (z.x - sx) ** 2 + (z.y - sy) ** 2 < 1500 * 1500)
+      .sort((p1, p2) => (p1.x - sx) ** 2 + (p1.y - sy) ** 2 - (p2.x - sx) ** 2 - (p2.y - sy) ** 2).slice(0, T.columnSize);
+    if (cand.length < 4) return;
+    const members = [];
+    cand.forEach((z, i) => { z.col = { x: sx + ux * T.columnSpacing * i, y: sy + uy * T.columnSpacing * i }; members.push(z); });
+    g.formation = { state: 'form', t: 0, members, tx: cx, ty: cy, sx, sy, ex: last.x, ey: last.y, target: { x: cx, y: cy } };
+    if (g.phase === 1) banner(g, 'The horde is lining up a column rush!', '#ff8a3c', 3);
+    say(g, sx, sy - 20, 'Form up!', '#ff8a3c');
+    return;
+  }
+}
+function endColumn(g, T) {
+  if (g.formation) for (const z of g.formation.members) z.col = null;
+  g.formation = null; g.colT = T.columnEverySec;
+}
+
 function becomeActive(g, z) { initZombie(z, rollType(g, z)); }
 
 function plantBoomer(g, z, byPlayer) {
@@ -418,6 +489,7 @@ function updateZombies(g, dt) {
 
   g.navBudget = 4;                                    // at most 4 flow-field rebuilds per frame
   if (g.fields.size > 14 || Math.floor(g.t) % 4 === 0) for (const [k, f] of g.fields) if (g.t - f.used > 3) g.fields.delete(k);
+  updateTactics(g, dt);
   const planted = [];
   for (const z of g.zombies) if (!z.dead && z.state === 'planted') planted.push(z);
 
@@ -478,8 +550,35 @@ function updateZombies(g, dt) {
     }
     const prey = nearestPrey(g, z.x, z.y, Z.aggroRange);
     const tx = prey ? prey.x : null, ty = prey ? prey.y : null;
-    let vx = 0, vy = 0, want = z.face;
-    if (prey) {
+    let vx = 0, vy = 0, want = z.face, handled = false;
+    const TT = Z.tactics, FF = g.formation;
+    if (z.col && FF && !def.immortal) {
+      handled = true;
+      if (FF.state === 'form') {
+        const d = Math.hypot(z.col.x - z.x, z.col.y - z.y);
+        if (d > 10) { const sd = steerDir(g, z, z.col); vx = sd.x * z.speed * scale * 1.2; vy = sd.y * z.speed * scale * 1.2; want = Math.atan2(sd.y, sd.x); }
+        else want = Math.atan2(FF.ty - z.y, FF.tx - z.x);
+      } else {
+        const sd = steerDir(g, z, prey || FF.target), m = z.speed * scale * TT.rushSpeedMult;
+        vx = sd.x * m; vy = sd.y * m; want = Math.atan2(sd.y, sd.x);
+      }
+    } else if (z.escort && !def.immortal) {
+      const tk = z.escort, tp = nearestPrey(g, tk.x, tk.y, 1400);
+      if (!tp || Math.hypot(tk.x - tp.x, tk.y - tp.y) < TT.breakDist) z.escort = null;   // close enough: break cover and charge
+      else {
+        const dd = Math.hypot(tk.x - tp.x, tk.y - tp.y) || 1, ux = (tk.x - tp.x) / dd, uy = (tk.y - tp.y) / dd, row = Math.floor(z.escIdx / 3), lat = ((z.escIdx % 3) - 1) * z.r * 2.1;
+        z.slot.x = tk.x + ux * (tk.r + z.r + 6 + row * z.r * 2.2) - uy * lat; z.slot.y = tk.y + uy * (tk.r + z.r + 6 + row * z.r * 2.2) + ux * lat;
+        const sx = z.slot.x - z.x, sy = z.slot.y - z.y, d = Math.hypot(sx, sy);
+        if (segClear(g, z.x, z.y, z.slot.x, z.slot.y, z.r)) {
+          handled = true;
+          const sp = Math.min(z.speed * scale * 1.25, d * 6 + tk.speed * scale);
+          if (d > 3) { vx = sx / d * sp; vy = sy / d * sp; }
+          want = Math.atan2(tp.y - z.y, tp.x - z.x);
+        }
+      }
+    }
+    if (handled) { /* movement chosen by tactics above */ }
+    else if (prey) {
       const sd = steerDir(g, z, prey);
       vx = sd.x * z.speed * scale; vy = sd.y * z.speed * scale; want = def.shield ? Math.atan2(ty - z.y, tx - z.x) : Math.atan2(sd.y, sd.x);
     } else {
@@ -591,6 +690,10 @@ function shoot(g, tx, ty) {
   puff(g, p.x + Math.cos(base) * 16, p.y + Math.sin(base) * 16, b.ball ? '#fff3a0' : '#ffd37a', 3, 70, 0.14);
   p.ammo = Math.max(0, p.ammo - b.count);
   if (p.ammo <= 0) { p.reloadTotal = Math.max(0.05, b.reload * rapid); p.reloadT = p.reloadTotal; }   // empty: reload
+  if (b.jam && Math.random() < b.jam * b.count * CONFIG.player.jamScale) {                              // jam!
+    p.jamT = p.jamTotal = CONFIG.player.jamFixSec; p.reloadT = 0;
+    say(g, p.x, p.y - 34, 'Dart jam!', '#ff6b6b'); say(g, p.x, p.y - 56, 'Aww jam it!', '#ffb36b');
+  }
 }
 
 function pointSegDist(px, py, ax, ay, bx, by) {
@@ -604,20 +707,26 @@ function updateWeapons(g, dt, inp) {
   p.fireT = Math.max(p.fireT - dt, -0.06); p.kick = Math.max(0, p.kick - dt * 7); p.aimT -= dt;
   const cloaked = p.eff.cloak > 0;
   const b = CONFIG.blasters[p.blaster];
+  if (p.jamT > 0) {                                  // clearing a jam, then the blaster has to reload
+    p.jamT -= dt;
+    if (p.jamT <= 0) { p.jamT = 0; p.reloadTotal = Math.max(0.05, b.reload * (p.eff.rapid > 0 ? CONFIG.powerups.rapid.mult : 1)); p.reloadT = p.reloadTotal; say(g, p.x, p.y - 34, 'Cleared!', '#9be37b'); }
+  }
   if (p.reloadT > 0) { p.reloadT -= dt; if (p.reloadT <= 0) { p.reloadT = 0; p.ammo = b.mag; } }   // reloading: cannot fire
 
   // Fire: manual (always allowed; reveals a cloaked player) or automatic at the nearest enemy.
-  for (let shots = 0; shots < 6 && p.fireT <= 0 && p.reloadT <= 0 && p.ammo > 0; shots++) {
+  if (b.manual && inp.aim) { p.aim = Math.atan2(inp.aim.y - p.y, inp.aim.x - p.x); p.aimT = 0.4; }   // big guns follow the cursor
+  for (let shots = 0; shots < 6 && p.fireT <= 0 && p.reloadT <= 0 && p.jamT <= 0 && p.ammo > 0; shots++) {
     if (inp.firing) {
       let tx, ty;
-      if (inp.aim) { tx = inp.aim.x; ty = inp.aim.y; }
+      if (inp.aim && (b.manual || inp.aimDown)) { tx = inp.aim.x; ty = inp.aim.y; }
+      else if (b.manual) { tx = p.x + p.dx * 100; ty = p.y + p.dy * 100; }
       else {
         const e = nearestEnemy(g, p.x, p.y, 99999);
         if (e) { tx = e.x; ty = e.y; } else { tx = p.x + p.dx * 100; ty = p.y + p.dy * 100; }
       }
       shoot(g, tx, ty);
       if (cloaked) { p.eff.cloak = 0; say(g, p.x, p.y - 20, 'Revealed!', '#ff8888'); }
-    } else if (!cloaked) {
+    } else if (!cloaked && !b.manual) {
       const e = nearestEnemy(g, p.x, p.y, b.range);
       if (!e) break;
       shoot(g, e.x, e.y);
@@ -786,9 +895,9 @@ function becomeZombie(g, byZanta) {
   g.phase = 2; g.humanSec = g.t;
   p.antidote = false; p.armor = false;
   for (const k in p.eff) p.eff[k] = 0;
-  p.hp = P.zombieHp; p.downed = 1.5; p.invuln = 3;
+  p.hp = P.zombieHp; p.downed = 1.5; p.invuln = 3; p.needBase = true; p.respT = 0;
   g.gems = []; g.presents = []; g.grenades = []; g.bullets = [];
-  banner(g, byZanta ? 'ZANTA TAGGED YOU! You are a zombie now.' : 'TAGGED! You are a zombie now. Hunt the humans!', '#7bdc7b', 3);
+  banner(g, (byZanta ? 'ZANTA TAGGED YOU! ' : 'TAGGED! ') + 'Slip out of sight, or reach the Zombie Base, to respawn.', '#7bdc7b', 4);
   if (g.t >= CONFIG.run.durationSec) endRun(g, false, byZanta ? 'Zanta got you in overtime.' : 'Tagged in overtime.');
 }
 
@@ -842,6 +951,16 @@ function updateZombiePlayer(g, dt, inp) {
   if (m > 0.05) { p.dx = inp.mx / m; p.dy = inp.my / m; }
   p.x += inp.mx * P.zombieSpeed * dt; p.y += inp.my * P.zombieSpeed * dt;
   resolve(g, p);
+  if (p.needBase) {                                  // freshly turned: must get clear of the humans before tagging
+    p.respT -= dt;
+    if (p.respT <= 0) {
+      p.respT = 0.2;
+      if (Math.hypot(p.x - g.base.x, p.y - g.base.y) < P.baseRadius || !seenByHumans(g, p)) {
+        p.needBase = false; p.invuln = Math.max(p.invuln, 1); say(g, p.x, p.y - 24, 'Respawned!', '#9be37b'); banner(g, 'RESPAWNED! Hunt the humans.', '#7bdc7b', 2.5);
+      }
+    }
+    if (p.needBase) return;
+  }
   for (const h of g.humans) {
     if (h.dead || h.state !== 'active') continue;
     if ((h.x - p.x) ** 2 + (h.y - p.y) ** 2 < (h.r + p.r + P.zombieReach) ** 2) tagHuman(g, h, true);
@@ -954,7 +1073,7 @@ function pickChoices(g) {
 function chooseUpgrade(g, i) {
   if (g.mode !== 'levelup' || !g.choices || !g.choices[i]) return;
   const id = g.choices[i].id, p = g.p;
-  if (id === 'blaster') { p.blaster++; p.ammo = CONFIG.blasters[p.blaster].mag; p.reloadT = 0; }   // new blaster comes loaded
+  if (id === 'blaster') { p.blaster++; p.ammo = CONFIG.blasters[p.blaster].mag; p.reloadT = 0; p.jamT = 0; }   // new blaster comes loaded
   else if (id === 'sock') { p.sockLvl++; p.sockT = 0.5; }
   else if (id === 'cane') p.caneLvl++;
   else applyPowerup(g, id);
@@ -1000,7 +1119,18 @@ function updateGame(g, dt, inp) {
   } else if (g.phase === 2 && g.t >= dur) {
     endRun(g, false, 'Time ran out while you were a zombie.');
   } else if (g.phase === 2 && g.humans.length === 0) {
-    endRun(g, false, 'Every human was tagged. The horde wins early.');
+    if (g.chantT === undefined) {                    // the horde celebrates before the run ends
+      g.chantT = 3.2; g.chantSay = 0;
+      banner(g, 'ALL OF US, ALL OF US!', '#9be37b', 3.2);
+    }
+    g.chantT -= dt; g.chantSay -= dt;
+    if (g.chantSay <= 0) {
+      g.chantSay = 0.9;
+      const near = g.zombies.filter((z) => z.state === 'active' || z.state === 'planted').sort((a, b) => (a.x - g.p.x) ** 2 + (a.y - g.p.y) ** 2 - (b.x - g.p.x) ** 2 - (b.y - g.p.y) ** 2).slice(0, 9);
+      for (const z of near) say(g, z.x, z.y - z.r - 14, Math.random() < 0.5 ? 'All of Us!' : 'ALL OF US, ALL OF US!', '#9be37b');
+      say(g, g.p.x, g.p.y - 30, 'All of Us, All of Us!', '#c9ffb0');
+    }
+    if (g.chantT <= 0) endRun(g, false, 'Every human was tagged. The horde wins early.');
   }
 }
 

@@ -34,6 +34,12 @@ python -m http.server 8000     # then open http://localhost:8000
 - Present drops (random): speed boost, rapid fire, shield, antidote, body armor, cloak
 - **Cloak** (blue glow stick): zombies and Zanta ignore you and *all auto-fire stops* until you fire manually, which reveals you.
 - Blasters (magazine, then reload): Jolt 1 shot / 1s -> Outlaw 5 / 1s -> Stryfe 14 / 1.5s -> FDL-3 22 / 2s -> Proton Pack 500 (yellow Rival balls) / 3s -> **MOAB** (1000-round minigun, 50 darts/s, 5s reload, offered from level 10). Stryfe/FDL-3/Proton/MOAB reload times were my picks: change them in `config.js` (`mag`, `reload`) or in the pause > Settings menu. The ammo panel at the bottom of the screen shows the magazine and animates the reload.
+- Proton Pack and MOAB are manual: they never auto-fire. Aim with the mouse and hold click (or Space); on touch, the FIRE button shoots the way you are facing.
+- Blasters jam now and then ("Dart jam!" / "Aww jam it!"): 3s to clear, then it has to reload. Chance per blaster is `jam` in `config.js`; `player.jamScale` scales it (0 = off).
+- When a human is tagged they become a zombie and must find a safe respawn first: break line of sight from every human, or reach the **Zombie Base** (marked circle near the arena centre). Until then they cannot tag.
+- Late game (from 5:00, `zombies.tactics`): zombies shelter behind tanks as dart shields, and every ~28s a column of zombies lines up (orange dotted telegraph) then rushes together. When the last human turns the horde chants "All of Us, All of Us!".
+- Humans wear an orange bandana on their arms. Darts are drawn at nerf-dart proportions and the rounds no longer glow.
+- Pixel-art mode (`visual.pixel`, default 2; 0 = smooth) renders the world at 1/N resolution scaled up; the HUD stays crisp. Change it in Settings > Visuals.
 - Spent darts bounce off obstacles and settle on the ground.
 - Zombies walk around obstacles (grid flow-field) and a shot zombie only respawns once no human has line of sight to it (`zombies.sightRange`).
 - Night mode: dark arena lit around you, allies, the trees (string lights), presents and Zanta. `lighting.darkness` in config/settings (0 = daylight); `visual.snowfall`, `visual.footprints` too.

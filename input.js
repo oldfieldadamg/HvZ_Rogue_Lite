@@ -5,7 +5,7 @@ const Input = {
   keys: {},
   pressed: [],          // keys pressed since last frame (lowercase)
   taps: [],             // {x,y} screen taps/clicks since last frame
-  mouse: { x: 0, y: 0, down: false },
+  mouse: { x: 0, y: 0, down: false, seen: false },
   joy: null,            // {id, ox, oy, x, y}
   fireId: null,         // touch pointer id holding the FIRE button
   captureMove: false,   // set by main: true only while actually playing
@@ -35,7 +35,7 @@ const Input = {
       const x = e.clientX, y = e.clientY;
       this.down[e.pointerId] = { x, y, ly: y, moved: 0 };
       if (e.pointerType === 'mouse') {
-        this.mouse.x = x; this.mouse.y = y;
+        this.mouse.x = x; this.mouse.y = y; this.mouse.seen = true;
         if (e.button === 0) this.mouse.down = true;
       } else {
         this.isTouch = true;
@@ -54,7 +54,7 @@ const Input = {
         if (this.scrollMode) this.scrollDy -= e.clientY - d.ly;
         d.ly = e.clientY;
       }
-      if (e.pointerType === 'mouse') { this.mouse.x = e.clientX; this.mouse.y = e.clientY; }
+      if (e.pointerType === 'mouse') { this.mouse.x = e.clientX; this.mouse.y = e.clientY; this.mouse.seen = true; }
       else if (this.joy && this.joy.id === e.pointerId) { this.joy.x = e.clientX; this.joy.y = e.clientY; }
     });
     const up = (e) => {

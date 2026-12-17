@@ -98,14 +98,14 @@
       if (!paused) {
         const mv = Input.move();
         let aim = null;
-        if (Input.mouse.down && !Input.isTouch) aim = { x: UI.camX + Input.mouse.x / UI.z, y: UI.camY + Input.mouse.y / UI.z };
-        updateGame(game, dt, { mx: mv.x, my: mv.y, firing: Input.firing(), aim });
+        if (!Input.isTouch && Input.mouse.seen) aim = { x: UI.camX + Input.mouse.x / UI.z, y: UI.camY + Input.mouse.y / UI.z };
+        updateGame(game, dt, { mx: mv.x, my: mv.y, firing: Input.firing(), aim, aimDown: Input.mouse.down });
       }
       if (game.mode === 'end' && game.result && !game.result.saved) {
         game.result.saved = true;
         Store.addScore({ name: nameEl.value.trim() || 'Anonymous', sec: game.result.humanSec, win: game.result.win, tagged: game.result.tally });
       }
-      drawWorld(ctx, game);
+      drawWorldPixel(ctx, game);
       drawHUD(ctx, game, !Input.isTouch);
       if (game.mode === 'levelup') drawLevelUp(ctx, game);
       if (game.mode === 'end') drawEnd(ctx, game);

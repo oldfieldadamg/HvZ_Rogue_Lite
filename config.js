@@ -28,7 +28,10 @@ const CONFIG = {
     magnetRadius: 95,      // XP gems get pulled in from this far
     // phase 2 (player is a zombie)
     zombieSpeed: 210,      // slightly faster than the human speed above
-    zombieReach: 10,       // extra tag reach when you are the zombie
+    jamFixSec: 3,          // a jammed blaster takes this long to clear, then it must reload
+    jamScale: 1,           // multiplies every blaster's jam chance (0 = never jam)
+    zombieReach: 10,
+    baseRadius: 110,       // 'Zombie Base': a freshly turned player must reach it, or break line of sight from every human, before they can tag       // extra tag reach when you are the zombie
     zombieHp: 6,           // dart hits before being downed
     zombieDownedSec: 5,    // respawn delay when shot down by humans
     zombieInvulnSec: 1.5,
@@ -38,13 +41,13 @@ const CONFIG = {
   // (halved by the rapid-fire power-up). Starter blaster line-up. The player starts on index 0 and each blaster
   // upgrade moves one step up the list.
   blasters: [
-    { id: 'jolt',   name: 'Jolt',             damage: 1.5, cooldown: 0.6 , mag: 1,   reload: 1.0, count: 1, spread: 0,    jitter: 0,    speed: 540, range: 380, pierce: 0, color: '#ffb703' },
-    { id: 'outlaw', name: 'Dart Zone Outlaw', damage: 1.5, cooldown: 0.38, mag: 5,   reload: 1.0, count: 1, spread: 0,    jitter: 0.02, speed: 560, range: 420, pierce: 0, color: '#fb8500' },
-    { id: 'stryfe', name: 'Stryfe',           damage: 1.5, cooldown: 0.25, mag: 14,  reload: 1.5, count: 1, spread: 0,    jitter: 0.05, speed: 580, range: 450, pierce: 0, color: '#ff6b35' },
-    { id: 'fdl3',   name: 'FDL-3',            damage: 2,   cooldown: 0.16, mag: 22,  reload: 2.0, count: 1, spread: 0,    jitter: 0.06, speed: 620, range: 480, pierce: 1, color: '#e63946' },
-    { id: 'proton', name: 'Proton Pack',      damage: 2.5, cooldown: 0.10, mag: 500, reload: 3.0, count: 2, spread: 0.10, jitter: 0.05, speed: 660, range: 560, pierce: 3, color: '#ffe600', ball: true },  // yellow Rival balls
+    { id: 'jolt', jam: 0.015,    name: 'Jolt',             damage: 1.5, cooldown: 0.6 , mag: 1,   reload: 1.0, count: 1, spread: 0,    jitter: 0,    speed: 540, range: 380, pierce: 0, color: '#ffb703' },
+    { id: 'outlaw', jam: 0.02,  name: 'Dart Zone Outlaw', damage: 1.5, cooldown: 0.38, mag: 5,   reload: 1.0, count: 1, spread: 0,    jitter: 0.02, speed: 560, range: 420, pierce: 0, color: '#fb8500' },
+    { id: 'stryfe', jam: 0.012,  name: 'Stryfe',           damage: 1.5, cooldown: 0.25, mag: 14,  reload: 1.5, count: 1, spread: 0,    jitter: 0.05, speed: 580, range: 450, pierce: 0, color: '#ff6b35' },
+    { id: 'fdl3', jam: 0.006,    name: 'FDL-3',            damage: 2,   cooldown: 0.16, mag: 22,  reload: 2.0, count: 1, spread: 0,    jitter: 0.06, speed: 620, range: 480, pierce: 1, color: '#e63946' },
+    { id: 'proton', jam: 0.0008, manual: true,  name: 'Proton Pack',      damage: 2.5, cooldown: 0.10, mag: 500, reload: 3.0, count: 2, spread: 0.10, jitter: 0.05, speed: 660, range: 560, pierce: 3, color: '#ffe600', ball: true },  // yellow Rival balls
     // MOAB (Mother Of All Blasters): 1000-round minigun, 50 darts per second. Offered from level 'minLevel'.
-    { id: 'moab',   name: 'MOAB',             damage: 1.5, cooldown: 0.02, mag: 1000, reload: 5.0, count: 1, spread: 0, jitter: 0.12, speed: 700, range: 520, pierce: 1, color: '#d62828', minLevel: 10 },
+    { id: 'moab', jam: 0.0003, manual: true,    name: 'MOAB',             damage: 1.5, cooldown: 0.02, mag: 1000, reload: 5.0, count: 1, spread: 0, jitter: 0.12, speed: 700, range: 520, pierce: 1, color: '#d62828', minLevel: 10 },
   ],
 
   sock: {                  // sock grenade: lobbed at nearest zombie, AoE + stun
@@ -89,6 +92,19 @@ const CONFIG = {
     outSec: 5,
     speedScalePerMin: 0.06, // every minute zombies get this much faster (0.06 = +6%/min)
     aggroRange: 800,
+    tactics: {             // late-game coordination
+      fromSec: 300,        // tank escorts and column rushes start here
+      escortsPerTank: 4,   // zombies that shelter behind each tank, using it as a dart shield
+      escortRange: 450,    // how close a zombie must be to a tank to join its escort
+      breakDist: 230,      // escorts break cover and charge once the tank is this close to a human
+      columnEverySec: 28,  // a column rush is organised this often
+      columnSize: 9,       // zombies per column
+      columnSpacing: 30,   // gap between zombies queued in the column (px)
+      stagingDist: 650,    // the column lines up this far from the target, then all rush at once
+      rushSpeedMult: 1.4,
+      formSec: 10,         // max time allowed to line up
+      rushSec: 14,         // rush lasts this long
+    },
     sightRange: 650,       // a walked-away zombie only respawns when no human has a clear line of sight within this range
     spawnMinDist: 450, spawnMaxDist: 1500,
     // A type becomes available at 'fromSec'. 'weight' = how often it is rolled when a
@@ -125,6 +141,7 @@ const CONFIG = {
 
   visual: {
     snowfall: 140,         // falling snowflakes (0 = off)
+    pixel: 2,              // pixel-art mode: world rendered at 1/N size and scaled up (0 = smooth)
     footprints: true,      // footprints in the snow
   },
 
@@ -133,7 +150,9 @@ const CONFIG = {
   },
 
   darts: {
-    maxOnGround: 400,      // spent darts stay on the ground (oldest vanish past this many)
+    maxOnGround: 400,
+    length: 9,             // nerf-dart proportions: ~5:1 long and thin
+    width: 1.7,      // spent darts stay on the ground (oldest vanish past this many)
   },
 
   zanta: {                 // zombie Santa boss
