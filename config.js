@@ -140,7 +140,6 @@ const CONFIG = {
     },
   },
 
-  // Zombies mutter. Lines are picked by what the zombie is doing. Add your club's inside jokes here.
   // How alive the AI feels.
   ai: {
     hearDist: 170,         // zombies notice humans this close even without line of sight
@@ -148,6 +147,48 @@ const CONFIG = {
     allySprint: 1.45,
   },
 
+  // Survivors-style layer (vs.js).
+  vs: {
+    maxWeapons: 4,          // blaster + 3 more (sock, cane, snowball, aura, sentry)
+    maxPassives: 5,
+    rerolls: 2, skips: 2, banishes: 2,   // per run, on the level-up screen
+    gemMergeAt: 220,        // too many gems on the ground: the oldest merge into one big red gem
+    passives: {
+      cocoa:   { name: 'Hot Cocoa Thermos', desc: '+20% stamina and recovery.', max: 5, mods: { stamina: 0.2, stamRegen: 0.2 } },
+      mittens: { name: 'Wool Mittens', desc: '+8% fire rate.', max: 5, mods: { fire: 0.08 } },
+      boots:   { name: 'Elf Boots', desc: '+6% move speed.', max: 5, mods: { speed: 0.06 } },
+      sweater: { name: 'Lucky Sweater', desc: '+10% damage.', max: 5, mods: { dmg: 0.1 } },
+      tinsel:  { name: 'Tinsel', desc: '+25% pickup range.', max: 5, mods: { magnet: 0.25 } },
+      globe:   { name: 'Snow Globe', desc: '+10% XP.', max: 5, mods: { xp: 0.1 } },
+      star:    { name: 'Tree Topper Star', desc: '+10% range.', max: 5, mods: { range: 0.1 } },
+      hands:   { name: 'Elf Hands', desc: '-8% reload time.', max: 5, mods: { reload: 0.08 } },
+    },
+    weapons: {
+      snowball: { name: 'Snowball Flinger', desc: 'Lobs snowballs that splash and slow zombies.', up: 'More snowballs, more damage, faster.', max: 5,
+                  cooldown: 2.4, cdPerLevel: 0.25, count: 1, range: 420, speed: 520, damage: 1, dmgPerLevel: 0.4, splash: 34, slowSec: 2.2, freezeSec: 1.6 },
+      aura:     { name: 'Ugly Sweater Aura', desc: 'So ugly that nearby zombies recoil.', up: 'Uglier: bigger and stronger.', max: 5,
+                  radius: 62, rPerLevel: 12, tick: 0.55, damage: 0.35, dmgPerLevel: 0.15, knock: 10 },
+      sentry:   { name: 'Nutcracker Sentry', desc: 'Drops a nutcracker that fires darts for a few seconds.', up: 'Lasts longer, deploys more often.', max: 5,
+                  cooldown: 14, cdPerLevel: 1.5, life: 6, lifePerLevel: 1, range: 330, fireSec: 0.45, damage: 1 },
+    },
+    // A maxed weapon + its partner passive evolves when you open a treasure chest.
+    evolutions: [
+      { weapon: 'sock', passive: 'tinsel', name: 'Stocking Stuffer', desc: 'Every sock blast throws three more!' },
+      { weapon: 'cane', passive: 'mittens', name: 'Peppermint Twister', desc: 'Four canes, spinning twice as fast.' },
+      { weapon: 'snowball', passive: 'globe', name: 'Blizzard', desc: 'Huge snowballs freeze zombies solid.' },
+      { weapon: 'aura', passive: 'cocoa', name: 'Hideous Holiday Sweater', desc: 'Massive aura that stuns everything it touches.' },
+      { weapon: 'sentry', passive: 'sweater', name: 'Nutcracker Battalion', desc: 'Three nutcrackers deploy at once and fire faster.' },
+    ],
+    elite: { firstSec: 70, everySec: [55, 80], hpMult: 5, hpPerMin: 2, radiusMult: 1.35, speedMult: 1.08 },
+    chest: { three: 0.22, five: 0.06, coins: 10 },     // chance of a 3-item / 5-item chest
+    coins: { dropChance: 0.05, brainsEach: 0.5, skipCoins: 5 },
+    lamps: { count: 14, hp: 1, respawnSec: 25,
+             drops: { cocoa: 3, magnet: 1.4, freeze: 1.1, miracle: 0.5, coins: 3, gem: 3 } },
+    pickups: { cocoaSpeedSec: 4, freezeSec: 5, miracleRadius: 700, coinBag: 15 },
+    conga: { firstSec: 130, everySec: [95, 140], length: 18, speed: 170 },
+  },
+
+  // Zombies mutter. Lines are picked by what the zombie is doing. Add your club's inside jokes here.
   chatter: {
     everySec: 1.1,         // at most one bubble this often (nearest zombies to you only)
     range: 520,

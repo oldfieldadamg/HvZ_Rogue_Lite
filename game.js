@@ -71,6 +71,7 @@ function resolve(g, e) {
     if (e.x + e.r < o.bx - 2 || e.x - e.r > o.bx + o.bw + 2 || e.y + e.r < o.by - 2 || e.y - e.r > o.by + o.bh + 2) continue;
     pushOut(e, o);
   }
+  if (e.conga) return;                      // conga lines enter and leave from outside the arena
   e.x = clamp(e.x, e.r, CONFIG.arena.width - e.r);
   e.y = clamp(e.y, e.r, CONFIG.arena.height - e.r);
 }
@@ -138,6 +139,7 @@ function newGame(run) {
   g.colT = CONFIG.zombies.tactics.columnEverySec; g.formation = null;
   for (let i = 0; i < CONFIG.zombies.count; i++) spawnZombie(g);
   for (let i = 0; i < CONFIG.humans.count + (st.allies || 0); i++) g.humans.push(makeHuman(g, CONFIG.humans.startMinDist, CONFIG.humans.startMaxDist));   // you start with allies
+  if (typeof vsInit === 'function') vsInit(g);
   return g;
 }
 
@@ -360,6 +362,7 @@ function reward(g, z, byPlayer) {
   const xp = CONFIG.zombies.types[z.type].xp;
   if (xp > 0) { g.gems.push({ x: z.x, y: z.y, xp }); if (g.gems.length > CONFIG.xp.maxGems) g.gems.shift(); }
   if (Math.random() < CONFIG.presents.zombieDropChance) spawnPresent(g, z.x, z.y);
+  if (typeof vsReward === 'function') vsReward(g, z);
 }
 
 function goOut(g, z) {
@@ -470,7 +473,9 @@ function damageEnemy(g, e, dmg, byPlayer) {
   if (def.immortal) { stunEnemy(e, def.stunSec, def.stunSec); return; }   // tanks can only be stunned
   e.hp -= dmg;
   if (e.hp > 0) return;
-  if (def.plants) plantBoomer(g, e, byPlayer);
+  if (e.elite) { reward(g, e, byPlayer); eliteDown(g, e); }
+  else if (e.conga) { reward(g, e, byPlayer); e.dead = true; confetti(g, e.x, e.y, 8, 160, 0.5, undefined, 0, ['#ff8cf0', '#ffd166', '#7bf0a0']); }
+  else if (def.plants) plantBoomer(g, e, byPlayer);
   else { reward(g, e, byPlayer); goOut(g, e); }
 }
 
@@ -554,6 +559,8 @@ function updateZombies(g, dt) {
     }
 
     // ---- active ----
+    if (z.frozen > 0) z.frozen -= dt;
+    if (z.conga) { if (z.stun > 0) z.stun -= dt; else updateConga(g, z, dt); continue; }
     if (z.stun > 0) { z.stun -= dt; if (z.stun <= 0 && def.immortal) z.stunImmune = def.stunImmuneSec; continue; }
     if (z.stunImmune > 0) z.stunImmune -= dt;
     if (def.plants) {
@@ -609,6 +616,7 @@ function updateZombies(g, dt) {
     else { const m = zombieBrain(g, z, def, dt, scale); vx = m.vx; vy = m.vy; want = m.want; }
     if (def.shield) { const turn = def.turnRate * dt; z.face += clamp(angDiff(want, z.face), -turn, turn); }
     else z.face = want;
+    if (z.slowT > 0) { z.slowT -= dt; vx *= 0.5; vy *= 0.5; }
     z.x += vx * dt; z.y += vy * dt;
   }
   // separation so the horde doesn't collapse into one dot
@@ -768,14 +776,15 @@ function updateWeapons(g, dt, inp) {
     }
   }
   if (p.caneLvl > 0) {
-    p.caneA += C.spinSpeed * dt;
-    const len = C.length + C.lengthPerLevel * (p.caneLvl - 1), dmg = C.damage + C.damagePerLevel * (p.caneLvl - 1);
+    const evo = g.evo && g.evo.cane, nC = evo ? 4 : 2;
+    p.caneA += C.spinSpeed * dt * (evo ? 1.8 : 1);
+    const len = C.length + C.lengthPerLevel * (p.caneLvl - 1), dmg = (C.damage + C.damagePerLevel * (p.caneLvl - 1)) * g.mods.dmg * (evo ? 1.5 : 1);
     for (const e of enemies(g)) {
       if (!isTarget(e) || (e.caneT || 0) > g.t) continue;
       const d = Math.hypot(e.x - p.x, e.y - p.y);
       if (d > len + e.r + 8) continue;
-      for (let k = 0; k < 2; k++) {
-        const a = p.caneA + k * Math.PI;
+      for (let k = 0; k < nC; k++) {
+        const a = p.caneA + k * 6.2832 / nC;
         if (pointSegDist(e.x, e.y, p.x, p.y, p.x + Math.cos(a) * len, p.y + Math.sin(a) * len) < e.r + 7) {
           e.caneT = g.t + C.hitCooldown;
           if (shieldBlocks(e, p.x, p.y)) { say(g, e.x, e.y - e.r - 8, 'CLANG', '#cfd8e3'); break; }
@@ -798,7 +807,8 @@ function updateGrenades(g, dt) {
     if (d > step) { gr.x += dx / d * step; gr.y += dy / d * step; }
     if (d <= step || gr.life <= 0) {
       const lvl = Math.max(1, p.sockLvl);
-      const r = S.radius + S.radiusPerLevel * (lvl - 1), dmg = S.damage + S.damagePerLevel * (lvl - 1);
+      const r = (S.radius + S.radiusPerLevel * (lvl - 1)) * (gr.mini ? 0.65 : 1), dmg = (S.damage + S.damagePerLevel * (lvl - 1)) * g.mods.dmg;
+      if (g.lamps) { hitLamps(g, gr.x, gr.y, r * 0.6); sockEvolved(g, gr); }
       g.blasts.push({ x: gr.x, y: gr.y, r, t: 0.45, max: 0.45 }); emitNoise(g, gr.x, gr.y, 520);
       puff(g, gr.x, gr.y, '#ffffff', 22, 260, 0.55);
       confetti(g, gr.x, gr.y, 10 + Math.floor((g.J || 0) * 50), 300, 0.7, undefined, 0, ['#ffffff', '#c8102e', '#ffd166', '#9bd1ff']); shake(g, 3 + (g.J || 0) * 5);
@@ -826,6 +836,7 @@ function updateBullets(g, dt) {
       b.lx = b.x; b.ly = b.y;
       b.x += b.vx * dt / n; b.y += b.vy * dt / n;
       if (blockedAt(g, b.x, b.y)) { b.dead = true; b.cause = 'wall'; puff(g, b.lx, b.ly, '#ffffff', 3, 60, 0.3); break; }
+      if (b.owner === 'p' && g.lamps && g.lamps.length && hitLamps(g, b.x, b.y, 2)) { b.dead = true; break; }
       if (b.deflected) continue;
       if (b.owner === 'p') {
         for (const e of es) {
@@ -1076,7 +1087,7 @@ function updateHumanPlayer(g, dt, inp) {
   // XP gems
   for (let i = g.gems.length - 1; i >= 0; i--) {
     const gem = g.gems[i], dx = p.x - gem.x, dy = p.y - gem.y, d = Math.hypot(dx, dy);
-    if (d < P.magnetRadius * g.mods.magnet) { const s = CONFIG.xp.gemMagnetSpeed * dt; gem.x += dx / (d || 1) * s; gem.y += dy / (d || 1) * s; }
+    if (gem.vac || d < P.magnetRadius * g.mods.magnet) { const s = CONFIG.xp.gemMagnetSpeed * dt * (gem.vac ? 2.6 : 1); gem.x += dx / (d || 1) * s; gem.y += dy / (d || 1) * s; }
     if (d < p.r + 8) { g.gems.splice(i, 1); addXp(g, gem.xp); }
   }
   updatePresents(g, dt);
@@ -1145,6 +1156,7 @@ function addXp(g, n) {
 }
 
 function levelUp(g) {
+  if (g.phase !== 1) return;
   g.xp -= CONFIG.xp.levelNeeded(g.level);
   g.level++;
   confetti(g, g.p.x, g.p.y, 60, 320, 0.9); shake(g, 4);
@@ -1154,7 +1166,7 @@ function levelUp(g) {
 
 function pickChoices(g) {
   const U = CONFIG.upgrades, p = g.p, pool = [];
-  const add = (id, title, desc) => pool.push({ id, title: title || U[id].title, desc: desc || U[id].desc, weight: U[id].weight });
+  const add = (id, title, desc, w) => { if (!g.banished || !g.banished[id]) pool.push({ id, title: title || U[id].title, desc: desc || U[id].desc, weight: w || U[id].weight }); };
   if (p.blaster < CONFIG.blasters.length - 1) {
     const nb = CONFIG.blasters[p.blaster + 1];
     if (!nb.minLevel || g.level >= nb.minLevel) add('blaster', nb.name, nb.id === 'moab' ? 'The Mother Of All Blasters: ' + nb.mag + ' rounds, ' + Math.round(1 / nb.cooldown) + ' darts a second' : 'Blaster upgrade: ' + nb.mag + ' rounds per magazine');
@@ -1163,6 +1175,11 @@ function pickChoices(g) {
   if (p.caneLvl < CONFIG.cane.maxLevel) add('cane', p.caneLvl ? 'Candy Cane Lv ' + (p.caneLvl + 1) : 'Candy Cane', p.caneLvl ? 'Longer reach, more damage' : U.cane.desc);
   if (tagsLeft(g) < CONFIG.player.maxTags) { if (!p.antidote) add('antidote'); if (!p.armor) add('armor'); }
   add('cloak'); add('speed'); add('rapid'); add('shield');
+  if (typeof vsChoices === 'function') vsChoices(g, add);
+  if (g.inv) {                                   // limited weapon slots: sock / cane only while there's room
+    const full = weaponCount(g) >= CONFIG.vs.maxWeapons;
+    for (let i = pool.length - 1; i >= 0; i--) if (full && ((pool[i].id === 'sock' && !p.sockLvl) || (pool[i].id === 'cane' && !p.caneLvl))) pool.splice(i, 1);
+  }
   const out = [];
   while (out.length < 3 && pool.length) {
     let total = 0; for (const c of pool) total += c.weight;
@@ -1175,8 +1192,10 @@ function pickChoices(g) {
 
 function chooseUpgrade(g, i) {
   if (g.mode !== 'levelup' || !g.choices || !g.choices[i]) return;
+  if (g.banishMode) { banishChoice(g, i); return; }
   const id = g.choices[i].id, p = g.p;
-  if (id === 'blaster') { p.blaster++; p.ammo = magOf(g, CONFIG.blasters[p.blaster]); p.reloadT = 0; p.jamT = 0; }   // new blaster comes loaded
+  if (typeof vsApply === 'function' && vsApply(g, id)) { /* passive or extra weapon */ }
+  else if (id === 'blaster') { p.blaster++; p.ammo = magOf(g, CONFIG.blasters[p.blaster]); p.reloadT = 0; p.jamT = 0; }   // new blaster comes loaded
   else if (id === 'sock') { p.sockLvl++; p.sockT = 0.5; }
   else if (id === 'cane') p.caneLvl++;
   else applyPowerup(g, id);
@@ -1194,6 +1213,7 @@ function endRun(g, win, reason) {
 
 // ---------------------------------------------------------------- update ---
 function updateGame(g, dt, inp) {
+  if (g.mode === 'chest' && g.chestOpen) { g.chestOpen.t += dt; return; }
   if (g.mode !== 'playing') return;
   g.t += dt;
   if (g.banner) { g.banner.t -= dt; if (g.banner.t <= 0) g.banner = null; }
@@ -1213,6 +1233,7 @@ function updateGame(g, dt, inp) {
   updateGrenades(g, dt);
   updateBalls(g, dt);
   updateBullets(g, dt);
+  if (typeof vsUpdate === 'function') vsUpdate(g, dt);
   updateChatter(g, dt);
   g.shake = Math.max(0, g.shake - dt * 22);
   for (const b of g.beams) b.t -= dt;

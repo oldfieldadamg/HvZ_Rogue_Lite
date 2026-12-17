@@ -12,7 +12,7 @@ const run = (code) => vm.runInContext(code, ctx);
 let pass = 0, fail = 0;
 function check(name, ok, extra) { if (ok) pass++; else fail++; console.log((ok ? '  ok   ' : '  FAIL ') + name + (extra !== undefined ? '  [' + extra + ']' : '')); }
 const idle = { mx: 0, my: 0, firing: false, aim: null, aimDown: false, special: false, sprint: false };
-function step(g, sec, inp) { const n = Math.round(sec / (1 / 60)); for (let i = 0; i < n && g.mode !== 'end'; i++) { run('updateGame')(g, 1 / 60, inp || idle); if (g.mode === 'levelup') run('chooseUpgrade')(g, 0); } }
+function step(g, sec, inp) { const n = Math.round(sec / (1 / 60)); for (let i = 0; i < n && g.mode !== 'end'; i++) { run('updateGame')(g, 1 / 60, inp || idle); if (g.mode === 'levelup') run('chooseUpgrade')(g, Math.floor(Math.random() * g.choices.length)); else if (g.mode === 'chest' && g.chestOpen.t > 1) run('closeChest')(g); } }
 ctx.step = step;
 
 console.log('files:', files.join(', '));
@@ -93,6 +93,67 @@ console.log('files:', files.join(', '));
   const zz = g.zombies[0]; zz.state = 'active'; zz.x = h.x + 150; zz.y = h.y; g.obstacles.length = 0;
   step(g, 0.2, idle);
   check('ally reloads when its mag runs dry', h.reloadT > 0 || h.ammo === h.mag, 'ammo=' + h.ammo + ' reloadT=' + (h.reloadT || 0).toFixed(2));
+}
+
+// ---- survivors layer ----
+{
+  const g = run('newGame()');
+  check('lamps are placed', g.lamps.length >= 8, g.lamps.length);
+  // passives change mods
+  const f0 = g.mods.fire; run('vsApply')(g, 'p:mittens');
+  check('Wool Mittens raises fire rate', g.mods.fire > f0, (g.mods.fire / f0).toFixed(2));
+  check('run.mods is not mutated by passives', g.run.mods.fire === f0);
+  // level-up pool offers vs items; banish / reroll / skip
+  g.xp = 999; g.mode = 'playing'; run('levelUp')(g);
+  check('level-up shows 3 choices', g.mode === 'levelup' && g.choices.length === 3, g.choices.map((c) => c.id).join(','));
+  const r0 = g.rerolls; run('rerollChoices')(g); check('reroll uses a reroll', g.rerolls === r0 - 1 && g.choices.length === 3);
+  run('toggleBanish')(g); const banId = g.choices[0].id; run('chooseUpgrade')(g, 0);
+  check('banish removes that choice for the run', g.banished[banId] && g.mode === 'levelup' && !g.choices.some((c) => c.id === banId), banId);
+  const c0 = g.coins; run('skipLevel')(g); check('skip gives coins and resumes', g.mode === 'playing' && g.coins > c0);
+  // a pool of 200 picks never offers a banished id
+  let bad = 0; for (let i = 0; i < 200; i++) if (run('pickChoices')(g).some((c) => c.id === banId)) bad++;
+  check('banished id never offered again', bad === 0, bad);
+  // elite -> chest -> evolution
+  g.p.sockLvl = run('CONFIG.sock.maxLevel'); run('addPassive')(g, 'tinsel');
+  run('spawnElite')(g); const el = g.zombies.find((z) => z.elite);
+  check('elite spawns with lots of HP', el && el.maxHp >= 10, el && el.maxHp);
+  run('damageEnemy')(g, el, 999, true);
+  check('elite drops a chest', g.chests.length === 1);
+  g.p.x = g.chests[0].x; g.p.y = g.chests[0].y; g.p.invuln = 99; step(g, 1 / 60);
+  check('touching the chest opens it', g.mode === 'chest' && g.chestOpen.items.length >= 1, g.chestOpen && g.chestOpen.items.map((i) => i.title).join(','));
+  check('maxed sock + tinsel evolves into Stocking Stuffer', g.evo.sock === true);
+  step(g, 1.2); check('chest closes and the game resumes', g.mode === 'playing' || g.mode === 'levelup', g.mode);
+  // evolved sock throws minis
+  const before = g.grenades.length; run('sockEvolved')(g, { x: 100, y: 100 });
+  check('Stocking Stuffer spawns 3 mini socks', g.grenades.length === before + 3);
+  // lamps drop pickups
+  const l = g.lamps[0], pk = g.pickups.length + g.gems.length; run('breakLamp')(g, l);
+  check('broken lamp drops something', g.pickups.length + g.gems.length > pk);
+  // pickups
+  g.zombies.forEach((z) => { if (z.state === 'active') { z.x = g.p.x + 100; z.y = g.p.y; } });
+  run('applyPickup')(g, 'freeze'); check('snow globe freezes zombies', g.zombies.filter((z) => z.state === 'active' && !z.elite).every((z) => z.stun > 0));
+  run('applyPickup')(g, 'miracle'); check('Christmas miracle clears nearby zombies', g.zombies.filter((z) => z.state === 'active' && !z.debug && Math.hypot(z.x - g.p.x, z.y - g.p.y) < 300 && !run('CONFIG').zombies.types[z.type].immortal).length === 0);
+}
+{
+  // conga line passes and leaves
+  const g = run('newGame()'); g.t = 200; run('startConga')(g);
+  const n = g.zombies.filter((z) => z.conga).length;
+  check('conga line spawns', n >= 18, n);
+  g.p.invuln = 999; g.p.eff.cloak = 999;
+  step(g, 48);
+  check('conga line leaves the arena', g.zombies.filter((z) => z.conga).length === 0, g.zombies.filter((z) => z.conga).length);
+}
+{
+  // extra weapons do damage
+  const g = run('newGame()'); g.humans.length = 0;
+  for (const w of ['snowball', 'aura', 'sentry']) { g.inv.w[w] = 3; }
+  g.sentryT = 0; g.snowT = 0;
+  const z = g.zombies.find((z) => z.state === 'active'); g.zombies.length = 0; g.zombies.push(z); run('CONFIG').zombies.count = 1;
+  z.type = 'basic'; z.hp = z.maxHp = 99; z.x = g.p.x + 60; z.y = g.p.y; g.p.jamT = 999; g.p.invuln = 999;
+  for (let i = 0; i < 120; i++) { g.p.jamT = 999; z.x = g.p.x + 60; z.y = g.p.y; z.stun = 1; step(g, 1 / 60); }
+  check('snowball / aura / sentry hurt zombies', z.hp < 99, (99 - z.hp).toFixed(1) + ' dmg');
+  check('nutcracker deployed', g.sentries.length > 0);
+  run('CONFIG').zombies.count = 120;
 }
 
 console.log('\n' + pass + ' passed, ' + fail + ' failed');

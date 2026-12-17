@@ -297,6 +297,7 @@ function applyLighting(ctx, g, t, vis) {
   for (const pr of g.presents) if (vis(pr.x, pr.y, L.presentRadius)) hole(pr.x, pr.y, L.presentRadius, 0.9);
   for (const gem of g.gems) if (vis(gem.x, gem.y, 30)) hole(gem.x, gem.y, 30, 0.6);
   if (g.base) hole(g.base.x, g.base.y, CONFIG.player.baseRadius * 1.5, 0.9);
+  vsLights(hole, null, g, vis, t);
   for (const zb of g.zombies) if (vis(zb.x, zb.y, 40)) hole(zb.x, zb.y, zb.state === 'planted' ? 120 : 36, zb.state === 'planted' ? 0.9 : 0.4);
   if (g.zanta) hole(g.zanta.x, g.zanta.y, 190, 0.95);
   for (const bl of g.blasts) hole(bl.x, bl.y, bl.r * 2.2, 0.9 * (bl.t / bl.max));
@@ -317,6 +318,7 @@ function applyLighting(ctx, g, t, vis) {
   if (g.base) glow('#6edc5a', g.base.x, g.base.y, CONFIG.player.baseRadius * 1.6, g.phase === 2 && g.p.needBase ? 0.35 : 0.15);
   for (const zb of g.zombies) if (zb.state === 'planted' && vis(zb.x, zb.y, 120)) glow('#ff7a00', zb.x, zb.y, 110, 0.35 + 0.2 * Math.sin(t * 6));
   if (g.zanta) glow('#ff2b2b', g.zanta.x, g.zanta.y, 130, 0.3 + 0.1 * Math.sin(t * 4));
+  vsLights(() => {}, glow, g, vis, t);
   for (const bl of g.blasts) glow('#ffffff', bl.x, bl.y, bl.r * 1.6, 0.35 * (bl.t / bl.max));
   ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
 }
@@ -461,6 +463,7 @@ function drawZombie(ctx, z, t) {
     ctx.globalAlpha = 0.5 + 0.5 * Math.sin(t * 40); ctx.strokeStyle = '#ff3b3b'; ctx.lineWidth = 2.5;
     ctx.beginPath(); ctx.arc(z.x, z.y, z.r + 5, z.face - 0.9, z.face + 0.9); ctx.stroke(); ctx.globalAlpha = 1;
   }
+  drawZombieExtra(ctx, z, t);
   if (!out && !def.immortal && z.hp < z.maxHp && z.maxHp > 3) { ctx.fillStyle = '#400'; ctx.fillRect(z.x - z.r, z.y - z.r - 8, z.r * 2, 4); ctx.fillStyle = '#e63946'; ctx.fillRect(z.x - z.r, z.y - z.r - 8, z.r * 2 * z.hp / z.maxHp, 4); }
   ctx.globalAlpha = 1;
 }
@@ -527,14 +530,17 @@ function drawWorld(ctx, g) {
   }
   for (const o of g.obstacles) if (o.bx + o.bw > L && o.bx < R && o.by + o.bh > Tp && o.by < B) drawObstacle(ctx, o, t);
   for (const gem of g.gems) if (vis(gem.x, gem.y, 10)) {
-    ctx.fillStyle = gem.xp >= 5 ? '#ffd166' : gem.xp >= 2 ? '#7bdcb5' : '#3ddc84';
-    ctx.beginPath(); ctx.moveTo(gem.x, gem.y - 7); ctx.lineTo(gem.x + 5, gem.y); ctx.lineTo(gem.x, gem.y + 7); ctx.lineTo(gem.x - 5, gem.y); ctx.fill();
+    const gk = gem.big ? 1.9 : 1;
+    ctx.fillStyle = gem.big ? '#ff3b5c' : gem.xp >= 5 ? '#ffd166' : gem.xp >= 2 ? '#7bdcb5' : '#3ddc84';
+    ctx.beginPath(); ctx.moveTo(gem.x, gem.y - 7 * gk); ctx.lineTo(gem.x + 5 * gk, gem.y); ctx.lineTo(gem.x, gem.y + 7 * gk); ctx.lineTo(gem.x - 5 * gk, gem.y); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.7)'; ctx.fillRect(Math.round(gem.x - 2 * gk), Math.round(gem.y - 4 * gk), Math.ceil(2 * gk), Math.ceil(3 * gk));
   }
   for (const d of g.darts) if (vis(d.x, d.y, 10)) {
     if (d.ball) { disc(ctx, d.x, d.y, 3.2, '#ffe600', '#a38900'); }
     else dartShape(ctx, d.x, d.y, d.a);
   }
   for (const pr of g.presents) if (vis(pr.x, pr.y, 30)) drawPresent(ctx, pr);
+  drawVsGround(ctx, g, vis, t);
   for (const zb of g.zombies) if (vis(zb.x, zb.y, zb.r + 10)) drawZombie(ctx, zb, t);
   if (g.zanta) drawZanta(ctx, g.zanta, t);
 
@@ -627,6 +633,7 @@ function drawWorld(ctx, g) {
     for (let k = 0; k < 3; k++) { const a = t * 5 + k * 2.1; ctx.fillStyle = '#ffd166'; ctx.fillRect(Math.round(g.p.x + Math.cos(a) * 14 - 2), Math.round(g.p.y - 26 + Math.sin(a) * 5 - 2), 4, 4); }
   }
   for (const h of g.humans) if (h.stunT > 0 && vis(h.x, h.y, 20)) for (let k = 0; k < 3; k++) { const a = t * 5 + k * 2.1; ctx.fillStyle = '#ffd166'; ctx.fillRect(Math.round(h.x + Math.cos(a) * 12 - 2), Math.round(h.y - 24 + Math.sin(a) * 4 - 2), 4, 4); }
+  drawVsAir(ctx, g, vis);
   for (const gr of g.grenades) { disc(ctx, gr.x, gr.y, 7, '#fff', '#c8102e'); ctx.fillStyle = '#c8102e'; ctx.fillRect(gr.x - 7, gr.y - 1.5, 14, 3); }
   for (const bl of g.blasts) {
     const k = 1 - bl.t / bl.max;
@@ -664,6 +671,8 @@ function drawWorld(ctx, g) {
 // -------------------------------------------------------------------- HUD --
 function drawHUD(ctx, g, showDebug) {
   const s = UI.s, p = g.p, dur = CONFIG.run.durationSec, T = CONFIG.theme;
+  drawVsScreenFx(ctx, g);
+  if (g.phase === 1) drawChestArrows(ctx, g);
   const over = g.t >= dur;
   // timer
   const remaining = dur - g.t;
@@ -696,12 +705,9 @@ function drawHUD(ctx, g, showDebug) {
       ctx.beginPath(); ctx.arc(60 * s + i * 20 * s, 58 * s, 7 * s, 0, 6.3);
       ctx.fillStyle = on ? col : 'rgba(255,255,255,0.15)'; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = '#fff'; ctx.stroke();
     });
-    // weapons
-    const wp = [CONFIG.blasters[p.blaster].name];
-    if (p.sockLvl) wp.push('Sock Lv' + p.sockLvl); if (p.caneLvl) wp.push('Cane Lv' + p.caneLvl);
-    text(ctx, wp.join('  |  '), 12, 78 * s, 13, T.gold, 'left');
-    // active effects
-    let ey = 100 * s;
+    // weapons + passives (icons) and candy coins
+    text(ctx, CONFIG.blasters[p.blaster].name, 12, 76 * s, 12, T.gold, 'left');
+    let ey = drawInventory(ctx, g, 12, 86 * s) + 10 * s;
     const labels = { speed: 'SPEED', rapid: 'RAPID FIRE', shield: 'SHIELD', cloak: 'CLOAK (fire to reveal)' };
     for (const k in p.eff) if (p.eff[k] > 0) { text(ctx, labels[k] + ' ' + Math.ceil(p.eff[k]) + 's', 12, ey, 14, k === 'cloak' ? '#4dd2ff' : '#ffd166'); ey += 20 * s; }
   } else if (p.downed > 0 && p.hp <= 0) {
@@ -817,11 +823,17 @@ function drawLevelUp(ctx, g) {
     const bx = x - cw / 2, by = y - ch / 2;
     ctx.fillStyle = i % 2 ? '#0b6e4f' : '#a30f27'; rrect(ctx, bx, by, cw, ch, 14 * s); ctx.fill();
     ctx.lineWidth = 3; ctx.strokeStyle = '#fff'; ctx.stroke();
+    if (g.banishMode) { ctx.strokeStyle = '#ff6b6b'; ctx.lineWidth = 4; ctx.stroke(); }
     text(ctx, (i + 1) + '', bx + 16, by + 18 * s, 16, CONFIG.theme.gold);
-    text(ctx, c.title, x, by + ch * 0.38, 20, '#fff', 'center');
-    wrapText(ctx, c.desc, x, by + ch * 0.64, cw - 24, 14 * s, '#e8f1fa');
+    const isz = Math.min(36 * s, ch * 0.3);
+    if (portrait) drawIcon(ctx, choiceIcon(c.id), bx + 14 + isz / 2 + 14 * s, by + ch / 2, isz);
+    else drawIcon(ctx, choiceIcon(c.id), x, by + ch * 0.2, isz);
+    if ((c.id.startsWith('p:') || c.id.startsWith('w:')) && !/Lv \d/.test(c.title)) text(ctx, 'NEW!', bx + cw - 30 * s, by + 16 * s, 12, '#7bf0a0', 'center');
+    text(ctx, c.title, x, by + ch * (portrait ? 0.34 : 0.44), 20, '#fff', 'center');
+    wrapText(ctx, c.desc, x, by + ch * (portrait ? 0.62 : 0.68), cw - 24, 14 * s, '#e8f1fa');
     UI.buttons.push({ id: 'pick' + i, x: bx, y: by, w: cw, h: ch });
   });
+  if (g.inv) drawLevelUpExtras(ctx, g);
 }
 function wrapText(ctx, str, x, y, maxW, size, color) {
   ctx.font = Math.round(size) + 'px system-ui, Arial, sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = color; ctx.textBaseline = 'middle';

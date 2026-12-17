@@ -46,6 +46,10 @@
     else if (id.indexOf('st:') === 0) Settings.toggle(+id.slice(3));
     else if (id.indexOf('sa:') === 0) Settings.action(id.slice(3), game);
     else if (id.indexOf('pick') === 0 && game) chooseUpgrade(game, +id.slice(4));
+    else if (id === 'reroll' && game) rerollChoices(game);
+    else if (id === 'skip' && game) skipLevel(game);
+    else if (id === 'banish' && game) toggleBanish(game);
+    else if (id === 'chestok' && game) closeChest(game);
   }
   function hit(tap) {
     for (let i = UI.prevButtons.length - 1; i >= 0; i--) {
@@ -102,6 +106,10 @@
         if ((k === 'escape' || k === 'p') && (game.mode === 'playing')) paused = !paused;
         if (paused) continue;
         if (game.mode === 'levelup' && '123'.includes(k)) chooseUpgrade(game, +k - 1);
+        else if (game.mode === 'levelup' && k === 'r') rerollChoices(game);
+        else if (game.mode === 'levelup' && k === 'x') skipLevel(game);
+        else if (game.mode === 'levelup' && k === 'b') toggleBanish(game);
+        else if (game.mode === 'chest') closeChest(game);
         if (k === ']') skipTime(game, CONFIG.run.debugSkipSec);
         if (k === 'l') debugLevelUp(game);
         if (game.mode === 'end' && (k === 'enter' || k === 'r')) { startRun(); break; }
@@ -120,6 +128,7 @@
       drawWorldPixel(ctx, game);
       drawHUD(ctx, game, !Input.isTouch);
       if (game.mode === 'levelup') drawLevelUp(ctx, game);
+      if (game.mode === 'chest') drawChestOverlay(ctx, game);
       if (game.mode === 'end') drawEnd(ctx, game);
       if (paused && game.mode === 'playing') drawPause(ctx);
     }
