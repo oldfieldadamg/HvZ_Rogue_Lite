@@ -44,12 +44,12 @@ function rrect(ctx, x, y, w, h, r) {
   ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
   ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
 }
-function button(ctx, id, label, cx, cy, w, h, color) {
+function button(ctx, id, label, cx, cy, w, h, color, fs) {
   w *= UI.s; h *= UI.s;
   const x = cx - w / 2, y = cy - h / 2;
   ctx.fillStyle = color || CONFIG.theme.green; rrect(ctx, x, y, w, h, 12 * UI.s); ctx.fill();
   ctx.lineWidth = 3; ctx.strokeStyle = '#fff'; ctx.stroke();
-  text(ctx, label, cx, cy, 22, '#fff', 'center');
+  text(ctx, label, cx, cy, fs || 22, '#fff', 'center');
   UI.buttons.push({ id, x, y, w, h });
 }
 function backdrop(ctx) {
@@ -80,10 +80,10 @@ function drawTitle(ctx, nameEl) {
   button(ctx, 'start', 'START RUN', cx, ny + 64 * s, 250, 54, CONFIG.theme.red);
   button(ctx, 'mode', hard ? 'MODE: HARDCORE' : 'MODE: UPGRADES', cx, ny + 124 * s, 250, 40, hard ? '#7a1a1a' : '#2c6e49');
   text(ctx, hard ? 'No upgrades, no unlocks. Own leaderboard.' : 'Playing as ' + ch.name + '  |  Brains: ' + (Meta.p ? Meta.p.brains : 0), cx, ny + 154 * s, 13, hard ? '#ff9a9a' : '#bfe9a6', 'center', false);
-  button(ctx, 'workshop', 'WORKSHOP', cx - 66 * s, ny + 192 * s, 124, 40, '#6b4a9a');
-  button(ctx, 'chars', 'CHARACTERS', cx + 66 * s, ny + 192 * s, 124, 40, '#6b4a9a');
-  button(ctx, 'board', 'LEADERBOARD', cx - 66 * s, ny + 238 * s, 124, 40, CONFIG.theme.green);
-  button(ctx, 'settings', 'SETTINGS', cx + 66 * s, ny + 238 * s, 124, 40, '#33506b');
+  button(ctx, 'workshop', 'WORKSHOP', cx - 80 * s, ny + 192 * s, 152, 40, '#6b4a9a', 16);
+  button(ctx, 'chars', 'CHARACTERS', cx + 80 * s, ny + 192 * s, 152, 40, '#6b4a9a', 16);
+  button(ctx, 'board', 'LEADERBOARD', cx - 80 * s, ny + 238 * s, 152, 40, CONFIG.theme.green, 16);
+  button(ctx, 'settings', 'SETTINGS', cx + 80 * s, ny + 238 * s, 152, 40, '#33506b', 16);
   const best = Store.getBest();
   if (best) text(ctx, 'Best: ' + fmtTime(best.sec) + (best.win ? ' (HUMANS WIN)' : '') + ' - ' + best.name, cx, ny + 280 * s, 15, CONFIG.theme.gold, 'center');
   const lines = Input.isTouch
@@ -141,11 +141,11 @@ function shade(ctx, x, y, r) {
   ctx.fillStyle = 'rgba(0,0,30,0.12)'; ctx.beginPath(); ctx.arc(x + r * 0.35, y + r * 0.4, r * 0.55, 0, 6.3); ctx.fill();
 }
 // Arms holding a foam blaster out front.
-function armsGun(ctx, x, y, r, a, sleeve, moab, band) {
+function armsGun(ctx, x, y, r, a, sleeve, moab, band, noArms) {
   const c = Math.cos(a), s = Math.sin(a), px = -s, py = c;
   ctx.lineCap = 'round'; ctx.lineWidth = r * 0.34; ctx.strokeStyle = sleeve;
-  for (const k of [-1, 1]) { ctx.beginPath(); ctx.moveTo(x + px * k * r * 0.8, y + py * k * r * 0.8); ctx.lineTo(x + c * r * 1.15 + px * k * r * 0.2, y + s * r * 1.15 + py * k * r * 0.2); ctx.stroke(); }
-  if (band) {                                       // orange bandana tied round each upper arm
+  if (!noArms) for (const k of [-1, 1]) { ctx.beginPath(); ctx.moveTo(x + px * k * r * 0.8, y + py * k * r * 0.8); ctx.lineTo(x + c * r * 1.15 + px * k * r * 0.2, y + s * r * 1.15 + py * k * r * 0.2); ctx.stroke(); }
+  if (band && !noArms) {                            // orange bandana tied round each upper arm
     ctx.strokeStyle = band; ctx.lineWidth = r * 0.5;
     for (const k of [-1, 1]) { const bx = x + px * k * r * 0.82 + c * r * 0.3, by = y + py * k * r * 0.82 + s * r * 0.3; ctx.beginPath(); ctx.moveTo(bx - c * 2, by - s * 2); ctx.lineTo(bx + c * 2.5, by + s * 2.5); ctx.stroke(); }
   }
@@ -437,12 +437,15 @@ function drawZombie(ctx, z, t) {
       disc(ctx, z.x + Math.cos(a) * L, z.y + Math.sin(a) * L, 6, '#ff7a00', '#7a2d00'); ctx.lineCap = 'butt';
     }
   }
+  if (CONFIG.visual.sprites) Sprites.zombie(ctx, z, z.type, z.face, { out, flash: z.flash > 0 });
+  else {
   disc(ctx, z.x, z.y, z.r, z.flash > 0 ? '#fff' : (out ? '#8aa386' : def.color), '#244a22');
   shade(ctx, z.x, z.y, z.r);
   const e = z.r * 0.32;
   disc(ctx, z.x - e, z.y - z.r * 0.1, z.r * 0.17, '#1a1a1a'); disc(ctx, z.x + e, z.y - z.r * 0.1, z.r * 0.17, '#1a1a1a');
   if (z.type === 'tank') { ctx.fillStyle = CONFIG.theme.red; ctx.fillRect(z.x - z.r, z.y + z.r * 0.4, z.r * 2, z.r * 0.28); }
   if (!out) bandana(ctx, z);                       // orange bandana = still in play
+  }
   if (z.shield) {
     const arc = def.shieldArc;
     ctx.lineCap = 'round'; ctx.lineWidth = 7; ctx.strokeStyle = '#aeb9c6';
@@ -461,10 +464,13 @@ function drawZombie(ctx, z, t) {
 function drawZanta(ctx, z, t) {
   ctx.globalAlpha = z.stun > 0 ? 0.65 : 1;
   shadow(ctx, z.x, z.y, z.r, 1.2);
+  if (CONFIG.visual.sprites) Sprites.zanta(ctx, z, 0, z.flash > 0);
+  else {
   disc(ctx, z.x, z.y, z.r, z.flash > 0 ? '#fff' : '#5e8a4a', '#1f3a18'); shade(ctx, z.x, z.y, z.r);
   hat(ctx, z.x, z.y - z.r * 0.35, z.r * 0.95, '#c8102e');
   ctx.fillStyle = '#f2f2f2'; ctx.beginPath(); ctx.arc(z.x, z.y + z.r * 0.45, z.r * 0.6, 0, Math.PI); ctx.fill();
   disc(ctx, z.x - z.r * 0.3, z.y - z.r * 0.05, z.r * 0.12, '#ff2b2b'); disc(ctx, z.x + z.r * 0.3, z.y - z.r * 0.05, z.r * 0.12, '#ff2b2b');
+  }
   if (z.stun > 0) { ctx.strokeStyle = CONFIG.theme.gold; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(z.x, z.y - z.r - 14, 10, t * 8, t * 8 + 4.5); ctx.stroke(); }
   ctx.globalAlpha = 1;
 }
@@ -531,8 +537,13 @@ function drawWorld(ctx, g) {
   for (const h of g.humans) if (vis(h.x, h.y, 20)) {
     ctx.globalAlpha = h.state === 'tagged' ? 0.5 : 1;
     shadow(ctx, h.x, h.y, h.r);
+    if (CONFIG.visual.sprites) {
+      Sprites.human(ctx, h, 'ally' + (h.look | 0), h.face || 0);
+      if (h.state === 'active') armsGun(ctx, h.x, h.y - 2, h.r, h.face || 0, '#2b5fa8', false, '#ff8a00', true);
+    } else {
     if (h.state === 'active') armsGun(ctx, h.x, h.y, h.r, h.face || 0, '#2b5fa8', false, '#ff8a00');
     disc(ctx, h.x, h.y, h.r, h.state === 'tagged' ? '#9fb4c8' : '#5aa9ff', '#1b4b8a'); shade(ctx, h.x, h.y, h.r); hat(ctx, h.x, h.y - h.r * 0.2, h.r * 0.8);
+    }
     if (h.state === 'tagged') { ctx.strokeStyle = '#7bdc7b'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(h.x, h.y, h.r + 4, 0, 6.3 * clamp(1 - h.outT / CONFIG.humans.convertSec, 0, 1)); ctx.stroke(); }
     ctx.globalAlpha = 1;
   }
@@ -549,8 +560,14 @@ function drawWorld(ctx, g) {
       ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(p.x, p.y, pulse + 14, 0, 6.3); ctx.fill();
     }
     shadow(ctx, p.x, p.y, p.r);
-    armsGun(ctx, p.x, p.y, p.r, p.aimT > 0 ? p.aim : Math.atan2(p.dy, p.dx), '#1f4d99', CONFIG.blasters[p.blaster].id === 'moab', '#ff8a00');
+    const pa = p.aimT > 0 ? p.aim : Math.atan2(p.dy, p.dx), moab = CONFIG.blasters[p.blaster].id === 'moab';
+    if (CONFIG.visual.sprites) {
+      Sprites.human(ctx, p, g.run.char, pa);
+      armsGun(ctx, p.x, p.y - 2, p.r, pa, '#1f4d99', moab, '#ff8a00', true);
+    } else {
+    armsGun(ctx, p.x, p.y, p.r, pa, '#1f4d99', moab, '#ff8a00');
     disc(ctx, p.x, p.y, p.r, '#2a6fdb', '#fff'); shade(ctx, p.x, p.y, p.r); hat(ctx, p.x, p.y - p.r * 0.2, p.r * 0.9);
+    }
     if (p.eff.shield > 0) { ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(120,230,255,0.9)'; ctx.beginPath(); ctx.arc(p.x, p.y, p.r + 8 + Math.sin(t * 8) * 1.5, 0, 6.3); ctx.stroke(); }
     if (p.armor) { ctx.lineWidth = 3; ctx.strokeStyle = '#9bb7ff'; ctx.beginPath(); ctx.arc(p.x, p.y, p.r + 3, 0, 6.3); ctx.stroke(); }
     if (p.antidote) { disc(ctx, p.x + p.r, p.y + p.r * 0.6, 4, '#ff9ecb'); }
@@ -568,8 +585,11 @@ function drawWorld(ctx, g) {
     if (p.downed > 0 || (p.invuln > 0 && Math.floor(t * 12) % 2)) ctx.globalAlpha = 0.4;
     shadow(ctx, p.x, p.y, p.r);
     zombieArms(ctx, { x: p.x, y: p.y, r: p.r + 2 }, Math.atan2(p.dy, p.dx), '#8fd14f');
+    if (CONFIG.visual.sprites) Sprites.zombie(ctx, p, 'basic', Math.atan2(p.dy, p.dx), { skin: '#8fd14f' });
+    else {
     disc(ctx, p.x, p.y, p.r + 2, '#8fd14f', '#fff'); shade(ctx, p.x, p.y, p.r + 2); hat(ctx, p.x, p.y - p.r * 0.2, p.r * 0.9);
     disc(ctx, p.x - 4, p.y - 1, 2.2, '#111'); disc(ctx, p.x + 4, p.y - 1, 2.2, '#111');
+    }
     if (p.downed > 0 && p.hp <= 0) { ctx.globalAlpha = 1; ctx.fillStyle = '#fff'; ctx.font = 'bold 18px system-ui'; ctx.textAlign = 'center'; ctx.fillText(Math.ceil(p.downed) + '', p.x, p.y - 30); }
   }
   ctx.restore();

@@ -67,6 +67,7 @@ const Settings = {
     { path: 'lighting.playerRadius', label: 'Light around you (px)', step: 20, min: 100, max: 900 },
     { path: 'lighting.allyRadius', label: 'Light around allies (px)', step: 10, min: 40, max: 400 },
     { path: 'lighting.treeRadius', label: 'Light around trees (px)', step: 10, min: 40, max: 400 },
+    { path: 'visual.sprites', label: '16-bit sprites (0 = vector shapes)', step: 1, min: 0, max: 1 },
     { path: 'visual.pixel', label: 'Pixel-art size (0 = smooth)', step: 1, min: 0, max: 6 },
     { path: 'visual.snowfall', label: 'Snowflakes (0 = off)', step: 20, min: 0, max: 400 },
     { group: 'Debug' },

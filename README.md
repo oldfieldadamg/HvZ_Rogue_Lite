@@ -72,6 +72,15 @@ Everything lives in [`config.js`](config.js), and the most useful values can als
 
 Push to GitHub, then Settings -> Pages -> "Deploy from a branch" -> `main` / root. The game is at `https://<user>.github.io/<repo>/`.
 
+## Rogue-lite layer, characters and new stuff (V5)
+- **Brains** are earned after every run (time survived, zombies tagged, humans tagged, win/Zanta bonuses). Spend them in the **Workshop** (magnet, XP, speed, mags, reload, jam resistance, fire rate, extra allies, starting blaster, starting antidote, more Brains) and on **Characters**. Prices and effects are in `config.js` > `meta`.
+- **Modes:** *Upgrades* uses your Workshop upgrades and selected character. *Hardcore* ignores all of it and has its own leaderboard (and earns x1.3 Brains).
+- **Characters** (each has an **E** special move, or the SPECIAL button on touch): Survivor (Hustle sprint), Sock Ninja (Sock Storm: a ring of 8 stunning socks), Sniper (Overwatch Shot: a piercing beam), Engineer (Gift Barricade: a temporary wall that blocks zombies and darts).
+- **Spitter zombie** (from 2:30): holds at range and lobs a dodgeball. A hit stuns you for 5s until a human touches you; allies run over to cure you (and you can cure them). Allies also stick close to you now.
+- **Chatter:** zombies and allies mutter lines ("brainssss", "when is lunch"...). Edit `chatter` in `config.js`.
+- **Effects escalation:** the more powered up you are (blaster tier, socks, canes, level, power-ups), the more candy-coloured pixel confetti, trails and screen shake the game throws out (`juice`).
+- **16-bit sprites:** characters are now palette-swapped pixel sprites with walk frames and facing (`sprites.js`). `visual.sprites = 0` brings back the old vector shapes.
+
 ## Leaderboard
 
 Default: each device keeps its own top 10 in `localStorage`.
@@ -81,9 +90,13 @@ Default: each device keeps its own top 10 in `localStorage`.
 1. Create a Firebase project -> Build -> Realtime Database -> create database (test mode is fine for a one-off event).
 2. Rules (event-only, anyone can post/read scores; tighten or delete the DB afterwards):
    ```json
-   { "rules": { "scores": { ".read": true, ".write": true } } }
+   { "rules": { "scores": { ".read": true, ".write": true }, "saves": { ".read": true, ".write": true } } }
    ```
 3. Put the database URL in `config.js`: `leaderboard.remoteUrl: 'https://YOUR-PROJECT-default-rtdb.firebaseio.com'`.
 4. Every finished run is posted automatically. Open **`https://<user>.github.io/<repo>/?board`** on the projector/TV: it shows the shared top 10 and refreshes every 8 s. Players use the normal URL on their phones.
 
 Without a remote URL, `?board` shows that device's local scores.
+
+**Two boards:** *Upgrades* runs and *Hardcore* runs (no upgrades, no unlocks, Survivor only) are ranked separately. Use the tabs on the leaderboard screen; the `?board` projector view opens on the mode you last played.
+
+**Shared saves:** with the same `remoteUrl`, your Brains, Workshop upgrades and unlocked characters are saved per player name at `/saves/<name>.json`, so the same name has the same progress on any device. (Anyone typing your name gets your save: fine for a club event, not for anything public.) Without a remote URL, saves stay in that browser.

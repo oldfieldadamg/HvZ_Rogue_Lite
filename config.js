@@ -192,6 +192,7 @@ const CONFIG = {
 
   visual: {
     snowfall: 140,         // falling snowflakes (0 = off)
+    sprites: 1,            // 16-bit style sprites for characters (0 = old vector shapes)
     pixel: 2,              // pixel-art mode: world rendered at 1/N size and scaled up (0 = smooth)
     footprints: true,      // footprints in the snow
   },

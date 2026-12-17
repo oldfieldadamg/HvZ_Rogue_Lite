@@ -938,7 +938,7 @@ function makeHuman(g, minD, maxD) {
   const H = CONFIG.humans;
   const pos = freeSpot(g, g.p.x, g.p.y, minD, maxD, H.radius);
   return { x: pos.x, y: pos.y, r: H.radius, dead: false, state: 'active', outT: 0, ox: 0, oy: 0,
-    shootT: rand(0.3, 1), wa: rand(0, 6.28), wt: rand(1, 3), side: Math.random() < 0.5 ? 1 : -1 };
+    look: Math.floor(Math.random() * 4), shootT: rand(0.3, 1), wa: rand(0, 6.28), wt: rand(1, 3), side: Math.random() < 0.5 ? 1 : -1 };
 }
 
 // ---- juice: the more powered-up you are, the more the screen erupts ----
