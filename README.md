@@ -29,7 +29,6 @@ python -m http.server 8000     # then open http://localhost:8000
 **Score** = time survived as a human (best time is saved in your browser; tags as a zombie are shown as a tie-break/extra).
 
 **Content**
-- Blasters (upgrade in order): Jolt -> Dart Zone Outlaw -> Stryfe -> FDL-3 -> Proton Pack
 - Other weapons: Sock Grenade (lobbed AoE + stun), Candy Cane (spinning melee) - both level up
 - Present drops (random): speed boost, rapid fire, shield, antidote, body armor, cloak
 - **Cloak** (blue glow stick): zombies and Zanta ignore you and *all auto-fire stops* until you fire manually, which reveals you.
