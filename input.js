@@ -1,0 +1,81 @@
+'use strict';
+// Keyboard (WASD/arrows, Space = manual fire), mouse (click = manual fire at
+// cursor) and touch (drag anywhere = virtual joystick, FIRE button = manual fire).
+const Input = {
+  keys: {},
+  pressed: [],          // keys pressed since last frame (lowercase)
+  taps: [],             // {x,y} screen taps/clicks since last frame
+  mouse: { x: 0, y: 0, down: false },
+  joy: null,            // {id, ox, oy, x, y}
+  fireId: null,         // touch pointer id holding the FIRE button
+  captureMove: false,   // set by main: true only while actually playing
+  fireBtn: { x: 0, y: 0, r: 0 }, // set by renderer
+  isTouch: false,
+  JOY_R: 60,
+
+  init(canvas) {
+    window.addEventListener('keydown', (e) => {
+      if (e.target && e.target.tagName === 'INPUT') return;
+      const k = e.key.toLowerCase();
+      if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) e.preventDefault();
+      if (!this.keys[k]) this.pressed.push(k);
+      this.keys[k] = true;
+    });
+    window.addEventListener('keyup', (e) => { this.keys[e.key.toLowerCase()] = false; });
+    window.addEventListener('blur', () => { this.keys = {}; this.mouse.down = false; this.joy = null; this.fireId = null; });
+
+    canvas.style.touchAction = 'none';
+    canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+    canvas.addEventListener('pointerdown', (e) => {
+      const x = e.clientX, y = e.clientY;
+      this.taps.push({ x, y });
+      if (e.pointerType === 'mouse') {
+        this.mouse.x = x; this.mouse.y = y;
+        if (e.button === 0) this.mouse.down = true;
+      } else {
+        this.isTouch = true;
+        if (!this.captureMove) return;
+        const fb = this.fireBtn;
+        if (this.fireId === null && Math.hypot(x - fb.x, y - fb.y) <= fb.r * 1.3) this.fireId = e.pointerId;
+        else if (!this.joy) this.joy = { id: e.pointerId, ox: x, oy: y, x, y };
+      }
+      try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+    });
+    canvas.addEventListener('pointermove', (e) => {
+      if (e.pointerType === 'mouse') { this.mouse.x = e.clientX; this.mouse.y = e.clientY; }
+      else if (this.joy && this.joy.id === e.pointerId) { this.joy.x = e.clientX; this.joy.y = e.clientY; }
+    });
+    const up = (e) => {
+      if (e.pointerType === 'mouse') { if (e.button === 0) this.mouse.down = false; }
+      else {
+        if (this.joy && this.joy.id === e.pointerId) this.joy = null;
+        if (this.fireId === e.pointerId) this.fireId = null;
+      }
+    };
+    canvas.addEventListener('pointerup', up);
+    canvas.addEventListener('pointercancel', up);
+  },
+
+  // Movement vector with length <= 1.
+  move() {
+    let x = 0, y = 0;
+    const k = this.keys;
+    if (k['a'] || k['arrowleft']) x -= 1;
+    if (k['d'] || k['arrowright']) x += 1;
+    if (k['w'] || k['arrowup']) y -= 1;
+    if (k['s'] || k['arrowdown']) y += 1;
+    if (this.joy) {
+      const dx = this.joy.x - this.joy.ox, dy = this.joy.y - this.joy.oy;
+      const l = Math.hypot(dx, dy);
+      if (l > 6) { const m = Math.min(1, l / this.JOY_R); x += dx / l * m; y += dy / l * m; }
+    }
+    const l = Math.hypot(x, y);
+    if (l > 1) { x /= l; y /= l; }
+    return { x, y };
+  },
+
+  // Manual fire requested? (Space, mouse button, or on-screen FIRE button.)
+  firing() { return !!(this.keys[' '] || this.mouse.down || this.fireId !== null); },
+
+  endFrame() { this.pressed.length = 0; this.taps.length = 0; },
+};

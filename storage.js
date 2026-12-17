@@ -1,0 +1,68 @@
+'use strict';
+// Saves best time / local leaderboard in localStorage and (optionally) syncs
+// with a shared leaderboard via CONFIG.leaderboard.remoteUrl (Firebase RTDB REST).
+const Store = {
+  KEY: 'hvz-xmas-survivors-v1',
+  remote: { entries: null, status: 'off', updated: 0 },
+
+  load() {
+    try { return JSON.parse(localStorage.getItem(this.KEY)) || {}; } catch (e) { return {}; }
+  },
+  save(d) {
+    try { localStorage.setItem(this.KEY, JSON.stringify(d)); } catch (e) { /* storage unavailable */ }
+  },
+  getName() { return this.load().name || ''; },
+  setName(n) { const d = this.load(); d.name = String(n || '').slice(0, 16); this.save(d); },
+  getBest() { return this.load().best || null; },
+  getLocal() { return this.load().scores || []; },
+
+  sortScores(list) {
+    return list.slice().sort((a, b) => (b.sec - a.sec) || ((b.tagged || 0) - (a.tagged || 0)));
+  },
+
+  // entry: {name, sec, win, tagged}
+  addScore(entry) {
+    const e = {
+      name: (entry.name || 'Anonymous').slice(0, 16),
+      sec: Math.round(entry.sec * 10) / 10,
+      win: !!entry.win,
+      tagged: entry.tagged | 0,
+      date: Date.now(),
+    };
+    const d = this.load();
+    d.scores = this.sortScores((d.scores || []).concat(e)).slice(0, CONFIG.leaderboard.maxEntries);
+    if (!d.best || e.sec > d.best.sec) d.best = e;
+    this.save(d);
+    this.postRemote(e);
+    return e;
+  },
+
+  hasRemote() { return !!CONFIG.leaderboard.remoteUrl; },
+
+  postRemote(e) {
+    if (!this.hasRemote()) return;
+    fetch(CONFIG.leaderboard.remoteUrl.replace(/\/$/, '') + '/scores.json', {
+      method: 'POST', body: JSON.stringify(e),
+    }).catch(() => {});
+  },
+
+  fetchRemote() {
+    if (!this.hasRemote()) return Promise.resolve();
+    this.remote.status = 'loading';
+    return fetch(CONFIG.leaderboard.remoteUrl.replace(/\/$/, '') + '/scores.json')
+      .then((r) => r.json())
+      .then((obj) => {
+        const list = Object.values(obj || {}).filter((x) => x && typeof x.sec === 'number');
+        this.remote.entries = this.sortScores(list).slice(0, CONFIG.leaderboard.maxEntries);
+        this.remote.status = 'ok';
+        this.remote.updated = Date.now();
+      })
+      .catch(() => { this.remote.status = 'error'; });
+  },
+
+  // Entries to show: shared board if configured and loaded, else local.
+  board() {
+    if (this.hasRemote() && this.remote.entries) return { entries: this.remote.entries, source: 'Shared leaderboard' };
+    return { entries: this.getLocal(), source: this.hasRemote() ? 'This device (shared board unavailable)' : 'This device' };
+  },
+};

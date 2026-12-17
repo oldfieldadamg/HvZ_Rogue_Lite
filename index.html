@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="theme-color" content="#0d2b45">
+  <title>HvZ: Christmas Survivors</title>
+  <style>
+    html, body { margin: 0; height: 100%; overflow: hidden; background: #0d2b45; overscroll-behavior: none; }
+    canvas { display: block; touch-action: none; user-select: none; -webkit-user-select: none; }
+    #name {
+      position: fixed; display: none; box-sizing: border-box; text-align: center;
+      padding: 6px 10px; border-radius: 10px; border: 2px solid #fff;
+      background: rgba(255,255,255,0.95); color: #102030; font-family: system-ui, Arial, sans-serif;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="c"></canvas>
+  <input id="name" maxlength="16" placeholder="Anonymous" autocomplete="off" spellcheck="false">
+  <!-- Plain scripts, no build step. Order matters. -->
+  <script src="config.js"></script>
+  <script src="storage.js"></script>
+  <script src="input.js"></script>
+  <script src="game.js"></script>
+  <script src="render.js"></script>
+  <script src="main.js"></script>
+</body>
+</html>
