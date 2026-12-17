@@ -7,8 +7,7 @@
 // Allies: named squad-mates with personalities who hold a formation around you, kite zombies, sprint
 // (with stamina), run dry and reload, throw socks, cure stunned humans and shout call-outs.
 
-const ALLY_NAMES = ['Jenna', 'Marcus', 'Dee', 'Big Mike', 'Tater Tot', 'Ollie', 'Priya', 'Sully', 'Gus', 'Nova', 'Rook', 'Twig',
-  'Biscuit', 'Moose', 'Pip', 'Juno', 'Hank', 'Kiki', 'Bo', 'Ziggy', 'Lou', 'Mags', 'Duke', 'Wren'];
+const allyNames = () => (CONFIG.humans.names && CONFIG.humans.names.length ? CONFIG.humans.names : ['Ally']);
 const ALLY_PERS = {
   brave:    { flee: 0.55, shoot: 0.8, speed: 1.0, slotR: 125, label: 'brave' },
   cautious: { flee: 1.35, shoot: 1.1, speed: 1.0, slotR: 85, label: 'cautious' },
@@ -50,7 +49,7 @@ function zombieBrain(g, z, def, dt, scale) {
     if (sees) {
       if (z.mode !== 'hunt' && Math.random() < 0.55) mark(g, z, '!', '#ff5050');
       z.mode = 'hunt'; z.target = prey; z.last.x = prey.x; z.last.y = prey.y;
-    } else if (z.mode === 'hunt') {
+    } else if (z.mode === 'hunt' && !z.lurk) {        // (a zombie hiding behind cover knows where you are)
       z.mode = 'search'; z.modeT = rand(3, 6); z.target = null;
       if (Math.random() < 0.5) mark(g, z, '?', '#ffd166');
     } else if (z.mode !== 'investigate') {
@@ -80,9 +79,23 @@ function zombieBrain(g, z, def, dt, scale) {
   if (z.ls > 0) { z.ls -= dt; sp *= 0.3; }
   if (z.stag > 0) { z.stag -= dt; sp *= 0.35; }
 
+  if (z.lurk) {                                       // hiding behind cover, peeking out, waiting to spring
+    const m = lurk(g, z, def, dt, sp);
+    if (m) return m;
+  }
   if (z.mode === 'hunt' && z.target) {
     const t = z.target, dx = t.x - z.x, dy = t.y - z.y, d = Math.hypot(dx, dy) || 1;
     z.last.x = t.x; z.last.y = t.y;
+    const SN = AI.sneak;
+    if (SN && g.t >= SN.burstFromSec && d < 340 && !def.immortal && !def.shield) {   // short little bursts of speed as they close in
+      z.bcd = (z.bcd === undefined ? rand(0.5, 2) : z.bcd) - dt;
+      if (z.bcd <= 0) { z.burstT = SN.burstSec * rand(0.8, 1.2); z.bcd = rand(SN.burstCd[0], SN.burstCd[1]); }
+    }
+    if (z.burstT > 0) { z.burstT -= dt; sp *= SN ? SN.burstMult : 1.3; }
+    if (SN && g.t >= SN.fromSec && d > 260 && d < 650 && !z.elite && !def.immortal && !def.plants && !def.spit) {
+      z.lurkCd = (z.lurkCd === undefined ? rand(1, 4) : z.lurkCd) - dt;
+      if (z.lurkCd <= 0) { z.lurkCd = rand(3, 6); if (Math.random() < SN.chance && lurkers(g) < SN.maxHiders) findCover(g, z, t); }
+    }
     const canLunge = AI.lunge && !def.immortal && !def.shield && !def.plants && !def.spit;
     if (canLunge && d < AI.lungeRange * (def.speed > 120 ? 1.25 : 1) && d > 30 && z.lcd <= 0 && !(z.ls > 0) && segClear(g, z.x, z.y, t.x, t.y, z.r)) {
       z.lw = AI.lungeWind; z.lcd = rand(2.4, 4.4) * (def.speed > 120 ? 0.7 : 1); z.lgx = dx / d; z.lgy = dy / d;
@@ -125,11 +138,62 @@ function zombieBrain(g, z, def, dt, scale) {
   return { vx: (dir.x - dir.y * sw) * sp * lurch, vy: (dir.y + dir.x * sw) * sp * lurch, want };
 }
 
+// ---- hiding and peeking (late game) ----
+function lurkers(g) {
+  if (g.lurkStamp !== g.t) { g.lurkStamp = g.t; g.lurkN = 0; for (const z of g.zombies) if (z.lurk && !z.dead) g.lurkN++; }
+  return g.lurkN;
+}
+// pick a tree / wall / car between this zombie and its prey, and a spot on the far side of it
+function findCover(g, z, t) {
+  let best = null, bd = 240 * 240;
+  for (const o of g.obstacles) {
+    if (o.temp) continue;
+    const circ = o.shape === 'circle', cx = circ ? o.x : o.x + o.w / 2, cy = circ ? o.y : o.y + o.h / 2;
+    const q = (cx - z.x) ** 2 + (cy - z.y) ** 2; if (q > bd) continue;
+    const dx = cx - t.x, dy = cy - t.y, dd = Math.hypot(dx, dy); if (dd < 200) continue;
+    const ux = dx / dd, uy = dy / dd, ext = circ ? o.r : Math.abs(ux) * o.w / 2 + Math.abs(uy) * o.h / 2;
+    if (ext > 140) continue;
+    const sx = cx + ux * (ext + z.r + 6), sy = cy + uy * (ext + z.r + 6);
+    if (blockedAt(g, sx, sy)) continue;
+    const side = Math.random() < 0.5 ? 1 : -1, pe = circ ? o.r : Math.abs(uy) * o.w / 2 + Math.abs(ux) * o.h / 2;
+    let px = sx - uy * side * (pe + z.r + 4), py = sy + ux * side * (pe + z.r + 4);
+    if (blockedAt(g, px, py)) { px = sx + uy * side * (pe + z.r + 4); py = sy - ux * side * (pe + z.r + 4); if (blockedAt(g, px, py)) continue; }
+    bd = q; best = { x: sx, y: sy, px, py };
+  }
+  if (!best) return;
+  const SN = CONFIG.ai.sneak;
+  z.lurk = Object.assign(best, { t: rand(SN.waitSec[0], SN.waitSec[1]), peekT: rand(0.6, 1.5), peeking: 0, at: false });
+}
+function lurk(g, z, def, dt, sp) {
+  const L = z.lurk, SN = CONFIG.ai.sneak, t = z.target;
+  L.t -= dt;
+  const td = t ? Math.hypot(t.x - z.x, t.y - z.y) : 1e9;
+  if (!t || z.mode !== 'hunt' || L.t <= 0 || td < SN.springDist) {   // spring out and rush
+    z.lurk = null; z.tucked = false;
+    if (t && td < 700) { z.burstT = 0.7; mark(g, z, '!', '#ff5050'); }
+    return null;
+  }
+  const want = Math.atan2(t.y - z.y, t.x - z.x);
+  if (!L.at) {                                         // sneak over to the cover spot
+    const d = Math.hypot(L.x - z.x, L.y - z.y);
+    if (d < 10) L.at = true;
+    else { const dir = steerDir(g, z, L); return { vx: dir.x * sp * 1.1, vy: dir.y * sp * 1.1, want: Math.atan2(dir.y, dir.x) }; }
+  }
+  L.peekT -= dt;
+  if (L.peeking > 0) L.peeking -= dt;
+  else if (L.peekT <= 0) { L.peeking = SN.peekSec * rand(0.8, 1.3); L.peekT = rand(SN.peekEvery[0], SN.peekEvery[1]); }
+  const gx = L.peeking > 0 ? L.px : L.x, gy = L.peeking > 0 ? L.py : L.y, d = Math.hypot(gx - z.x, gy - z.y);
+  z.tucked = L.peeking <= 0 && d < 12;                  // tucked in behind cover
+  if (d < 3) return { vx: 0, vy: 0, want };
+  const k = Math.min(1, d / 20) * sp * 1.3;
+  return { vx: (gx - z.x) / d * k, vy: (gy - z.y) / d * k, want };
+}
+
 // ------------------------------------------------------------------- allies ----
 function initAlly(g, h) {
   const used = new Set(g.humans.map((o) => o.name));
-  const free = ALLY_NAMES.filter((n) => !used.has(n));
-  h.name = free.length ? pick(free) : pick(ALLY_NAMES);
+  const free = allyNames().filter((n) => !used.has(n));
+  h.name = free.length ? pick(free) : pick(allyNames()) + ' ' + (used.size + 1);
   h.pers = pick(Object.keys(ALLY_PERS));
   h.slotA = rand(0, 6.283); h.slotR = ALLY_PERS[h.pers].slotR * rand(0.85, 1.15);
   h.gun = pick(ALLY_GUNS[h.pers]);
@@ -137,6 +201,41 @@ function initAlly(g, h) {
   h.stam = 1; h.sprint = false; h.sockT = rand(6, 12); h.noiseT = 0; h.scan = rand(0, 6.28);
   h.jx = 0; h.jy = 0; h.jT = rand(0.5, 3); h.pauseT = 0;   // milling about near their spot
   h.look = h.slotA; h.lookT = rand(0.5, 2.5); h.tgt = null; // where they're watching, who they're shooting
+}
+// Every so often one squad-mate wanders off on their own, and the rest of the squad has opinions about it.
+function squadSays(g, about, lines, delay) {
+  if (!lines || !lines.length) return;
+  const p = g.p, others = g.humans.filter((o) => o !== about && !o.dead && o.state === 'active' && o.name && (o.x - p.x) ** 2 + (o.y - p.y) ** 2 < 600 * 600);
+  const who = others.length ? pick(others) : null, line = nameLine(pick(lines), about.name);
+  (g.squadQ = g.squadQ || []).push({ t: delay || 0, who, line });
+}
+function squadRunoff(g, act, dt) {
+  const H = CONFIG.humans, C = CONFIG.chatter, p = g.p;
+  if (g.runoffT === undefined) g.runoffT = rand(18, 30);
+  g.runoffT -= dt;
+  if (g.runoffT <= 0 && !act.some((h) => h.rogue) && act.length >= 3) {
+    g.runoffT = rand(H.runoffEverySec[0], H.runoffEverySec[1]);
+    const cand = act.filter((h) => !(h.stunT > 0) && g.helper !== h);
+    const h = cand.find((o) => o.pers === 'scout' || o.pers === 'brave') || pick(cand);
+    if (h) {
+      const a = rand(0, 6.283), A = CONFIG.arena, r = rand(480, 650);
+      h.rogue = { x: clamp(p.x + Math.cos(a) * r, 60, A.width - 60), y: clamp(p.y + Math.sin(a) * r, 60, A.height - 60), t: rand(6, 10) };
+      if (C.runoffSelf) say(g, h.x, h.y - 22, pick(C.runoffSelf), '#cfe6ff');
+      h.awaySaid = false;
+    }
+  }
+  for (const h of act) {
+    if (!h.name) continue;
+    if (h.rogue && (h.rogue.t -= dt) <= 0) h.rogue = null;
+    const pd = Math.hypot(h.x - p.x, h.y - p.y);
+    if (!h.away && pd > 380) { h.away = true; if ((h.rogue || g.t - (g.runoffSayAt || -99) > 12) && !h.awaySaid) { h.awaySaid = true; g.runoffSayAt = g.t; squadSays(g, h, C.runoff, 0.3); } }
+    else if (h.away && pd < 200) { h.away = false; if (h.awaySaid && C.back) say(g, h.x, h.y - 22, pick(C.back), '#cfe6ff'); h.awaySaid = false; }
+  }
+  if (g.squadQ) for (const q of g.squadQ) {
+    q.t -= dt;
+    if (q.t <= 0) { q.done = true; const w = q.who && !q.who.dead && q.who.state === 'active' ? q.who : null; say(g, w ? w.x : p.x, (w ? w.y : p.y) - 24, w ? q.line : q.line, '#ffd9a0'); }
+  }
+  if (g.squadQ) g.squadQ = g.squadQ.filter((q) => !q.done);
 }
 function turnTo(a, want, max) { const d = Math.atan2(Math.sin(want - a), Math.cos(want - a)); return a + clamp(d, -max, max); }
 
@@ -169,6 +268,7 @@ function updateHumans(g, dt) {
     } else if (helper && helper !== p && Math.random() < dt * 0.6) say(g, helper.x, helper.y - 22, need === p ? "I'm coming!" : 'Hold on!', '#cfe6ff');
   }
   g.callT = (g.callT || 3) - dt;
+  if (g.phase === 1) squadRunoff(g, act, dt);
 
   for (const h of g.humans) {
     if (h.dead) continue;
@@ -200,6 +300,9 @@ function updateHumans(g, dt) {
     if (needT && !(best && d < 70)) {                  // protect the stunned: run over and touch them
       const nd = Math.hypot(needT.x - h.x, needT.y - h.y) || 1;
       vx = (needT.x - h.x) / nd; vy = (needT.y - h.y) / nd; sprint = true;
+    } else if (h.rogue && !(best && d < 100)) {        // wandered off on their own
+      const rx = h.rogue.x - h.x, ry = h.rogue.y - h.y, rd = Math.hypot(rx, ry);
+      if (rd > 20) { vx = rx / rd; vy = ry / rd; sprint = rd > 200; }
     } else if (best && d < H.fleeRange * PS.flee) {    // kite: back away, but drift toward the group
       let ax = (h.x - best.x) / (d || 1), ay = (h.y - best.y) / (d || 1);
       if (g.phase === 1) {
@@ -295,7 +398,11 @@ function updateHumans(g, dt) {
     if (h.dead || h.state !== 'active') continue;
     for (const z of enemies(g)) {
       if (!canTag(z)) continue;
-      if ((z.x - h.x) ** 2 + (z.y - h.y) ** 2 < (z.r + h.r + (z.reach || 0)) ** 2) { tagHuman(g, h, false); break; }
+      if ((z.x - h.x) ** 2 + (z.y - h.y) ** 2 < (z.r + h.r + (z.reach || 0)) ** 2) {
+        tagHuman(g, h, false);
+        if ((h.rogue || h.away) && g.phase === 1) squadSays(g, h, CONFIG.chatter.goneTagged, 0.6);
+        break;
+      }
     }
   }
   g.humans = g.humans.filter((h) => !h.dead);

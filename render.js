@@ -356,8 +356,10 @@ function applyLighting(ctx, g, t, vis) {
   if (g.base) hole(g.base.x, g.base.y, CONFIG.player.baseRadius * 1.5, 0.9);
   vsLights(hole, null, g, vis, t);
   stageLights(hole, null, g, vis, t);
-  for (const zb of g.zombies) if (vis(zb.x, zb.y, 40)) hole(zb.x, zb.y, zb.state === 'planted' ? 120 : 36, zb.state === 'planted' ? 0.9 : 0.4);
+  for (const zb of g.zombies) if (vis(zb.x, zb.y, 40)) hole(zb.x, zb.y, zb.state === 'planted' ? 120 : 36, zb.state === 'planted' ? 0.9 : zb.tucked ? 0.08 : 0.4);
   if (g.zanta) hole(g.zanta.x, g.zanta.y, 190, 0.95);
+  if (g.bosses) for (const b of g.bosses) if (!b.hidden && vis(b.x, b.y, 150)) hole(b.x, b.y, 150, 0.9);
+  if (g.ammoLim) for (const d of g.darts) if (d.mine && vis(d.x, d.y, 20)) hole(d.x, d.y, 16, 0.5);   // spent darts glint
   for (const bl of g.blasts) hole(bl.x, bl.y, bl.r * 2.2, 0.9 * (bl.t / bl.max));
   lc.globalAlpha = 1; lc.globalCompositeOperation = 'source-over';
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(lightCanvas, 0, 0);
@@ -376,6 +378,7 @@ function applyLighting(ctx, g, t, vis) {
   if (g.base) glow('#6edc5a', g.base.x, g.base.y, CONFIG.player.baseRadius * 1.6, g.phase === 2 && g.p.needBase ? 0.35 : 0.15);
   for (const zb of g.zombies) if (zb.state === 'planted' && vis(zb.x, zb.y, 120)) glow('#ff7a00', zb.x, zb.y, 110, 0.35 + 0.2 * Math.sin(t * 6));
   if (g.zanta) glow('#ff2b2b', g.zanta.x, g.zanta.y, 130, 0.3 + 0.1 * Math.sin(t * 4));
+  if (g.bosses) for (const b of g.bosses) if (!b.hidden && vis(b.x, b.y, 120)) glow('#ff7a2a', b.x, b.y, 110, 0.22 + 0.08 * Math.sin(t * 4));
   vsLights(() => {}, glow, g, vis, t);
   stageLights(null, glow, g, vis, t);
   for (const bl of g.blasts) glow('#ffffff', bl.x, bl.y, bl.r * 1.6, 0.35 * (bl.t / bl.max));
@@ -414,8 +417,13 @@ function drawAmmo(ctx, g) {
   ctx.fillStyle = 'rgba(10,25,40,0.62)'; rrect(ctx, cx - w / 2 - 10 * s, y - 24 * s, w + 20 * s, 56 * s, 10 * s); ctx.fill();
   ctx.lineWidth = 2; ctx.strokeStyle = jammed ? (Math.floor(performance.now() / 150) % 2 ? '#ff4d4d' : '#7a1010') : reloading ? '#ffd166' : 'rgba(255,255,255,0.7)'; ctx.stroke();
   const low = !reloading && p.ammo <= Math.max(1, mag * 0.2), flash = low && Math.floor(performance.now() / 160) % 2;
-  text(ctx, b.name + (b.manual ? '  (aim + fire)' : ''), cx - w / 2, y - 12 * s, 13, CONFIG.theme.gold, 'left');
-  text(ctx, jammed ? 'JAMMED! CLEARING...' : reloading ? 'RELOADING' : Math.ceil(p.ammo) + ' / ' + mag, cx + w / 2, y - 12 * s, 13, jammed ? '#ff6b6b' : reloading ? '#ffd166' : (low ? '#ff6b6b' : '#fff'), 'right');
+  const pool = g.ammoLim ? p[b.ball ? 'balls' : 'darts'] : 0, dry = g.ammoLim && !reloading && !jammed && p.ammo <= 0 && pool <= 0;
+  const right = jammed ? 'JAMMED! CLEARING...' : dry ? (b.ball ? 'NO BALLS - PICK UP!' : 'NO DARTS - PICK UP!') : reloading ? 'RELOADING' : Math.ceil(p.ammo) + ' / ' + mag;
+  text(ctx, right, cx + w / 2, y - 12 * s, 13, jammed || dry ? (dry && Math.floor(performance.now() / 250) % 2 ? '#ffffff' : '#ff6b6b') : reloading ? '#ffd166' : (low ? '#ff6b6b' : '#fff'), 'right');
+  if (g.ammoLim) {                                  // hardcore: how many darts are left in your pouch
+    const lw = text(ctx, b.name, cx - w / 2, y - 12 * s, 13, CONFIG.theme.gold, 'left');
+    text(ctx, '+' + pool + (b.ball ? ' balls' : ' darts'), cx - w / 2 + (typeof lw === 'number' ? lw : ctx.measureText(b.name).width) + 10 * s, y - 12 * s, 12, pool <= 0 ? '#ff6b6b' : pool < mag ? '#ffd166' : '#9bd1ff', 'left');
+  } else text(ctx, b.name + (b.manual ? '  (aim + fire)' : ''), cx - w / 2, y - 12 * s, 13, CONFIG.theme.gold, 'left');
   const by = y + 6 * s;
   if (mag <= 24) {
     const gap = 3 * s, pw = clamp((w - (mag - 1) * gap) / mag, 5 * s, 26 * s), tot = mag * pw + (mag - 1) * gap, x0 = cx - tot / 2, ph = 20 * s;
@@ -459,7 +467,13 @@ function drawAmmo(ctx, g) {
 function drawPresent(ctx, pr) {
   const y = pr.y + Math.sin(pr.bob) * 3;
   if (pr.life < 8 && Math.floor(pr.life * 4) % 2) return; // blink before vanishing
-  ctx.fillStyle = 'rgba(255,209,102,0.35)'; ctx.beginPath(); ctx.arc(pr.x, y, 22, 0, 6.3); ctx.fill();
+  ctx.fillStyle = pr.kind === 'ammo' ? 'rgba(120,200,255,0.4)' : 'rgba(255,209,102,0.35)'; ctx.beginPath(); ctx.arc(pr.x, y, 22, 0, 6.3); ctx.fill();
+  if (pr.kind === 'ammo') {                         // hardcore resupply: a blue box of darts
+    ctx.fillStyle = '#1f6fd1'; ctx.fillRect(pr.x - 12, y - 10, 24, 20);
+    for (let i = 0; i < 3; i++) { ctx.fillStyle = '#d62828'; ctx.fillRect(pr.x - 8 + i * 6, y - 15, 3, 10); ctx.fillStyle = '#ff8a00'; ctx.fillRect(pr.x - 8 + i * 6, y - 16, 3, 3); }
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 9px system-ui'; ctx.textAlign = 'center'; ctx.fillText('AMMO', pr.x, y + 6);
+    return;
+  }
   ctx.fillStyle = '#c8102e'; ctx.fillRect(pr.x - 12, y - 10, 24, 20);
   ctx.fillStyle = CONFIG.theme.gold; ctx.fillRect(pr.x - 2.5, y - 10, 5, 20); ctx.fillRect(pr.x - 12, y - 2.5, 24, 5);
   ctx.beginPath(); ctx.arc(pr.x - 4, y - 13, 4, 0, 6.3); ctx.arc(pr.x + 4, y - 13, 4, 0, 6.3); ctx.fill();
@@ -475,7 +489,7 @@ function bandana(ctx, z) {
 function drawZombie(ctx, z, t) {
   const def = CONFIG.zombies.types[z.type];
   const out = z.state === 'out' || z.state === 'circling';
-  ctx.globalAlpha = out ? 0.5 : (z.stun > 0 ? 0.6 : 1);
+  ctx.globalAlpha = out ? 0.5 : (z.stun > 0 ? 0.6 : z.tucked ? 0.45 : 1);
   shadow(ctx, z.x, z.y, z.r);
   zombieArms(ctx, z, z.face, out ? '#7d927a' : def.color);
   // noodle / boomer staff are drawn under the body
@@ -604,6 +618,7 @@ function drawWorld(ctx, g) {
   drawVsGround(ctx, g, vis, t);
   for (const zb of g.zombies) if (vis(zb.x, zb.y, zb.r + 10)) drawZombie(ctx, zb, t);
   if (g.zanta) drawZanta(ctx, g.zanta, t);
+  if (g.bosses) for (const b of g.bosses) if (vis(b.x, b.y, b.r + 200)) drawBoss(ctx, b, t);
 
   for (const h of g.humans) if (vis(h.x, h.y, 20)) {
     ctx.globalAlpha = h.state === 'tagged' ? 0.5 : 1;
@@ -616,10 +631,6 @@ function drawWorld(ctx, g) {
     } else {
     if (h.state === 'active') armsGun(ctx, h.x, h.y, h.r, h.face || 0, '#2b5fa8', false, '#ff8a00');
     disc(ctx, h.x, h.y, h.r, h.state === 'tagged' ? '#9fb4c8' : '#5aa9ff', '#1b4b8a'); shade(ctx, h.x, h.y, h.r); hat(ctx, h.x, h.y - h.r * 0.2, h.r * 0.8);
-    }
-    if (h.name && h.state === 'active' && UI.z > 0.7) {
-      ctx.font = 'bold 9px system-ui'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(10,20,30,0.8)';
-      ctx.strokeText(h.name, h.x, h.y + h.r + 13); ctx.fillStyle = h.reloadT > 0 ? '#ffd166' : '#cfe6ff'; ctx.fillText(h.reloadT > 0 ? h.name + ' (reload)' : h.name, h.x, h.y + h.r + 13);
     }
     if (h.state === 'tagged') { ctx.strokeStyle = '#7bdc7b'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(h.x, h.y, h.r + 4, 0, 6.3 * clamp(1 - h.outT / CONFIG.humans.convertSec, 0, 1)); ctx.stroke(); }
     ctx.globalAlpha = 1;
@@ -723,15 +734,7 @@ function drawWorld(ctx, g) {
     if (g.zanta) { ctx.strokeStyle = '#ff0000'; ctx.beginPath(); ctx.arc(g.zanta.x, g.zanta.y, g.zanta.r, 0, 6.3); ctx.stroke(); }
     for (const o of g.obstacles) { ctx.strokeStyle = '#8800ff'; if (o.shape === 'circle') { ctx.beginPath(); ctx.arc(o.x, o.y, o.r, 0, 6.3); ctx.stroke(); } else ctx.strokeRect(o.x, o.y, o.w, o.h); }
   }
-  for (const m of g.marks || []) {                             // zombie "!" (spotted you) and "?" (lost you)
-    const e = m.e, k = 1 - m.t / 0.9, y = e.y - e.r - 16 - Math.min(1, k * 5) * 6;
-    ctx.globalAlpha = Math.min(1, m.t * 3); ctx.font = 'bold 18px system-ui'; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = '#102030';
-    ctx.strokeText(m.ch, e.x, y); ctx.fillStyle = m.color; ctx.fillText(m.ch, e.x, y); ctx.globalAlpha = 1;
-  }
-  for (const f of g.floaters) {
-    ctx.globalAlpha = Math.min(1, f.t * 2); ctx.font = 'bold 16px system-ui'; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = '#102030';
-    ctx.strokeText(f.text, f.x, f.y); ctx.fillStyle = f.color; ctx.fillText(f.text, f.x, f.y); ctx.globalAlpha = 1;
-  }
+  // names, zombie !/? marks and speech are drawn by drawLabels (bossdraw.js) in screen space
   if (!(g.stage && g.stage.indoor)) drawSnowfall(ctx, t);
   if (CONFIG.lighting.darkness > 0) drawVignette(ctx);
   ctx.setTransform(UI.dpr, 0, 0, UI.dpr, UI.dox, UI.doy);
@@ -788,14 +791,8 @@ function drawHUD(ctx, g, showDebug) {
     for (let i = 0; i < CONFIG.player.zombieHp; i++) { ctx.fillStyle = i < p.hp ? '#8fd14f' : 'rgba(255,255,255,0.2)'; ctx.fillRect(12 + i * 18 * s, 32 * s, 14 * s, 10 * s); }
   }
 
-  // Zanta bar
-  if (g.zanta) {
-    const bw = Math.min(420 * s, UI.w * 0.7), x = UI.w / 2 - bw / 2, y = 74 * s;
-    ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(x, y, bw, 14 * s);
-    ctx.fillStyle = '#c8102e'; ctx.fillRect(x, y, bw * clamp(g.zanta.hp / g.zanta.maxHp, 0, 1), 14 * s);
-    ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.strokeRect(x, y, bw, 14 * s);
-    text(ctx, g.zanta.stun > 0 ? 'ZANTA (stunned)' : 'ZANTA', UI.w / 2, y + 7 * s, 11, '#fff', 'center');
-  }
+  // Zanta + boss health bars
+  drawBossBars(ctx, g);
 
   // minimap
   const A = CONFIG.arena, mw = 140 * s, mh = mw * A.height / A.width, mx = UI.w - mw - 10, my = 10;
@@ -838,6 +835,7 @@ function drawHUD(ctx, g, showDebug) {
   ctx.fillStyle = '#ffd166'; for (const pr of g.presents) ctx.fillRect(mx + pr.x * kx - 1.5, my + pr.y * ky - 1.5, 3, 3);
   ctx.fillStyle = '#5aa9ff'; for (const h of g.humans) if (h.state === 'active') ctx.fillRect(mx + h.x * kx - 1.5, my + h.y * ky - 1.5, 3, 3);
   if (g.zanta) { ctx.fillStyle = '#ff2b2b'; ctx.beginPath(); ctx.arc(mx + g.zanta.x * kx, my + g.zanta.y * ky, 4, 0, 6.3); ctx.fill(); }
+  if (g.bosses) for (const b of g.bosses) if (!b.hidden) { ctx.fillStyle = '#ff7a2a'; ctx.beginPath(); ctx.arc(mx + b.x * kx, my + b.y * ky, 4, 0, 6.3); ctx.fill(); }
   ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(mx + p.x * kx, my + p.y * ky, 3, 0, 6.3); ctx.fill();
 
   // banner

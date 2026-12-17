@@ -12,7 +12,8 @@ const Sprites = (function () {
   const HUMAN_HEAD = ['.......w', '.....kkh', '....khhh', '...khhhh', '..kwwwww', '..kwwwww', '..ksssss', '..ksesss', '..ksssss', '...ksssd'];
   const ZOMBIE_HEAD = ['.....q.q', '....kqqq', '...kqqqq', '..kbbbbb', '..kbbbbb', '..kzzzzz', '..kzezzz', '..kzzzzz', '...kzzdd', '...kzzzz'];
   // ---- body (7 rows) and legs ----
-  const BODY = ['...kkccC', '.knncccc', '.kaaccCc', '.kaacccc', '.ksscccc', '..kkuuuu', '...kpppp'];
+  // 'n' = the orange bandana tied round each upper arm (humans), 'N' = its knot tail sticking out
+  const BODY = ['...kkccC', '.kaacccc', 'NknnccCc', '.kaacccc', '.ksscccc', '..kkuuuu', '...kpppp'];
   const LEGS = {
     0: ['...kppp..pppk...', '...kppp..pppk...', '...kooo..oook...', '....kkk..kkk....'],
     1: ['...kppp..pppk...', '...kooo..pppk...', '....kkk..oook...', '.........kkk....'],
@@ -55,13 +56,13 @@ const Sprites = (function () {
   }
 
   // ---- palettes ----
-  const HUMAN = { k: '#16121f', w: '#f4f4f4', h: '#d6303f', H: '#9b1c2a', s: '#ffd2a8', e: '#1c1c2e', d: '#c4745d', c: '#3b7be0', C: '#2b58a6', a: '#2f63bf', n: '#ff8a00', u: '#3a2a1a', p: '#2d3350', o: '#5a3a22', q: '#6b4423' };
+  const HUMAN = { k: '#16121f', w: '#f4f4f4', h: '#d6303f', H: '#9b1c2a', s: '#ffd2a8', e: '#1c1c2e', d: '#c4745d', c: '#3b7be0', C: '#2b58a6', a: '#2f63bf', n: '#ff8a00', N: '#ffb04a', u: '#3a2a1a', p: '#2d3350', o: '#5a3a22', q: '#6b4423' };
   const CHARS = {
     survivor: {},
     ally0: {}, ally1: { c: '#3fae5a', C: '#2c7d40', a: '#359a4e' }, ally2: { c: '#9a5bd6', C: '#6e3ba3', a: '#8448c0' }, ally3: { c: '#e8c030', C: '#b8921f', a: '#cfa826', h: '#2f8f5b', H: '#1f6a42' },
     ninja: { h: '#2a2a38', H: '#15151f', w: '#c8102e', c: '#33384a', C: '#222634', a: '#2a2e3d', p: '#20222e', o: '#111', q: '#222' },
     sniper: { h: '#4f6b3a', H: '#34492a', w: '#7e9a5d', c: '#55703f', C: '#3c5230', a: '#4a6436', p: '#3a4a2c', o: '#2a2a1c', q: '#3a2c1c' },
-    engineer: { h: '#f2c230', H: '#c4981f', w: '#ffe58a', c: '#ff8a1c', C: '#c96a10', a: '#d9760f', p: '#3b4a63', o: '#5a3a22', q: '#4a3018' },
+    engineer: { h: '#f2c230', H: '#c4981f', w: '#ffe58a', c: '#ff8a1c', C: '#c96a10', a: '#4a5a73', p: '#3b4a63', o: '#5a3a22', q: '#4a3018' },
   };
   const ZOMBIE = { k: '#13201a', z: '#6fbf4f', s: '#6fbf4f', e: '#ff3030', d: '#2a0c0c', c: '#6b5b4a', C: '#4d4035', a: '#566b3d', n: '#566b3d', u: '#2a2018', p: '#3d3a4a', o: '#222', q: '#2a2018', b: '#ff8a00' };
   const ZTYPE = {
@@ -70,8 +71,14 @@ const Sprites = (function () {
     tank: { c: '#2f3b2c', C: '#1f281d', a: '#3d7a37', n: '#3d7a37' },
   };
   const OUT = { z: '#8aa386', s: '#8aa386', b: '#5a4a38', e: '#2a2a2a', a: '#707f68', n: '#707f68' };
-  const ZANTA = Object.assign({}, HUMAN, { s: '#8fcf6a', d: '#ffffff', e: '#ff2b2b', c: '#c8102e', C: '#8a0f20', a: '#a30f27', n: '#ffffff', p: '#2a2a2a', o: '#111' });
-  const FLASH = {}; for (const k of Object.keys(HUMAN)) FLASH[k] = k === 'k' ? '#555' : '#ffffff';
+  const ZANTA = Object.assign({}, HUMAN, { s: '#8fcf6a', d: '#ffffff', e: '#ff2b2b', c: '#c8102e', C: '#8a0f20', a: '#a30f27', n: '#ffffff', N: '', p: '#2a2a2a', o: '#111' });
+  // mid-run bosses
+  const BOSS = {
+    zena: { kind: 'h', scale: 3, pal: Object.assign({}, HUMAN, { h: '#2a7de1', H: '#1d5fae', w: '#f4f4f4', s: '#8fcf6a', e: '#ff2b2b', d: '#2a0c0c', c: '#8a3cff', C: '#6424c4', a: '#8fcf6a', n: '#f4f4f4', N: '', u: '#2a2a2a', p: '#4f7fbf', o: '#f4f4f4' }) },
+    bfz: { kind: 'z', scale: 5, pal: Object.assign({}, ZOMBIE, { z: '#4f8a3a', s: '#4f8a3a', c: '#6a4630', C: '#4a2f1f', a: '#4f8a3a', n: '#4f8a3a', p: '#2d3350', e: '#ffdd33' }) },
+    krampus: { kind: 'z', scale: 3, pal: Object.assign({}, ZOMBIE, { q: '#e6d6a8', z: '#5a3434', s: '#5a3434', e: '#ffdd00', d: '#ff3b5c', c: '#2a1e1e', C: '#1a1212', a: '#2a1e1e', n: '#9aa3ad', u: '#9aa3ad', p: '#2a1e1e', o: '#0d0d0d' }) },
+  };
+  const FLASH = {}; for (const k of Object.keys(HUMAN).concat(Object.keys(ZOMBIE))) FLASH[k] = k === 'k' ? '#555' : '#ffffff';
 
   const palCache = {};
   function pal(name, base, over) { return palCache[name] || (palCache[name] = Object.assign({}, base, over)); }
@@ -120,6 +127,11 @@ const Sprites = (function () {
     zanta(ctx, z, angle, flash) {
       const fr = walkFrame(z), dir = dirOf(z.fa !== undefined ? z.fa : Math.PI / 2), name = 'zanta' + (flash ? 'f' : '');
       blit(ctx, get('h', name, flash ? FLASH : pal(name, ZANTA, {}), dir.d, fr), z.x, z.y + (fr ? -2 : 0), 4, dir.flip, z.r * 1.0);
+    },
+    boss(ctx, b, angle, flash, scale) {
+      const B = BOSS[b.boss]; if (!B) return;
+      const fr = walkFrame(b), dir = dirOf(angle), name = 'boss:' + b.boss + (flash ? ':f' : '');
+      blit(ctx, get(B.kind, name, flash ? FLASH : B.pal, dir.d, fr), b.x, b.y + (fr ? -2 : 0) - (b.lift || 0), scale || B.scale, dir.flip, b.r * 1.0);
     },
     // standalone icon for menus
     icon(ctx, charId, x, y, scale) {

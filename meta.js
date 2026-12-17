@@ -94,7 +94,7 @@ const Meta = {
   // Brains for a finished run. Returns {earned, total}.
   award(g) {
     const M = CONFIG.meta, r = g.result, hard = g.run && g.run.mode === 'hardcore';
-    let b = r.humanSec * M.brainsPerSec + g.kills * M.brainsPerShot + r.tally * M.brainsPerTag + (r.win ? M.winBonus : 0) + (g.zantaDead ? M.zantaBonus : 0);
+    let b = r.humanSec * M.brainsPerSec + g.kills * M.brainsPerShot + r.tally * M.brainsPerTag + (r.win ? M.winBonus : 0) + (g.zantaDead ? M.zantaBonus : 0) + (g.bossKills || 0) * (M.bossBonus || 0);
     b += (g.coins || 0) * CONFIG.vs.coins.brainsEach;
     b *= hard ? M.hardcoreMult : 1 + 0.1 * this.level('brains');
     const earned = Math.max(1, Math.round(b));

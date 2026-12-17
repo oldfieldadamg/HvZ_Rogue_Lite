@@ -93,7 +93,7 @@ const CONFIG = {
     // Fixed population: shot zombies take off their orange bandana, walk away for
     // 'outSec' seconds, then come back (possibly as a different type). The total
     // never changes, so the horde is "constantly respawning".
-    count: 30,
+    count: 34,             // standard zombies go down in one hit, so the horde is a bit bigger
     outSec: 5,
     speedScalePerMin: 0.06, // every minute zombies get this much faster (0.06 = +6%/min)
     aggroRange: 800,
@@ -114,23 +114,25 @@ const CONFIG = {
     spawnMinDist: 450, spawnMaxDist: 1500,
     // A type becomes available at 'fromSec'. 'weight' = how often it is rolled when a
     // zombie (re)spawns; 'max' = most of this type alive at once.
+    // FUNDAMENTAL RULE: standard zombies go down to ONE hit (hp 1). Shields block from the front, so shoot them
+    // from the side. Tanks can only be stunned. Elites and bosses have health bars.
     types: {
-      basic:  { hp: 3, speed: 90,  radius: 12, xp: 1, color: '#6fbf4f', fromSec: 0,   weight: 4 },
-      fast:   { hp: 2, speed: 135, radius: 10, xp: 2, color: '#b7e34f', fromSec: 45,  weight: 2,
+      basic:  { hp: 1, speed: 90,  radius: 12, xp: 1, color: '#6fbf4f', fromSec: 0,   weight: 4 },
+      fast:   { hp: 1, speed: 135, radius: 10, xp: 2, color: '#b7e34f', fromSec: 45,  weight: 2,
                 announce: 'Fast zombies are on the loose!' },
       // Noodle zombie: waves a pool noodle, so it can tag from farther away.
-      noodle: { hp: 3, speed: 92,  radius: 12, xp: 3, color: '#76c25a', fromSec: 90,  weight: 1.5, max: 10, reach: 34,
+      noodle: { hp: 1, speed: 92,  radius: 12, xp: 3, color: '#76c25a', fromSec: 90,  weight: 1.5, max: 10, reach: 34,
                 announce: 'Noodle zombies: long reach, keep your distance!' },
       // Shield zombie: darts bounce off its front. Turns slowly, so flank it, or use a sock bomb to bust the shield.
-      shield: { hp: 3, speed: 72,  radius: 14, xp: 3, color: '#5fae52', fromSec: 180, weight: 1.5, max: 8,
+      shield: { hp: 1, speed: 72,  radius: 14, xp: 3, color: '#5fae52', fromSec: 180, weight: 1.5, max: 8,
                 shield: true, shieldArc: 1.0, turnRate: 1.2,
                 announce: 'Shield zombies: flank them or bust the shield with a sock bomb!' },
       // Spitter: stops at range and lobs a dodgeball. A hit stuns you for 'stunSec' unless a human touches you to cure you.
-      spitter: { hp: 2, speed: 80, radius: 12, xp: 3, color: '#7dbb7a', fromSec: 150, weight: 1.2, max: 5,
+      spitter: { hp: 1, speed: 80, radius: 12, xp: 3, color: '#7dbb7a', fromSec: 150, weight: 1.2, max: 5,
                  spit: { range: 520, minRange: 150, cooldownSec: 4.5, ballSpeed: 330, stunSec: 5 },
                  announce: 'SPITTERS lob dodgeballs! A hit stuns you until a human touches you.' },
       // Boomer: one hit and it plants for 'plantSec'. Tagged-out zombies run to it, circle it, and respawn instantly.
-      boomer: { hp: 2, speed: 72,  radius: 15, xp: 4, color: '#d9a21b', fromSec: 300, weight: 0.8, max: 3, reach: 42,
+      boomer: { hp: 1, speed: 72,  radius: 15, xp: 4, color: '#d9a21b', fromSec: 300, weight: 0.8, max: 3, reach: 42,
                 plants: true, plantSec: 15, circleSec: 1.0, range: 900, ringR: 75,
                 announce: 'BOOMER! Stop it or it will respawn the horde around it.' },
       // Tank: cannot be eliminated, only stunned.
@@ -145,6 +147,10 @@ const CONFIG = {
     hearDist: 170,         // zombies notice humans this close even without line of sight
     lunge: true, lungeRange: 105, lungeWind: 0.3, lungeSec: 0.26, lungeSpeed: 2.7, stumbleSec: 0.4,
     allySprint: 1.45,
+    // Later in the run zombies get sneaky: some duck behind cover, peek out, then rush you, and hunters
+    // put on short little bursts of speed as they close in.
+    sneak: { fromSec: 330, maxHiders: 6, chance: 0.3, waitSec: [3, 7], peekEvery: [1.1, 2.4], peekSec: 0.6, springDist: 230,
+             burstMult: 1.4, burstSec: 0.3, burstCd: [1.2, 2.8], burstFromSec: 270 },
   },
 
   stages: {
@@ -183,7 +189,7 @@ const CONFIG = {
       { weapon: 'aura', passive: 'cocoa', name: 'Hideous Holiday Sweater', desc: 'Massive aura that stuns everything it touches.' },
       { weapon: 'sentry', passive: 'sweater', name: 'Nutcracker Battalion', desc: 'Three nutcrackers deploy at once and fire faster.' },
     ],
-    elite: { firstSec: 70, everySec: [55, 80], hpMult: 5, hpPerMin: 2, radiusMult: 1.35, speedMult: 1.08 },
+    elite: { firstSec: 70, everySec: [55, 80], hpMult: 12, hpPerMin: 3, radiusMult: 1.35, speedMult: 1.08 },
     chest: { three: 0.22, five: 0.06, coins: 10 },     // chance of a 3-item / 5-item chest
     coins: { dropChance: 0.05, brainsEach: 0.5, skipCoins: 5 },
     lamps: { count: 14, hp: 1, respawnSec: 25,
@@ -201,12 +207,22 @@ const CONFIG = {
     late: ["I'm SO tired", 'are we there yet', 'is it lunch yet', 'my feet hurt', 'why so many darts'],
     spit: ['DODGEBALL!', 'catch!', 'heads up!'],
     human: ['Reloading!', 'Cover me!', "I'm good!", 'Stay behind me!', 'Anyone have a sock?'],
+    hitChance: 0.4,        // how often a zombie complains when it's tagged out
+    hit: ['aww man', 'this zucks', 'NOOO', 'not again', 'lucky shot', 'ugh, fine', 'that was my good bandana', 'I was so close', 'rude', 'ow ow ow', 'I want a recount', 'zombie down :('],
+    shieldHit: ['ha! shield!', 'nope', 'try the side', 'CLANG!'],
+    // a column forming up for a rush hypes itself up ({n} = a random human name)
+    hype: ["LET'S GOOO", 'on three!', 'we got this', 'who wants brains?!', 'all together now', 'ONE... TWO...', 'get hype!', 'nobody stop', "they can't get us all", 'for the horde!', 'go for {n}!', "{n}'s mine!"],
+    // humans when a squad-mate wanders off ({n} = the one running off)
+    runoff: ['What are you doing? Get back here!', '{n}! Get back here!', 'Welp, {n} is definitely dead', 'Where is {n} going?!', 'Bye {n}, it was nice knowing you', '{n} is going rogue!', 'Somebody grab {n}!', '{n}, NO!'],
+    runoffSelf: ['I got this!', 'Be right back!', 'I saw a sock!', 'Trust me!', 'Cover me, going in!'],
+    back: ["I'm back!", 'Told you I was fine', 'Miss me?', 'That was a bad idea'],
+    goneTagged: ['Called it.', 'Yep. {n} is gone.', 'RIP {n}', 'We warned you, {n}!'],
   },
 
   // Rogue-lite meta layer: earn Brains after every run, spend them in the Workshop.
   // 'Hardcore' runs ignore all upgrades and unlocks, and have their own leaderboard.
   meta: {
-    brainsPerSec: 0.35, brainsPerShot: 0.3, brainsPerTag: 4, winBonus: 80, zantaBonus: 80, hardcoreMult: 1.3,
+    brainsPerSec: 0.35, brainsPerShot: 0.3, brainsPerTag: 4, winBonus: 80, zantaBonus: 80, bossBonus: 30, hardcoreMult: 1.3,
     upgrades: [
       { id: 'magnet', name: 'Gem Magnet', desc: '+20% pickup range per level', max: 5, cost: [40, 70, 110, 160, 230] },
       { id: 'xp', name: 'Quick Learner', desc: '+10% XP per level', max: 5, cost: [50, 90, 140, 200, 280] },
@@ -259,10 +275,34 @@ const CONFIG = {
     sfx: 55,               // sound effects volume 0-100
   },
 
+  // HARDCORE mode: darts are limited. Every dart you fire lands on the ground and has to be picked back up.
+  ammo: {
+    hardcore: 1,           // 1 = hardcore runs use limited darts (0 = unlimited like normal)
+    start: 50,             // darts you start with (counting the ones in your blaster)
+    maxDarts: 500,         // most darts you can carry (MOAB shares these)
+    maxBalls: 200,         // Proton Pack balls: their own supply, only the Proton Pack uses them
+    pickupRadius: 30,
+    resupply: { darts: 30, balls: 60 },   // what a resupply gift box holds
+    presentWeight: 6,      // how often a gift box is a resupply in hardcore (other kinds total ~14)
+    dropChance: 0.05,      // chance a tagged-out zombie drops a resupply box
+  },
+
   darts: {
     maxOnGround: 400,
     length: 9,             // nerf-dart proportions: ~5:1 long and thin
     width: 1.7,      // spent darts stay on the ground (oldest vanish past this many)
+  },
+
+  // Mid-run bosses (Zanta is still the finale). One boss is picked from each pool when its time comes.
+  // Bosses have health bars, their own moves, and drop a treasure chest.
+  bosses: {
+    schedule: [{ at: 200, pool: ['zena', 'krampus'] }, { at: 360, pool: ['bfz'] }],
+    zena: { name: 'John Zena', hp: 90, speed: 96, radius: 20, xp: 30, announce: "JOHN ZENA is here - and you can't see him!",
+            hideEvery: [6, 9], hideSec: 2.4, chargeRange: 420, chargeWind: 0.7, chargeSec: 0.6, chargeMult: 3.6, wallStunSec: 2.2 },
+    bfz: { name: 'The BFZ', hp: 220, speed: 50, radius: 34, xp: 50, announce: 'THE BFZ! The Big Frosty Zombie stomps in.',
+           poundRange: 150, poundWind: 1.0, poundEvery: [4.5, 6.5], poundStunSec: 1.2, summonEvery: 15, summonN: 4 },
+    krampus: { name: 'Krampus', hp: 120, speed: 86, radius: 22, xp: 35, announce: 'KRAMPUS has come for the naughty list!',
+               pounceMin: 140, pounceMax: 380, pounceWind: 0.6, pounceSec: 0.55, pounceEvery: [3.5, 5.5], landR: 50 },
   },
 
   zanta: {                 // zombie Santa boss
@@ -277,7 +317,7 @@ const CONFIG = {
   // in this browser), the game pauses on a card that explains how it works, until they tap GOT IT.
   intros: {
     on: 1,                 // 0 = banners only, never pause
-    fast:    { title: 'FAST ZOMBIE', lines: ['Half again as quick as a basic zombie.', 'Only 2 hits - pick them off before they reach you.'] },
+    fast:    { title: 'FAST ZOMBIE', lines: ['Half again as quick as a basic zombie.', 'Still goes down to one dart - pick them off early.'] },
     noodle:  { title: 'NOODLE ZOMBIE', lines: ['Swings a pool noodle: it can tag you from farther away.', 'Keep a little extra distance.'] },
     shield:  { title: 'SHIELD ZOMBIE', lines: ['Darts bounce off the shield in front.', 'It turns slowly: flank it and shoot it from the side or back.', 'A sock grenade busts the shield.'] },
     spitter: { title: 'SPITTER', lines: ['Stops at range and lobs a dodgeball at you.', 'A hit STUNS you for 5 seconds - unless an ally runs over and touches you.', 'Strafe sideways to dodge.'] },
@@ -285,6 +325,10 @@ const CONFIG = {
     tank:    { title: 'TANK', lines: ['Cannot be eliminated - darts only STUN it for a few seconds.', 'Other zombies hide behind it as a dart shield.', 'Stun it, then flank the escorts. Keep moving!'] },
     elite:   { title: 'ELITE ZOMBIE', lines: ['A huge, tough zombie with a health bar.', 'Take it down and it drops a TREASURE CHEST.', 'Chests level up your gear - and evolve maxed weapons.'] },
     conga:   { title: 'CONGA LINE', lines: ['A long line of dancing zombies marches straight across the map.', 'They do not turn - step out of the way, or mow them down for XP.'] },
+    zena:    { title: 'JOHN ZENA', lines: ["\"YOU CAN'T SEE ME!\" - he turns invisible for a few seconds (darts pass right through).", 'Then he winds up and CHARGES in a straight line. Sidestep!', 'Make him charge into a tree or wall and he knocks himself silly.'] },
+    bfz:     { title: 'THE BFZ', lines: ['The Big Frosty Zombie: slow, huge, and 220 HP.', 'When the red ring grows under him, get OUT - the stomp stuns everyone inside.', 'Every so often he yells for backup and more zombies show up.'] },
+    krampus: { title: 'KRAMPUS', lines: ['Crouches, then POUNCES onto the spot you were standing.', 'Watch for the landing circle and keep moving.', 'He is helpless for a moment after he lands - unload on him.'] },
+    ammo:    { title: 'HARDCORE: LIMITED DARTS', lines: ['You start with 50 darts. Every shot is a dart you have to pick back up.', 'Walk over your spent darts (they glint) to grab them. Gift boxes can hold dart resupplies.', 'MOAB uses darts too (carry up to 500). The Proton Pack has its own 200 balls.'] },
     zanta:   { title: 'ZANTA', lines: ['The boss: zombie Santa with 400 HP.', 'His tag ALWAYS turns you, even with Antidote or Body Armor.', 'Sock grenades stun him. Take him down for bonus Brains!'] },
   },
 
@@ -292,6 +336,10 @@ const CONFIG = {
   // Allied computer-controlled humans. You start the run with them. A tagged human walks
   // away for 'convertSec' and then returns as a zombie. They do not respawn.
   humans: {
+    // squad-mate names (Club Z13). Allies pick from these, no repeats.
+    names: ['Tim', 'Jolt King', 'Alex', 'Adam', 'Brown Sugar', 'Spike', 'Luke', 'Squirrelslaya', 'LightningEagle', 'Talonaxe', 'Allen',
+            'Chase4306', 'Cody', 'Br0puNs3l', 'Ognuvuh', 'GSP', 'Monkweygoose', 'Turkey', 'Big Al', 'Eric', 'Ki'],
+    runoffEverySec: [35, 60],   // every so often one squad-mate wanders off on their own
     count: 10,
     startMinDist: 120, startMaxDist: 450,   // where they start around you
     speed: 85,             // zombies are slightly faster

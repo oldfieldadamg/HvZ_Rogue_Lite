@@ -144,6 +144,8 @@ function newGame(run) {
   for (let i = 0; i < CONFIG.zombies.count; i++) spawnZombie(g);
   for (let i = 0; i < CONFIG.humans.count + (st.allies || 0); i++) g.humans.push(makeHuman(g, CONFIG.humans.startMinDist, CONFIG.humans.startMaxDist));   // you start with allies
   if (typeof vsInit === 'function') vsInit(g);
+  if (typeof bossesInit === 'function') bossesInit(g); else g.bosses = [];
+  ammoInit(g);
   return g;
 }
 
@@ -331,9 +333,10 @@ function buildDecor(g) {
 // Zombie states: active (chasing, hittable) | out (bandana off, walking away) |
 // circling (respawning around a planted boomer) | planted (a shot boomer).
 function angDiff(a, b) { const d = a - b; return Math.atan2(Math.sin(d), Math.cos(d)); }
-const isTarget = (e) => !e.dead && (e.zanta || e.state === 'active');
-const canTag = (e) => !e.dead && e.stun <= 0 && (e.zanta || e.state === 'active' || e.state === 'planted');
-const isThreat = (e) => !e.dead && (e.zanta || e.state === 'active' || e.state === 'planted');
+// 'big' = Zanta and the mid-run bosses (no zombie type, a health bar). A hidden or airborne boss can't be hit.
+const isTarget = (e) => !e.dead && (e.big ? !e.hidden && !e.air : e.state === 'active');
+const canTag = (e) => !e.dead && e.stun <= 0 && (e.big ? !e.air : e.state === 'active' || e.state === 'planted');
+const isThreat = (e) => !e.dead && (e.big || e.state === 'active' || e.state === 'planted');
 
 function rollType(g, self) {
   const types = CONFIG.zombies.types, counts = {}, w = {};
@@ -353,6 +356,7 @@ function initZombie(z, type) {
   z.reach = def.reach || 0; z.shield = !!def.shield; z.state = 'active';
   z.stun = 0; z.stunImmune = 0; z.flash = 0; z.caneT = 0; z.dead = false; z.plantT = 0; z.outT = 0;
   z.swing = rand(0, 6.28); z.boomT = rand(1, 3); z.wiggle = rand(0, 6.28); z.spitCd = rand(1.5, 3.5); z.wind = 0;
+  z.lurk = null; z.tucked = false; z.burstT = 0;
 }
 
 function spawnZombie(g, minD, maxD, type) {
@@ -379,7 +383,12 @@ function nearestPrey(g, x, y, maxR) {
 
 function zombieSpeedScale(g) { return 1 + CONFIG.zombies.speedScalePerMin * g.t / 60; }
 
-function enemies(g) { return g.zanta ? g.zombies.concat([g.zanta]) : g.zombies; }
+function enemies(g) {
+  const b = g.bosses && g.bosses.length;
+  if (!g.zanta && !b) return g.zombies;
+  const out = g.zombies.slice(); if (g.zanta) out.push(g.zanta); if (b) for (const x of g.bosses) out.push(x);
+  return out;
+}
 
 function nearestEnemy(g, x, y, maxR) {
   let best = null, bd = maxR * maxR;
@@ -389,7 +398,8 @@ function nearestEnemy(g, x, y, maxR) {
     if (d < bd) { bd = d; best = z; }
   }
   const zt = g.zanta;
-  if (zt) { const d = (zt.x - x) ** 2 + (zt.y - y) ** 2; if (d < bd) best = zt; }
+  if (zt) { const d = (zt.x - x) ** 2 + (zt.y - y) ** 2; if (d < bd) { bd = d; best = zt; } }
+  if (g.bosses) for (const b of g.bosses) { if (!isTarget(b)) continue; const d = (b.x - x) ** 2 + (b.y - y) ** 2; if (d < bd) { bd = d; best = b; } }
   return best;
 }
 
@@ -405,11 +415,12 @@ function reward(g, z, byPlayer) {
   const xp = CONFIG.zombies.types[z.type].xp;
   if (xp > 0) { g.gems.push({ x: z.x, y: z.y, xp }); if (g.gems.length > CONFIG.xp.maxGems) g.gems.shift(); }
   if (Math.random() < CONFIG.presents.zombieDropChance) spawnPresent(g, z.x, z.y);
+  else if (g.ammoLim && Math.random() < CONFIG.ammo.dropChance) spawnPresent(g, z.x, z.y, 'ammo');
   if (typeof vsReward === 'function') vsReward(g, z);
 }
 
 function goOut(g, z) {
-  z.state = 'out'; z.outT = CONFIG.zombies.outSec; z.stun = 0; z.shield = false; z.hidden = false; z.seenT = 0;
+  z.state = 'out'; z.outT = CONFIG.zombies.outSec; z.stun = 0; z.shield = false; z.hidden = false; z.seenT = 0; z.lurk = null; z.tucked = false;
   let dx = z.x - g.p.x, dy = z.y - g.p.y;
   if (g.phase !== 1 || (!dx && !dy)) { const a = rand(0, 6.28); dx = Math.cos(a); dy = Math.sin(a); }
   const a = Math.atan2(dy, dx) + rand(-0.6, 0.6);
@@ -449,6 +460,12 @@ function updateTactics(g, dt) {
     F.t += dt;
     const live = F.members.filter((z) => z.col && ok(z));
     if (F.state === 'form') {
+      F.hypeT = (F.hypeT === undefined ? 0.4 : F.hypeT) - dt;
+      if (F.hypeT <= 0 && live.length && CONFIG.chatter.hype) {          // the column hypes itself up
+        F.hypeT = rand(0.55, 1.1);
+        const z = pick(live), hs = g.humans.filter((h) => h.state === 'active' && h.name);
+        say(g, z.x, z.y - z.r - 14, nameLine(pick(CONFIG.chatter.hype), hs.length ? pick(hs).name : 'the human'), '#ffb36b');
+      }
       const ready = live.every((z) => Math.hypot(z.col.x - z.x, z.col.y - z.y) < 40);
       if (live.length < 3 || (!ready && F.t < T.formSec)) { if (live.length < 3) endColumn(g, T); }
       else if (ready || F.t >= T.formSec) {
@@ -501,10 +518,13 @@ function plantBoomer(g, z, byPlayer) {
 
 function damageEnemy(g, e, dmg, byPlayer) {
   if (e.dead) return;
-  if (e.zanta) {
-    e.hp -= dmg; e.flash = 0.1;
+  if (e.big) {
+    if (e.hidden || e.air) return;
+    e.hp -= dmg; e.flash = 0.1; if (byPlayer) sfx(g, 'hit');
     if (e.hp > 0) return;
-    e.dead = true; g.zanta = null; g.zantaDead = true;
+    e.dead = true;
+    if (!e.zanta) { if (typeof bossDown === 'function') bossDown(g, e, byPlayer); return; }
+    g.zanta = null; g.zantaDead = true;
     banner(g, 'ZANTA IS DOWN!', '#ffd166', 4);
     for (let i = 0; i < 12; i++) g.gems.push({ x: e.x + rand(-30, 30), y: e.y + rand(-30, 30), xp: 5 });
     return;
@@ -519,11 +539,22 @@ function damageEnemy(g, e, dmg, byPlayer) {
   if (e.elite) { reward(g, e, byPlayer); eliteDown(g, e); }
   else if (e.conga) { reward(g, e, byPlayer); e.dead = true; confetti(g, e.x, e.y, 8, 160, 0.5, undefined, 0, ['#ff8cf0', '#ffd166', '#7bf0a0']); }
   else if (def.plants) plantBoomer(g, e, byPlayer);
-  else { reward(g, e, byPlayer); goOut(g, e); if (byPlayer) sfx(g, 'out'); }
+  else { reward(g, e, byPlayer); goOut(g, e); if (byPlayer) sfx(g, 'out'); grumble(g, e); }
 }
+// tagged-out zombies complain about it (some of the time, and not all at once)
+function grumble(g, z) {
+  const C = CONFIG.chatter;
+  if (!C.hit || g.t - (g.grumbleAt || -9) < 0.45 || Math.random() > (C.hitChance || 0.4)) return;
+  if (g.phase === 1 && (z.x - g.p.x) ** 2 + (z.y - g.p.y) ** 2 > 700 * 700) return;
+  g.grumbleAt = g.t;
+  say(g, z.x, z.y - z.r - 12, pick(C.hit), '#c9d6c0');
+}
+// fill in {n} with a human's name
+function nameLine(line, n) { return line.split('{n}').join(n || 'them'); }
 
 function stunEnemy(e, sec, bossSec) {
   if (e.zanta) { if (CONFIG.zanta.stunnedBySocks) e.stun = Math.max(e.stun, bossSec); return; }
+  if (e.big) { if (e.air || (e.stunImm || 0) > 0) return; e.stun = Math.max(e.stun, bossSec * 0.7); e.stunImm = e.stun + 2; return; }
   if (e.state !== 'active') return;
   const def = CONFIG.zombies.types[e.type];
   if (def.immortal) { if (e.stun <= 0 && e.stunImmune <= 0) e.stun = def.stunSec; return; }
@@ -690,7 +721,7 @@ function updateZanta(g, dt) {
     // start in the corner farthest from the player
     const cx = p.x < A.width / 2 ? A.width - 160 : 160, cy = p.y < A.height / 2 ? A.height - 160 : 160;
     const pos = freeSpot(g, cx, cy, 0, 120, Zc.radius);
-    g.zanta = { zanta: true, x: pos.x, y: pos.y, r: Zc.radius, hp: Zc.hp, maxHp: Zc.hp, speed: Zc.speed, stun: 0, flash: 0, wa: 0, wt: 1, idle: false };
+    g.zanta = { zanta: true, big: true, name: 'Zanta', x: pos.x, y: pos.y, r: Zc.radius, hp: Zc.hp, maxHp: Zc.hp, speed: Zc.speed, stun: 0, flash: 0, wa: 0, wt: 1, idle: false };
     banner(g, 'ZANTA APPROACHES! Take him down.', '#ff4d4d', 4); introduce(g, 'zanta');
   }
   const z = g.zanta; if (!z) return;
@@ -714,6 +745,11 @@ function updateZanta(g, dt) {
 // ----------------------------------------------------------- power-ups ----
 function applyPowerup(g, kind) {
   const p = g.p, PU = CONFIG.powerups;
+  if (kind === 'ammo') {                              // hardcore resupply box
+    const R = CONFIG.ammo.resupply, d = addAmmo(g, 'darts', R.darts), b = g.gotBalls ? addAmmo(g, 'balls', R.balls) : 0;
+    say(g, p.x, p.y - 20, d || b ? 'RESUPPLY! +' + d + ' darts' + (b ? ' +' + b + ' balls' : '') : 'Pockets full!', '#9bd1ff'); sfx(g, 'pickup');
+    return;
+  }
   if (kind === 'antidote' || kind === 'armor') {
     if (tagsLeft(g) >= CONFIG.player.maxTags || p[kind]) { kind = 'shield'; }
     else { p[kind] = true; say(g, p.x, p.y - 20, kind === 'antidote' ? 'Antidote! +1 tag' : 'Body armor! +1 tag', '#7bdcb5'); return; }
@@ -723,11 +759,12 @@ function applyPowerup(g, kind) {
   say(g, p.x, p.y - 20, label, kind === 'cloak' ? '#4dd2ff' : '#ffd166');
 }
 
-function spawnPresent(g, x, y) {
-  if (g.presents.length >= CONFIG.presents.maxOnMap) return;
+function spawnPresent(g, x, y, kind) {
+  if (g.presents.length >= CONFIG.presents.maxOnMap + (kind ? 2 : 0)) return;
   const W = Object.assign({}, CONFIG.presents.weights);
   if (tagsLeft(g) >= CONFIG.player.maxTags) { delete W.antidote; delete W.armor; }
-  g.presents.push({ x, y, kind: pickWeighted(W), life: CONFIG.presents.lifetimeSec, bob: rand(0, 6) });
+  if (g.ammoLim) W.ammo = CONFIG.ammo.presentWeight;          // hardcore: gift boxes can be dart resupplies
+  g.presents.push({ x, y, kind: kind || pickWeighted(W), life: CONFIG.presents.lifetimeSec, bob: rand(0, 6) });
 }
 
 function updatePresents(g, dt) {
@@ -753,7 +790,7 @@ function shoot(g, tx, ty) {
   for (let i = 0; i < b.count; i++) {
     const a = base + (i - (b.count - 1) / 2) * b.spread + rand(-b.jitter, b.jitter);
     g.bullets.push({ x: p.x, y: p.y, vx: Math.cos(a) * b.speed, vy: Math.sin(a) * b.speed,
-      life: b.range * g.mods.range / b.speed, dmg: b.damage * g.mods.dmg, pierce: b.pierce, owner: 'p', hit: [], color: b.color, ball: !!b.ball });
+      life: b.range * g.mods.range / b.speed, dmg: b.damage * g.mods.dmg, pierce: b.pierce, owner: 'p', hit: [], color: b.color, ball: !!b.ball, mine: true });
   }
   const rapid = p.eff.rapid > 0 ? CONFIG.powerups.rapid.mult : 1;
   p.fireT += b.cooldown * rapid / g.mods.fire;   // accumulates, so very fast blasters (MOAB) can fire several times per frame
@@ -765,7 +802,10 @@ function shoot(g, tx, ty) {
   if (J > 0.05 && Math.random() < 0.25 + J) confetti(g, p.x + Math.cos(base) * 18, p.y + Math.sin(base) * 18, 1 + Math.floor(J * 7), 120 + J * 260, 0.3 + J * 0.5, base, 0.5 + J * 0.6);
   if (J > 0.6) shake(g, (J - 0.5) * 4);
   p.ammo = Math.max(0, p.ammo - b.count);
-  if (p.ammo <= 0) { p.reloadTotal = Math.max(0.05, b.reload * rapid * g.mods.reload); p.reloadT = p.reloadTotal; sfx(g, 'reload'); }   // empty: reload
+  if (p.ammo <= 0) {                                 // empty: reload (hardcore: only if you have darts left)
+    if (!g.ammoLim || p[poolOf(b)] > 0) { p.reloadTotal = Math.max(0.05, b.reload * rapid * g.mods.reload); p.reloadT = p.reloadTotal; sfx(g, 'reload'); }
+    else outOfDarts(g);
+  }
   if (b.jam && Math.random() < b.jam * b.count * CONFIG.player.jamScale * g.mods.jam) {                              // jam!
     p.jamT = p.jamTotal = CONFIG.player.jamFixSec; p.reloadT = 0;
     sfx(g, 'jam'); say(g, p.x, p.y - 34, 'Dart jam!', '#ff6b6b'); say(g, p.x, p.y - 56, 'Aww jam it!', '#ffb36b');
@@ -787,7 +827,10 @@ function updateWeapons(g, dt, inp) {
     p.jamT -= dt;
     if (p.jamT <= 0) { p.jamT = 0; p.reloadTotal = Math.max(0.05, b.reload * g.mods.reload * (p.eff.rapid > 0 ? CONFIG.powerups.rapid.mult : 1)); p.reloadT = p.reloadTotal; say(g, p.x, p.y - 34, 'Cleared!', '#9be37b'); }
   }
-  if (p.reloadT > 0) { p.reloadT -= dt; if (p.reloadT <= 0) { p.reloadT = 0; p.ammo = magOf(g, b); } }   // reloading: cannot fire
+  if (p.reloadT > 0) { p.reloadT -= dt; if (p.reloadT <= 0) { p.reloadT = 0; if (g.ammoLim) loadFromPool(g, magOf(g, b)); else p.ammo = magOf(g, b); } }   // reloading: cannot fire
+  if (g.ammoLim && p.ammo <= 0 && p.reloadT <= 0 && p.jamT <= 0 && p[poolOf(b)] > 0) {   // picked darts back up: reload
+    p.reloadTotal = Math.max(0.05, b.reload * g.mods.reload); p.reloadT = p.reloadTotal; sfx(g, 'reload');
+  }
 
   // Fire: manual (always allowed; reveals a cloaked player) or automatic at the nearest enemy.
   if (b.manual && inp.aim) { p.aim = Math.atan2(inp.aim.y - p.y, inp.aim.x - p.x); p.aimT = 0.4; }   // big guns follow the cursor
@@ -834,7 +877,7 @@ function updateWeapons(g, dt, inp) {
           e.caneT = g.t + C.hitCooldown;
           if (shieldBlocks(e, p.x, p.y)) { say(g, e.x, e.y - e.r - 8, 'CLANG', '#cfd8e3'); break; }
           damageEnemy(g, e, dmg, true);
-          if (!e.zanta && d > 0 && !CONFIG.zombies.types[e.type].immortal) { e.x += (e.x - p.x) / d * C.knockback; e.y += (e.y - p.y) / d * C.knockback; }
+          if (!e.big && d > 0 && !CONFIG.zombies.types[e.type].immortal) { e.x += (e.x - p.x) / d * C.knockback; e.y += (e.y - p.y) / d * C.knockback; }
           break;
         }
       }
@@ -914,6 +957,9 @@ function updateBullets(g, dt) {
   // spent darts bounce, settle and stay on the ground
   const D = CONFIG.darts;
   for (const b of g.bullets) if (b.dead) landDart(g, b);
+  if (g.darts.length > D.maxOnGround && g.ammoLim) {   // hardcore: your own darts stay; other darts vanish first
+    let extra = g.darts.length - D.maxOnGround; g.darts = g.darts.filter((d) => d.mine || extra-- <= 0);
+  }
   if (g.darts.length > D.maxOnGround) g.darts.splice(0, g.darts.length - D.maxOnGround);
   g.bullets = g.bullets.filter((b) => !b.dead);
 }
@@ -931,7 +977,7 @@ function landDart(g, b) {
   else { vx = -b.vx * 0.2 + rand(-70, 70); vy = -b.vy * 0.2 + rand(-70, 70); }   // hit something: drops/bounces off
   if (b.ball) { vx *= 1.6; vy *= 1.6; }
   g.darts.push({ x: clamp(x, 0, CONFIG.arena.width), y: clamp(y, 0, CONFIG.arena.height), a: Math.atan2(b.vy, b.vx) + (b.deflected ? rand(-1.2, 1.2) : 0),
-    ball: !!b.ball, color: b.color, vx, vy, spin: rand(-14, 14) });
+    ball: !!b.ball, color: b.color, vx, vy, spin: rand(-14, 14), mine: !!b.mine });
 }
 
 function updateDarts(g, dt) {
@@ -951,7 +997,7 @@ function updateDarts(g, dt) {
 }
 
 function stagger(e, b) {           // a dart that doesn't take a zombie out still knocks it back a bit
-  if (e.zanta || e.state !== 'active' || CONFIG.zombies.types[e.type].immortal) return;
+  if (e.big || e.state !== 'active' || CONFIG.zombies.types[e.type].immortal) return;
   const v = Math.hypot(b.vx, b.vy) || 1; e.x += b.vx / v * 4; e.y += b.vy / v * 4; e.stag = 0.16;
 }
 
@@ -961,6 +1007,8 @@ function deflect(g, b, e) {
   b.life = Math.min(b.life, 0.22);
   puff(g, b.x, b.y, '#ffe9a0', 5, 120, 0.25);
   say(g, e.x, e.y - e.r - 8, 'CLANG', '#cfd8e3');
+  const C = CONFIG.chatter;
+  if (C.shieldHit && Math.random() < 0.18 && g.t - (g.grumbleAt || -9) > 0.8) { g.grumbleAt = g.t; say(g, e.x, e.y - e.r - 28, pick(C.shieldHit), '#c9d6c0'); }
 }
 
 // -------------------------------------------------- player: phase 1 (human)
@@ -995,6 +1043,45 @@ function makeHuman(g, minD, maxD) {
   const pos = freeSpot(g, g.p.x, g.p.y, minD, maxD, H.radius);
   return { x: pos.x, y: pos.y, r: H.radius, dead: false, state: 'active', outT: 0, ox: 0, oy: 0,
     look: Math.floor(Math.random() * 4), shootT: rand(0.3, 1), wa: rand(0, 6.28), wt: rand(1, 3), side: Math.random() < 0.5 ? 1 : -1 };
+}
+
+// ---- hardcore: limited darts ----
+// p.darts / p.balls = darts and Proton balls in your pouch (not counting the ones loaded in the blaster).
+const poolOf = (b) => (b.ball ? 'balls' : 'darts');
+function ammoInit(g) {
+  const A = CONFIG.ammo, p = g.p;
+  g.ammoLim = !!(A && A.hardcore && g.run && g.run.mode === 'hardcore');
+  if (!g.ammoLim) return;
+  const b = CONFIG.blasters[p.blaster];
+  p.darts = A.start; p.balls = b.ball ? A.maxBalls : 0; g.gotBalls = !!b.ball;
+  p.ammo = 0; loadFromPool(g, magOf(g, b));
+}
+function carried(g, pool) { const p = g.p; return p[pool] + (poolOf(CONFIG.blasters[p.blaster]) === pool ? p.ammo : 0); }
+function loadFromPool(g, want) {
+  const p = g.p, pool = poolOf(CONFIG.blasters[p.blaster]), take = Math.max(0, Math.min(want - p.ammo, p[pool]));
+  p[pool] -= take; p.ammo += take;
+}
+function addAmmo(g, pool, n) {                       // returns how many actually fit
+  const p = g.p, cap = pool === 'balls' ? CONFIG.ammo.maxBalls : CONFIG.ammo.maxDarts, k = Math.max(0, Math.min(n, cap - carried(g, pool)));
+  p[pool] += k; return k;
+}
+function outOfDarts(g) {
+  const p = g.p;
+  if (g.t - (g.dryAt || -9) < 2.5) return;
+  g.dryAt = g.t; sfx(g, 'empty');
+  say(g, p.x, p.y - 34, CONFIG.blasters[p.blaster].ball ? 'OUT OF BALLS!' : 'OUT OF DARTS!', '#ff6b6b');
+  say(g, p.x, p.y - 56, 'Pick them back up!', '#ffb36b');
+}
+function pickUpDarts(g) {                             // walk over your spent darts to grab them
+  const p = g.p, R = CONFIG.ammo.pickupRadius * Math.sqrt(g.mods.magnet || 1), R2 = R * R;
+  let got = 0;
+  for (let i = g.darts.length - 1; i >= 0; i--) {
+    const d = g.darts[i];
+    if (!d.mine || (d.x - p.x) ** 2 + (d.y - p.y) ** 2 > R2) continue;
+    if (addAmmo(g, d.ball ? 'balls' : 'darts', 1)) { g.darts.splice(i, 1); got++; }
+  }
+  if (got) { g.pickN = (g.pickN || 0) + got; if (g.t - (g.pickSfxAt || -9) > 0.1) { g.pickSfxAt = g.t; sfx(g, 'dartpick'); } }
+  if (g.pickN && g.t - (g.pickSayAt || -9) > 0.8) { say(g, p.x, p.y - 30, '+' + g.pickN, '#9bd1ff'); g.pickN = 0; g.pickSayAt = g.t; }
 }
 
 // ---- juice: the more powered-up you are, the more the screen erupts ----
@@ -1138,6 +1225,7 @@ function updateHumanPlayer(g, dt, inp) {
     if (gem.vac || d < P.magnetRadius * g.mods.magnet) { const s = CONFIG.xp.gemMagnetSpeed * dt * (gem.vac ? 2.6 : 1); gem.x += dx / (d || 1) * s; gem.y += dy / (d || 1) * s; }
     if (d < p.r + 8) { g.gems.splice(i, 1); addXp(g, gem.xp); sfx(g, 'gem'); }
   }
+  if (g.ammoLim) pickUpDarts(g);
   updatePresents(g, dt);
   updateWeapons(g, dt, inp);
 
@@ -1149,6 +1237,7 @@ function updateHumanPlayer(g, dt, inp) {
     }
     const zt = g.zanta;
     if (g.phase === 1 && zt && (zt.x - p.x) ** 2 + (zt.y - p.y) ** 2 < (zt.r + p.r - 2) ** 2) tagPlayer(g, true);
+    if (g.bosses) for (const b of g.bosses) if (g.phase === 1 && canTag(b) && (b.x - p.x) ** 2 + (b.y - p.y) ** 2 < (b.r + p.r - 2 + (b.reach || 0)) ** 2) tagPlayer(g, false);
   }
 }
 
@@ -1244,7 +1333,15 @@ function chooseUpgrade(g, i) {
   if (g.banishMode) { banishChoice(g, i); return; }
   const id = g.choices[i].id, p = g.p;
   if (typeof vsApply === 'function' && vsApply(g, id)) { /* passive or extra weapon */ }
-  else if (id === 'blaster') { p.blaster++; p.ammo = magOf(g, CONFIG.blasters[p.blaster]); p.reloadT = 0; p.jamT = 0; }   // new blaster comes loaded
+  else if (id === 'blaster') {                       // new blaster comes loaded
+    if (g.ammoLim) {                                  // hardcore: unload into your pouch, then load the new one from it
+      p[poolOf(CONFIG.blasters[p.blaster])] += p.ammo; p.ammo = 0; p.blaster++;
+      const nb = CONFIG.blasters[p.blaster];
+      if (nb.ball && !g.gotBalls) { g.gotBalls = true; p.balls = CONFIG.ammo.maxBalls; }   // the Proton Pack comes with a full hopper
+      loadFromPool(g, magOf(g, nb));
+    } else { p.blaster++; p.ammo = magOf(g, CONFIG.blasters[p.blaster]); }
+    p.reloadT = 0; p.jamT = 0;
+  }
   else if (id === 'sock') { p.sockLvl++; p.sockT = 0.5; }
   else if (id === 'cane') p.caneLvl++;
   else applyPowerup(g, id);
@@ -1267,7 +1364,7 @@ function updateGame(g, dt, inp) {
   if (g.mode === 'intro' && g.intro) { g.intro.t += dt; return; }
   if (g.mode !== 'playing') return;
   if (g.introQ && g.introQ.length) { g.intro = g.introQ.shift(); g.mode = 'intro'; g.shake = 0; sfx(g, 'announce'); return; }
-  if (!g.spIntro && g.t > 0.6) { g.spIntro = true; introduce(g, 'special:' + g.run.char); }
+  if (!g.spIntro && g.t > 0.6) { g.spIntro = true; introduce(g, 'special:' + g.run.char); if (g.ammoLim) introduce(g, 'ammo'); }
   g.t += dt;
   if (g.banner) { g.banner.t -= dt; if (g.banner.t <= 0) g.banner = null; }
   for (const f of g.floaters) { f.t -= dt; f.y -= 28 * dt; }
@@ -1281,6 +1378,7 @@ function updateGame(g, dt, inp) {
   if (g.mode === 'end') return;
   updateZombies(g, dt);
   updateZanta(g, dt);
+  if (typeof updateBosses === 'function') updateBosses(g, dt);
   updateHumans(g, dt);
   updateNoises(g, dt);
   if (typeof updateStage === 'function') updateStage(g, dt);

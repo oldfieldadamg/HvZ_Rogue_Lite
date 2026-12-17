@@ -3,7 +3,7 @@
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const root = path.join(__dirname, '..');
-const files = ['config.js', 'game.js', 'ai.js', 'stages.js', 'vs.js'].filter((f) => fs.existsSync(path.join(root, f)));
+const files = ['config.js', 'game.js', 'ai.js', 'stages.js', 'vs.js', 'bosses.js'].filter((f) => fs.existsSync(path.join(root, f)));
 const ctx = { console, Math, performance: { now: () => Date.now() } };
 vm.createContext(ctx);
 vm.runInContext(files.map((f) => fs.readFileSync(path.join(root, f), 'utf8')).join('\n;\n') + '\n;this.__x = { CONFIG, newGame, updateGame };', ctx);
@@ -16,6 +16,7 @@ function step(g, sec, inp) { const n = Math.round(sec / (1 / 60)); for (let i = 
 ctx.step = step;
 
 console.log('files:', files.join(', '));
+run('CONFIG').ammo.hardcore = 0;   // turned back on for the hardcore checks below
 
 // ---- smoke: a full 10 minute run without errors ----
 {
@@ -220,6 +221,109 @@ for (const st of run('STAGES')) {
   const xs = g.humans.map((h) => [h.x, h.y]); step(g, 6);
   const moved = g.humans.filter((h, i) => xs[i] && Math.hypot(h.x - xs[i][0], h.y - xs[i][1]) > 4).length;
   check('idle allies mill about instead of standing on a ring', moved >= 1, moved + '/' + g.humans.length);
+}
+
+// ================================ V7 ================================
+const ZCOUNT = 34; run('CONFIG').zombies.count = ZCOUNT;
+// ---- a god-mode run to the end: bosses, sneaky zombies, Zanta, no errors ----
+{
+  run('DEBUG').god = true;
+  const g = run('newGame()'); let err = null, sawBoss = {}, sawTucked = false, sawBurst = false, sawHype = false;
+  try {
+    for (let t = 0; t < 640 && g.mode !== 'end'; t += 0.5) {
+      const a = t * 0.4; step(g, 0.5, { ...idle, mx: Math.cos(a) * 0.6, my: Math.sin(a) * 0.6 });
+      for (const b of g.bosses) sawBoss[b.boss] = true;
+      if (g.zombies.some((z) => z.tucked)) sawTucked = true;
+      if (g.zombies.some((z) => z.burstT > 0)) sawBurst = true;
+      if (g.formation && g.formation.state === 'form' && g.floaters.length) sawHype = true;
+    }
+  } catch (e) { err = e; }
+  run('DEBUG').god = false; run('CONFIG').zombies.count = ZCOUNT;
+  check('god-mode run to the end has no exceptions', !err, err && err.stack.split('\n').slice(0, 3).join(' | '));
+  check('two mid-run bosses showed up', Object.keys(sawBoss).length >= 2, Object.keys(sawBoss).join(','));
+  check('late-game zombies duck behind cover', sawTucked);
+  check('hunting zombies put on bursts of speed', sawBurst);
+}
+// ---- one hit ----
+{
+  const g = run('newGame()'); g.humans.length = 0;
+  const z = g.zombies.find((q) => q.state === 'active' && !q.elite); z.type = 'basic'; run('initZombie')(z, 'basic');
+  run('damageEnemy')(g, z, run('CONFIG').blasters[0].damage, true);
+  check('a standard zombie goes down to one dart', z.state === 'out');
+  run('initZombie')(z, 'fast'); run('damageEnemy')(g, z, run('CONFIG').humans.bulletDamage, false);
+  check("an ally's single dart tags out a fast zombie", z.state === 'out');
+  let mutter = 0; for (let i = 0; i < 60; i++) { g.grumbleAt = -9; run('initZombie')(z, 'basic'); z.x = g.p.x + 50; z.y = g.p.y; const n = g.floaters.length; run('damageEnemy')(g, z, 5, true); if (g.floaters.length > n) mutter++; }
+  check('tagged-out zombies mutter some of the time', mutter > 5 && mutter < 60, mutter + '/60');
+}
+// ---- bosses ----
+{
+  const g = run('newGame()'); g.humans.length = 0; g.p.invuln = 999;
+  const zena = run('spawnBoss')(g, 'zena'); zena.x = g.p.x + 300; zena.y = g.p.y; g.obstacles.length = 0; g.fields.clear(); g.nav = run('buildNav')([]);
+  check('a boss has a health bar (hp / maxHp)', zena.maxHp > 50 && zena.hp === zena.maxHp, zena.maxHp);
+  zena.cd = 0; step(g, 0.1);
+  check("John Zena: YOU CAN'T SEE ME makes him untargetable", zena.hidden && !run('isTarget')(zena));
+  const hp0 = zena.hp; run('damageEnemy')(g, zena, 10, true); check('darts pass through a hidden boss', zena.hp === hp0);
+  let charged = false; for (let i = 0; i < 300 && !charged; i++) { step(g, 1 / 60); if (zena.act === 'charge') charged = true; }
+  check('then he winds up and charges', charged);
+  run('damageEnemy')(g, zena, 9999, true); step(g, 1 / 60);
+  check('a downed boss drops a treasure chest and counts', g.chests.length >= 1 && g.bossKills === 1 && !g.bosses.includes(zena));
+  // BFZ stomp stuns you
+  g.p.invuln = 0; g.p.eff.shield = 0; const bfz = run('spawnBoss')(g, 'bfz'); bfz.x = g.p.x + 60; bfz.y = g.p.y; bfz.cd = 0; bfz.cd2 = 99;
+  for (let i = 0; i < 120 && !(g.p.stunT > 0); i++) { bfz.x = g.p.x + 60; bfz.y = g.p.y; g.p.invuln = 0; run('updateBosses')(g, 1 / 60); }
+  check('The BFZ stomp stuns you', g.p.stunT > 0, g.p.stunT);
+  bfz.cd2 = 0; const nz = g.zombies.length; run('updateBosses')(g, 1 / 60);
+  check('The BFZ calls in backup', g.zombies.length >= nz + 3, g.zombies.length - nz);
+  // Krampus pounces onto the spot
+  g.bosses.length = 0; const kr = run('spawnBoss')(g, 'krampus'); kr.x = g.p.x + 250; kr.y = g.p.y; kr.cd = 0;
+  let landed = false; for (let i = 0; i < 200 && !landed; i++) { run('updateBosses')(g, 1 / 60); if (kr.act === 'land') landed = true; }
+  check('Krampus pounces and lands where you were', landed && Math.hypot(kr.x - g.p.x, kr.y - g.p.y) < 60, Math.round(Math.hypot(kr.x - g.p.x, kr.y - g.p.y)));
+}
+// ---- hardcore: limited darts ----
+{
+  run('CONFIG').ammo.hardcore = 1;
+  const C = run('CONFIG'), r = run('defaultRun()'); r.mode = 'hardcore';
+  const g = run('newGame')(r); g.humans.length = 0; g.p.invuln = 999;
+  check('hardcore starts you with 50 darts total', g.ammoLim && g.p.ammo + g.p.darts === C.ammo.start, g.p.ammo + '+' + g.p.darts);
+  const r2 = run('defaultRun()'); r2.mode = 'upgrades'; check('upgrades mode has unlimited darts', !run('newGame')(r2).ammoLim);
+  // keep a zombie in front of you and fire until dry
+  const z = g.zombies.find((q) => q.state === 'active'); g.zombies.length = 0; g.zombies.push(z); C.zombies.count = 1;
+  g.obstacles.length = 0; g.p.x = 1600; g.p.y = 1000; g.p.blaster = 2; g.p.ammo = 0; g.p.darts = 20; run('loadFromPool')(g, 14);
+  for (let i = 0; i < 60 * 30; i++) { z.state = 'active'; z.hp = 99; z.x = g.p.x + 120; z.y = g.p.y; z.stun = 1; g.p.jamT = 0; step(g, 1 / 60); g.p.x = 1600; g.p.y = 1000; if (g.p.ammo + g.p.darts === 0) break; }
+  check('you can run out of darts', g.p.ammo === 0 && g.p.darts === 0, g.p.ammo + '+' + g.p.darts);
+  const mine = g.darts.filter((d) => d.mine).length;
+  check('fired darts stay on the ground as yours', mine >= 15, mine);
+  z.x = -9999; z.state = 'out';
+  for (const d of g.darts) if (d.mine) { g.p.x = d.x; g.p.y = d.y; step(g, 1 / 60); }
+  check('walking over spent darts picks them up', g.p.darts + g.p.ammo >= 15, g.p.darts + '+' + g.p.ammo);
+  g.p.darts = 0; g.p.ammo = 0; run('applyPowerup')(g, 'ammo');
+  check('a resupply gift box gives darts', g.p.darts >= C.ammo.resupply.darts, g.p.darts);
+  g.p.darts = 9999; run('addAmmo')(g, 'darts', 1); g.p.darts = 0; run('addAmmo')(g, 'darts', 9999);
+  check('you can carry at most 500 darts', g.p.darts + g.p.ammo <= C.ammo.maxDarts, g.p.darts + g.p.ammo);
+  g.p.blaster = 3; g.p.ammo = 0; g.p.darts = 50; g.mode = 'levelup'; g.choices = [{ id: 'blaster' }]; run('chooseUpgrade')(g, 0);
+  check('the Proton Pack comes with its own 200 balls', run('CONFIG').blasters[g.p.blaster].ball && g.p.balls + g.p.ammo === C.ammo.maxBalls && g.p.darts === 50, g.p.balls + '+' + g.p.ammo + ' darts ' + g.p.darts);
+  g.mode = 'levelup'; g.choices = [{ id: 'blaster' }]; run('chooseUpgrade')(g, 0);
+  check('MOAB loads from your darts, not the balls', g.p.ammo === 50 && g.p.balls === C.ammo.maxBalls, g.p.ammo + ' loaded, ' + g.p.balls + ' balls');
+  C.zombies.count = 120;
+}
+// ---- the squad: club names, wandering off, chatter ----
+{
+  const C = run('CONFIG'), g = run('newGame()'); step(g, 1);
+  check('allies use the club names', g.humans.every((h) => C.humans.names.includes(h.name)), g.humans.map((h) => h.name).join(','));
+  g.zombies.length = 0; C.zombies.count = 0; g.runoffT = 0;
+  let said = [];
+  for (let i = 0; i < 60 * 12; i++) { step(g, 1 / 60); for (const f of g.floaters) said.push(f.text); }
+  const runner = g.humans.find((h) => h.rogue || h.awaySaid);
+  check('a squad-mate wanders off on their own', said.some((t) => C.chatter.runoffSelf.includes(t)), [...new Set(said)].slice(0, 6).join(' / '));
+  check('the squad yells at them by name', g.humans.some((h) => said.some((t) => t.includes(h.name) || t.startsWith('What are you doing'))), [...new Set(said)].filter((t) => /back|dead|going|rogue|grab|NO/.test(t)).join(' / '));
+  C.zombies.count = 120;
+}
+// ---- the horde hypes itself up before a column rush ----
+{
+  const g = run('newGame()'); g.t = 400; g.humans.length = 0; g.p.invuln = 999; g.p.eff.cloak = 0;
+  for (let i = 0; i < 600 && !g.formation; i++) { g.colT = 0; run('updateTactics')(g, 1 / 60); }
+  const before = g.floaters.length; let hype = 0;
+  for (let i = 0; i < 180 && g.formation && g.formation.state === 'form'; i++) { const n = g.floaters.length; run('updateTactics')(g, 1 / 60); if (g.floaters.length > n) hype++; }
+  check('zombies forming up hype each other up', hype >= 2, hype);
 }
 
 console.log('\n' + pass + ' passed, ' + fail + ' failed');

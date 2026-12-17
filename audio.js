@@ -342,6 +342,9 @@ const Sfx = {
       case 'miracle': [523, 659, 784, 1047, 1319, 1568, 2093].forEach((f, i) => tone('sine', f, 0, 0.5, 0.08, i * 0.05)); break;
       case 'freeze': tone('sine', 2000, 400, 0.6, 0.1); noise('highpass', 5000, 0.5, 0.1); break;
       case 'crash': noise('highpass', 2500, 0.25, 0.25); tone('square', 1800, 600, 0.12, 0.05); break;
+      case 'stomp': tone('sine', 90, 30, 0.45, 0.3); noise('lowpass', 300, 0.35, 0.35); break;
+      case 'empty': tone('square', 1600, 0, 0.02, 0.06); tone('square', 1600, 0, 0.02, 0.06, 0.12); break;   // dry-fire click click
+      case 'dartpick': tone('triangle', 1500 + Math.random() * 300, 0, 0.03, 0.04); break;
       case 'zanta': tone('sawtooth', 110, 55, 1.0, 0.2); tone('square', 82, 41, 1.0, 0.12); break;
       case 'win': [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone('square', f, 0, 0.2, 0.1, i * 0.12)); break;
       case 'lose': [392, 370, 349, 330].forEach((f, i) => tone('sawtooth', f, 0, 0.3, 0.08, i * 0.25)); break;

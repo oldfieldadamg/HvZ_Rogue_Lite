@@ -194,29 +194,36 @@ function drawIntro(ctx, g) {
   };
   let nLines = 0; for (const ln of I.lines) nLines += countLines(ln);
   const ph = Math.min(UI.h - 16, 62 * s + spriteH + nLines * lineFs * 1.3 + I.lines.length * 8 * s + 80 * s);
+  const isBoss = !!(CONFIG.bosses && CONFIG.bosses[I.kind] && I.kind !== 'schedule');
   const pop = Math.min(1, t * 6), py = UI.h / 2 - ph / 2 + (1 - pop) * 40 * s;
   ctx.globalAlpha = pop;
   ctx.fillStyle = '#0b2a45'; rrect(ctx, cx - pw / 2, py, pw, ph, 14 * s); ctx.fill();
-  ctx.lineWidth = 3; ctx.strokeStyle = I.kind === 'special' ? '#7bdc7b' : I.kind === 'zanta' ? '#ff4d4d' : '#ffb36b'; ctx.stroke();
-  text(ctx, I.kind === 'special' ? 'NEW MOVE' : 'NEW SPECIAL', cx, py + 16 * s, 12, '#9fc4e8', 'center');
-  text(ctx, I.title, cx, py + 38 * s, short ? 22 : 26, I.kind === 'zanta' ? '#ff6b6b' : '#ffd166', 'center');
+  ctx.lineWidth = 3; ctx.strokeStyle = I.kind === 'special' ? '#7bdc7b' : I.kind === 'zanta' || isBoss ? '#ff4d4d' : I.kind === 'ammo' ? '#9bd1ff' : '#ffb36b'; ctx.stroke();
+  text(ctx, I.kind === 'special' ? 'NEW MOVE' : isBoss || I.kind === 'zanta' ? 'BOSS' : I.kind === 'ammo' ? 'HARDCORE RULES' : 'NEW SPECIAL', cx, py + 16 * s, 12, '#9fc4e8', 'center');
+  text(ctx, I.title, cx, py + 38 * s, short ? 22 : 26, I.kind === 'zanta' || isBoss ? '#ff6b6b' : '#ffd166', 'center');
   // the real sprite, big
   const sy = py + 60 * s + spriteH / 2;
   ctx.save(); ctx.beginPath(); ctx.rect(cx - pw / 2, py + 52 * s, pw, spriteH + 12 * s); ctx.clip();
   if (I.kind === 'special') drawIcon(ctx, 'star', cx, sy, spriteH * 0.7);
-  else {
+  else if (I.kind === 'ammo') {                       // a fan of darts
+    const k = spriteH / (120 * s) * s * 4.2;
+    ctx.translate(cx, sy); ctx.scale(k, k);
+    for (let i = -3; i <= 3; i++) dartShape(ctx, i * 4.2, Math.abs(i) * 1.2, -Math.PI / 2 + i * 0.12);
+  } else {
     if (!I.fake) {
       const mk = (type) => { const z = { x: 0, y: 0, face: 0.5, wa: 0, wt: 1, idle: false, ox: 0, oy: 0 }; initZombie(z, type); z.state = 'active'; z.wiggle = 0; z.swing = 0; return z; };
-      if (I.kind === 'zanta') I.fake = [{ zanta: true, x: 0, y: 0, r: CONFIG.zanta.radius, hp: 1, maxHp: 1, stun: 0, flash: 0 }];
+      if (isBoss) I.fake = [fakeBoss(I.kind)];
+      else if (I.kind === 'zanta') I.fake = [{ zanta: true, x: 0, y: 0, r: CONFIG.zanta.radius, hp: 1, maxHp: 1, stun: 0, flash: 0 }];
       else if (I.kind === 'conga') I.fake = [-1, 0, 1].map((k) => { const z = mk('basic'); z.x = k * 30; z.conga = true; z.ci = k + 1; return z; });
       else if (I.kind === 'elite') { const z = mk('basic'); z.elite = true; z.r = Math.round(z.r * CONFIG.vs.elite.radiusMult); I.fake = [z]; }
       else I.fake = [mk(I.kind)];
     }
-    const big = I.kind === 'zanta' ? 1.3 : I.kind === 'conga' ? 1.6 : I.kind === 'tank' || I.kind === 'elite' ? 2.2 : 2.8, k = big * spriteH / (120 * s) * s;
+    const big = I.kind === 'bfz' ? 1.05 : isBoss ? 1.9 : I.kind === 'zanta' ? 1.3 : I.kind === 'conga' ? 1.6 : I.kind === 'tank' || I.kind === 'elite' ? 2.2 : 2.8, k = big * spriteH / (120 * s) * s;
     ctx.translate(cx, sy + 4 * s); ctx.scale(k, k);
     for (const z of I.fake) {
       z.face = I.kind === 'conga' ? 0 : 0.6 + Math.sin(tp * 1.5) * 0.5; z.wiggle = tp * 4; z.swing = tp * 5;
-      if (z.zanta) drawZanta(ctx, z, tp); else drawZombie(ctx, z, tp);
+      if (z.boss) { z.face = Math.PI / 2 + Math.sin(tp * 1.5) * 0.4; z.y = z.r * 0.4; drawBoss(ctx, z, tp); }
+      else if (z.zanta) drawZanta(ctx, z, tp); else drawZombie(ctx, z, tp);
     }
   }
   ctx.restore();

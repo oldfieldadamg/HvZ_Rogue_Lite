@@ -158,6 +158,7 @@ function applyPickup(g, kind) {
   else if (kind === 'freeze') {
     for (const z of g.zombies) if (z.state === 'active') { z.stun = Math.max(z.stun, V.freezeSec); z.frozen = V.freezeSec; }
     if (g.zanta) g.zanta.stun = Math.max(g.zanta.stun, V.freezeSec * 0.5);
+    for (const b of g.bosses || []) if (!b.air) b.stun = Math.max(b.stun, V.freezeSec * 0.4);
     banner(g, 'SNOW GLOBE! Everything freezes!', '#bfe8ff', 2); g.frostT = V.freezeSec; shake(g, 3);
   } else if (kind === 'miracle') {
     let n = 0;
@@ -259,7 +260,7 @@ function updateVsWeapons(g, dt) {
         const dx = e.x - p.x, dy = e.y - p.y, d = Math.hypot(dx, dy);
         if (d > r + e.r || d === 0) continue;
         damageEnemy(g, e, dmg, true);
-        if (!e.zanta && e.state === 'active' && !CONFIG.zombies.types[e.type].immortal) { e.x += dx / d * S.knock; e.y += dy / d * S.knock; if (evo) e.stun = Math.max(e.stun, 0.35); }
+        if (!e.big && e.state === 'active' && !CONFIG.zombies.types[e.type].immortal) { e.x += dx / d * S.knock; e.y += dy / d * S.knock; if (evo) e.stun = Math.max(e.stun, 0.35); }
       }
     }
   } else g.auraR = 0;

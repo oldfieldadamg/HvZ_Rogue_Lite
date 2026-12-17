@@ -67,7 +67,8 @@ Everything lives in [`config.js`](config.js), and the most useful values can als
 | `render.js` | Drawing and HUD |
 | `input.js` | Keyboard, mouse, touch |
 | `audio.js` | Music engine (carols, auto-arranged) + synthesized sound effects |
-| `ai.js` | Zombie brains (sight, hearing, search, lunges, herds) and the ally squad |
+| `ai.js` | Zombie brains (sight, hearing, search, lunges, herds, hiding/peeking) and the ally squad |
+| `bosses.js` / `bossdraw.js` | John Zena, The BFZ, Krampus (logic / drawing, health bars, screen-space name labels) |
 | `vs.js` / `vsdraw.js` | Survivors layer: weapons, passives, evolutions, elites, chests, lamps, coins, conga lines (logic / drawing) |
 | `stages.js` / `stagedraw.js` | The five stages: layouts, ice, belts, car alarms (logic / drawing) |
 | `blasters.js` | Pixel-art foam blasters |
@@ -117,6 +118,26 @@ Push to GitHub, then Settings -> Pages -> "Deploy from a branch" -> `main` / roo
 **Specials are announced:** a banner and a fanfare every time. The first time a player meets one (each zombie type, elites, conga lines, Zanta and their own special move), the game pauses on a card with the sprite and how it works until they tap GOT IT. Remembered per browser; Settings can turn it off or show them all again. Card text lives in `CONFIG.intros`.
 
 **Blasters:** pixel-art Jolt (blue/white, orange priming handle), Dart Zone Max Outlaw (red/white revolver), Stryfe (white/blue with the vertical mag), FDL-3, Proton Pack (with backpack and hose) and the spinning MOAB, drawn from photos of the real blasters. Every one has an orange tip.
+
+## V7: one-hit rules, bosses, hardcore darts, the Z13 squad
+
+**Fundamental rules:** standard zombies go down to **one hit**. Shield zombies block from the front, so shoot them from the side. Tanks can only be stunned. Elites and bosses have **health bars**.
+
+**Bosses** (one from each pool in `CONFIG.bosses.schedule`, then Zanta as the finale), each with a health bar at the top, a name over its head, an explainer card the first time, and a treasure chest when it goes down (+30 Brains):
+
+| Boss | Moves |
+| --- | --- |
+| John Zena | "YOU CAN'T SEE ME!": goes invisible (darts pass through), then winds up and charges in a straight line (red lane). Charging into a tree or wall knocks him silly. |
+| The BFZ | The Big Frosty Zombie: huge, slow, 220 HP. A red ring fills under him, then the stomp stuns everyone inside. Yells for backup. |
+| Krampus | Crouches, then pounces onto the spot you were standing (landing circle). Helpless for a moment after. |
+
+**Hardcore = limited darts.** You start with 50 darts (counting the ones in your blaster). Every dart you fire lands on the ground and glints; walk over your own darts to pick them back up. Some gift boxes are blue **AMMO** resupply boxes (+30 darts, +60 Proton balls), and tagged-out zombies sometimes drop one. The MOAB shares your darts (carry up to 500); the Proton Pack has its own 200 balls. All of it is in `CONFIG.ammo` (`hardcore: 0` turns it off).
+
+**The squad** uses Club Z13 names (`CONFIG.humans.names`), wears orange bandanas tied round the upper arm, and names are drawn sharp in dark pills on top of the night lighting. Every so often a squad-mate wanders off on their own ("I got this!") and the rest react: "What are you doing? Get back here!", "Welp, Tim is definitely dead", "Called it." if they get tagged.
+
+**Zombie chatter:** tagged-out zombies mutter ("aww man", "this zucks", "I want a recount"), shields taunt, and a column lining up for a rush hypes itself up ("LET'S GOOO", "on three!", "Spike's mine!"). All lines are in `CONFIG.chatter`.
+
+**Sneaky late game** (`CONFIG.ai.sneak`): from about 5:30 some zombies duck behind trees/walls/cars, peek out, then spring and rush you, and hunters put on short bursts of speed as they close in.
 
 ## Leaderboard
 

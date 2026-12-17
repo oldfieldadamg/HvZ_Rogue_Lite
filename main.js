@@ -120,6 +120,7 @@
         else if (game.mode === 'intro' && (k === 'enter' || k === ' ' || k === 'escape')) closeIntro(game);
         if (k === ']') skipTime(game, CONFIG.run.debugSkipSec);
         if (k === 'l') debugLevelUp(game);
+        if (k === 'b' && DEBUG.stats) debugBoss(game, pick(['zena', 'bfz', 'krampus']));
         if (game.mode === 'end' && (k === 'enter' || k === 'r')) { startRun(); break; }
       }
       if (!paused) {
@@ -140,6 +141,7 @@
         Music.setBoss(!!game.zanta && game.phase === 1);
       }
       drawWorldPixel(ctx, game);
+      drawLabels(ctx, game);             // names + speech, sharp, on top of the night lighting
       drawHUD(ctx, game, !Input.isTouch);
       if (game.mode === 'levelup') drawLevelUp(ctx, game);
       if (game.mode === 'chest') drawChestOverlay(ctx, game);
