@@ -69,7 +69,12 @@
   });
 
   if (screen === 'board') Store.fetchRemote();
+  Store.flush(); window.addEventListener('online', () => Store.flush());   // send scores that were saved offline
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+    navigator.serviceWorker.register('sw.js').catch(() => { /* offline mode unavailable */ });
+  }
 
+  let slowT = 0;
   function frame(now) { tick(now); requestAnimationFrame(frame); }
   function tick(now) {
     const rawDt = (now - last) / 1000;
@@ -127,14 +132,20 @@
         const mv = Input.move();
         let aim = null;
         if (!Input.isTouch && Input.mouse.seen) aim = { x: UI.camX + Input.mouse.x / UI.z, y: UI.camY + Input.mouse.y / UI.z };
-        updateGame(game, dt, { mx: mv.x, my: mv.y, firing: Input.firing(), aim, aimDown: Input.mouse.down, special: Input.pressed.includes('e'), reload: Input.pressed.includes('r'), sprint: Input.sprinting() });
+        updateGame(game, dt, { mx: mv.x, my: mv.y, firing: Input.firing(), aim, aimDown: Input.mouse.down, special: Input.pressed.includes('e'), reload: Input.pressed.includes('r'), sock: Input.pressed.includes('q'), sprint: Input.sprinting() });
       }
       if (game.mode === 'end' && game.result && !game.result.saved) {
         game.result.saved = true;
         Store.addScore({ name: nameEl.value.trim() || 'Anonymous', sec: game.result.humanSec, win: game.result.win, tagged: game.result.tally, mode: game.run.mode, char: game.run.char, stage: game.stage.id });
         game.result.brains = Meta.award(game);
+        const st = runStats(game); st.touch = !!Input.isTouch; st.fps = Math.round(UI.fps || 0); st.low = CONFIG.visual.low ? 1 : 0; Store.postStats(st);
       }
       if (game.sfx && game.sfx.length) { for (const n of game.sfx) Sfx.play(n); game.sfx.length = 0; }
+      if (game.buzz) { if (CONFIG.haptics.on && navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) { try { navigator.vibrate(game.buzz); } catch (e) { /* ignore */ } } game.buzz = 0; }
+      if (!CONFIG.visual.low && game.mode === 'playing' && !paused && UI.fps) {     // a phone struggling: switch to low effects once
+        slowT = UI.fps < CONFIG.visual.autoLowFps ? slowT + Math.min(rawDt, 0.1) : Math.max(0, slowT - Math.min(rawDt, 0.1) * 0.5);
+        if (slowT > 6) { CONFIG.visual.low = 1; banner(game, 'Low effects switched on to keep things smooth (Settings)', '#9fc4e8', 3.5); }
+      }
       if (game.mode === 'playing') {
         let near = 0; for (const z of game.zombies) if (z.state === 'active' && (z.x - game.p.x) ** 2 + (z.y - game.p.y) ** 2 < 300 * 300) near++;
         Music.setIntensity(Math.max(game.J || 0, Math.min(1, near / 14), game.t / 600 * 0.6));

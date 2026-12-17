@@ -79,6 +79,8 @@ Everything lives in [`config.js`](config.js), and the most useful values can als
 | `storage.js` | localStorage saves + optional shared leaderboard |
 | `settings.js` | Settings/debug screen definitions and saving |
 | `main.js` | Screens and main loop |
+| `sw.js`, `manifest.json` | Offline cache and install-as-app details |
+| `stats.html` | Anonymous run stats page (reads `runs` from the shared database) |
 
 ## Deploy to GitHub Pages
 
@@ -164,6 +166,26 @@ Push to GitHub, then Settings -> Pages -> "Deploy from a branch" -> `main` / roo
 - **Krampus** (late game, 7:00-9:00): walks in, grabs a squad-mate (never you), and carries them off to join the horde.
   Nothing stops him; stand in his way and he flattens you.
 
+## V9: playing as a turned human, socks on a button, offline, run stats
+
+- **Turned squad-mates** keep their name (green pill) and come after you: "I'm coming for you, <your name>!",
+  "This is what you get for not protecting me!". Once you've turned too, they cheer you on instead.
+- **Socks are thrown with a button**: SOCK on touch (bottom right), Q on a keyboard, at the nearest zombie.
+- **Touch buttons**: FIRE only shows for the manual-aim blasters (Proton Pack, MOAB) or in hardcore. No RELOAD
+  button (R still reloads on a keyboard).
+- **Human bandanas** are on one arm only.
+- **When you turn**: you can move right away. You respawn once no human can see you AND you're 10 body
+  lengths from the nearest one, or press BASE (touch) / R (keyboard) to respawn at the Zombie Base after 2s.
+  The Zombie Base is now in a corner or along an edge, picked at random each run.
+- **Phones**: the game pauses when you switch apps. Vibration on tags, socks, specials (Android; Settings).
+  If a phone can't keep up, low effects switch on by themselves (no snowfall/footprints, fewer particles).
+- **Offline**: the game is cached on the phone (service worker + `manifest.json`), so after one visit with
+  signal it loads at the field with none. Scores (and stats) wait in an outbox and are sent when signal is back.
+  On iPhone: Share -> Add to Home Screen. On Android: menu -> Install app.
+- **Run stats**: every finished run sends anonymous numbers (no name) to the database's `runs` list:
+  stage, mode, character, survival time, what turned you, level-up picks, special, phone or not, FPS.
+  Open **`stats.html`** to see what is killing people and which picks work. Needs the `runs` rule (EVENT.md).
+
 ## Leaderboard
 
 Default: each device keeps its own top 10 in `localStorage`.
@@ -173,7 +195,7 @@ Default: each device keeps its own top 10 in `localStorage`.
 1. Create a Firebase project -> Build -> Realtime Database -> create database (test mode is fine for a one-off event).
 2. Rules (event-only, anyone can post/read scores; tighten or delete the DB afterwards):
    ```json
-   { "rules": { "scores": { ".read": true, ".write": true }, "saves": { ".read": true, ".write": true } } }
+   { "rules": { "scores": { ".read": true, ".write": true }, "saves": { ".read": true, ".write": true }, "runs": { ".read": true, ".write": true } } }
    ```
 3. Put the database URL in `config.js`: `leaderboard.remoteUrl: 'https://YOUR-PROJECT-default-rtdb.firebaseio.com'`.
 4. Every finished run is posted automatically. Open **`https://<user>.github.io/<repo>/?board`** on the projector/TV: it shows the shared top 10 and refreshes every 8 s. Players use the normal URL on their phones.

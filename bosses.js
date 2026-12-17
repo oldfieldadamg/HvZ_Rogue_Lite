@@ -27,7 +27,7 @@ function spawnBoss(g, id) {
 function bossDown(g, b, byPlayer) {
   const B = CONFIG.bosses[b.boss];
   g.bossKills = (g.bossKills || 0) + 1; b.hidden = false; b.air = false;
-  banner(g, B.name.toUpperCase() + ' IS DOWN!', '#ffd166', 3.5); sfx(g, 'out');
+  banner(g, B.name.toUpperCase() + ' IS DOWN!', '#ffd166', 3.5); sfx(g, 'out'); buzz(g, 60);
   confetti(g, b.x, b.y, 60, 320, 1.0); shake(g, 6);
   for (let i = 0; i < 8; i++) g.gems.push({ x: b.x + rand(-40, 40), y: b.y + rand(-40, 40), xp: Math.max(1, Math.round(B.xp / 8)) });
   if (g.chests) { g.chests.push({ x: b.x, y: b.y, bob: 0 }); say(g, b.x, b.y - b.r - 20, 'TREASURE CHEST!', '#ffd166'); }
@@ -165,7 +165,7 @@ function updateKrampus(g, dt) {
   }
   // he walks THROUGH obstacles and over anyone in his way (stun, not a tag)
   if (g.phase === 1 && !DEBUG.god && p.invuln <= 0 && !(p.stunT > 0) && (p.x - k.x) ** 2 + (p.y - k.y) ** 2 < (k.r + p.r) ** 2) {
-    p.stunT = 1.2; p.invuln = 1.6; sfx(g, 'stun'); shake(g, 5); say(g, p.x, p.y - 30, 'FLATTENED!', '#ffb36b');
+    p.stunT = 1.2; p.invuln = 1.6; sfx(g, 'stun'); buzz(g, 150); shake(g, 5); say(g, p.x, p.y - 30, 'FLATTENED!', '#ffb36b');
     const d = Math.hypot(p.x - k.x, p.y - k.y) || 1; p.x += (p.x - k.x) / d * 60; p.y += (p.y - k.y) / d * 60; resolve(g, p);
   }
 }

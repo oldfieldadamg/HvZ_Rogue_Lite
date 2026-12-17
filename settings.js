@@ -79,6 +79,8 @@ const Settings = {
     { path: 'visual.sprites', label: '16-bit sprites (0 = vector shapes)', step: 1, min: 0, max: 1 },
     { path: 'visual.pixel', label: 'Pixel-art size (0 = smooth)', step: 1, min: 0, max: 6 },
     { path: 'visual.snowfall', label: 'Snowflakes (0 = off)', step: 20, min: 0, max: 400 },
+    { path: 'visual.low', label: 'Low effects for slow phones (1 = on)', step: 1, min: 0, max: 1 },
+    { path: 'haptics.on', label: 'Vibration (1 = on, Android)', step: 1, min: 0, max: 1 },
     { group: 'Debug' },
     { toggle: 'god', label: 'God mode (cannot be tagged)' },
     { toggle: 'hitboxes', label: 'Show hitboxes and states' },

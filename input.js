@@ -11,7 +11,8 @@ const Input = {
   captureMove: false,   // set by main: true only while actually playing
   fireBtn: { x: 0, y: 0, r: 0 }, // set by renderer
   specialBtn: { x: 0, y: 0, r: 0 }, // set by renderer
-  reloadBtn: { x: 0, y: 0, r: 0 },  // set by renderer
+  sockBtn: { x: 0, y: 0, r: 0 },    // set by renderer
+  baseBtn: { x: 0, y: 0, r: 0 },    // set by renderer (respawn at base, while turned)
   noJoyRects: [],       // set by renderer: touches here (pause button) never start the joystick
   down: {},             // active pointers {x,y,ly,moved}
   scrollMode: false,    // set by main on scrolling screens (settings)
@@ -45,10 +46,12 @@ const Input = {
         if (this.noJoyRects.some((r) => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h)) return;
         const sb = this.specialBtn;
         if (sb.r && Math.hypot(x - sb.x, y - sb.y) <= sb.r * 1.25) { this.pressed.push('e'); return; }
-        const rb = this.reloadBtn;
-        if (rb.r && Math.hypot(x - rb.x, y - rb.y) <= rb.r * 1.2) { this.pressed.push('r'); return; }
+        const kb = this.sockBtn;
+        if (kb.r && Math.hypot(x - kb.x, y - kb.y) <= kb.r * 1.2) { this.pressed.push('q'); return; }
+        const bb = this.baseBtn;
+        if (bb.r && Math.hypot(x - bb.x, y - bb.y) <= bb.r * 1.2) { this.pressed.push('r'); return; }
         const fb = this.fireBtn;
-        if (this.fireId === null && Math.hypot(x - fb.x, y - fb.y) <= fb.r * 1.3) this.fireId = e.pointerId;
+        if (this.fireId === null && fb.r && Math.hypot(x - fb.x, y - fb.y) <= fb.r * 1.3) this.fireId = e.pointerId;
         else if (!this.joy) this.joy = { id: e.pointerId, ox: x, oy: y, x, y };
       }
       try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }

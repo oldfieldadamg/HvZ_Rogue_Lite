@@ -46,12 +46,31 @@ const Store = {
 
   hasRemote() { return !!CONFIG.leaderboard.remoteUrl; },
 
-  postRemote(e) {
+  // Everything bound for the shared server goes through an outbox kept in this browser: if there is no
+  // signal (or it drops), it is sent the next time the game is opened or the phone comes back online.
+  postRemote(e) { this.send('scores', e); },
+  postStats(s) { if (CONFIG.leaderboard.stats) this.send('runs', s); },
+  send(path, body) {
     if (!this.hasRemote()) return;
-    fetch(CONFIG.leaderboard.remoteUrl.replace(/\/$/, '') + '/scores.json', {
-      method: 'POST', body: JSON.stringify(e),
-    }).catch(() => {});
+    const d = this.load(); d.outbox = (d.outbox || []).concat([{ path, body }]).slice(-60); this.save(d);
+    this.flush();
   },
+  flush() {
+    if (!this.hasRemote() || this.flushing) return;
+    const box = this.load().outbox || []; if (!box.length) return;
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+    this.flushing = true;
+    const item = box[0], url = CONFIG.leaderboard.remoteUrl.replace(/\/$/, '') + '/' + item.path + '.json';
+    fetch(url, { method: 'POST', body: JSON.stringify(item.body) })
+      .then((r) => {
+        this.flushing = false;
+        if (!r.ok && r.status !== 400 && r.status !== 401 && r.status !== 403) return;   // server trouble: try later
+        const d = this.load(); d.outbox = (d.outbox || []).slice(1); this.save(d);   // sent (or refused for good)
+        this.flush();
+      })
+      .catch(() => { this.flushing = false; });
+  },
+  pending() { return (this.load().outbox || []).length; },
 
   fetchRemote() {
     if (!this.hasRemote()) return Promise.resolve();

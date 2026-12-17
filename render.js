@@ -122,7 +122,7 @@ function drawTitle(ctx, nameEl) {
   if (!wide && best) { text(ctx, 'Best: ' + fmtTime(best.sec) + (best.win ? ' (HUMANS WIN)' : '') + ' - ' + best.name, bx, y + 4 * s, 14, CONFIG.theme.gold, 'center'); y += 24 * s; }
   const lines = Input.isTouch
     ? ['Drag to move (push to the edge to SPRINT). Blasters auto-fire.', 'FIRE = manual shot, SPECIAL = character move.']
-    : ['WASD / arrows move, SHIFT sprints. Blasters fire automatically.', 'Space / click = manual shot.  R = reload.  E = special (find a gold star).  ESC = pause.'];
+    : ['WASD / arrows move, SHIFT sprints. Blasters fire automatically.', 'Q = throw a sock.  R = reload.  E = special (find a gold star).  Space / click = manual shot.'];
   if (y + lines.length * 18 * s < UI.h - 4) lines.forEach((l, i) => text(ctx, l, bx, y + 6 * s + i * 18 * s, 12, '#9fc4e8', 'center', false));
 }
 
@@ -387,7 +387,7 @@ function applyLighting(ctx, g, t, vis) {
 
 let flakes = null;
 function drawSnowfall(ctx, t) {
-  const n = CONFIG.visual.snowfall; if (!n) return;
+  const n = CONFIG.visual.low ? 0 : CONFIG.visual.snowfall; if (!n) return;
   if (!flakes || flakes.length !== n) { const r = mulberry32(5); flakes = []; for (let i = 0; i < n; i++) flakes.push({ x: r(), y: r(), v: 20 + r() * 50, s: 0.8 + r() * 2.2, d: r() * 6.28 }); }
   ctx.setTransform(UI.dpr, 0, 0, UI.dpr, UI.dox, UI.doy); ctx.fillStyle = '#fff';
   for (const f of flakes) {
@@ -470,6 +470,7 @@ function drawSocks(ctx, g) {
   for (let i = 0; i < n; i++) { ctx.globalAlpha = i < g.p.socks ? 1 : 0.25; drawIcon(ctx, 'sock', x0 + sz / 2 + i * (sz + 3 * s), y, sz); }
   ctx.globalAlpha = 1;
   if (g.p.socks <= 0) text(ctx, 'socks: pick them up!', x0, y + sz * 0.9, 11, '#ffd166', 'left', false);
+  else if (!Input.isTouch) text(ctx, 'Q', x0 + n * (sz + 3 * s) + 4 * s, y, 12, '#ffd166', 'left', false);
 }
 
 function drawPresent(ctx, pr) {
@@ -612,7 +613,7 @@ function drawWorld(ctx, g) {
   const vis = (x, y, r) => x + r > L && x - r < R && y + r > Tp && y - r < B;
 
   for (const d of g.decor) if (vis(d.x, d.y, 40)) drawDecor(ctx, d);
-  if (CONFIG.visual.footprints) drawPrints(ctx, g, vis);
+  if (CONFIG.visual.footprints && !CONFIG.visual.low) drawPrints(ctx, g, vis);
   if (g.base) {                                       // Zombie Base
     const bx = g.base.x, by = g.base.y, br = CONFIG.player.baseRadius, pulse = 0.5 + 0.5 * Math.sin(t * 2.5);
     ctx.fillStyle = 'rgba(110,200,90,' + (g.phase === 2 && g.p.needBase ? 0.22 + 0.12 * pulse : 0.1) + ')'; ctx.beginPath(); ctx.arc(bx, by, br, 0, 6.3); ctx.fill();
@@ -784,7 +785,8 @@ function drawHUD(ctx, g, showDebug) {
   text(ctx, phaseLabel, UI.w / 2, 50 * s, narrow ? 12 : 14, g.phase === 1 ? '#cfe6ff' : '#9be37b', 'center');
   if (g.phase === 2 && g.p.needBase) {
     const bx = g.base.x - g.p.x, by = g.base.y - g.p.y, a = Math.atan2(by, bx), pulse = 0.6 + 0.4 * Math.sin(performance.now() / 180);
-    text(ctx, 'NEED COVER! Hide, or reach the Zombie Base', UI.w / 2, 72 * s, 15, '#ffd166', 'center');
+    const far = Math.round(nearestHumanDist(g, g.p) / (g.p.r * 2)), needFar = CONFIG.player.respawnBodies;
+    text(ctx, g.p.baseT > 0 ? 'Back to base in ' + g.p.baseT.toFixed(1) + 's' : (narrow ? 'Hide ' + Math.min(far, needFar) + '/' + needFar + ' lengths away, or ' + (Input.isTouch ? 'tap BASE' : 'press R') : 'Get out of sight and ' + needFar + ' body lengths away (' + Math.min(far, needFar) + '/' + needFar + '), or press R to respawn at base'), UI.w / 2, 72 * s, narrow ? 13 : 15, '#ffd166', 'center');
     ctx.save(); ctx.translate(UI.w / 2 + Math.cos(a) * 70 * s, 110 * s + Math.sin(a) * 28 * s); ctx.rotate(a); ctx.globalAlpha = pulse;
     ctx.fillStyle = '#7bdc7b'; ctx.beginPath(); ctx.moveTo(14 * s, 0); ctx.lineTo(-8 * s, -9 * s); ctx.lineTo(-8 * s, 9 * s); ctx.fill(); ctx.restore();
   }
@@ -827,7 +829,7 @@ function drawHUD(ctx, g, showDebug) {
   if (g.phase === 1) {
     drawAmmo(ctx, g);
     const sp = g.special, ready = g.p.spT <= 0, sx = Input.isTouch ? 0 : 14 * s, spCd = specialCd(g);
-    drawSocks(ctx, g);
+    if (!Input.isTouch) drawSocks(ctx, g);
     if (!Input.isTouch && sp) {                                           // special move indicator (bottom-left)
       const bw = 150 * s, by = UI.h - 70 * s;
       ctx.fillStyle = 'rgba(10,25,40,0.62)'; rrect(ctx, sx, by - 16 * s, bw, 40 * s, 8 * s); ctx.fill();
@@ -876,23 +878,33 @@ function drawHUD(ctx, g, showDebug) {
     ctx.globalAlpha = 1;
   }
 
-  // touch controls
+  // touch controls: SOCK + SPECIAL by the right thumb; FIRE only for the manual-aim blasters (or hardcore)
   if (Input.isTouch && g.phase) {
+    const bl = CONFIG.blasters[g.p.blaster], showFire = g.phase === 1 && (bl.manual || g.ammoLim);
     const r = 44 * s, fx = UI.w - r - 26, fy = UI.h - r - 34;
-    Input.fireBtn.x = fx; Input.fireBtn.y = fy; Input.fireBtn.r = r;
-    const active = Input.fireId !== null;
-    ctx.beginPath(); ctx.arc(fx, fy, r, 0, 6.3); ctx.fillStyle = active ? 'rgba(200,16,46,0.9)' : 'rgba(200,16,46,0.55)'; ctx.fill();
-    ctx.lineWidth = 3; ctx.strokeStyle = '#fff'; ctx.stroke();
-    text(ctx, 'FIRE', fx, fy, 18, '#fff', 'center');
-    const bl = CONFIG.blasters[g.p.blaster];
-    if (g.phase === 1 && bl.id !== 'jolt') {                       // RELOAD button left of FIRE
-      const rr = r * 0.55, rx = fx - r - rr - 10 * s, ry = fy - r - 10 * s, busy = g.p.reloadT > 0;
-      Input.reloadBtn.x = rx; Input.reloadBtn.y = ry; Input.reloadBtn.r = rr;
-      ctx.beginPath(); ctx.arc(rx, ry, rr, 0, 6.3); ctx.fillStyle = busy ? 'rgba(255,209,102,0.75)' : 'rgba(43,95,168,0.65)'; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = '#fff'; ctx.stroke();
-      text(ctx, 'RELOAD', rx, ry, 10, '#fff', 'center');
-    } else Input.reloadBtn.r = 0;
-    if (g.phase === 1 && g.special) {                              // SPECIAL button above FIRE (once you own one)
-      const sr = r * 0.72, sx2 = fx - r * 0.2, sy2 = fy - r - sr - 18 * s, rdy = g.p.spT <= 0;
+    if (showFire) {
+      Input.fireBtn.x = fx; Input.fireBtn.y = fy; Input.fireBtn.r = r;
+      const active = Input.fireId !== null;
+      ctx.beginPath(); ctx.arc(fx, fy, r, 0, 6.3); ctx.fillStyle = active ? 'rgba(200,16,46,0.9)' : 'rgba(200,16,46,0.55)'; ctx.fill();
+      ctx.lineWidth = 3; ctx.strokeStyle = '#fff'; ctx.stroke();
+      text(ctx, 'FIRE', fx, fy, 18, '#fff', 'center');
+    } else { Input.fireBtn.r = 0; Input.fireId = null; }
+    if (g.phase === 1) {                                           // SOCK: bottom-right, or left of FIRE
+      const kr = r * (showFire ? 0.6 : 0.78), kx = showFire ? fx - r - kr - 10 * s : fx, ky = showFire ? fy - r - 10 * s : fy, has = g.p.socks > 0;
+      Input.sockBtn.x = kx; Input.sockBtn.y = ky; Input.sockBtn.r = kr;
+      ctx.beginPath(); ctx.arc(kx, ky, kr, 0, 6.3); ctx.fillStyle = has ? 'rgba(43,95,168,0.7)' : 'rgba(60,70,85,0.6)'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#fff'; ctx.stroke();
+      drawIcon(ctx, 'sock', kx, ky, kr * 1.05);
+      text(ctx, 'SOCK ' + g.p.socks + '/' + CONFIG.sock.carry, kx, ky + kr + 9 * s, 12, has ? '#ffffff' : '#ffd166', 'center');
+    } else Input.sockBtn.r = 0;
+    if (g.phase === 2 && g.p.needBase && !(g.p.downed > 0)) {     // RESPAWN AT BASE
+      const br = r * 0.85, busy = g.p.baseT > 0;
+      Input.baseBtn.x = fx; Input.baseBtn.y = fy; Input.baseBtn.r = br;
+      ctx.beginPath(); ctx.arc(fx, fy, br, 0, 6.3); ctx.fillStyle = busy ? 'rgba(110,220,90,0.85)' : 'rgba(46,120,50,0.7)'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#fff'; ctx.stroke();
+      text(ctx, busy ? g.p.baseT.toFixed(1) + 's' : 'BASE', fx, fy - 6 * s, 15, '#fff', 'center'); text(ctx, 'respawn', fx, fy + 12 * s, 10, '#eaffea', 'center', false);
+    } else Input.baseBtn.r = 0;
+    const top = showFire ? { x: fx, y: fy, r } : { x: Input.sockBtn.x, y: Input.sockBtn.y, r: Input.sockBtn.r || r * 0.78 };
+    if (g.phase === 1 && g.special) {                              // SPECIAL above (once you own one)
+      const sr = r * 0.72, sx2 = top.x - top.r * 0.2, sy2 = top.y - top.r - sr - 18 * s, rdy = g.p.spT <= 0;
       Input.specialBtn.x = sx2; Input.specialBtn.y = sy2; Input.specialBtn.r = sr;
       ctx.beginPath(); ctx.arc(sx2, sy2, sr, 0, 6.3); ctx.fillStyle = rdy ? 'rgba(255,209,102,0.7)' : 'rgba(60,80,110,0.6)'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#fff'; ctx.stroke();
       if (!rdy) { ctx.beginPath(); ctx.moveTo(sx2, sy2); ctx.arc(sx2, sy2, sr, -Math.PI / 2, -Math.PI / 2 + 6.283 * (1 - g.p.spT / specialCd(g))); ctx.fillStyle = 'rgba(255,255,255,0.25)'; ctx.fill(); }
@@ -906,7 +918,7 @@ function drawHUD(ctx, g, showDebug) {
       ctx.beginPath(); ctx.arc(j.ox + dx / l * mm, j.oy + dy / l * mm, 24, 0, 6.3); ctx.fillStyle = spr ? 'rgba(123,240,160,0.8)' : 'rgba(255,255,255,0.6)'; ctx.fill();
       if (spr) text(ctx, 'SPRINT', j.ox, j.oy - Input.JOY_R * 1.15 - 12, 11, '#7bf0a0', 'center', false);
     }
-  } else { Input.fireBtn.r = 0; Input.reloadBtn.r = 0; }
+  } else { Input.fireBtn.r = 0; Input.sockBtn.r = 0; Input.specialBtn.r = 0; Input.baseBtn.r = 0; }
   if (DEBUG.stats) {
     const c = { active: 0, out: 0, circling: 0, planted: 0 }; for (const z of g.zombies) c[z.state]++;
     text(ctx, 'FPS ' + Math.round(UI.fps || 0) + '  zombies a' + c.active + ' o' + c.out + ' c' + c.circling + ' p' + c.planted + '  darts ' + g.darts.length + '  bullets ' + g.bullets.length, UI.w / 2, UI.h - 96 * s, 12, '#ffe', 'center', false);

@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HvZ Z13 - run stats</title>
+  <style>
+    body { margin: 0; padding: 16px; background: #0d2b45; color: #eaf4ff; font: 15px/1.4 system-ui, Arial, sans-serif; }
+    h1 { margin: 0 0 4px; color: #ffd166; font-size: 22px; }
+    h2 { margin: 22px 0 6px; color: #9be37b; font-size: 17px; }
+    .muted { color: #9fc4e8; font-size: 13px; }
+    table { border-collapse: collapse; width: 100%; max-width: 760px; }
+    th, td { text-align: left; padding: 4px 8px; border-bottom: 1px solid rgba(255,255,255,0.12); }
+    th { color: #9fc4e8; font-weight: 600; }
+    td.n { text-align: right; font-variant-numeric: tabular-nums; }
+    .bar { display: inline-block; height: 9px; background: #ff8a00; border-radius: 3px; vertical-align: middle; }
+    select { font-size: 15px; padding: 3px 6px; border-radius: 6px; }
+  </style>
+</head>
+<body>
+  <h1>Run stats (anonymous)</h1>
+  <div class="muted">Every finished run sends its numbers here, without the player's name. Use it to see what is killing people and which picks work.</div>
+  <p>Version <select id="ver"></select> &nbsp; Mode <select id="mode"><option value="">all</option><option>upgrades</option><option>hardcore</option></select></p>
+  <div id="out">Loading...</div>
+  <script src="config.js"></script>
+  <script>
+  'use strict';
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const fmt = (sec) => Math.floor(sec / 60) + ':' + String(Math.round(sec % 60)).padStart(2, '0');
+  const med = (a) => { if (!a.length) return 0; const b = a.slice().sort((x, y) => x - y); return b[Math.floor(b.length / 2)]; };
+  let all = [];
+  function table(head, rows) {
+    return '<table><tr>' + head.map((h) => '<th>' + esc(h) + '</th>').join('') + '</tr>' +
+      rows.map((r) => '<tr>' + r.map((c, i) => '<td' + (typeof c === 'number' || i > 0 ? ' class="n"' : '') + '>' + c + '</td>').join('') + '</tr>').join('') + '</table>';
+  }
+  function bar(f) { return '<span class="bar" style="width:' + Math.round(f * 120) + 'px"></span> ' + Math.round(f * 100) + '%'; }
+  function render() {
+    const v = document.getElementById('ver').value, m = document.getElementById('mode').value;
+    const runs = all.filter((r) => (!v || r.v === v) && (!m || r.mode === m));
+    if (!runs.length) { document.getElementById('out').innerHTML = '<p>No runs yet.</p>'; return; }
+    const secs = runs.map((r) => r.sec || 0), wins = runs.filter((r) => r.win).length, touch = runs.filter((r) => r.touch).length;
+    let h = '<h2>Overview</h2>' + table(['', ''], [
+      ['Runs', runs.length], ['Median survival', fmt(med(secs))], ['Wins', bar(wins / runs.length)],
+      ['On phones', bar(touch / runs.length)], ['Median FPS', med(runs.map((r) => r.fps || 0))], ['Low effects kicked in', bar(runs.filter((r) => r.low).length / runs.length)],
+    ]);
+    const group = (key) => { const g = {}; for (const r of runs) { const k = key(r); if (k == null) continue; (g[k] = g[k] || []).push(r); } return Object.entries(g).sort((a, b) => b[1].length - a[1].length); };
+    const lost = runs.filter((r) => r.turnedBy);
+    h += '<h2>What turned people</h2>' + table(['Tagged by', 'Runs', 'Share', 'Median time'], group((r) => r.turnedBy).map(([k, rs]) => [esc(k), rs.length, bar(rs.length / Math.max(1, lost.length)), fmt(med(rs.map((r) => r.sec)))]));
+    h += '<h2>By stage</h2>' + table(['Stage', 'Runs', 'Median survival', 'Wins'], group((r) => r.stage).map(([k, rs]) => [esc(k), rs.length, fmt(med(rs.map((r) => r.sec))), bar(rs.filter((r) => r.win).length / rs.length)]));
+    h += '<h2>By character</h2>' + table(['Character', 'Runs', 'Median survival'], group((r) => r.char).map(([k, rs]) => [esc(k), rs.length, fmt(med(rs.map((r) => r.sec)))]));
+    const picks = {};
+    for (const r of runs) for (const id of new Set(r.picks || [])) (picks[id] = picks[id] || []).push(r.sec || 0);
+    const overall = med(secs);
+    h += '<h2>Level-up picks</h2><div class="muted">How often each pick shows up in a run, and the median survival of runs that took it (vs ' + fmt(overall) + ' overall).</div>' +
+      table(['Pick', 'Taken in', 'Median survival'], Object.entries(picks).sort((a, b) => b[1].length - a[1].length).map(([k, s]) => [esc(k), bar(s.length / runs.length), fmt(med(s))]));
+    h += '<h2>Specials</h2>' + table(['Special', 'Runs', 'Median survival'], group((r) => r.special ? r.special.split(':')[0] : 'none found').map(([k, rs]) => [esc(k), rs.length, fmt(med(rs.map((r) => r.sec)))]));
+    document.getElementById('out').innerHTML = h;
+  }
+  fetch(CONFIG.leaderboard.remoteUrl.replace(/\/$/, '') + '/runs.json').then((r) => {
+    if (r.status === 401 || r.status === 403) throw new Error('rules');
+    return r.json();
+  }).then((d) => {
+    all = Object.values(d || {}).filter((r) => r && typeof r === 'object');
+    const vers = [...new Set(all.map((r) => r.v || ''))].sort().reverse();
+    document.getElementById('ver').innerHTML = '<option value="">all</option>' + vers.map((x) => '<option>' + esc(x) + '</option>').join('');
+    if (vers.length) document.getElementById('ver').value = vers[0];
+    render();
+  }).catch((e) => { document.getElementById('out').textContent = e.message === 'rules' ? 'The database rules do not allow "runs" yet: add a runs rule next to scores in the Firebase console (see README).' : 'Could not reach the stats server.'; });
+  document.getElementById('ver').onchange = render; document.getElementById('mode').onchange = render;
+  </script>
+</body>
+</html>

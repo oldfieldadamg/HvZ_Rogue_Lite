@@ -355,7 +355,7 @@ const ZCOUNT = 34; run('CONFIG').zombies.count = ZCOUNT;
   const g2 = run('newGame()'); g2.humans.length = 0; g2.p.invuln = 999; g2.zombies.length = 0;
   check('everyone starts with 3 socks', g2.p.socks === 3 && g2.p.sockLvl >= 1, g2.p.socks + ' Lv' + g2.p.sockLvl);
   const z = mkZ(g2, g2.p.x + 150, g2.p.y, 'basic');
-  for (let i = 0; i < 60 * 20 && g2.p.socks > 0; i++) { z.state = 'active'; z.hp = 99; z.dead = false; z.x = g2.p.x + 150; z.y = g2.p.y; z.stun = 9; if (!g2.zombies.includes(z)) g2.zombies.push(z); g2.p.x = 1600; g2.p.y = 1000; step(g2, 1 / 60); }
+  for (let i = 0; i < 60 * 20 && g2.p.socks > 0; i++) { z.state = 'active'; z.hp = 99; z.dead = false; z.x = g2.p.x + 150; z.y = g2.p.y; z.stun = 9; if (!g2.zombies.includes(z)) g2.zombies.push(z); g2.p.x = 1600; g2.p.y = 1000; step(g2, 1 / 60, { ...idle, sock: i % 30 === 0 }); }
   step(g2, 2); z.x = -9999; z.state = 'out';
   check('thrown socks run out and land on the ground', g2.p.socks === 0 && g2.sockDrops.length === 3, g2.p.socks + ' / ' + g2.sockDrops.length);
   for (const sd of g2.sockDrops.slice()) { g2.p.x = sd.x; g2.p.y = sd.y; step(g2, 0.1); }
@@ -412,6 +412,52 @@ const ZCOUNT = 34; run('CONFIG').zombies.count = ZCOUNT;
   check('Krampus grabs them and carries them off', carried && !g.krampus && v.state !== 'active', v.state);
   check('...yelling about the naughty list, and they yell back', [...said].some((t) => /NAUGHTY|HORDE|SACK|NAUGHTY LIST|PRESENTS|HO HO/.test(t)) && [...said].some((t) => C.krampus.victim.includes(t)), [...said].filter((t) => /[A-Z]{4}/.test(t)).slice(0, 5).join(' / '));
   check('you are never the one taken', g.phase === 1);
+  C.zombies.count = 120;
+}
+
+// ---- V9 ----
+{
+  const C = run('CONFIG');
+  // turned squad-mates keep their names and taunt you by yours
+  const g = run('newGame()'); g.playerName = 'Adam'; step(g, 0.2); g.zombies.length = 0; C.zombies.count = 0; g.p.invuln = 999;
+  const h = g.humans.find((q) => q.name); h.x = g.p.x + 120; h.y = g.p.y; run('convertHuman')(g, h);
+  const tz = g.zombies[g.zombies.length - 1];
+  check('a turned squad-mate keeps their name', tz.name === h.name && tz.turned, tz.name);
+  const said = []; tz.state = 'active'; tz.tauntT = 0;
+  for (let i = 0; i < 60 * 3; i++) { tz.x = g.p.x + 150; tz.y = g.p.y; tz.stun = 1; run('updateTurned')(g, 1 / 60); for (const f of g.floaters) said.push(f.text); }
+  check('...and calls you out by your name', said.some((t) => t.includes('Adam') || C.chatter.turned.some((l) => !l.includes('{n}') && t === l)), [...new Set(said)].join(' / '));
+  check('the horde never culls a named squad-mate', (() => { for (let i = 0; i < 60; i++) step(g, 1 / 60); return g.zombies.includes(tz); })());
+  // socks only fly when you press SOCK
+  const g2 = run('newGame()'); g2.humans.length = 0; g2.zombies.length = 0; g2.p.invuln = 999;
+  const z = mkZ(g2, g2.p.x + 150, g2.p.y, 'basic');
+  for (let i = 0; i < 60 * 6; i++) { z.state = 'active'; z.hp = 99; z.x = g2.p.x + 150; z.y = g2.p.y; z.stun = 9; step(g2, 1 / 60); }
+  check('socks are never thrown on their own', g2.p.socks === 3, g2.p.socks);
+  step(g2, 1 / 60, { ...idle, sock: true });
+  check('pressing SOCK throws one', g2.p.socks === 2 && g2.grenades.length >= 1, g2.p.socks);
+  // the Zombie Base is near an edge or corner
+  let edge = 0; const A = C.arena;
+  for (let i = 0; i < 20; i++) { const b = run('newGame()').base; if (Math.min(b.x, b.y, A.width - b.x, A.height - b.y) < 420) edge++; }
+  check('the Zombie Base sits near an edge or corner', edge === 20, edge + '/20');
+  // turned: respawn only out of sight AND 10 body lengths away; or call it in at the base
+  const g3 = run('newGame()'); g3.zombies.length = 0; g3.obstacles.length = 0; g3.fields.clear(); g3.nav = run('buildNav')([]); step(g3, 0.2);
+  run('becomeZombie')(g3, false); g3.p.downed = 0;
+  const h3 = g3.humans.filter((q) => q.state === 'active'); for (const q of h3.slice(1)) q.dead = true;
+  const near = h3[0]; near.stunT = 99;
+  // a wall between you and the human, but you're close
+  g3.p.x = 1600; g3.p.y = 1000; near.x = 1600 + 150; near.y = 1000;
+  g3.obstacles.push({ kind: 'fence', shape: 'rect', x: 1660, y: 900, w: 20, h: 200, bx: 1660, by: 900, bw: 20, bh: 200 });
+  for (let i = 0; i < 40; i++) { g3.p.x = 1600; g3.p.y = 1000; near.x = 1750; near.y = 1000; step(g3, 1 / 60); }
+  check('hiding close to a human does not respawn you', g3.p.needBase === true);
+  for (let i = 0; i < 40; i++) { g3.p.x = 1100; g3.p.y = 1000; near.x = 1750; near.y = 1000; step(g3, 1 / 60); }
+  check('out of sight and 10+ body lengths away: respawned', g3.p.needBase === false);
+  g3.p.needBase = true; g3.p.x = 1700; g3.p.y = 1000; near.x = 1750; near.y = 1000; g3.obstacles.length = 0;
+  step(g3, 1 / 60, { ...idle, reload: true });
+  for (let i = 0; i < 60 * 2.2 && g3.p.needBase; i++) { near.x = g3.p.x + 50; near.y = g3.p.y; step(g3, 1 / 60); }
+  check('RESPAWN AT BASE takes you to the base after the countdown', !g3.p.needBase && Math.hypot(g3.p.x - g3.base.x, g3.p.y - g3.base.y) < C.player.baseRadius, Math.round(Math.hypot(g3.p.x - g3.base.x, g3.p.y - g3.base.y)));
+  // anonymous run stats
+  const g4 = run('newGame()'); g4.playerName = 'Adam'; g4.tagBy = 'fast'; run('becomeZombie')(g4, false); run('endRun')(g4, false, 'test');
+  const st = run('runStats')(g4);
+  check('run stats record what turned you, and no name', st.turnedBy === 'fast' && !JSON.stringify(st).includes('Adam') && st.stage && st.mode, JSON.stringify(st).slice(0, 120));
   C.zombies.count = 120;
 }
 

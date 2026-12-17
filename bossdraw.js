@@ -90,6 +90,17 @@ function drawLabels(ctx, g) {
     const col = h.stunT > 0 ? '#ffb36b' : h.reloadT > 0 ? '#ffd166' : h.rogue ? '#ffc58a' : '#eaf4ff';
     pillLabel(ctx, h.name + st, sx, sy + nameSize * 0.6, nameSize, col);
   }
+  // turned squad-mates keep their names (green), and tagged ones walking off show theirs (grey)
+  for (const zz of g.zombies) {
+    if (!zz.name || zz.dead || zz.state === 'out' || zz.tucked) continue;
+    const [sx, sy] = worldToScreen(zz.x, zz.y + zz.r + 10);
+    if (on(sx, sy)) pillLabel(ctx, zz.name, sx, sy + nameSize * 0.6, nameSize, '#9be37b', 'rgba(8,30,12,0.8)');
+  }
+  for (const h of g.humans) {
+    if (!h.name || h.state !== 'tagged') continue;
+    const [sx, sy] = worldToScreen(h.x, h.y + h.r + 10);
+    if (on(sx, sy)) pillLabel(ctx, h.name + ' (tagged)', sx, sy + nameSize * 0.6, nameSize, '#b8c4cf');
+  }
   // boss names + a small bar over their heads
   const bigs = (g.bosses || []).slice(); if (g.zanta) bigs.push(g.zanta);
   for (const b of bigs) {

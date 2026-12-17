@@ -12,7 +12,7 @@ const Sprites = (function () {
   const HUMAN_HEAD = ['.......w', '.....kkh', '....khhh', '...khhhh', '..kwwwww', '..kwwwww', '..ksssss', '..ksesss', '..ksssss', '...ksssd'];
   const ZOMBIE_HEAD = ['.....q.q', '....kqqq', '...kqqqq', '..kbbbbb', '..kbbbbb', '..kzzzzz', '..kzezzz', '..kzzzzz', '...kzzdd', '...kzzzz'];
   // ---- body (7 rows) and legs ----
-  // 'n' = the orange bandana tied round each upper arm (humans), 'N' = its knot tail sticking out
+  // 'n' = the orange bandana tied round one upper arm (humans), 'N' = its knot tail sticking out
   const BODY = ['...kkccC', '.kaacccc', 'NknnccCc', '.kaacccc', '.ksscccc', '..kkuuuu', '...kpppp'];
   const LEGS = {
     0: ['...kppp..pppk...', '...kppp..pppk...', '...kooo..oook...', '....kkk..kkk....'],
@@ -35,7 +35,10 @@ const Sprites = (function () {
     } else if (dir === 's') {
       h[eyeRow] = sideRow(h[eyeRow], skin, 'e'); h[mouthRow] = sideRow(h[mouthRow], skin, 'd');
     }
-    return { h, b: rows(BODY) };
+    // the bandana goes round ONE arm only: the left arm of the image from the front, the right one from behind
+    const b = rows(BODY), plain = '.kaacccc', tied = BODY[2];
+    b[2] = dir === 'u' ? plain + flipRow(tied) : tied + flipRow(plain);
+    return { h, b };
   }
   const cache = {};
   function get(kind, palName, pal, dir, frame) {

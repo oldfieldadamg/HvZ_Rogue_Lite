@@ -36,6 +36,8 @@ const CONFIG = {
       recoverAt: 35,       // running dry leaves you winded until stamina is back to this
       exhaustedMult: 0.82, // speed while winded
     },
+    respawnBodies: 10,     // turned: respawn once out of every human's sight AND this many body lengths from the nearest one
+    baseCallSec: 2,        // ...or press RESPAWN AT BASE (R) and you're back at the Zombie Base after this countdown
     baseRadius: 110,       // 'Zombie Base': a freshly turned player must reach it, or break line of sight from every human, before they can tag       // extra tag reach when you are the zombie
     zombieHp: 6,           // dart hits before being downed
     zombieDownedSec: 5,    // respawn delay when shot down by humans
@@ -233,6 +235,8 @@ const CONFIG = {
     mercy: ['Thank... you...', 'Tell my blaster I loved it', 'Worth it'],
     sapper: ["Can't stop me!", 'Darts tickle', 'Just doing my job', 'Nice tree. Shame if...'],
     jack: ['Why is the rum gone?', 'But WHY is the rum always gone?', 'Savvy?', '*hic*', 'This is the day you will always remember...', 'Not all treasure is silver and gold, mate'],
+    turned: ["I'm coming for you, {n}!", 'This is what you get for not protecting me!', 'You LEFT me, {n}!', "Remember me, {n}? I remember YOU.", 'Brains... starting with yours, {n}', "Nothing personal, {n}. Okay it's personal.", 'You had ONE job, {n}', 'Cover fire would have been nice, {n}!'],
+    turnedTeam: ['Welcome to the team, {n}!', 'Told you it was nice over here', 'Took you long enough, {n}', "Let's get 'em, {n}!"],
     goneTagged: ['Called it.', 'Yep. {n} is gone.', 'RIP {n}', 'We warned you, {n}!'],
   },
 
@@ -295,7 +299,10 @@ const CONFIG = {
     sprites: 1,            // 16-bit style sprites for characters (0 = old vector shapes)
     pixel: 2,              // pixel-art mode: world rendered at 1/N size and scaled up (0 = smooth)
     footprints: true,      // footprints in the snow
+    low: 0,                // low effects: no snowfall/footprints, fewer particles. Switches on by itself if a phone struggles (autoLowFps).
+    autoLowFps: 38,
   },
+  haptics: { on: 1 },      // phone vibration on tags, socks, specials (Android; iPhone browsers don't support it)
 
   audio: {
     volume: 35,            // 0-100, 0 = music off (also toggle with the speaker button or M)
@@ -415,7 +422,10 @@ const CONFIG = {
     joinUrl: 'oldfieldadamg.github.io/HvZ_Rogue_Lite',           // e.g. 'yourname.github.io/hvz' (blank = this page's address)
   },
 
+  version: 'V9',
+
   leaderboard: {
+    stats: 1,               // also send anonymous run stats (no name) to <remoteUrl>/runs, for balancing: see ?stats
     maxEntries: 10,
     // Optional shared leaderboard. Leave '' for local-only (this browser).
     // Example (Firebase Realtime Database, see README):

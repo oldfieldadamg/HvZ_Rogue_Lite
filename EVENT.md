@@ -53,11 +53,19 @@ Updating later is just `git push`. Phones pick it up on reload.
        },
        "saves": {
          "$name": { ".read": true, ".write": true, ".validate": "newData.val() === null || newData.hasChildren()" }
+       },
+       "runs": {
+         ".read": true,
+         "$id": {
+           ".write": "!data.exists()",
+           ".validate": "newData.hasChildren(['sec','v']) && newData.child('sec').isNumber() && newData.child('sec').val() >= 0 && newData.child('sec').val() <= 3600"
+         }
        }
      }
    }
    ```
    `".indexOn": ["sec"]` lets the board download only the top 300 runs instead of everything.
+   `runs` holds the anonymous run stats (no names) that `stats.html` reads.
 4. Copy the database URL shown at the top of the Data tab (looks like
    `https://clubz13-hvz-default-rtdb.firebaseio.com`) into `config.js`:
    ```js
