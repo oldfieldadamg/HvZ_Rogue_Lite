@@ -373,7 +373,7 @@ const CONFIG = {
 
   // Club event night (see EVENT.md). joinUrl is printed on the ?board projector screen.
   event: {
-    joinUrl: '',           // e.g. 'yourname.github.io/hvz' (blank = this page's address)
+    joinUrl: 'oldfieldadamg.github.io/HvZ_Rogue_Lite',           // e.g. 'yourname.github.io/hvz' (blank = this page's address)
   },
 
   leaderboard: {
@@ -381,7 +381,7 @@ const CONFIG = {
     // Optional shared leaderboard. Leave '' for local-only (this browser).
     // Example (Firebase Realtime Database, see README):
     //   'https://YOUR-PROJECT-default-rtdb.firebaseio.com'
-    remoteUrl: '',
+    remoteUrl: 'https://hvz-rogue-lite-default-rtdb.firebaseio.com',
     refreshSec: 8,         // board screen auto-refresh
   },
 
