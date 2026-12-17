@@ -7,6 +7,7 @@
   document.title = CONFIG.title;
   Input.init(canvas);
   Settings.init();
+  Music.init();
   nameEl.value = Store.getName();
   nameEl.addEventListener('input', () => Store.setName(nameEl.value));
 
@@ -28,6 +29,7 @@
     else if (id === 'board') openBoard();
     else if (id === 'title') { screen = 'title'; game = null; paused = false; if (displayMode) history.replaceState(null, '', location.pathname); }
     else if (id === 'settings') { settingsReturn = screen; screen = 'settings'; Settings.scroll = 0; }
+    else if (id === 'music') Music.toggle();
     else if (id === 'sback') screen = settingsReturn;
     else if (id === 'sreset') Settings.reset();
     else if (id === 'pause') { if (screen === 'game' && game && game.mode === 'playing') paused = true; }
@@ -61,7 +63,7 @@
     // taps -> buttons. While playing only the pause button counts.
     for (const tap of Input.taps) {
       const id = hit(tap);
-      if (playing) { if (id === 'pause') act(id); continue; }
+      if (playing) { if (id === 'pause' || id === 'music') act(id); continue; }
       if (id) { act(id); break; }
       if (screen === 'board' && displayMode) { act('title'); break; }
     }
@@ -85,6 +87,7 @@
 
     if (screen === 'game' && game) {
       for (const k of Input.pressed) {
+        if (k === 'm') Music.toggle();
         if ((k === 'escape' || k === 'p') && (game.mode === 'playing')) paused = !paused;
         if (paused) continue;
         if (game.mode === 'levelup' && '123'.includes(k)) chooseUpgrade(game, +k - 1);

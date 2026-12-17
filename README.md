@@ -16,13 +16,14 @@ python -m http.server 8000     # then open http://localhost:8000
 - Computer: WASD / arrows to move. Blasters fire automatically. Space or mouse click = manual shot (click aims at the cursor).
 - Phone: drag anywhere to move (virtual joystick). Blasters fire automatically. FIRE button = manual shot.
 - **Esc / P** or the pause button: pause menu (Resume, Settings/Debug, Restart, Quit). The game also auto-pauses when the tab is hidden.
+- **M** or the speaker button: music on/off (volume in Settings). Christmas carols (Jingle Bells, We Wish You a Merry Christmas, Deck the Halls, Silent Night) are synthesized live in the browser, so no audio files; playback starts after your first tap or key press.
 - Debug (desktop only): `]` skips 1 minute, `L` forces a level-up. More in the Settings screen.
 
 ## The run (10 minutes)
 
-1. **Phase 1 - human.** Survive growing zombie hordes in a large fenced arena full of trees, snowmen, gift stacks and candy-cane fences (scrolls with you; minimap top right). Zombies wear **orange bandanas**. A shot zombie drops XP, takes its bandana off, walks away for 5 s, then comes back (maybe as a different type). The zombie count is **fixed** (default 30, tunable in Settings), so the horde is constantly cycling. Zombies get faster the longer the run goes (+6% per minute by default). Spent darts stay on the ground. Level up -> pick 1 of 3 upgrades.
+1. **Phase 1 - human.** You start with a fixed number of computer-controlled human allies (default 10, tunable) who flee from and shoot zombies. A tagged human walks away for 5 s and then returns as a zombie (the horde grows; humans never respawn). Survive growing zombie hordes in a large fenced arena full of trees, snowmen, gift stacks and candy-cane fences (scrolls with you; minimap top right). Zombies wear **orange bandanas**. A shot zombie drops XP, takes its bandana off, walks away for 5 s, then comes back (maybe as a different type). The zombie count is **fixed** (default 30, tunable in Settings), so the horde is constantly cycling. Zombies get faster the longer the run goes (+6% per minute by default). Spent darts stay on the ground. Level up -> pick 1 of 3 upgrades.
 2. **One tag turns you into a zombie.** Antidote (+1 tag) and Body Armor (+1 tag) stack, up to 3 tags total. Shield power-up = temporary invulnerability.
-3. **Phase 2 - zombie.** For the rest of the 10 minutes, hunt computer-controlled human survivors (they flee and shoot back; if they shoot you down you respawn after 5 s). They respawn too.
+3. **Phase 2 - zombie.** For the rest of the 10 minutes, hunt the remaining humans (they flee and shoot back; if they shoot you down you respawn after 5 s). Humans you tag walk away and turn into zombies. If every human is tagged the run ends early. Zombies move slightly faster than humans.
 4. **Zanta** (zombie Santa) arrives at minute 8. Darts and canes wear his health bar down; sock grenades stun him. He ignores armor/antidote. If you are still a human at 10:00 the run goes into **overtime** until Zanta is dead (humans win) or he tags you.
 5. **Win:** be a human at 10:00 with Zanta defeated = "HUMANS WIN". Otherwise "ZOMBIES WIN".
 
@@ -53,6 +54,7 @@ Everything lives in [`config.js`](config.js), and the most useful values can als
 | `game.js` | Game rules and simulation (no DOM) |
 | `render.js` | Drawing and HUD |
 | `input.js` | Keyboard, mouse, touch |
+| `audio.js` | Synthesized Christmas music |
 | `storage.js` | localStorage saves + optional shared leaderboard |
 | `settings.js` | Settings/debug screen definitions and saving |
 | `main.js` | Screens and main loop |

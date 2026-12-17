@@ -113,8 +113,8 @@ function newGame() {
       hp: P.zombieHp, downed: 0,
     },
     level: 1, xp: 0, choices: null,
-    zombies: [], spawnT: 0, darts: [], announced: {},
-    humans: [], humanRespawns: [],
+    zombies: [], spawnT: 0, darts: [], announced: {}, converts: 0,
+    humans: [],
     bullets: [], grenades: [], blasts: [], gems: [], presents: [],
     presentT: CONFIG.presents.firstSpawnSec,
     zanta: null, zantaSpawned: false, zantaDead: false,
@@ -122,6 +122,7 @@ function newGame() {
     kills: 0, tally: 0, humanSec: null, result: null, time: 0,
   };
   for (let i = 0; i < CONFIG.zombies.count; i++) spawnZombie(g);
+  for (let i = 0; i < CONFIG.humans.count; i++) g.humans.push(makeHuman(g, CONFIG.humans.startMinDist, CONFIG.humans.startMaxDist));   // you start with allies
   return g;
 }
 
@@ -171,6 +172,18 @@ function spawnZombie(g, minD, maxD, type) {
   z.x = pos.x; z.y = pos.y;
   g.zombies.push(z);
   return z;
+}
+
+// Nearest thing a zombie wants to tag: the player (while a human and not cloaked) or an active AI human.
+function nearestPrey(g, x, y, maxR) {
+  const p = g.p; let best = null, bd = maxR * maxR;
+  if (g.phase === 1 && p.eff.cloak <= 0) { const d = (p.x - x) ** 2 + (p.y - y) ** 2; if (d < bd) { bd = d; best = p; } }
+  for (const h of g.humans) {
+    if (h.dead || h.state !== 'active') continue;
+    const d = (h.x - x) ** 2 + (h.y - y) ** 2;
+    if (d < bd) { bd = d; best = h; }
+  }
+  return best;
 }
 
 function zombieSpeedScale(g) { return 1 + CONFIG.zombies.speedScalePerMin * g.t / 60; }
@@ -251,8 +264,9 @@ function updateZombies(g, dt) {
   // keep the population at the fixed count
   let alive = 0; for (const z of g.zombies) if (!z.dead && !z.debug) alive++;
   g.spawnT -= dt;
-  if (alive < Z.count && g.spawnT <= 0) { spawnZombie(g); g.spawnT = 0.12; }
-  else if (alive > Z.count) {
+  const want = Z.count + g.converts;   // converted humans join the horde permanently
+  if (alive < want && g.spawnT <= 0) { spawnZombie(g); g.spawnT = 0.12; }
+  else if (alive > want) {
     let victim = null, vs = -1;
     for (const z of g.zombies) {
       if (z.dead || z.debug || z.state === 'planted' || z.state === 'circling' || CONFIG.zombies.types[z.type].immortal) continue;
@@ -310,20 +324,8 @@ function updateZombies(g, dt) {
       z.swing += dt * 6; z.boomT -= dt;
       if (z.boomT <= 0) { z.boomT = rand(2.5, 4.5); if ((z.x - p.x) ** 2 + (z.y - p.y) ** 2 < 450 * 450) say(g, z.x, z.y - 36, 'BOOM!', '#ff9a3c'); }
     }
-    let tx = null, ty = null;
-    if (g.phase === 1) {
-      if (p.eff.cloak <= 0) {
-        const d2 = (p.x - z.x) ** 2 + (p.y - z.y) ** 2;
-        if (d2 < Z.aggroRange * Z.aggroRange) { tx = p.x; ty = p.y; }
-      }
-    } else {
-      let bd = Z.aggroRange * Z.aggroRange;
-      for (const h of g.humans) {
-        if (h.dead) continue;
-        const d2 = (h.x - z.x) ** 2 + (h.y - z.y) ** 2;
-        if (d2 < bd) { bd = d2; tx = h.x; ty = h.y; }
-      }
-    }
+    const prey = nearestPrey(g, z.x, z.y, Z.aggroRange);
+    const tx = prey ? prey.x : null, ty = prey ? prey.y : null;
     let vx = 0, vy = 0, want = z.face;
     if (tx !== null) {
       const dx = tx - z.x, dy = ty - z.y, d = Math.hypot(dx, dy) || 1;
@@ -372,14 +374,8 @@ function updateZanta(g, dt) {
   const z = g.zanta; if (!z) return;
   z.flash = Math.max(0, z.flash - dt);
   if (z.stun > 0) { z.stun -= dt; return; }
-  const p = g.p;
-  let tx = null, ty = null;
-  if (g.phase === 1) {
-    if (p.eff.cloak <= 0) { tx = p.x; ty = p.y; }
-  } else {
-    let bd = Infinity;
-    for (const h of g.humans) { if (h.dead) continue; const d2 = (h.x - z.x) ** 2 + (h.y - z.y) ** 2; if (d2 < bd) { bd = d2; tx = h.x; ty = h.y; } }
-  }
+  const prey = nearestPrey(g, z.x, z.y, 1e5);
+  const tx = prey ? prey.x : null, ty = prey ? prey.y : null;
   let vx = 0, vy = 0;
   if (tx !== null) {
     const dx = tx - z.x, dy = ty - z.y, d = Math.hypot(dx, dy) || 1;
@@ -528,32 +524,37 @@ function updateBullets(g, dt) {
   const A = CONFIG.arena, H = CONFIG.humans, p = g.p, es = enemies(g);
   for (const b of g.bullets) {
     if (b.dead) continue;
-    b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt;
-    if (b.life <= 0 || b.x < 0 || b.y < 0 || b.x > A.width || b.y > A.height || pointBlocked(g, b.x, b.y)) { b.dead = true; continue; }
-    if (b.deflected) continue;
-    if (b.owner === 'p') {
-      for (const e of es) {
-        if (!isTarget(e) || b.hit.includes(e)) continue;
-        if ((e.x - b.x) ** 2 + (e.y - b.y) ** 2 < (e.r + 4) ** 2) {
-          b.hit.push(e);
-          if (shieldBlocks(e, b.x, b.y)) { deflect(g, b, e); break; }
-          damageEnemy(g, e, b.dmg, true);
-          if (b.pierce-- <= 0) { b.dead = true; break; }
+    b.life -= dt;
+    const n = Math.max(1, Math.ceil(Math.hypot(b.vx, b.vy) * dt / 7));   // sub-steps of <= 7px so fast darts never skip a zombie
+    for (let k = 0; k < n && !b.dead; k++) {
+      b.x += b.vx * dt / n; b.y += b.vy * dt / n;
+      if (b.x < 0 || b.y < 0 || b.x > A.width || b.y > A.height || pointBlocked(g, b.x, b.y)) { b.dead = true; break; }
+      if (b.deflected) continue;
+      if (b.owner === 'p') {
+        for (const e of es) {
+          if (!isTarget(e) || b.hit.includes(e)) continue;
+          if ((e.x - b.x) ** 2 + (e.y - b.y) ** 2 < (e.r + 4) ** 2) {
+            b.hit.push(e);
+            if (shieldBlocks(e, b.x, b.y)) { deflect(g, b, e); break; }
+            damageEnemy(g, e, b.dmg, true);
+            if (b.pierce-- <= 0) { b.dead = true; break; }
+          }
         }
-      }
-    } else {
-      for (const e of es) {
-        if (!isTarget(e)) continue;
-        if ((e.x - b.x) ** 2 + (e.y - b.y) ** 2 < (e.r + 4) ** 2) {
-          if (shieldBlocks(e, b.x, b.y)) { deflect(g, b, e); break; }
-          damageEnemy(g, e, b.dmg, false); b.dead = true; break;
+      } else {
+        for (const e of es) {
+          if (!isTarget(e)) continue;
+          if ((e.x - b.x) ** 2 + (e.y - b.y) ** 2 < (e.r + 4) ** 2) {
+            if (shieldBlocks(e, b.x, b.y)) { deflect(g, b, e); break; }
+            damageEnemy(g, e, b.dmg, false); b.dead = true; break;
+          }
         }
-      }
-      if (!b.dead && !b.deflected && g.phase === 2 && p.downed <= 0 && p.invuln <= 0 && (p.x - b.x) ** 2 + (p.y - b.y) ** 2 < (p.r + 4) ** 2) {
-        b.dead = true; p.hp -= H.bulletDamage;
-        if (p.hp <= 0) { p.downed = CONFIG.player.zombieDownedSec; say(g, p.x, p.y - 20, 'Shot down! Back in ' + p.downed + 's', '#ff8888'); }
+        if (!b.dead && !b.deflected && g.phase === 2 && p.downed <= 0 && p.invuln <= 0 && (p.x - b.x) ** 2 + (p.y - b.y) ** 2 < (p.r + 4) ** 2) {
+          b.dead = true; p.hp -= H.bulletDamage;
+          if (p.hp <= 0) { p.downed = CONFIG.player.zombieDownedSec; say(g, p.x, p.y - 20, 'Shot down! Back in ' + p.downed + 's', '#ff8888'); }
+        }
       }
     }
+    if (b.life <= 0) b.dead = true;
   }
   // spent darts stay on the ground
   const D = CONFIG.darts;
@@ -595,14 +596,15 @@ function becomeZombie(g, byZanta) {
   for (const k in p.eff) p.eff[k] = 0;
   p.hp = P.zombieHp; p.downed = 1.5; p.invuln = 3;
   g.gems = []; g.presents = []; g.grenades = []; g.bullets = [];
-  for (let i = 0; i < CONFIG.humans.count; i++) g.humans.push(makeHuman(g));
   banner(g, byZanta ? 'ZANTA TAGGED YOU! You are a zombie now.' : 'TAGGED! You are a zombie now. Hunt the humans!', '#7bdc7b', 3);
   if (g.t >= CONFIG.run.durationSec) endRun(g, false, byZanta ? 'Zanta got you in overtime.' : 'Tagged in overtime.');
 }
 
-function makeHuman(g) {
-  const pos = freeSpot(g, g.p.x, g.p.y, 600, 1500, CONFIG.humans.radius);
-  return { x: pos.x, y: pos.y, r: CONFIG.humans.radius, dead: false, shootT: rand(0.3, 1), wa: rand(0, 6.28), wt: rand(1, 3), side: Math.random() < 0.5 ? 1 : -1 };
+function makeHuman(g, minD, maxD) {
+  const H = CONFIG.humans;
+  const pos = freeSpot(g, g.p.x, g.p.y, minD, maxD, H.radius);
+  return { x: pos.x, y: pos.y, r: H.radius, dead: false, state: 'active', outT: 0, ox: 0, oy: 0,
+    shootT: rand(0.3, 1), wa: rand(0, 6.28), wt: rand(1, 3), side: Math.random() < 0.5 ? 1 : -1 };
 }
 
 function updateHumanPlayer(g, dt, inp) {
@@ -641,9 +643,7 @@ function updateZombiePlayer(g, dt, inp) {
   p.invuln = Math.max(0, p.invuln - dt);
   if (p.downed > 0) {
     p.downed -= dt;
-    if (p.downed <= 0) {
-      if (p.hp <= 0) { const pos = freeSpot(g, p.x, p.y, 500, 1400, p.r); p.x = pos.x; p.y = pos.y; p.hp = P.zombieHp; p.invuln = P.zombieInvulnSec; }
-    }
+    if (p.downed <= 0 && p.hp <= 0) { const pos = freeSpot(g, p.x, p.y, 500, 1400, p.r); p.x = pos.x; p.y = pos.y; p.hp = P.zombieHp; p.invuln = P.zombieInvulnSec; }
     return;
   }
   const m = Math.hypot(inp.mx, inp.my);
@@ -651,24 +651,37 @@ function updateZombiePlayer(g, dt, inp) {
   p.x += inp.mx * P.zombieSpeed * dt; p.y += inp.my * P.zombieSpeed * dt;
   resolve(g, p);
   for (const h of g.humans) {
-    if (h.dead) continue;
-    if ((h.x - p.x) ** 2 + (h.y - p.y) ** 2 < (h.r + p.r) ** 2) tagHuman(g, h, true);
+    if (h.dead || h.state !== 'active') continue;
+    if ((h.x - p.x) ** 2 + (h.y - p.y) ** 2 < (h.r + p.r + P.zombieReach) ** 2) tagHuman(g, h, true);
   }
 }
 
+// A tagged human walks away, then comes back as a zombie.
 function tagHuman(g, h, byPlayer) {
-  h.dead = true;
-  g.humanRespawns.push(g.t + CONFIG.humans.respawnSec);
+  h.state = 'tagged'; h.outT = CONFIG.humans.convertSec;
+  const a = rand(0, 6.28); h.ox = Math.cos(a); h.oy = Math.sin(a);
   if (byPlayer) { g.tally++; say(g, h.x, h.y - 16, 'TAGGED! +1', '#7bdc7b'); }
+  else say(g, h.x, h.y - 16, 'Human tagged', '#ff9a9a');
+}
+
+function convertHuman(g, h) {
+  h.dead = true;
+  const z = { x: h.x, y: h.y, face: rand(0, 6.28), wa: rand(0, 6.28), wt: rand(0.5, 2), idle: false, ox: 0, oy: 0 };
+  initZombie(z, rollType(g, null));
+  g.zombies.push(z); g.converts++;
+  say(g, h.x, h.y - 16, 'Now a zombie!', '#9be37b');
 }
 
 function updateHumans(g, dt) {
   const H = CONFIG.humans, p = g.p;
-  for (let i = g.humanRespawns.length - 1; i >= 0; i--) {
-    if (g.humanRespawns[i] <= g.t) { g.humanRespawns.splice(i, 1); g.humans.push(makeHuman(g)); }
-  }
   for (const h of g.humans) {
     if (h.dead) continue;
+    if (h.state === 'tagged') {
+      h.outT -= dt;
+      if (h.outT <= 0) { convertHuman(g, h); continue; }
+      h.x += h.ox * H.speed * 0.7 * dt; h.y += h.oy * H.speed * 0.7 * dt; resolve(g, h);
+      continue;
+    }
     h.shootT -= dt;
     let best = null, bd = Infinity;
     for (const z of enemies(g)) {
@@ -676,7 +689,7 @@ function updateHumans(g, dt) {
       const d2 = (z.x - h.x) ** 2 + (z.y - h.y) ** 2;
       if (d2 < bd) { bd = d2; best = z; }
     }
-    if (p.downed <= 0) {
+    if (g.phase === 2 && p.downed <= 0) {             // the player is a zombie now
       const d2 = (p.x - h.x) ** 2 + (p.y - h.y) ** 2;
       if (d2 < bd) { bd = d2; best = p; }
     }
@@ -691,7 +704,7 @@ function updateHumans(g, dt) {
       vx = Math.cos(h.wa) * H.speed * 0.4; vy = Math.sin(h.wa) * H.speed * 0.4;
     }
     if (best && d < H.shootRange && h.shootT <= 0) {
-      const a = Math.atan2(best.y - h.y, best.x - h.x);
+      const a = Math.atan2(best.y - h.y, best.x - h.x) + rand(-0.14, 0.14);   // not perfectly accurate
       g.bullets.push({ x: h.x, y: h.y, vx: Math.cos(a) * H.bulletSpeed, vy: Math.sin(a) * H.bulletSpeed, life: 0.9, dmg: H.bulletDamage, pierce: 0, owner: 'h', hit: [], color: '#9bd1ff' });
       h.shootT = H.shootCooldown + rand(0, 0.3);
     }
@@ -702,7 +715,7 @@ function updateHumans(g, dt) {
   }
   // zombies (and Zanta) tag humans
   for (const h of g.humans) {
-    if (h.dead) continue;
+    if (h.dead || h.state !== 'active') continue;
     for (const z of enemies(g)) {
       if (!canTag(z)) continue;
       if ((z.x - h.x) ** 2 + (z.y - h.y) ** 2 < (z.r + h.r + (z.reach || 0)) ** 2) { tagHuman(g, h, false); break; }
@@ -777,7 +790,7 @@ function updateGame(g, dt, inp) {
   if (g.mode === 'end') return;
   updateZombies(g, dt);
   updateZanta(g, dt);
-  if (g.phase === 2) updateHumans(g, dt);
+  updateHumans(g, dt);
   updateGrenades(g, dt);
   updateBullets(g, dt);
   g.zombies = g.zombies.filter((z) => !z.dead);
@@ -787,6 +800,8 @@ function updateGame(g, dt, inp) {
     endRun(g, true, g.zantaSpawned ? 'You survived the full 10 minutes and took down Zanta.' : 'You survived the full 10 minutes.');
   } else if (g.phase === 2 && g.t >= dur) {
     endRun(g, false, 'Time ran out while you were a zombie.');
+  } else if (g.phase === 2 && g.humans.length === 0) {
+    endRun(g, false, 'Every human was tagged. The horde wins early.');
   }
 }
 

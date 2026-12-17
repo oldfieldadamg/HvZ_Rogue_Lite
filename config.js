@@ -27,7 +27,8 @@ const CONFIG = {
     invulnAfterTagSec: 1.5,// grace after using up an antidote/armor layer
     magnetRadius: 95,      // XP gems get pulled in from this far
     // phase 2 (player is a zombie)
-    zombieSpeed: 175,
+    zombieSpeed: 210,      // slightly faster than the human speed above
+    zombieReach: 10,       // extra tag reach when you are the zombie
     zombieHp: 6,           // dart hits before being downed
     zombieDownedSec: 5,    // respawn delay when shot down by humans
     zombieInvulnSec: 1.5,
@@ -89,25 +90,29 @@ const CONFIG = {
     // A type becomes available at 'fromSec'. 'weight' = how often it is rolled when a
     // zombie (re)spawns; 'max' = most of this type alive at once.
     types: {
-      basic:  { hp: 3, speed: 70,  radius: 12, xp: 1, color: '#6fbf4f', fromSec: 0,   weight: 4 },
-      fast:   { hp: 2, speed: 125, radius: 10, xp: 2, color: '#b7e34f', fromSec: 45,  weight: 2,
+      basic:  { hp: 3, speed: 90,  radius: 12, xp: 1, color: '#6fbf4f', fromSec: 0,   weight: 4 },
+      fast:   { hp: 2, speed: 135, radius: 10, xp: 2, color: '#b7e34f', fromSec: 45,  weight: 2,
                 announce: 'Fast zombies are on the loose!' },
       // Noodle zombie: waves a pool noodle, so it can tag from farther away.
-      noodle: { hp: 3, speed: 78,  radius: 12, xp: 3, color: '#76c25a', fromSec: 90,  weight: 1.5, max: 10, reach: 34,
+      noodle: { hp: 3, speed: 92,  radius: 12, xp: 3, color: '#76c25a', fromSec: 90,  weight: 1.5, max: 10, reach: 34,
                 announce: 'Noodle zombies: long reach, keep your distance!' },
       // Shield zombie: darts bounce off its front. Turns slowly, so flank it, or use a sock bomb to bust the shield.
-      shield: { hp: 3, speed: 62,  radius: 14, xp: 3, color: '#5fae52', fromSec: 180, weight: 1.5, max: 8,
+      shield: { hp: 3, speed: 72,  radius: 14, xp: 3, color: '#5fae52', fromSec: 180, weight: 1.5, max: 8,
                 shield: true, shieldArc: 1.0, turnRate: 1.2,
                 announce: 'Shield zombies: flank them or bust the shield with a sock bomb!' },
       // Boomer: one hit and it plants for 'plantSec'. Tagged-out zombies run to it, circle it, and respawn instantly.
-      boomer: { hp: 2, speed: 60,  radius: 15, xp: 4, color: '#d9a21b', fromSec: 300, weight: 0.8, max: 3, reach: 42,
+      boomer: { hp: 2, speed: 72,  radius: 15, xp: 4, color: '#d9a21b', fromSec: 300, weight: 0.8, max: 3, reach: 42,
                 plants: true, plantSec: 15, circleSec: 1.0, range: 900, ringR: 75,
                 announce: 'BOOMER! Stop it or it will respawn the horde around it.' },
       // Tank: cannot be eliminated, only stunned.
-      tank:   { hp: 1, speed: 45,  radius: 20, xp: 0, color: '#3d7a37', fromSec: 420, weight: 0.6, max: 3,
+      tank:   { hp: 1, speed: 55,  radius: 20, xp: 0, color: '#3d7a37', fromSec: 420, weight: 0.6, max: 3,
                 immortal: true, stunSec: 3, stunImmuneSec: 1.2,
                 announce: 'TANKS! They cannot be eliminated - only stunned. Keep moving.' },
     },
+  },
+
+  audio: {
+    volume: 35,            // 0-100, 0 = music off (also toggle with the speaker button or M)
   },
 
   darts: {
@@ -123,16 +128,19 @@ const CONFIG = {
   },
 
   // Computer-controlled human survivors (phase 2)
+  // Allied computer-controlled humans. You start the run with them. A tagged human walks
+  // away for 'convertSec' and then returns as a zombie. They do not respawn.
   humans: {
     count: 10,
-    speed: 115,
+    startMinDist: 120, startMaxDist: 450,   // where they start around you
+    speed: 85,             // zombies are slightly faster
+    convertSec: 5,
     radius: 12,
     fleeRange: 260,
     shootRange: 300,
     shootCooldown: 0.9,
     bulletDamage: 1,
     bulletSpeed: 440,
-    respawnSec: 15,
   },
 
   xp: {

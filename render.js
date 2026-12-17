@@ -148,6 +148,14 @@ function drawObstacle(ctx, o) {
   }
 }
 
+// Foam dart: red body, green tip. len = total length in world px.
+function dartShape(ctx, x, y, a, len) {
+  const c = Math.cos(a), sn = Math.sin(a), h = len / 2, tip = len * 0.35;
+  ctx.lineCap = 'butt'; ctx.lineWidth = 3;
+  ctx.strokeStyle = '#d62828'; ctx.beginPath(); ctx.moveTo(x - c * h, y - sn * h); ctx.lineTo(x + c * (h - tip), y + sn * (h - tip)); ctx.stroke();
+  ctx.strokeStyle = '#2ecc40'; ctx.beginPath(); ctx.moveTo(x + c * (h - tip), y + sn * (h - tip)); ctx.lineTo(x + c * h, y + sn * h); ctx.stroke();
+}
+
 function drawPresent(ctx, pr) {
   const y = pr.y + Math.sin(pr.bob) * 3;
   if (pr.life < 8 && Math.floor(pr.life * 4) % 2) return; // blink before vanishing
@@ -240,17 +248,18 @@ function drawWorld(ctx, g) {
   }
   for (const d of g.darts) if (vis(d.x, d.y, 10)) {
     if (d.ball) { disc(ctx, d.x, d.y, 4.5, '#ffe600', '#a38900'); }
-    else {
-      const dx = Math.cos(d.a) * 7, dy = Math.sin(d.a) * 7;
-      ctx.lineCap = 'round'; ctx.lineWidth = 3.5; ctx.strokeStyle = d.color; ctx.beginPath(); ctx.moveTo(d.x - dx, d.y - dy); ctx.lineTo(d.x + dx, d.y + dy); ctx.stroke();
-      ctx.lineWidth = 3.5; ctx.strokeStyle = '#555'; ctx.beginPath(); ctx.moveTo(d.x + dx * 0.55, d.y + dy * 0.55); ctx.lineTo(d.x + dx, d.y + dy); ctx.stroke(); ctx.lineCap = 'butt';
-    }
+    else dartShape(ctx, d.x, d.y, d.a, 7);
   }
   for (const pr of g.presents) if (vis(pr.x, pr.y, 30)) drawPresent(ctx, pr);
   for (const zb of g.zombies) if (vis(zb.x, zb.y, zb.r + 10)) drawZombie(ctx, zb, t);
   if (g.zanta) drawZanta(ctx, g.zanta, t);
 
-  for (const h of g.humans) if (vis(h.x, h.y, 20)) { disc(ctx, h.x, h.y, h.r, '#5aa9ff', '#1b4b8a'); hat(ctx, h.x, h.y - h.r * 0.2, h.r * 0.8); }
+  for (const h of g.humans) if (vis(h.x, h.y, 20)) {
+    ctx.globalAlpha = h.state === 'tagged' ? 0.5 : 1;
+    disc(ctx, h.x, h.y, h.r, h.state === 'tagged' ? '#9fb4c8' : '#5aa9ff', '#1b4b8a'); hat(ctx, h.x, h.y - h.r * 0.2, h.r * 0.8);
+    if (h.state === 'tagged') { ctx.strokeStyle = '#7bdc7b'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(h.x, h.y, h.r + 4, 0, 6.3 * clamp(1 - h.outT / CONFIG.humans.convertSec, 0, 1)); ctx.stroke(); }
+    ctx.globalAlpha = 1;
+  }
 
   // player
   ctx.save();
@@ -288,8 +297,7 @@ function drawWorld(ctx, g) {
   // projectiles
   for (const b of g.bullets) if (vis(b.x, b.y, 10)) {
     if (b.ball) { disc(ctx, b.x, b.y, 5, b.color, '#a38900'); continue; }
-    ctx.strokeStyle = b.color; ctx.lineWidth = 3.5; ctx.lineCap = 'round';
-    const l = Math.hypot(b.vx, b.vy) || 1; ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.lineTo(b.x - b.vx / l * 11, b.y - b.vy / l * 11); ctx.stroke(); ctx.lineCap = 'butt';
+    dartShape(ctx, b.x, b.y, Math.atan2(b.vy, b.vx), 7);
   }
   for (const gr of g.grenades) { disc(ctx, gr.x, gr.y, 7, '#fff', '#c8102e'); ctx.fillStyle = '#c8102e'; ctx.fillRect(gr.x - 7, gr.y - 1.5, 14, 3); }
   for (const bl of g.blasts) {
@@ -322,7 +330,8 @@ function drawHUD(ctx, g, showDebug) {
   // timer
   const remaining = dur - g.t;
   text(ctx, over ? 'OVERTIME' : fmtTime(remaining), UI.w / 2, 24 * s, 30, over ? '#ff6b6b' : '#fff', 'center');
-  const phaseLabel = g.phase === 1 ? (over ? 'Defeat Zanta to win!' : 'HUMAN - survive!') : 'ZOMBIE - hunt the humans! Tagged: ' + g.tally;
+  let alive = 0; for (const h of g.humans) if (h.state === 'active') alive++;
+  const phaseLabel = g.phase === 1 ? (over ? 'Defeat Zanta to win!' : 'HUMAN - survive!') + '   Allies: ' + alive : 'ZOMBIE - hunt the humans! Tagged: ' + g.tally + '   Left: ' + alive;
   text(ctx, phaseLabel, UI.w / 2, 50 * s, 14, g.phase === 1 ? '#cfe6ff' : '#9be37b', 'center');
 
   if (g.phase === 1) {
@@ -369,14 +378,24 @@ function drawHUD(ctx, g, showDebug) {
   const pb = { x: mx - 46 * s, y: my, w: 38 * s, h: 38 * s };
   ctx.fillStyle = 'rgba(10,25,40,0.65)'; rrect(ctx, pb.x, pb.y, pb.w, pb.h, 8 * s); ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; ctx.stroke();
   ctx.fillStyle = '#fff'; ctx.fillRect(pb.x + pb.w * 0.3, pb.y + pb.h * 0.25, pb.w * 0.14, pb.h * 0.5); ctx.fillRect(pb.x + pb.w * 0.56, pb.y + pb.h * 0.25, pb.w * 0.14, pb.h * 0.5);
-  UI.buttons.push({ id: 'pause', x: pb.x, y: pb.y, w: pb.w, h: pb.h }); Input.noJoyRects = [pb];
+  UI.buttons.push({ id: 'pause', x: pb.x, y: pb.y, w: pb.w, h: pb.h });
+  // music on/off button (speaker icon)
+  const mb = { x: pb.x - 46 * s, y: my, w: 38 * s, h: 38 * s }, on = Music.isOn();
+  ctx.fillStyle = 'rgba(10,25,40,0.65)'; rrect(ctx, mb.x, mb.y, mb.w, mb.h, 8 * s); ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; ctx.stroke();
+  const sx = mb.x + mb.w * 0.3, sy = mb.y + mb.h / 2;
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(sx - 6 * s, sy - 4 * s); ctx.lineTo(sx, sy - 4 * s); ctx.lineTo(sx + 7 * s, sy - 10 * s); ctx.lineTo(sx + 7 * s, sy + 10 * s); ctx.lineTo(sx, sy + 4 * s); ctx.lineTo(sx - 6 * s, sy + 4 * s); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
+  if (on) { ctx.beginPath(); ctx.arc(sx + 7 * s, sy, 6 * s, -0.9, 0.9); ctx.stroke(); ctx.beginPath(); ctx.arc(sx + 7 * s, sy, 11 * s, -0.9, 0.9); ctx.stroke(); }
+  else { ctx.strokeStyle = '#ff6b6b'; ctx.beginPath(); ctx.moveTo(mb.x + mb.w * 0.2, mb.y + mb.h * 0.2); ctx.lineTo(mb.x + mb.w * 0.8, mb.y + mb.h * 0.8); ctx.stroke(); }
+  UI.buttons.push({ id: 'music', x: mb.x, y: mb.y, w: mb.w, h: mb.h });
+  Input.noJoyRects = [pb, mb];
   ctx.fillStyle = 'rgba(10,25,40,0.55)'; ctx.fillRect(mx, my, mw, mh); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.strokeRect(mx, my, mw, mh);
   const kx = mw / A.width, ky = mh / A.height;
   ctx.fillStyle = 'rgba(255,255,255,0.35)';
   for (const o of g.obstacles) ctx.fillRect(mx + o.bx * kx, my + o.by * ky, Math.max(1.5, o.bw * kx), Math.max(1.5, o.bh * ky));
   ctx.fillStyle = '#7bdc4f'; for (const z of g.zombies) ctx.fillRect(mx + z.x * kx - 1, my + z.y * ky - 1, 2, 2);
   ctx.fillStyle = '#ffd166'; for (const pr of g.presents) ctx.fillRect(mx + pr.x * kx - 1.5, my + pr.y * ky - 1.5, 3, 3);
-  ctx.fillStyle = '#5aa9ff'; for (const h of g.humans) ctx.fillRect(mx + h.x * kx - 1.5, my + h.y * ky - 1.5, 3, 3);
+  ctx.fillStyle = '#5aa9ff'; for (const h of g.humans) if (h.state === 'active') ctx.fillRect(mx + h.x * kx - 1.5, my + h.y * ky - 1.5, 3, 3);
   if (g.zanta) { ctx.fillStyle = '#ff2b2b'; ctx.beginPath(); ctx.arc(mx + g.zanta.x * kx, my + g.zanta.y * ky, 4, 0, 6.3); ctx.fill(); }
   ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(mx + p.x * kx, my + p.y * ky, 3, 0, 6.3); ctx.fill();
 
@@ -407,7 +426,7 @@ function drawHUD(ctx, g, showDebug) {
     const c = { active: 0, out: 0, circling: 0, planted: 0 }; for (const z of g.zombies) c[z.state]++;
     text(ctx, 'FPS ' + Math.round(UI.fps || 0) + '  zombies a' + c.active + ' o' + c.out + ' c' + c.circling + ' p' + c.planted + '  darts ' + g.darts.length + '  bullets ' + g.bullets.length, UI.w / 2, UI.h - 34 * s, 12, '#ffe', 'center', false);
   }
-  if (showDebug) text(ctx, 'ESC pause   DEBUG  ] +1 min   L level up   t=' + fmtTime(g.t), UI.w / 2, UI.h - 14 * s, 12, 'rgba(255,255,255,0.7)', 'center', false);
+  if (showDebug) text(ctx, 'ESC pause   M music   DEBUG  ] +1 min   L level up   t=' + fmtTime(g.t), UI.w / 2, UI.h - 14 * s, 12, 'rgba(255,255,255,0.7)', 'center', false);
 }
 
 // --------------------------------------------------------------- overlays --
