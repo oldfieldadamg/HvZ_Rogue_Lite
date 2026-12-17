@@ -95,5 +95,12 @@ const Input = {
   // Manual fire requested? (Space, mouse button, or on-screen FIRE button.)
   firing() { return !!(this.keys[' '] || this.mouse.down || this.fireId !== null); },
 
+  // Sprint: hold Shift, or push the touch stick past its ring.
+  sprinting() {
+    if (this.keys['shift']) return true;
+    if (!this.joy) return false;
+    return Math.hypot(this.joy.x - this.joy.ox, this.joy.y - this.joy.oy) > this.JOY_R * 1.15;
+  },
+
   endFrame() { this.pressed.length = 0; this.taps.length = 0; },
 };

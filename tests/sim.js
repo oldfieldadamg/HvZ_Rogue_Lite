@@ -1,0 +1,99 @@
+// Headless checks: node tests/sim.js
+// Loads the pure-logic files into one VM context and runs the game without a browser.
+'use strict';
+const fs = require('fs'), path = require('path'), vm = require('vm');
+const root = path.join(__dirname, '..');
+const files = ['config.js', 'game.js', 'ai.js', 'stages.js', 'vs.js'].filter((f) => fs.existsSync(path.join(root, f)));
+const ctx = { console, Math, performance: { now: () => Date.now() } };
+vm.createContext(ctx);
+vm.runInContext(files.map((f) => fs.readFileSync(path.join(root, f), 'utf8')).join('\n;\n') + '\n;this.__x = { CONFIG, newGame, updateGame };', ctx);
+const run = (code) => vm.runInContext(code, ctx);
+
+let pass = 0, fail = 0;
+function check(name, ok, extra) { if (ok) pass++; else fail++; console.log((ok ? '  ok   ' : '  FAIL ') + name + (extra !== undefined ? '  [' + extra + ']' : '')); }
+const idle = { mx: 0, my: 0, firing: false, aim: null, aimDown: false, special: false, sprint: false };
+function step(g, sec, inp) { const n = Math.round(sec / (1 / 60)); for (let i = 0; i < n && g.mode !== 'end'; i++) { run('updateGame')(g, 1 / 60, inp || idle); if (g.mode === 'levelup') run('chooseUpgrade')(g, 0); } }
+ctx.step = step;
+
+console.log('files:', files.join(', '));
+
+// ---- smoke: a full 10 minute run without errors ----
+{
+  const g = run('newGame()');
+  let err = null;
+  try {
+    for (let t = 0; t < 660 && g.mode !== 'end'; t += 1) {
+      const a = t * 0.7;
+      step(g, 1, { ...idle, mx: Math.cos(a), my: Math.sin(a), sprint: t % 5 === 0 });
+    }
+  } catch (e) { err = e; }
+  check('11-minute run has no exceptions', !err, err && err.stack.split('\n').slice(0, 3).join(' | '));
+  check('run reached late game or ended', g.t > 300 || g.mode === 'end', 't=' + Math.round(g.t) + ' mode=' + g.mode + ' phase=' + g.phase);
+}
+
+// ---- stamina ----
+{
+  const g = run('newGame()'); g.zombies.length = 0; run('CONFIG').zombies.count = 0;
+  const S = run('CONFIG.player.stamina');
+  const p = g.p; g.obstacles.length = 0; p.x = 1600; p.y = 1000;
+  step(g, 0.5, { ...idle, mx: 1 });
+  const x0 = p.x; step(g, 1, { ...idle, mx: 1 }); const walk = p.x - x0;
+  const x1 = p.x; step(g, 1, { ...idle, mx: -1, sprint: true }); const run1 = x1 - p.x;
+  check('sprint is faster than walking', run1 > walk * 1.4, (run1 / walk).toFixed(2));
+  check('sprinting drains stamina', p.stam < S.max - 20, Math.round(p.stam));
+  step(g, 4, { ...idle, mx: 0.3, sprint: true });
+  check('running dry makes you winded', p.exh === true);
+  const x2 = p.x; step(g, 0.5, { ...idle, mx: 1 }); const wind = (p.x - x2) * 2;
+  check('winded is slower than walking', wind < walk * 0.95, (wind / walk).toFixed(2));
+  step(g, 5, idle);
+  check('stamina recovers when resting', p.stam > S.recoverAt && !p.exh, Math.round(p.stam));
+  run('CONFIG').zombies.count = 120;
+}
+
+// ---- zombie brains ----
+{
+  const g = run('newGame()'); g.obstacles.length = 0; g.fields.clear(); g.nav = run('buildNav')([]); g.humans.length = 0;
+  run('CONFIG').zombies.count = 1;
+  g.zombies.length = 0;
+  const z = run('spawnZombie')(g, 300, 300, 'basic'); z.x = g.p.x + 300; z.y = g.p.y;
+  g.zombies.length = 0; g.zombies.push(z);
+  const noFire = () => { g.p.jamT = 999; g.p.jamTotal = 999; };   // keep auto-fire from tagging the test zombie
+  const stepNF = (sec) => { for (let i = 0; i < Math.round(sec * 60); i++) { noFire(); step(g, 1 / 60, idle); } };
+  stepNF(0.5);
+  check('zombie in sight goes into hunt mode', z.mode === 'hunt', z.mode);
+  // lunge happens when close
+  let lunged = false;
+  for (let i = 0; i < 240 && !lunged; i++) { stepNF(1 / 60); if (z.lw > 0 || z.lt > 0) lunged = true; }
+  check('zombie lunges when close', lunged);
+  // lose sight -> search
+  g.p.x = 200; g.p.y = 200; z.x = 3000; z.y = 1800; z.mode = 'hunt'; z.target = g.p;
+  z.state = 'active'; g.p.eff.cloak = 5; stepNF(0.5);
+  check('cloaked player: zombie stops hunting', z.mode !== 'hunt', z.mode);
+  g.p.eff.cloak = 0;
+  // noise draws zombies
+  z.mode = 'wander'; z.target = null; z.x = 1600; z.y = 1000; g.p.x = 1600 + 380; g.p.y = 1000;
+  run('CONFIG').zombies.aggroRange_saved = run('CONFIG').zombies.aggroRange; run('CONFIG').zombies.aggroRange = 100;
+  z.state = 'active'; z.lw = z.lt = z.ls = 0;
+  run('emitNoise')(g, g.p.x, g.p.y, 500);
+  stepNF(0.4);
+  check('zombie investigates blaster noise', z.mode === 'investigate', z.mode);
+  run('CONFIG').zombies.aggroRange = run('CONFIG').zombies.aggroRange_saved;
+  run('CONFIG').zombies.count = 120;
+}
+
+// ---- allies ----
+{
+  const g = run('newGame()');
+  step(g, 1, idle);
+  const a = g.humans.filter((h) => h.state === 'active');
+  check('allies get names and personalities', a.length > 0 && a.every((h) => h.name && h.pers), a.map((h) => h.name + '/' + h.pers).join(','));
+  check('ally names are unique', new Set(a.map((h) => h.name)).size === a.length);
+  // ally reloads after emptying its mag
+  const h = a[0]; h.ammo = 1; h.shootT = 0; g.zombies.forEach((z) => { z.x = -9999; });
+  const zz = g.zombies[0]; zz.state = 'active'; zz.x = h.x + 150; zz.y = h.y; g.obstacles.length = 0;
+  step(g, 0.2, idle);
+  check('ally reloads when its mag runs dry', h.reloadT > 0 || h.ammo === h.mag, 'ammo=' + h.ammo + ' reloadT=' + (h.reloadT || 0).toFixed(2));
+}
+
+console.log('\n' + pass + ' passed, ' + fail + ' failed');
+process.exit(fail ? 1 : 0);

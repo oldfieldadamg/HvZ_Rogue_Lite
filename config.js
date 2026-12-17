@@ -31,6 +31,11 @@ const CONFIG = {
     jamFixSec: 3,          // a jammed blaster takes this long to clear, then it must reload
     jamScale: 1,           // multiplies every blaster's jam chance (0 = never jam)
     zombieReach: 10,
+    stamina: {             // hold Shift (or push the touch stick all the way) to sprint
+      max: 100, drain: 32, regen: 22, delay: 0.7, sprintMult: 1.55,
+      recoverAt: 35,       // running dry leaves you winded until stamina is back to this
+      exhaustedMult: 0.82, // speed while winded
+    },
     baseRadius: 110,       // 'Zombie Base': a freshly turned player must reach it, or break line of sight from every human, before they can tag       // extra tag reach when you are the zombie
     zombieHp: 6,           // dart hits before being downed
     zombieDownedSec: 5,    // respawn delay when shot down by humans
@@ -136,6 +141,13 @@ const CONFIG = {
   },
 
   // Zombies mutter. Lines are picked by what the zombie is doing. Add your club's inside jokes here.
+  // How alive the AI feels.
+  ai: {
+    hearDist: 170,         // zombies notice humans this close even without line of sight
+    lunge: true, lungeRange: 105, lungeWind: 0.3, lungeSec: 0.26, lungeSpeed: 2.7, stumbleSec: 0.4,
+    allySprint: 1.45,
+  },
+
   chatter: {
     everySec: 1.1,         // at most one bubble this often (nearest zombies to you only)
     range: 520,
@@ -166,7 +178,7 @@ const CONFIG = {
     // mods multiply: dmg, range, fire (rate), speed, mag, reload (time), jam, xp, magnet
     characters: [
       { id: 'survivor', name: 'Survivor', cost: 0, desc: 'Plain old human with a plain old blaster.',
-        mods: {}, special: { id: 'hustle', name: 'Hustle', cd: 9, desc: 'Sprint for 1.5 seconds.' } },
+        mods: {}, special: { id: 'secondwind', name: 'Second Wind', cd: 12, desc: 'Full stamina, 3s of free sprinting, and shove nearby zombies back.' } },
       { id: 'ninja', name: 'Sock Ninja', cost: 250, desc: 'Quick and sneaky. Starts with sock bombs.',
         mods: { speed: 1.1 }, start: { sock: 1 }, special: { id: 'sockstorm', name: 'Sock Storm', cd: 14, desc: 'Throw a ring of 8 stunning socks around you.' } },
       { id: 'sniper', name: 'Sniper', cost: 400, desc: 'Hits hard from far away, but fires slowly.',

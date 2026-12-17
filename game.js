@@ -110,7 +110,7 @@ function newGame(run) {
   const A = CONFIG.arena, P = CONFIG.player;
   run = run || (typeof Meta !== 'undefined' && Meta.p ? Meta.runConfig() : defaultRun());
   const g = {
-    run, mods: run.mods, power: 0, shake: 0, balls: [], beams: [], spitT: 0, chatT: 0,
+    run, mods: run.mods, noises: [], marks: [], power: 0, shake: 0, balls: [], beams: [], spitT: 0, chatT: 0,
     obstacles: buildObstacles(), nav: null,
     t: 0, phase: 1, mode: 'playing', // mode: playing | levelup | end
     p: {
@@ -606,16 +606,7 @@ function updateZombies(g, dt) {
       }
     }
     if (handled) { /* movement chosen by tactics / spitter above */ }
-    else if (prey) {
-      const sd = steerDir(g, z, prey);
-      vx = sd.x * z.speed * scale; vy = sd.y * z.speed * scale; want = def.shield ? Math.atan2(ty - z.y, tx - z.x) : Math.atan2(sd.y, sd.x);
-    } else {
-      z.wt -= dt;
-      if (z.wt <= 0) { z.wa = rand(0, 6.28); z.wt = rand(1, 3); z.idle = Math.random() < 0.4; }
-      const s = z.idle ? 0 : z.speed * 0.35;
-      vx = Math.cos(z.wa) * s; vy = Math.sin(z.wa) * s;
-      if (!z.idle) want = z.wa;
-    }
+    else { const m = zombieBrain(g, z, def, dt, scale); vx = m.vx; vy = m.vy; want = m.want; }
     if (def.shield) { const turn = def.turnRate * dt; z.face += clamp(angDiff(want, z.face), -turn, turn); }
     else z.face = want;
     z.x += vx * dt; z.y += vy * dt;
@@ -716,6 +707,7 @@ function shoot(g, tx, ty) {
   p.fireT += b.cooldown * rapid / g.mods.fire;   // accumulates, so very fast blasters (MOAB) can fire several times per frame
   p.aim = base; p.aimT = 0.7; p.kick = 1;
   puff(g, p.x + Math.cos(base) * 16, p.y + Math.sin(base) * 16, b.ball ? '#fff3a0' : '#ffd37a', 3, 70, 0.14);
+  if (g.t - (g.noiseAt || -9) > 0.35) { g.noiseAt = g.t; emitNoise(g, p.x, p.y, b.manual ? 700 : 460); }
   const J = g.J || 0;
   if (J > 0.05 && Math.random() < 0.25 + J) confetti(g, p.x + Math.cos(base) * 18, p.y + Math.sin(base) * 18, 1 + Math.floor(J * 7), 120 + J * 260, 0.3 + J * 0.5, base, 0.5 + J * 0.6);
   if (J > 0.6) shake(g, (J - 0.5) * 4);
@@ -807,14 +799,14 @@ function updateGrenades(g, dt) {
     if (d <= step || gr.life <= 0) {
       const lvl = Math.max(1, p.sockLvl);
       const r = S.radius + S.radiusPerLevel * (lvl - 1), dmg = S.damage + S.damagePerLevel * (lvl - 1);
-      g.blasts.push({ x: gr.x, y: gr.y, r, t: 0.45, max: 0.45 });
+      g.blasts.push({ x: gr.x, y: gr.y, r, t: 0.45, max: 0.45 }); emitNoise(g, gr.x, gr.y, 520);
       puff(g, gr.x, gr.y, '#ffffff', 22, 260, 0.55);
       confetti(g, gr.x, gr.y, 10 + Math.floor((g.J || 0) * 50), 300, 0.7, undefined, 0, ['#ffffff', '#c8102e', '#ffd166', '#9bd1ff']); shake(g, 3 + (g.J || 0) * 5);
       for (const e of enemies(g)) {
         if (!isTarget(e)) continue;
         if (Math.hypot(e.x - gr.x, e.y - gr.y) < r + e.r) {
           if (e.shield) { e.shield = false; say(g, e.x, e.y - e.r - 8, 'SHIELD BUSTED!', '#ffd166'); }
-          stunEnemy(e, S.stunSec, S.bossStunSec); damageEnemy(g, e, dmg, true);
+          stunEnemy(e, S.stunSec, S.bossStunSec); damageEnemy(g, e, dmg, !gr.ally);
         }
       }
       g.grenades.splice(i, 1);
@@ -841,7 +833,7 @@ function updateBullets(g, dt) {
           if ((e.x - b.x) ** 2 + (e.y - b.y) ** 2 < (e.r + 4) ** 2) {
             b.hit.push(e);
             if (shieldBlocks(e, b.x, b.y)) { deflect(g, b, e); break; }
-            damageEnemy(g, e, b.dmg, true);
+            damageEnemy(g, e, b.dmg, true); stagger(e, b);
             if (b.pierce-- <= 0) { b.dead = true; break; }
           }
         }
@@ -850,7 +842,9 @@ function updateBullets(g, dt) {
           if (!isTarget(e)) continue;
           if ((e.x - b.x) ** 2 + (e.y - b.y) ** 2 < (e.r + 4) ** 2) {
             if (shieldBlocks(e, b.x, b.y)) { deflect(g, b, e); break; }
-            damageEnemy(g, e, b.dmg, false); b.dead = true; break;
+            damageEnemy(g, e, b.dmg, false); stagger(e, b);
+            if (b.src && e.state === 'out' && Math.random() < 0.3) say(g, b.src.x, b.src.y - 22, pick(['Got one!', 'Tagged!', 'Bandana off!', 'Ha!']), '#cfe6ff');
+            b.dead = true; break;
           }
         }
         if (!b.dead && !b.deflected && g.phase === 2 && p.downed <= 0 && p.invuln <= 0 && (p.x - b.x) ** 2 + (p.y - b.y) ** 2 < (p.r + 4) ** 2) {
@@ -898,6 +892,11 @@ function updateDarts(g, dt) {
     const f = Math.pow(d.ball ? 0.22 : 0.03, dt);
     d.vx *= f; d.vy *= f; d.a += d.spin * dt; d.spin *= f;
   }
+}
+
+function stagger(e, b) {           // a dart that doesn't take a zombie out still knocks it back a bit
+  if (e.zanta || e.state !== 'active' || CONFIG.zombies.types[e.type].immortal) return;
+  const v = Math.hypot(b.vx, b.vy) || 1; e.x += b.vx / v * 4; e.y += b.vy / v * 4; e.stag = 0.16;
 }
 
 function deflect(g, b, e) {
@@ -969,7 +968,15 @@ function useSpecial(g, inp) {
   if (inp.aim) { const d = Math.hypot(inp.aim.x - p.x, inp.aim.y - p.y) || 1; ax = (inp.aim.x - p.x) / d; ay = (inp.aim.y - p.y) / d; }
   else if (e && sp.id === 'snipe') { const d = Math.hypot(e.x - p.x, e.y - p.y) || 1; ax = (e.x - p.x) / d; ay = (e.y - p.y) / d; }
   say(g, p.x, p.y - 40, sp.name.toUpperCase() + '!', '#ffd166');
-  if (sp.id === 'hustle') { p.dashT = 1.5; confetti(g, p.x, p.y, 16, 160, 0.5, Math.atan2(-ay, -ax), 0.8); }
+  if (sp.id === 'secondwind') {
+    p.stam = CONFIG.player.stamina.max; p.exh = false; p.dashT = 3;
+    for (const z of g.zombies) {
+      const dx = z.x - p.x, dy = z.y - p.y, d = Math.hypot(dx, dy);
+      if (z.state === 'active' && d < 130 && d > 0 && !CONFIG.zombies.types[z.type].immortal) { z.x += dx / d * 70; z.y += dy / d * 70; z.stun = Math.max(z.stun, 0.6); }
+    }
+    g.blasts.push({ x: p.x, y: p.y, r: 130, t: 0.35, max: 0.35 });
+    confetti(g, p.x, p.y, 30, 260, 0.6); shake(g, 4);
+  }
   else if (sp.id === 'sockstorm') {
     for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283; g.grenades.push({ x: p.x, y: p.y, tx: p.x + Math.cos(a) * 190, ty: p.y + Math.sin(a) * 190, life: 1.2 }); }
     confetti(g, p.x, p.y, 30, 240, 0.6, undefined, 0, ['#ffffff', '#c8102e', '#9bd1ff']);
@@ -1031,6 +1038,26 @@ function updateChatter(g, dt) {
   say(g, z.x, z.y - z.r - 14, list[Math.floor(Math.random() * list.length)], col);
 }
 
+// Stamina: hold Shift (or push the touch stick all the way) to sprint. Running dry leaves you winded
+// (slower) until you recover. Returns the speed multiplier for this frame.
+function staminaStep(g, p, dt, inp, canMove) {
+  const S = CONFIG.player.stamina, moving = Math.hypot(inp.mx, inp.my) > 0.2 && canMove;
+  if (p.stam === undefined) { p.stam = S.max; p.exh = false; p.stamIdle = 0; }
+  const max = S.max * (g.mods.stamina || 1);
+  if (p.dashT > 0) { p.sprinting = moving; return moving ? S.sprintMult * 1.15 : 1; }   // Second Wind: free sprint
+  const want = inp.sprint && moving && !p.exh && p.stam > 0;
+  p.sprinting = want;
+  if (want) {
+    p.stam = Math.max(0, p.stam - S.drain * dt); p.stamIdle = 0;
+    if (p.stam <= 0) { p.exh = true; say(g, p.x, p.y - 30, 'Out of breath!', '#ffb36b'); }
+    return S.sprintMult;
+  }
+  p.stamIdle += dt;
+  if (p.stamIdle > S.delay) p.stam = Math.min(max, p.stam + S.regen * (g.mods.stamRegen || 1) * dt * (moving ? 0.7 : 1));
+  if (p.exh && p.stam >= S.recoverAt) p.exh = false;
+  return p.exh ? S.exhaustedMult : 1;
+}
+
 function updateHumanPlayer(g, dt, inp) {
   const p = g.p, P = CONFIG.player;
   for (const k in p.eff) p.eff[k] = Math.max(0, p.eff[k] - dt);
@@ -1039,7 +1066,9 @@ function updateHumanPlayer(g, dt, inp) {
   if (m > 0.05) { p.dx = inp.mx / m; p.dy = inp.my / m; }
   p.spT = Math.max(0, p.spT - dt); p.dashT = Math.max(0, p.dashT - dt);
   const stunned = p.stunT > 0; if (stunned) p.stunT = Math.max(0, p.stunT - dt);
-  const sp = P.speed * g.mods.speed * (p.eff.speed > 0 ? CONFIG.powerups.speed.mult : 1) * (p.dashT > 0 ? 1.9 : 1);
+  const sprintMult = staminaStep(g, p, dt, inp, !stunned);
+  if (p.sprinting && Math.random() < dt * 14) puff(g, p.x - p.dx * 8 + rand(-4, 4), p.y + p.r * 0.7, '#e8f2ff', 1, 30, 0.35);
+  const sp = P.speed * g.mods.speed * (p.eff.speed > 0 ? CONFIG.powerups.speed.mult : 1) * sprintMult;
   if (!stunned) { p.x += inp.mx * sp * dt; p.y += inp.my * sp * dt; }
   resolve(g, p);
   if (inp.special && !stunned) useSpecial(g, inp);
@@ -1098,7 +1127,7 @@ function tagHuman(g, h, byPlayer) {
   h.state = 'tagged'; h.outT = CONFIG.humans.convertSec;
   const a = rand(0, 6.28); h.ox = Math.cos(a); h.oy = Math.sin(a);
   if (byPlayer) { g.tally++; say(g, h.x, h.y - 16, 'TAGGED! +1', '#7bdc7b'); }
-  else say(g, h.x, h.y - 16, 'Human tagged', '#ff9a9a');
+  else say(g, h.x, h.y - 16, (h.name ? h.name + ': ' : '') + pick(['NOOO!', 'Avenge me!', 'Tell my mom I tried!', 'I had one dart left!', 'Ugh, fine.', 'Brainsss... wait, no']), '#ff9a9a');
 }
 
 function convertHuman(g, h) {
@@ -1107,79 +1136,6 @@ function convertHuman(g, h) {
   initZombie(z, rollType(g, null));
   g.zombies.push(z); g.converts++;
   say(g, h.x, h.y - 16, 'Now a zombie!', '#9be37b');
-}
-
-function updateHumans(g, dt) {
-  const H = CONFIG.humans, p = g.p;
-  // stunned humans (you or allies) are cured when another human touches them
-  const free = g.humans.filter((h) => !h.dead && h.state === 'active' && !(h.stunT > 0));
-  let need = (g.phase === 1 && p.stunT > 0) ? p : (g.humans.find((h) => !h.dead && h.state === 'active' && h.stunT > 0) || null);
-  if (need) {
-    let helper = null, hd = Infinity;
-    for (const h of free) { if (h === need) continue; const d = (h.x - need.x) ** 2 + (h.y - need.y) ** 2; if (d < hd) { hd = d; helper = h; } }
-    if (g.phase === 1 && need !== p && p.stunT <= 0 && (p.x - need.x) ** 2 + (p.y - need.y) ** 2 < hd) helper = p;   // you can cure allies too
-    g.helper = helper;
-    if (helper && (helper.x - need.x) ** 2 + (helper.y - need.y) ** 2 < (helper.r + need.r + 8) ** 2) {
-      if (need === p) p.stunT = 0; else need.stunT = 0;
-      say(g, need.x, need.y - 24, 'Cured!', '#9be37b'); confetti(g, need.x, need.y, 14, 140, 0.5, undefined, 0, ['#9be37b', '#ffffff']);
-    }
-  } else g.helper = null;
-  for (const h of g.humans) {
-    if (h.dead) continue;
-    if (h.state === 'active' && h.stunT > 0) { h.stunT -= dt; continue; }
-    if (h.state === 'tagged') {
-      h.outT -= dt;
-      if (h.outT <= 0) { convertHuman(g, h); continue; }
-      h.x += h.ox * H.speed * 0.7 * dt; h.y += h.oy * H.speed * 0.7 * dt; resolve(g, h);
-      continue;
-    }
-    h.shootT -= dt;
-    let best = null, bd = Infinity;
-    for (const z of enemies(g)) {
-      if (!isThreat(z)) continue;
-      const d2 = (z.x - h.x) ** 2 + (z.y - h.y) ** 2;
-      if (d2 < bd) { bd = d2; best = z; }
-    }
-    if (g.phase === 2 && p.downed <= 0) {             // the player is a zombie now
-      const d2 = (p.x - h.x) ** 2 + (p.y - h.y) ** 2;
-      if (d2 < bd) { bd = d2; best = p; }
-    }
-    const d = Math.sqrt(bd);
-    let vx = 0, vy = 0;
-    const needT = need && g.helper === h ? need : null;
-    if (needT && !(best && d < 70)) {                  // protect the stunned: run over and touch them
-      const nd = Math.hypot(needT.x - h.x, needT.y - h.y) || 1;
-      vx = (needT.x - h.x) / nd * H.speed * 1.35; vy = (needT.y - h.y) / nd * H.speed * 1.35;
-    } else if (best && d < H.fleeRange) {
-      const dx = (h.x - best.x) / (d || 1), dy = (h.y - best.y) / (d || 1);
-      vx = (dx - dy * h.side * 0.6) * H.speed; vy = (dy + dx * h.side * 0.6) * H.speed;
-    } else {
-      h.wt -= dt;
-      if (h.wt <= 0) { h.wa = rand(0, 6.28); h.wt = rand(1, 3); }
-      const pd = Math.hypot(p.x - h.x, p.y - h.y);
-      if (g.phase === 1 && pd > 260) { vx = (p.x - h.x) / pd * H.speed * 0.6; vy = (p.y - h.y) / pd * H.speed * 0.6; }   // stick close to you
-      else { vx = Math.cos(h.wa) * H.speed * 0.4; vy = Math.sin(h.wa) * H.speed * 0.4; }
-    }
-    if (best && d < H.shootRange && h.shootT <= 0) {
-      const a = Math.atan2(best.y - h.y, best.x - h.x) + rand(-0.14, 0.14);   // not perfectly accurate
-      g.bullets.push({ x: h.x, y: h.y, vx: Math.cos(a) * H.bulletSpeed, vy: Math.sin(a) * H.bulletSpeed, life: 0.9, dmg: H.bulletDamage, pierce: 0, owner: 'h', hit: [], color: '#9bd1ff' });
-      h.shootT = H.shootCooldown + rand(0, 0.3);
-    }
-    if (best && d < H.shootRange) h.face = Math.atan2(best.y - h.y, best.x - h.x); else if (vx || vy) h.face = Math.atan2(vy, vx);
-    const prevX = h.x, prevY = h.y;
-    h.x += vx * dt; h.y += vy * dt;
-    resolve(g, h);
-    if (Math.abs(h.x - prevX - vx * dt) + Math.abs(h.y - prevY - vy * dt) > 0.5) h.side = -h.side; // bumped into something: try the other way round
-  }
-  // zombies (and Zanta) tag humans
-  for (const h of g.humans) {
-    if (h.dead || h.state !== 'active') continue;
-    for (const z of enemies(g)) {
-      if (!canTag(z)) continue;
-      if ((z.x - h.x) ** 2 + (z.y - h.y) ** 2 < (z.r + h.r + (z.reach || 0)) ** 2) { tagHuman(g, h, false); break; }
-    }
-  }
-  g.humans = g.humans.filter((h) => !h.dead);
 }
 
 // ------------------------------------------------------------- XP / level --
@@ -1253,6 +1209,7 @@ function updateGame(g, dt, inp) {
   updateZombies(g, dt);
   updateZanta(g, dt);
   updateHumans(g, dt);
+  updateNoises(g, dt);
   updateGrenades(g, dt);
   updateBalls(g, dt);
   updateBullets(g, dt);

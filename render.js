@@ -457,6 +457,10 @@ function drawZombie(ctx, z, t) {
     ctx.strokeText(Math.ceil(z.plantT) + 's', z.x, z.y - z.r - 10); ctx.fillStyle = '#ffb36b'; ctx.fillText(Math.ceil(z.plantT) + 's', z.x, z.y - z.r - 10);
   }
   if (z.stun > 0) { ctx.strokeStyle = CONFIG.theme.gold; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(z.x, z.y - z.r - 6, 6, t * 8, t * 8 + 4); ctx.stroke(); }
+  if (z.lw > 0) {                                  // lunge wind-up: a flashing red tell
+    ctx.globalAlpha = 0.5 + 0.5 * Math.sin(t * 40); ctx.strokeStyle = '#ff3b3b'; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.arc(z.x, z.y, z.r + 5, z.face - 0.9, z.face + 0.9); ctx.stroke(); ctx.globalAlpha = 1;
+  }
   if (!out && !def.immortal && z.hp < z.maxHp && z.maxHp > 3) { ctx.fillStyle = '#400'; ctx.fillRect(z.x - z.r, z.y - z.r - 8, z.r * 2, 4); ctx.fillStyle = '#e63946'; ctx.fillRect(z.x - z.r, z.y - z.r - 8, z.r * 2 * z.hp / z.maxHp, 4); }
   ctx.globalAlpha = 1;
 }
@@ -544,6 +548,10 @@ function drawWorld(ctx, g) {
     if (h.state === 'active') armsGun(ctx, h.x, h.y, h.r, h.face || 0, '#2b5fa8', false, '#ff8a00');
     disc(ctx, h.x, h.y, h.r, h.state === 'tagged' ? '#9fb4c8' : '#5aa9ff', '#1b4b8a'); shade(ctx, h.x, h.y, h.r); hat(ctx, h.x, h.y - h.r * 0.2, h.r * 0.8);
     }
+    if (h.name && h.state === 'active' && UI.z > 0.7) {
+      ctx.font = 'bold 9px system-ui'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(10,20,30,0.8)';
+      ctx.strokeText(h.name, h.x, h.y + h.r + 13); ctx.fillStyle = h.reloadT > 0 ? '#ffd166' : '#cfe6ff'; ctx.fillText(h.reloadT > 0 ? h.name + ' (reload)' : h.name, h.x, h.y + h.r + 13);
+    }
     if (h.state === 'tagged') { ctx.strokeStyle = '#7bdc7b'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(h.x, h.y, h.r + 4, 0, 6.3 * clamp(1 - h.outT / CONFIG.humans.convertSec, 0, 1)); ctx.stroke(); }
     ctx.globalAlpha = 1;
   }
@@ -567,6 +575,12 @@ function drawWorld(ctx, g) {
     } else {
     armsGun(ctx, p.x, p.y, p.r, pa, '#1f4d99', moab, '#ff8a00');
     disc(ctx, p.x, p.y, p.r, '#2a6fdb', '#fff'); shade(ctx, p.x, p.y, p.r); hat(ctx, p.x, p.y - p.r * 0.2, p.r * 0.9);
+    }
+    if (p.stam !== undefined && p.stam < CONFIG.player.stamina.max * (g.mods.stamina || 1) - 0.5) {   // stamina ring under the feet
+      const k = p.stam / (CONFIG.player.stamina.max * (g.mods.stamina || 1));
+      ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,0.45)'; ctx.beginPath(); ctx.arc(p.x, p.y, p.r + 9, 0, 6.3); ctx.stroke();
+      ctx.strokeStyle = p.exh ? (Math.floor(t * 6) % 2 ? '#ff5050' : '#ffb36b') : k < 0.3 ? '#ffb36b' : '#7bf0a0';
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.r + 9, -Math.PI / 2, -Math.PI / 2 + 6.283 * k); ctx.stroke();
     }
     if (p.eff.shield > 0) { ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(120,230,255,0.9)'; ctx.beginPath(); ctx.arc(p.x, p.y, p.r + 8 + Math.sin(t * 8) * 1.5, 0, 6.3); ctx.stroke(); }
     if (p.armor) { ctx.lineWidth = 3; ctx.strokeStyle = '#9bb7ff'; ctx.beginPath(); ctx.arc(p.x, p.y, p.r + 3, 0, 6.3); ctx.stroke(); }
@@ -633,6 +647,11 @@ function drawWorld(ctx, g) {
     if (g.zanta) { ctx.strokeStyle = '#ff0000'; ctx.beginPath(); ctx.arc(g.zanta.x, g.zanta.y, g.zanta.r, 0, 6.3); ctx.stroke(); }
     for (const o of g.obstacles) { ctx.strokeStyle = '#8800ff'; if (o.shape === 'circle') { ctx.beginPath(); ctx.arc(o.x, o.y, o.r, 0, 6.3); ctx.stroke(); } else ctx.strokeRect(o.x, o.y, o.w, o.h); }
   }
+  for (const m of g.marks || []) {                             // zombie "!" (spotted you) and "?" (lost you)
+    const e = m.e, k = 1 - m.t / 0.9, y = e.y - e.r - 16 - Math.min(1, k * 5) * 6;
+    ctx.globalAlpha = Math.min(1, m.t * 3); ctx.font = 'bold 18px system-ui'; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = '#102030';
+    ctx.strokeText(m.ch, e.x, y); ctx.fillStyle = m.color; ctx.fillText(m.ch, e.x, y); ctx.globalAlpha = 1;
+  }
   for (const f of g.floaters) {
     ctx.globalAlpha = Math.min(1, f.t * 2); ctx.font = 'bold 16px system-ui'; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = '#102030';
     ctx.strokeText(f.text, f.x, f.y); ctx.fillStyle = f.color; ctx.fillText(f.text, f.x, f.y); ctx.globalAlpha = 1;
@@ -665,6 +684,10 @@ function drawHUD(ctx, g, showDebug) {
     text(ctx, 'Lv ' + g.level, 12, 20 * s, 16, '#fff');
     ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fillRect(12, 34 * s, bw, 8 * s);
     ctx.fillStyle = '#3ddc84'; ctx.fillRect(12, 34 * s, bw * clamp(g.xp / need, 0, 1), 8 * s);
+    const smax = CONFIG.player.stamina.max * (g.mods.stamina || 1), sk = clamp((p.stam === undefined ? smax : p.stam) / smax, 0, 1);
+    ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fillRect(12, 44 * s, bw, 5 * s);
+    ctx.fillStyle = p.exh ? '#ff6b6b' : p.dashT > 0 ? '#ffd166' : '#7bf0a0'; ctx.fillRect(12, 44 * s, bw * sk, 5 * s);
+    text(ctx, p.exh ? 'WINDED' : Input.isTouch ? 'SPRINT: push stick to edge' : 'SHIFT sprint', 18 + bw, 46 * s, 10, p.exh ? '#ff6b6b' : 'rgba(207,230,255,0.75)', 'left', false);
     // tag pips
     text(ctx, 'Tags', 12, 58 * s, 12, '#cfe6ff', 'left', false);
     const pips = [['base', '#ffffff'], ['antidote', '#ff9ecb'], ['armor', '#9bb7ff']];
@@ -766,8 +789,11 @@ function drawHUD(ctx, g, showDebug) {
     } else Input.specialBtn.r = 0;
     if (Input.joy) {
       const j = Input.joy, dx = j.x - j.ox, dy = j.y - j.oy, l = Math.hypot(dx, dy) || 1, m = Math.min(l, Input.JOY_R);
+      const spr = l > Input.JOY_R * 1.15, mm = Math.min(l, Input.JOY_R * 1.3);
       ctx.beginPath(); ctx.arc(j.ox, j.oy, Input.JOY_R, 0, 6.3); ctx.strokeStyle = 'rgba(255,255,255,0.6)'; ctx.lineWidth = 3; ctx.stroke();
-      ctx.beginPath(); ctx.arc(j.ox + dx / l * m, j.oy + dy / l * m, 24, 0, 6.3); ctx.fillStyle = 'rgba(255,255,255,0.6)'; ctx.fill();
+      ctx.beginPath(); ctx.arc(j.ox, j.oy, Input.JOY_R * 1.15, 0, 6.3); ctx.strokeStyle = spr ? 'rgba(123,240,160,0.9)' : 'rgba(123,240,160,0.3)'; ctx.lineWidth = 2; ctx.setLineDash([6, 6]); ctx.stroke(); ctx.setLineDash([]);
+      ctx.beginPath(); ctx.arc(j.ox + dx / l * mm, j.oy + dy / l * mm, 24, 0, 6.3); ctx.fillStyle = spr ? 'rgba(123,240,160,0.8)' : 'rgba(255,255,255,0.6)'; ctx.fill();
+      if (spr) text(ctx, 'SPRINT', j.ox, j.oy - Input.JOY_R * 1.15 - 12, 11, '#7bf0a0', 'center', false);
     }
   } else Input.fireBtn.r = 0;
   if (DEBUG.stats) {

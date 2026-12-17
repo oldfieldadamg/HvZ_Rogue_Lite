@@ -1,0 +1,250 @@
+'use strict';
+// Living AI.
+// Zombies: each has a personality (shamble sway, lurching gait, preferred flank side). They perceive
+// humans by sight (line of sight) or hearing (close, or blaster noise), hunt, lose you and search where
+// they last saw you, investigate gunfire, lunge with a telegraphed wind-up, stagger when hit, and shuffle
+// around in loose herds when they have nothing to chase.
+// Allies: named squad-mates with personalities who hold a formation around you, kite zombies, sprint
+// (with stamina), run dry and reload, throw socks, cure stunned humans and shout call-outs.
+
+const ALLY_NAMES = ['Jenna', 'Marcus', 'Dee', 'Big Mike', 'Tater Tot', 'Ollie', 'Priya', 'Sully', 'Gus', 'Nova', 'Rook', 'Twig',
+  'Biscuit', 'Moose', 'Pip', 'Juno', 'Hank', 'Kiki', 'Bo', 'Ziggy', 'Lou', 'Mags', 'Duke', 'Wren'];
+const ALLY_PERS = {
+  brave:    { flee: 0.55, shoot: 0.8, speed: 1.0, slotR: 125, label: 'brave' },
+  cautious: { flee: 1.35, shoot: 1.1, speed: 1.0, slotR: 85, label: 'cautious' },
+  scout:    { flee: 1.0, shoot: 1.0, speed: 1.15, slotR: 165, label: 'scout' },
+  socker:   { flee: 1.0, shoot: 1.0, speed: 1.0, slotR: 110, label: 'sock thrower' },
+};
+const pick = (list) => list[Math.floor(Math.random() * list.length)];
+
+function emitNoise(g, x, y, r) { g.noises.push({ x, y, r, t: 0.45 }); }
+function mark(g, e, ch, color) { if (g.marks.length < 40) g.marks.push({ e, ch, color, t: 0.9 }); }
+function updateNoises(g, dt) {
+  for (const n of g.noises) n.t -= dt;
+  g.noises = g.noises.filter((n) => n.t > 0);
+  for (const m of g.marks) m.t -= dt;
+  g.marks = g.marks.filter((m) => m.t > 0 && !m.e.dead);
+}
+
+// ------------------------------------------------------------------ zombies ----
+// Decides how an active zombie moves this frame. Returns { vx, vy, want } (want = facing angle).
+function zombieBrain(g, z, def, dt, scale) {
+  const Z = CONFIG.zombies, AI = CONFIG.ai;
+  const P = z.pers || (z.pers = { swayF: rand(0.35, 0.7), sway: rand(0.1, 0.32), lurchF: rand(0.7, 1.4), ph: rand(0, 6.28), sj: rand(0.9, 1.12), flank: rand(-1, 1) });
+  if (!z.last) z.last = { x: z.x, y: z.y };
+
+  // ---- perception (a few times a second, not every frame) ----
+  z.brainT = (z.brainT || 0) - dt;
+  if (z.target && (z.target.dead || (z.target.state && z.target.state !== 'active') || (z.target === g.p && (g.phase !== 1 || g.p.eff.cloak > 0)))) { z.target = null; z.mode = 'search'; z.modeT = rand(2, 4); }
+  if (z.brainT <= 0) {
+    z.brainT = rand(0.12, 0.28);
+    const prey = nearestPrey(g, z.x, z.y, Z.aggroRange);
+    let sees = false;
+    if (prey) {
+      const d = Math.hypot(prey.x - z.x, prey.y - z.y);
+      sees = d < AI.hearDist || segClear(g, z.x, z.y, prey.x, prey.y, 2);
+    }
+    if (sees) {
+      if (z.mode !== 'hunt' && Math.random() < 0.55) mark(g, z, '!', '#ff5050');
+      z.mode = 'hunt'; z.target = prey; z.last.x = prey.x; z.last.y = prey.y;
+    } else if (z.mode === 'hunt') {
+      z.mode = 'search'; z.modeT = rand(3, 6); z.target = null;
+      if (Math.random() < 0.5) mark(g, z, '?', '#ffd166');
+    } else if (z.mode !== 'investigate') {
+      for (const n of g.noises) {
+        if ((n.x - z.x) ** 2 + (n.y - z.y) ** 2 < n.r * n.r) {
+          z.mode = 'investigate'; z.modeT = rand(4, 7); z.last.x = n.x + rand(-70, 70); z.last.y = n.y + rand(-70, 70);
+          if (Math.random() < 0.25) mark(g, z, '?', '#ffd166');
+          break;
+        }
+      }
+    }
+  }
+
+  let sp = z.speed * scale * P.sj, want = z.face, dir = null;
+
+  // ---- lunge: wind-up (telegraph), dash, stumble ----
+  z.lcd = (z.lcd === undefined ? rand(0.3, 1.6) : z.lcd) - dt;
+  if (z.lw > 0) {
+    z.lw -= dt; if (z.lw <= 0) z.lt = AI.lungeSec;
+    return { vx: 0, vy: 0, want: Math.atan2(z.lgy, z.lgx) };
+  }
+  if (z.lt > 0) {
+    z.lt -= dt; if (z.lt <= 0) z.ls = AI.stumbleSec;
+    const m = sp * AI.lungeSpeed;
+    return { vx: z.lgx * m, vy: z.lgy * m, want: Math.atan2(z.lgy, z.lgx) };
+  }
+  if (z.ls > 0) { z.ls -= dt; sp *= 0.3; }
+  if (z.stag > 0) { z.stag -= dt; sp *= 0.35; }
+
+  if (z.mode === 'hunt' && z.target) {
+    const t = z.target, dx = t.x - z.x, dy = t.y - z.y, d = Math.hypot(dx, dy) || 1;
+    z.last.x = t.x; z.last.y = t.y;
+    const canLunge = AI.lunge && !def.immortal && !def.shield && !def.plants && !def.spit;
+    if (canLunge && d < AI.lungeRange * (def.speed > 120 ? 1.25 : 1) && d > 30 && z.lcd <= 0 && !(z.ls > 0) && segClear(g, z.x, z.y, t.x, t.y, z.r)) {
+      z.lw = AI.lungeWind; z.lcd = rand(2.4, 4.4) * (def.speed > 120 ? 0.7 : 1); z.lgx = dx / d; z.lgy = dy / d;
+      return { vx: 0, vy: 0, want: Math.atan2(dy, dx) };
+    }
+    dir = steerDir(g, z, t);
+    if (d > 70 && d < 340) {                          // approach from a slight angle so the pack surrounds you
+      const k = P.flank * 0.6 * clamp((d - 70) / 220, 0, 1), c = Math.cos(k), s = Math.sin(k);
+      const fx = dir.x * c - dir.y * s, fy = dir.x * s + dir.y * c;
+      if (!pointBlocked(g, z.x + fx * (z.r + 14), z.y + fy * (z.r + 14))) dir = { x: fx, y: fy };
+    }
+    want = def.shield ? Math.atan2(dy, dx) : Math.atan2(dir.y, dir.x);
+  } else if (z.mode === 'search' || z.mode === 'investigate') {
+    z.modeT -= dt;
+    const d = Math.hypot(z.last.x - z.x, z.last.y - z.y);
+    if (d < 30 || z.modeT <= 0) { z.mode = 'wander'; z.wt = rand(0.8, 2); z.idle = true; }
+    else { dir = steerDir(g, z, z.last); sp *= z.mode === 'investigate' ? 0.9 : 0.8; want = Math.atan2(dir.y, dir.x); }
+  }
+  if (!dir) {                                          // wander: loose herds, stopping to look around
+    z.wt -= dt;
+    if (z.wt <= 0) {
+      z.wt = rand(1.5, 3.5); z.idle = Math.random() < 0.45; z.wa = rand(0, 6.28);
+      if (Math.random() < 0.4) {                       // drift toward a nearby zombie (herding)
+        for (const o of g.zombies) {
+          if (o === z || o.state !== 'active') continue;
+          const q = (o.x - z.x) ** 2 + (o.y - z.y) ** 2;
+          if (q < 260 * 260 && q > 50 * 50) { z.wa = Math.atan2(o.y - z.y, o.x - z.x) + rand(-0.4, 0.4); break; }
+        }
+      }
+    }
+    const ax = z.x + Math.cos(z.wa) * (z.r + 18), ay = z.y + Math.sin(z.wa) * (z.r + 18);
+    if (blockedAt(g, ax, ay)) z.wa += 2.2;
+    dir = { x: Math.cos(z.wa), y: Math.sin(z.wa) };
+    sp *= z.idle ? 0 : 0.32;
+    want = z.idle ? z.face + Math.sin(g.t * 0.9 + P.ph) * dt * 1.6 : z.wa;
+  }
+  // shamble: a sideways sway and a lurching, uneven gait
+  const lurch = 1 + 0.24 * Math.sin(g.t * P.lurchF * 6.283 + P.ph), sw = Math.sin(g.t * P.swayF * 6.283 + P.ph) * P.sway;
+  return { vx: (dir.x - dir.y * sw) * sp * lurch, vy: (dir.y + dir.x * sw) * sp * lurch, want };
+}
+
+// ------------------------------------------------------------------- allies ----
+function initAlly(g, h) {
+  const used = new Set(g.humans.map((o) => o.name));
+  const free = ALLY_NAMES.filter((n) => !used.has(n));
+  h.name = free.length ? pick(free) : pick(ALLY_NAMES);
+  h.pers = pick(Object.keys(ALLY_PERS));
+  h.slotA = rand(0, 6.283); h.slotR = ALLY_PERS[h.pers].slotR * rand(0.85, 1.15);
+  h.mag = 6 + Math.floor(Math.random() * 7); h.ammo = h.mag; h.reloadT = 0;
+  h.stam = 1; h.sprint = false; h.sockT = rand(6, 12); h.noiseT = 0; h.scan = rand(0, 6.28);
+}
+
+function updateHumans(g, dt) {
+  const H = CONFIG.humans, p = g.p, AI = CONFIG.ai;
+  // spread formation slots evenly around the player
+  const act = g.humans.filter((h) => !h.dead && h.state === 'active');
+  act.forEach((h, i) => { if (h.name) h.slotA += (i / Math.max(1, act.length) * 6.283 + g.t * 0.04 - h.slotA) * Math.min(1, dt * 0.6); });
+
+  // stunned humans (you or allies) are cured when another human touches them
+  const free = act.filter((h) => !(h.stunT > 0));
+  const need = (g.phase === 1 && p.stunT > 0) ? p : (act.find((h) => h.stunT > 0) || null);
+  g.helper = null;
+  if (need) {
+    let helper = null, hd = Infinity;
+    for (const h of free) { if (h === need) continue; const d = (h.x - need.x) ** 2 + (h.y - need.y) ** 2; if (d < hd) { hd = d; helper = h; } }
+    if (g.phase === 1 && need !== p && p.stunT <= 0 && (p.x - need.x) ** 2 + (p.y - need.y) ** 2 < hd) helper = p;   // you can cure allies too
+    g.helper = helper;
+    if (helper && (helper.x - need.x) ** 2 + (helper.y - need.y) ** 2 < (helper.r + need.r + 8) ** 2) {
+      if (need === p) p.stunT = 0; else need.stunT = 0;
+      say(g, need.x, need.y - 24, need === p ? 'Cured! (thanks ' + (helper.name || 'pal') + ')' : 'Thanks!', '#9be37b');
+      confetti(g, need.x, need.y, 14, 140, 0.5, undefined, 0, ['#9be37b', '#ffffff']);
+    } else if (helper && helper !== p && Math.random() < dt * 0.6) say(g, helper.x, helper.y - 22, need === p ? "I'm coming!" : 'Hold on!', '#cfe6ff');
+  }
+  g.callT = (g.callT || 3) - dt;
+
+  for (const h of g.humans) {
+    if (h.dead) continue;
+    if (h.state === 'tagged') {
+      h.outT -= dt;
+      if (h.outT <= 0) { convertHuman(g, h); continue; }
+      h.x += h.ox * H.speed * 0.7 * dt; h.y += h.oy * H.speed * 0.7 * dt; resolve(g, h);
+      continue;
+    }
+    if (!h.name) initAlly(g, h);
+    const PS = ALLY_PERS[h.pers];
+    if (h.stunT > 0) { h.stunT -= dt; continue; }
+    h.shootT -= dt; h.sockT -= dt; h.noiseT -= dt;
+    if (h.reloadT > 0) { h.reloadT -= dt; if (h.reloadT <= 0) h.ammo = h.mag; }
+
+    let best = null, bd = Infinity;
+    for (const z of enemies(g)) {
+      if (!isThreat(z)) continue;
+      const d2 = (z.x - h.x) ** 2 + (z.y - h.y) ** 2;
+      if (d2 < bd) { bd = d2; best = z; }
+    }
+    if (g.phase === 2 && p.downed <= 0) {             // the player is a zombie now
+      const d2 = (p.x - h.x) ** 2 + (p.y - h.y) ** 2;
+      if (d2 < bd) { bd = d2; best = p; }
+    }
+    const d = Math.sqrt(bd), base = H.speed * PS.speed;
+    let vx = 0, vy = 0, sprint = false;
+    const needT = need && g.helper === h ? need : null;
+    if (needT && !(best && d < 70)) {                  // protect the stunned: run over and touch them
+      const nd = Math.hypot(needT.x - h.x, needT.y - h.y) || 1;
+      vx = (needT.x - h.x) / nd; vy = (needT.y - h.y) / nd; sprint = true;
+    } else if (best && d < H.fleeRange * PS.flee) {    // kite: back away, but drift toward the group
+      let ax = (h.x - best.x) / (d || 1), ay = (h.y - best.y) / (d || 1);
+      if (g.phase === 1) {
+        const pd = Math.hypot(p.x - h.x, p.y - h.y);
+        if (pd > 180) { ax += (p.x - h.x) / pd * 0.45; ay += (p.y - h.y) / pd * 0.45; }
+      }
+      vx = ax - ay * h.side * 0.6; vy = ay + ax * h.side * 0.6;
+      const l = Math.hypot(vx, vy) || 1; vx /= l; vy /= l;
+      sprint = d < 130;
+    } else if (g.phase === 1) {                         // hold a formation slot around you
+      const sx = p.x + Math.cos(h.slotA) * h.slotR, sy = p.y + Math.sin(h.slotA) * h.slotR, sd = Math.hypot(sx - h.x, sy - h.y);
+      if (sd > 22) { const k = clamp(sd / 90, 0.3, 1); vx = (sx - h.x) / sd * k; vy = (sy - h.y) / sd * k; sprint = sd > 280; }
+      else h.scan += dt * 0.8;
+    } else {                                            // you turned: the survivors huddle and roam
+      h.wt -= dt;
+      if (h.wt <= 0) { h.wa = rand(0, 6.28); h.wt = rand(1, 3); }
+      vx = Math.cos(h.wa) * 0.45; vy = Math.sin(h.wa) * 0.45;
+    }
+    // stamina
+    if (sprint && h.stam > 0.08 && (vx || vy)) { h.stam = Math.max(0, h.stam - dt * 0.32); h.sprint = true; }
+    else { h.stam = Math.min(1, h.stam + dt * 0.22); h.sprint = false; }
+    const sp = base * (h.sprint ? AI.allySprint : 1) * (h.stam <= 0.05 ? 0.8 : 1);
+    vx *= sp; vy *= sp;
+
+    // shooting: limited magazine, reload pauses
+    const inRange = best && d < H.shootRange;
+    if (inRange && h.shootT <= 0 && h.reloadT <= 0 && h.ammo > 0 && segClear(g, h.x, h.y, best.x, best.y, 2)) {
+      const a = Math.atan2(best.y - h.y, best.x - h.x) + rand(-0.14, 0.14);   // not perfectly accurate
+      g.bullets.push({ x: h.x, y: h.y, vx: Math.cos(a) * H.bulletSpeed, vy: Math.sin(a) * H.bulletSpeed, life: 0.9, dmg: H.bulletDamage, pierce: 0, owner: 'h', src: h, hit: [], color: '#9bd1ff' });
+      h.shootT = (H.shootCooldown + rand(0, 0.3)) * PS.shoot;
+      if (h.noiseT <= 0) { emitNoise(g, h.x, h.y, 300); h.noiseT = 0.6; }
+      if (--h.ammo <= 0) { h.reloadT = rand(1.4, 2.1); if (Math.random() < 0.35) say(g, h.x, h.y - 22, pick(['Reloading!', 'Mag out!', 'Cover me!']), '#cfe6ff'); }
+    }
+    if (h.pers === 'socker' && best && d > 90 && d < 320 && h.sockT <= 0) {
+      g.grenades.push({ x: h.x, y: h.y, tx: best.x, ty: best.y, life: 1.4, ally: true });
+      h.sockT = rand(9, 13); if (Math.random() < 0.5) say(g, h.x, h.y - 22, 'Sock out!', '#cfe6ff');
+    }
+    // call-outs
+    if (g.phase === 1 && g.callT <= 0 && Math.hypot(p.x - h.x, p.y - h.y) < 320) {
+      for (const z of g.zombies) {
+        if (z.state !== 'active') continue;
+        const zx = z.x - p.x, zy = z.y - p.y, zd = Math.hypot(zx, zy);
+        if (zd < 170 && zd > 1 && (zx * p.dx + zy * p.dy) / zd < -0.35) { say(g, h.x, h.y - 22, pick(['Behind you!', 'On your six!', 'Watch your back!']), '#ffd166'); g.callT = rand(6, 10); break; }
+      }
+    }
+    if (inRange) h.face = Math.atan2(best.y - h.y, best.x - h.x);
+    else if (vx || vy) h.face = Math.atan2(vy, vx);
+    else h.face = h.slotA + Math.sin(h.scan) * 0.9;      // idle: look outward, scanning
+    const prevX = h.x, prevY = h.y;
+    h.x += vx * dt; h.y += vy * dt;
+    resolve(g, h);
+    if (Math.abs(h.x - prevX - vx * dt) + Math.abs(h.y - prevY - vy * dt) > 0.5) h.side = -h.side; // bumped into something: try the other way round
+  }
+  // zombies (and Zanta) tag humans
+  for (const h of g.humans) {
+    if (h.dead || h.state !== 'active') continue;
+    for (const z of enemies(g)) {
+      if (!canTag(z)) continue;
+      if ((z.x - h.x) ** 2 + (z.y - h.y) ** 2 < (z.r + h.r + (z.reach || 0)) ** 2) { tagHuman(g, h, false); break; }
+    }
+  }
+  g.humans = g.humans.filter((h) => !h.dead);
+}
