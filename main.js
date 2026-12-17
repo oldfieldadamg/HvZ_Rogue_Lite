@@ -9,24 +9,32 @@
   Settings.init();
   Music.init();
   nameEl.value = Store.getName();
-  nameEl.addEventListener('input', () => Store.setName(nameEl.value));
+  Meta.use(Store.getName());
+  let nameTimer = null;
+  nameEl.addEventListener('input', () => { Store.setName(nameEl.value); clearTimeout(nameTimer); nameTimer = setTimeout(() => Meta.use(nameEl.value), 500); });
 
   const params = new URLSearchParams(location.search);
   let screen = params.has('board') ? 'board' : 'title';
   const displayMode = params.has('board');   // ?board = projector / shared-screen mode
-  let game = null, paused = false, settingsReturn = 'title';
+  let game = null, paused = false, settingsReturn = 'title', boardMode = Meta.mode;
   let last = performance.now(), boardTimer = 0;
 
   function startRun() {
-    Store.setName(nameEl.value);
+    Store.setName(nameEl.value); Meta.use(nameEl.value);
     game = newGame(); paused = false; screen = 'game';
     nameEl.style.display = 'none';
   }
-  function openBoard() { screen = 'board'; boardTimer = 0; Store.fetchRemote(); }
+  function openBoard() { screen = 'board'; boardTimer = 0; boardMode = Meta.mode; Store.fetchRemote(); }
 
   function act(id) {
     if (id === 'start' || id === 'again' || id === 'restart') startRun();
     else if (id === 'board') openBoard();
+    else if (id === 'mode') Meta.toggleMode();
+    else if (id === 'workshop' || id === 'chars') { Meta.use(nameEl.value); screen = id; Settings.scroll = 0; }
+    else if (id.indexOf('buy:') === 0) Meta.buy(id.slice(4));
+    else if (id.indexOf('char:') === 0) { const c = id.slice(5); if (Meta.owns(c)) Meta.select(c); else Meta.unlock(c); }
+    else if (id === 'bm:up') boardMode = 'upgrades';
+    else if (id === 'bm:hc') boardMode = 'hardcore';
     else if (id === 'title') { screen = 'title'; game = null; paused = false; if (displayMode) history.replaceState(null, '', location.pathname); }
     else if (id === 'settings') { settingsReturn = screen; screen = 'settings'; Settings.scroll = 0; }
     else if (id === 'music') Music.toggle();
@@ -69,7 +77,7 @@
     }
     Input.captureMove = screen === 'game' && game && game.mode === 'playing' && !paused;
     if (!Input.captureMove) { Input.joy = null; Input.fireId = null; }
-    Input.scrollMode = screen === 'settings';
+    Input.scrollMode = screen === 'settings' || screen === 'workshop' || screen === 'chars';
     if (Input.scrollDy) { Settings.scroll += Input.scrollDy; Input.scrollDy = 0; }
 
     if (screen === 'title') {
@@ -80,8 +88,11 @@
     if (screen === 'board') {
       boardTimer += dt;
       if (boardTimer > CONFIG.leaderboard.refreshSec) { boardTimer = 0; Store.fetchRemote(); }
-      drawBoard(ctx, displayMode);
+      drawBoard(ctx, displayMode, boardMode);
     }
+
+    if (screen === 'workshop') drawWorkshop(ctx);
+    if (screen === 'chars') drawChars(ctx);
 
     if (screen === 'settings') drawSettings(ctx, !!game);
 
@@ -99,11 +110,12 @@
         const mv = Input.move();
         let aim = null;
         if (!Input.isTouch && Input.mouse.seen) aim = { x: UI.camX + Input.mouse.x / UI.z, y: UI.camY + Input.mouse.y / UI.z };
-        updateGame(game, dt, { mx: mv.x, my: mv.y, firing: Input.firing(), aim, aimDown: Input.mouse.down });
+        updateGame(game, dt, { mx: mv.x, my: mv.y, firing: Input.firing(), aim, aimDown: Input.mouse.down, special: Input.pressed.includes('e') });
       }
       if (game.mode === 'end' && game.result && !game.result.saved) {
         game.result.saved = true;
-        Store.addScore({ name: nameEl.value.trim() || 'Anonymous', sec: game.result.humanSec, win: game.result.win, tagged: game.result.tally });
+        Store.addScore({ name: nameEl.value.trim() || 'Anonymous', sec: game.result.humanSec, win: game.result.win, tagged: game.result.tally, mode: game.run.mode, char: game.run.char });
+        game.result.brains = Meta.award(game);
       }
       drawWorldPixel(ctx, game);
       drawHUD(ctx, game, !Input.isTouch);

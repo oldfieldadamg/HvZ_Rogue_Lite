@@ -120,6 +120,10 @@ const CONFIG = {
       shield: { hp: 3, speed: 72,  radius: 14, xp: 3, color: '#5fae52', fromSec: 180, weight: 1.5, max: 8,
                 shield: true, shieldArc: 1.0, turnRate: 1.2,
                 announce: 'Shield zombies: flank them or bust the shield with a sock bomb!' },
+      // Spitter: stops at range and lobs a dodgeball. A hit stuns you for 'stunSec' unless a human touches you to cure you.
+      spitter: { hp: 2, speed: 80, radius: 12, xp: 3, color: '#7dbb7a', fromSec: 150, weight: 1.2, max: 5,
+                 spit: { range: 520, minRange: 150, cooldownSec: 4.5, ballSpeed: 330, stunSec: 5 },
+                 announce: 'SPITTERS lob dodgeballs! A hit stuns you until a human touches you.' },
       // Boomer: one hit and it plants for 'plantSec'. Tagged-out zombies run to it, circle it, and respawn instantly.
       boomer: { hp: 2, speed: 72,  radius: 15, xp: 4, color: '#d9a21b', fromSec: 300, weight: 0.8, max: 3, reach: 42,
                 plants: true, plantSec: 15, circleSec: 1.0, range: 900, ringR: 75,
@@ -129,6 +133,53 @@ const CONFIG = {
                 immortal: true, stunSec: 3, stunImmuneSec: 1.2,
                 announce: 'TANKS! They cannot be eliminated - only stunned. Keep moving.' },
     },
+  },
+
+  // Zombies mutter. Lines are picked by what the zombie is doing. Add your club's inside jokes here.
+  chatter: {
+    everySec: 1.1,         // at most one bubble this often (nearest zombies to you only)
+    range: 520,
+    chase: ['brainssss', 'braaains', 'BRAINS!', 'stop running plz', 'come here, human', 'just a little tag', 'nom nom'],
+    out: ["I'm tired", 'when is lunch', 'my legs hurt', 'who has a Stryfe?', 'I need a nap', 'ow my bandana', 'brb'],
+    late: ["I'm SO tired", 'are we there yet', 'is it lunch yet', 'my feet hurt', 'why so many darts'],
+    spit: ['DODGEBALL!', 'catch!', 'heads up!'],
+    human: ['Reloading!', 'Cover me!', "I'm good!", 'Stay behind me!', 'Anyone have a sock?'],
+  },
+
+  // Rogue-lite meta layer: earn Brains after every run, spend them in the Workshop.
+  // 'Hardcore' runs ignore all upgrades and unlocks, and have their own leaderboard.
+  meta: {
+    brainsPerSec: 0.35, brainsPerShot: 0.3, brainsPerTag: 4, winBonus: 80, zantaBonus: 80, hardcoreMult: 1.3,
+    upgrades: [
+      { id: 'magnet', name: 'Gem Magnet', desc: '+20% pickup range per level', max: 5, cost: [40, 70, 110, 160, 230] },
+      { id: 'xp', name: 'Quick Learner', desc: '+10% XP per level', max: 5, cost: [50, 90, 140, 200, 280] },
+      { id: 'speed', name: 'Fast Feet', desc: '+4% move speed per level', max: 5, cost: [60, 100, 150, 220, 300] },
+      { id: 'mag', name: 'Extended Mags', desc: '+10% magazine size per level', max: 5, cost: [50, 90, 140, 200, 280] },
+      { id: 'reload', name: 'Speed Loader', desc: '-8% reload time per level', max: 5, cost: [50, 90, 140, 200, 280] },
+      { id: 'jam', name: 'Jam-Proof Darts', desc: '-20% jam chance per level', max: 4, cost: [40, 80, 130, 200] },
+      { id: 'fire', name: 'Trigger Finger', desc: '+5% fire rate per level', max: 5, cost: [70, 120, 180, 260, 360] },
+      { id: 'allies', name: 'Squad Up', desc: '+1 starting ally per level', max: 3, cost: [120, 240, 400] },
+      { id: 'startblaster', name: 'Better Starter Blaster', desc: 'Start one blaster tier higher per level', max: 2, cost: [200, 450] },
+      { id: 'antidote', name: 'Pre-dosed', desc: 'Start every run with an Antidote (2nd tag)', max: 1, cost: [300] },
+      { id: 'brains', name: 'Brain Trust', desc: '+10% Brains earned per level', max: 5, cost: [60, 100, 160, 240, 340] },
+    ],
+    // mods multiply: dmg, range, fire (rate), speed, mag, reload (time), jam, xp, magnet
+    characters: [
+      { id: 'survivor', name: 'Survivor', cost: 0, desc: 'Plain old human with a plain old blaster.',
+        mods: {}, special: { id: 'hustle', name: 'Hustle', cd: 9, desc: 'Sprint for 1.5 seconds.' } },
+      { id: 'ninja', name: 'Sock Ninja', cost: 250, desc: 'Quick and sneaky. Starts with sock bombs.',
+        mods: { speed: 1.1 }, start: { sock: 1 }, special: { id: 'sockstorm', name: 'Sock Storm', cd: 14, desc: 'Throw a ring of 8 stunning socks around you.' } },
+      { id: 'sniper', name: 'Sniper', cost: 400, desc: 'Hits hard from far away, but fires slowly.',
+        mods: { dmg: 1.4, range: 1.5, fire: 0.75 }, special: { id: 'snipe', name: 'Overwatch Shot', cd: 10, desc: 'A piercing beam that hits everything in a long line.' } },
+      { id: 'engineer', name: 'Engineer', cost: 400, desc: 'Big mags, fast hands, starts with Body Armor.',
+        mods: { mag: 1.25, reload: 0.75 }, start: { armor: true }, special: { id: 'barricade', name: 'Gift Barricade', cd: 12, desc: 'Drop a wall of gift boxes that blocks zombies and darts.' } },
+    ],
+  },
+
+  // "Pixel vomit": the more powered-up you are, the more the screen erupts with silly effects.
+  juice: {
+    maxParticles: 700,
+    shake: true,
   },
 
   lighting: {              // night mode: dark arena, lit around players and on trees

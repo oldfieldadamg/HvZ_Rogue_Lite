@@ -10,6 +10,7 @@ const Input = {
   fireId: null,         // touch pointer id holding the FIRE button
   captureMove: false,   // set by main: true only while actually playing
   fireBtn: { x: 0, y: 0, r: 0 }, // set by renderer
+  specialBtn: { x: 0, y: 0, r: 0 }, // set by renderer
   noJoyRects: [],       // set by renderer: touches here (pause button) never start the joystick
   down: {},             // active pointers {x,y,ly,moved}
   scrollMode: false,    // set by main on scrolling screens (settings)
@@ -41,6 +42,8 @@ const Input = {
         this.isTouch = true;
         if (!this.captureMove) { try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ } return; }
         if (this.noJoyRects.some((r) => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h)) return;
+        const sb = this.specialBtn;
+        if (sb.r && Math.hypot(x - sb.x, y - sb.y) <= sb.r * 1.25) { this.pressed.push('e'); return; }
         const fb = this.fireBtn;
         if (this.fireId === null && Math.hypot(x - fb.x, y - fb.y) <= fb.r * 1.3) this.fireId = e.pointerId;
         else if (!this.joy) this.joy = { id: e.pointerId, ox: x, oy: y, x, y };

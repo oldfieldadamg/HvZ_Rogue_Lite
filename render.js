@@ -76,24 +76,32 @@ function drawTitle(ctx, nameEl) {
   nameEl.style.display = 'block';
   nameEl.style.left = (cx - 110 * s) + 'px'; nameEl.style.top = (ny - 4 * s) + 'px';
   nameEl.style.width = (220 * s) + 'px'; nameEl.style.fontSize = Math.round(18 * s) + 'px';
-  button(ctx, 'start', 'START RUN', cx, ny + 70 * s, 240, 54, CONFIG.theme.red);
-  button(ctx, 'board', 'LEADERBOARD', cx, ny + 138 * s, 240, 46, CONFIG.theme.green);
-  button(ctx, 'settings', 'SETTINGS', cx, ny + 196 * s, 240, 42, '#33506b');
+  const hard = Meta.mode === 'hardcore', ch = Meta.charDef(Meta.selected());
+  button(ctx, 'start', 'START RUN', cx, ny + 64 * s, 250, 54, CONFIG.theme.red);
+  button(ctx, 'mode', hard ? 'MODE: HARDCORE' : 'MODE: UPGRADES', cx, ny + 124 * s, 250, 40, hard ? '#7a1a1a' : '#2c6e49');
+  text(ctx, hard ? 'No upgrades, no unlocks. Own leaderboard.' : 'Playing as ' + ch.name + '  |  Brains: ' + (Meta.p ? Meta.p.brains : 0), cx, ny + 154 * s, 13, hard ? '#ff9a9a' : '#bfe9a6', 'center', false);
+  button(ctx, 'workshop', 'WORKSHOP', cx - 66 * s, ny + 192 * s, 124, 40, '#6b4a9a');
+  button(ctx, 'chars', 'CHARACTERS', cx + 66 * s, ny + 192 * s, 124, 40, '#6b4a9a');
+  button(ctx, 'board', 'LEADERBOARD', cx - 66 * s, ny + 238 * s, 124, 40, CONFIG.theme.green);
+  button(ctx, 'settings', 'SETTINGS', cx + 66 * s, ny + 238 * s, 124, 40, '#33506b');
   const best = Store.getBest();
-  if (best) text(ctx, 'Best: ' + fmtTime(best.sec) + (best.win ? ' (HUMANS WIN)' : '') + ' - ' + best.name, cx, ny + 244 * s, 16, CONFIG.theme.gold, 'center');
+  if (best) text(ctx, 'Best: ' + fmtTime(best.sec) + (best.win ? ' (HUMANS WIN)' : '') + ' - ' + best.name, cx, ny + 280 * s, 15, CONFIG.theme.gold, 'center');
   const lines = Input.isTouch
-    ? ['Drag to move. Blasters fire automatically.', 'FIRE button = manual shot (needed while cloaked).']
-    : ['WASD / arrows to move. Blasters fire automatically.', 'Space or click = manual shot (needed while cloaked).', 'ESC = pause / settings.  Debug: ] = skip 1 min,  L = level up'];
-  lines.forEach((l, i) => text(ctx, l, cx, ny + 278 * s + i * 22 * s, 14, '#9fc4e8', 'center', false));
+    ? ['Drag to move. Blasters fire automatically.', 'FIRE = manual shot, SPECIAL = your character move.']
+    : ['WASD / arrows to move. Blasters fire automatically.', 'Space or click = manual shot.  E = character special move.', 'ESC = pause / settings.  Debug: ] = skip 1 min,  L = level up'];
+  lines.forEach((l, i) => text(ctx, l, cx, ny + 310 * s + i * 20 * s, 13, '#9fc4e8', 'center', false));
 }
 
 // -------------------------------------------------------------- leaderboard
-function drawBoard(ctx, displayMode) {
+function drawBoard(ctx, displayMode, mode) {
   backdrop(ctx);
-  const cx = UI.w / 2, s = UI.s, B = Store.board();
+  mode = mode || 'hardcore';
+  const cx = UI.w / 2, s = UI.s, B = Store.board(mode);
   text(ctx, 'LEADERBOARD', cx, UI.h * 0.09, 40, CONFIG.theme.gold, 'center');
-  text(ctx, B.source + ' - ranked by time survived as a human', cx, UI.h * 0.09 + 34 * s, 14, '#cfe6ff', 'center', false);
-  const rowH = Math.min(46 * s, (UI.h * 0.72) / CONFIG.leaderboard.maxEntries), y0 = UI.h * 0.09 + 80 * s;
+  text(ctx, B.source + ' - ranked by time survived as a human', cx, UI.h * 0.09 + 30 * s, 13, '#cfe6ff', 'center', false);
+  button(ctx, 'bm:up', 'UPGRADES', cx - 90 * s, UI.h * 0.09 + 62 * s, 160, 34, mode === 'upgrades' ? '#2c6e49' : '#33506b');
+  button(ctx, 'bm:hc', 'HARDCORE', cx + 90 * s, UI.h * 0.09 + 62 * s, 160, 34, mode === 'hardcore' ? '#7a1a1a' : '#33506b');
+  const rowH = Math.min(46 * s, (UI.h * 0.66) / CONFIG.leaderboard.maxEntries), y0 = UI.h * 0.09 + 112 * s;
   const colW = Math.min(620 * s, UI.w - 30), x0 = cx - colW / 2;
   if (!B.entries.length) text(ctx, 'No scores yet. Be the first!', cx, y0 + 40, 22, '#fff', 'center');
   B.entries.forEach((e, i) => {
@@ -102,7 +110,8 @@ function drawBoard(ctx, displayMode) {
     const col = i === 0 ? CONFIG.theme.gold : '#fff', fs = Math.min(24, rowH / s * 0.55);
     text(ctx, (i + 1) + '.', x0 + 12, y, fs, col);
     text(ctx, e.name, x0 + 60 * s, y, fs, col);
-    text(ctx, fmtTime(e.sec) + (e.win ? '  HUMANS WIN' : ''), x0 + colW * 0.62, y, fs, col);
+    text(ctx, fmtTime(e.sec) + (e.win ? '  WIN' : ''), x0 + colW * 0.5, y, fs, col);
+    text(ctx, (Meta.charDef(e.char || 'survivor').name), x0 + colW * 0.72, y, fs * 0.65, '#bfe9a6', 'left', false);
     text(ctx, (e.tagged || 0) + ' tags', x0 + colW - 12, y, fs * 0.8, '#cfe6ff', 'right');
   });
   if (!displayMode) button(ctx, 'title', 'BACK', cx, UI.h - 50 * s, 200, 46, CONFIG.theme.red);
@@ -172,6 +181,7 @@ function treeBulbs(o) {
 }
 
 function drawObstacle(ctx, o, t) {
+  if (o.temp !== undefined && o.temp < 2.5 && Math.floor(t * 8) % 2) ctx.globalAlpha = 0.45;
   if (o.kind === 'tree') {
     shadow(ctx, o.x + o.r * 0.3, o.y + o.r * 0.55, o.r * 1.45, 1.1);
     ctx.fillStyle = '#4a2f17'; ctx.fillRect(o.x - 5, o.y + o.r * 0.4, 10, o.r * 0.9);
@@ -222,6 +232,7 @@ function drawObstacle(ctx, o, t) {
     ctx.fillStyle = 'rgba(255,255,255,0.9)'; if (o.w > o.h) ctx.fillRect(o.x, o.y, o.w, 4); else ctx.fillRect(o.x, o.y, 4, o.h);
     ctx.strokeStyle = '#8a1126'; ctx.lineWidth = 2; ctx.strokeRect(o.x, o.y, o.w, o.h);
   }
+  ctx.globalAlpha = 1;
 }
 
 // Foam dart: red body, green tip. len = total length in world px.
@@ -331,7 +342,7 @@ function drawVignette(ctx) {
 // Ammo: pips for small magazines, a bar for big ones. Animated: pips/bar fade out as you fire,
 // sweep back in while reloading, and the panel kicks on every shot.
 function drawAmmo(ctx, g) {
-  const s = UI.s, p = g.p, b = CONFIG.blasters[p.blaster], mag = b.mag;
+  const s = UI.s, p = g.p, b = CONFIG.blasters[p.blaster], mag = magOf(g, b);
   const jammed = p.jamT > 0, reloading = !jammed && p.reloadT > 0, prog = reloading ? 1 - p.reloadT / p.reloadTotal : 1;
   const target = reloading ? mag * prog : p.ammo;
   if (Math.abs(UI.ammoDisp - target) > mag + 1) UI.ammoDisp = target;
@@ -480,6 +491,7 @@ function drawWorld(ctx, g) {
   const vw = UI.w / z, vh = UI.h / z;
   UI.camX = clamp(p.x - vw / 2, 0, Math.max(0, A.width - vw)); UI.camY = clamp(p.y - vh / 2, 0, Math.max(0, A.height - vh));
   if (A.width < vw) UI.camX = (A.width - vw) / 2; if (A.height < vh) UI.camY = (A.height - vh) / 2;
+  if (g.shake > 0.05) { UI.camX += (Math.random() - 0.5) * 2 * g.shake; UI.camY += (Math.random() - 0.5) * 2 * g.shake; }
   if (UI.pixel) { const q = z * UI.dpr; UI.camX = Math.round(UI.camX * q) / q; UI.camY = Math.round(UI.camY * q) / q; }   // snap camera to the pixel grid
   ctx.fillStyle = T.outside; ctx.fillRect(0, 0, UI.w, UI.h);
   ctx.setTransform(UI.dpr * z, 0, 0, UI.dpr * z, -UI.camX * z * UI.dpr, -UI.camY * z * UI.dpr);
@@ -567,12 +579,26 @@ function drawWorld(ctx, g) {
     if (b.ball) { disc(ctx, b.x, b.y, 3.2, b.color, '#a38900'); continue; }
     dartShape(ctx, b.x, b.y, Math.atan2(b.vy, b.vx));
   }
+  for (const b of g.balls) if (vis(b.x, b.y, 12)) {          // spitter dodgeballs
+    disc(ctx, b.x, b.y, 6.5, '#e23b3b', '#7a1010');
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(b.x, b.y, 4.2, b.spin, b.spin + 2.2); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,0.55)'; ctx.fillRect(Math.round(b.x - 3), Math.round(b.y - 4), 2, 2);
+  }
+  for (const bm of g.beams) {                                  // sniper beam
+    const k = bm.t / bm.max; ctx.lineCap = 'round';
+    ctx.strokeStyle = 'rgba(120,230,255,' + (0.35 * k) + ')'; ctx.lineWidth = 18 * k; ctx.beginPath(); ctx.moveTo(bm.x1, bm.y1); ctx.lineTo(bm.x2, bm.y2); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,' + k + ')'; ctx.lineWidth = 5 * k; ctx.beginPath(); ctx.moveTo(bm.x1, bm.y1); ctx.lineTo(bm.x2, bm.y2); ctx.stroke(); ctx.lineCap = 'butt';
+  }
+  if (g.phase === 1 && g.p.stunT > 0) {                        // stunned: stars circle the head
+    for (let k = 0; k < 3; k++) { const a = t * 5 + k * 2.1; ctx.fillStyle = '#ffd166'; ctx.fillRect(Math.round(g.p.x + Math.cos(a) * 14 - 2), Math.round(g.p.y - 26 + Math.sin(a) * 5 - 2), 4, 4); }
+  }
+  for (const h of g.humans) if (h.stunT > 0 && vis(h.x, h.y, 20)) for (let k = 0; k < 3; k++) { const a = t * 5 + k * 2.1; ctx.fillStyle = '#ffd166'; ctx.fillRect(Math.round(h.x + Math.cos(a) * 12 - 2), Math.round(h.y - 24 + Math.sin(a) * 4 - 2), 4, 4); }
   for (const gr of g.grenades) { disc(ctx, gr.x, gr.y, 7, '#fff', '#c8102e'); ctx.fillStyle = '#c8102e'; ctx.fillRect(gr.x - 7, gr.y - 1.5, 14, 3); }
   for (const bl of g.blasts) {
     const k = 1 - bl.t / bl.max;
     ctx.globalAlpha = 0.5 * (1 - k); disc(ctx, bl.x, bl.y, bl.r * (0.3 + 0.7 * k), '#fff', '#c8102e'); ctx.globalAlpha = 1;
   }
-  for (const f of g.fx) if (vis(f.x, f.y, 6)) { ctx.globalAlpha = clamp(f.life / f.max, 0, 1); disc(ctx, f.x, f.y, f.r * (0.7 + 0.6 * (1 - f.life / f.max)), f.color); }
+  for (const f of g.fx) if (vis(f.x, f.y, 6)) { ctx.globalAlpha = clamp(f.life / f.max, 0, 1); if (f.sq) { ctx.fillStyle = f.color; ctx.fillRect(Math.round(f.x - f.r), Math.round(f.y - f.r), Math.ceil(f.r * 2), Math.ceil(f.r * 2)); } else disc(ctx, f.x, f.y, f.r * (0.7 + 0.6 * (1 - f.life / f.max)), f.color); }
   ctx.globalAlpha = 1;
   applyLighting(ctx, g, t, vis);
   if (DEBUG.hitboxes) {
@@ -653,7 +679,22 @@ function drawHUD(ctx, g, showDebug) {
 
   // minimap
   const A = CONFIG.arena, mw = 140 * s, mh = mw * A.height / A.width, mx = UI.w - mw - 10, my = 10;
-  if (g.phase === 1) drawAmmo(ctx, g);
+  if (g.phase === 1) {
+    drawAmmo(ctx, g);
+    const sp = g.run.special, ready = g.p.spT <= 0, sx = Input.isTouch ? 0 : 14 * s;
+    if (!Input.isTouch) {                                           // special move indicator (bottom-left)
+      const bw = 150 * s, by = UI.h - 70 * s;
+      ctx.fillStyle = 'rgba(10,25,40,0.62)'; rrect(ctx, sx, by - 16 * s, bw, 40 * s, 8 * s); ctx.fill();
+      ctx.lineWidth = 2; ctx.strokeStyle = ready ? '#ffd166' : 'rgba(255,255,255,0.35)'; ctx.stroke();
+      text(ctx, 'E: ' + sp.name, sx + 10 * s, by - 3 * s, 13, ready ? '#ffd166' : '#9fb0c0', 'left');
+      ctx.fillStyle = 'rgba(255,255,255,0.15)'; ctx.fillRect(sx + 10 * s, by + 10 * s, bw - 20 * s, 5 * s);
+      ctx.fillStyle = ready ? '#ffd166' : '#6fb3ff'; ctx.fillRect(sx + 10 * s, by + 10 * s, (bw - 20 * s) * (ready ? 1 : 1 - g.p.spT / sp.cd), 5 * s);
+    }
+    if (g.p.stunT > 0) {
+      text(ctx, 'STUNNED! ' + Math.ceil(g.p.stunT) + 's', UI.w / 2, UI.h * 0.3, 30, '#ffb36b', 'center');
+      text(ctx, 'Wait for an ally to touch you to cure it', UI.w / 2, UI.h * 0.3 + 30 * s, 15, '#fff', 'center', false);
+    }
+  }
   // pause button (left of the minimap)
   const pb = { x: mx - 46 * s, y: my, w: 38 * s, h: 38 * s };
   ctx.fillStyle = 'rgba(10,25,40,0.65)'; rrect(ctx, pb.x, pb.y, pb.w, pb.h, 8 * s); ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; ctx.stroke();
@@ -696,6 +737,13 @@ function drawHUD(ctx, g, showDebug) {
     ctx.beginPath(); ctx.arc(fx, fy, r, 0, 6.3); ctx.fillStyle = active ? 'rgba(200,16,46,0.9)' : 'rgba(200,16,46,0.55)'; ctx.fill();
     ctx.lineWidth = 3; ctx.strokeStyle = '#fff'; ctx.stroke();
     text(ctx, 'FIRE', fx, fy, 18, '#fff', 'center');
+    if (g.phase === 1) {                                           // SPECIAL button above FIRE
+      const sr = r * 0.72, sx2 = fx - r * 0.2, sy2 = fy - r - sr - 18 * s, rdy = g.p.spT <= 0;
+      Input.specialBtn.x = sx2; Input.specialBtn.y = sy2; Input.specialBtn.r = sr;
+      ctx.beginPath(); ctx.arc(sx2, sy2, sr, 0, 6.3); ctx.fillStyle = rdy ? 'rgba(255,209,102,0.7)' : 'rgba(60,80,110,0.6)'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#fff'; ctx.stroke();
+      if (!rdy) { ctx.beginPath(); ctx.moveTo(sx2, sy2); ctx.arc(sx2, sy2, sr, -Math.PI / 2, -Math.PI / 2 + 6.283 * (1 - g.p.spT / g.run.special.cd)); ctx.fillStyle = 'rgba(255,255,255,0.25)'; ctx.fill(); }
+      text(ctx, 'SPECIAL', sx2, sy2, 12, '#fff', 'center');
+    } else Input.specialBtn.r = 0;
     if (Input.joy) {
       const j = Input.joy, dx = j.x - j.ox, dy = j.y - j.oy, l = Math.hypot(dx, dy) || 1, m = Math.min(l, Input.JOY_R);
       ctx.beginPath(); ctx.arc(j.ox, j.oy, Input.JOY_R, 0, 6.3); ctx.strokeStyle = 'rgba(255,255,255,0.6)'; ctx.lineWidth = 3; ctx.stroke();
@@ -747,7 +795,8 @@ function drawEnd(ctx, g) {
   text(ctx, 'Time survived as a human: ' + fmtTime(r.humanSec), cx, UI.h * 0.2 + 100 * s, 24, '#fff', 'center');
   text(ctx, 'Humans tagged as a zombie: ' + r.tally, cx, UI.h * 0.2 + 134 * s, 18, '#9be37b', 'center');
   text(ctx, 'Zombies tagged by blasters: ' + g.kills, cx, UI.h * 0.2 + 162 * s, 16, '#cfe6ff', 'center', false);
-  text(ctx, 'Saved to the leaderboard' + (Store.hasRemote() ? ' (shared)' : ' (this device)'), cx, UI.h * 0.2 + 192 * s, 14, CONFIG.theme.gold, 'center', false);
+  text(ctx, 'Saved to the ' + (g.run.mode === 'hardcore' ? 'HARDCORE' : 'UPGRADES') + ' leaderboard' + (Store.hasRemote() ? ' (shared)' : ' (this device)'), cx, UI.h * 0.2 + 192 * s, 14, CONFIG.theme.gold, 'center', false);
+  if (r.brains) text(ctx, '+' + r.brains.earned + ' Brains   (total ' + r.brains.total + ')', cx, UI.h * 0.2 + 218 * s, 20, '#ff9ecb', 'center');
   button(ctx, 'again', 'PLAY AGAIN', cx, UI.h * 0.2 + 250 * s, 240, 52, CONFIG.theme.red);
   button(ctx, 'board', 'LEADERBOARD', cx, UI.h * 0.2 + 316 * s, 240, 46, CONFIG.theme.green);
   button(ctx, 'title', 'MAIN MENU', cx, UI.h * 0.2 + 376 * s, 240, 42, '#33506b');

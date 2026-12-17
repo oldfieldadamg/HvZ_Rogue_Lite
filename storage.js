@@ -27,10 +27,12 @@ const Store = {
       sec: Math.round(entry.sec * 10) / 10,
       win: !!entry.win,
       tagged: entry.tagged | 0,
+      mode: entry.mode === 'upgrades' ? 'upgrades' : 'hardcore',   // two boards: runs with upgrades vs hardcore
+      char: entry.char || 'survivor',
       date: Date.now(),
     };
     const d = this.load();
-    d.scores = this.sortScores((d.scores || []).concat(e)).slice(0, CONFIG.leaderboard.maxEntries);
+    d.scores = this.sortScores((d.scores || []).concat(e)).slice(0, CONFIG.leaderboard.maxEntries * 3);
     if (!d.best || e.sec > d.best.sec) d.best = e;
     this.save(d);
     this.postRemote(e);
@@ -53,16 +55,17 @@ const Store = {
       .then((r) => r.json())
       .then((obj) => {
         const list = Object.values(obj || {}).filter((x) => x && typeof x.sec === 'number');
-        this.remote.entries = this.sortScores(list).slice(0, CONFIG.leaderboard.maxEntries);
+        this.remote.entries = this.sortScores(list).slice(0, CONFIG.leaderboard.maxEntries * 6);
         this.remote.status = 'ok';
         this.remote.updated = Date.now();
       })
       .catch(() => { this.remote.status = 'error'; });
   },
 
-  // Entries to show: shared board if configured and loaded, else local.
-  board() {
-    if (this.hasRemote() && this.remote.entries) return { entries: this.remote.entries, source: 'Shared leaderboard' };
-    return { entries: this.getLocal(), source: this.hasRemote() ? 'This device (shared board unavailable)' : 'This device' };
+  // Entries to show for one board ('upgrades' | 'hardcore'): shared if configured and loaded, else local.
+  board(mode) {
+    const pick = (list) => list.filter((e) => (e.mode || 'hardcore') === mode).slice(0, CONFIG.leaderboard.maxEntries);
+    if (this.hasRemote() && this.remote.entries) return { entries: pick(this.remote.entries), source: 'Shared leaderboard' };
+    return { entries: pick(this.getLocal()), source: this.hasRemote() ? 'This device (shared board unavailable)' : 'This device' };
   },
 };

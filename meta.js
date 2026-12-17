@@ -1,0 +1,100 @@
+'use strict';
+// Rogue-lite meta layer: Brains, Workshop upgrades, unlockable characters.
+// A profile is saved per player name in localStorage and, when the shared
+// leaderboard is configured (CONFIG.leaderboard.remoteUrl), mirrored to
+// <remoteUrl>/saves/<name>.json so the same name has the same unlocks on any device.
+const Meta = {
+  KEY: 'hvz-xmas-meta-v1',
+  mode: 'upgrades',           // 'upgrades' | 'hardcore'
+  name: '',
+  p: null,                    // current profile
+  syncStatus: 'local',
+  _timer: null,
+
+  key(n) { return (String(n || 'anonymous').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'anonymous').slice(0, 16); },
+  blank() { return { brains: 0, up: {}, chars: { survivor: 1 }, sel: 'survivor', runs: 0, rev: 0 }; },
+  _all() { try { return JSON.parse(localStorage.getItem(this.KEY)) || {}; } catch (e) { return {}; } },
+  _write(d) { try { localStorage.setItem(this.KEY, JSON.stringify(d)); } catch (e) { /* storage unavailable */ } },
+  hasRemote() { return !!(CONFIG.leaderboard && CONFIG.leaderboard.remoteUrl); },
+  url() { return CONFIG.leaderboard.remoteUrl.replace(/\/$/, '') + '/saves/' + this.key(this.name) + '.json'; },
+
+  // Switch to the profile for this name (loads local, then merges the shared save if newer).
+  use(name) {
+    const k = this.key(name);
+    if (this.p && this.key(this.name) === k) return;
+    this.name = name || '';
+    const all = this._all();
+    this.mode = all.mode || 'upgrades';
+    this.p = Object.assign(this.blank(), all.profiles && all.profiles[k]);
+    this.p.up = this.p.up || {}; this.p.chars = Object.assign({ survivor: 1 }, this.p.chars);
+    if (this.hasRemote()) {
+      this.syncStatus = 'syncing';
+      fetch(this.url()).then((r) => r.json()).then((rem) => {
+        if (this.key(this.name) !== k) return;
+        if (rem && typeof rem.rev === 'number' && rem.rev > this.p.rev) { this.p = Object.assign(this.blank(), rem); this.p.up = this.p.up || {}; this.p.chars = Object.assign({ survivor: 1 }, this.p.chars); this._saveLocal(); }
+        else if (rem === null || (rem && rem.rev < this.p.rev)) this._pushRemote();
+        this.syncStatus = 'shared';
+      }).catch(() => { this.syncStatus = 'offline'; });
+    }
+  },
+  _saveLocal() {
+    const all = this._all(); all.mode = this.mode; all.profiles = all.profiles || {}; all.profiles[this.key(this.name)] = this.p; this._write(all);
+  },
+  _pushRemote() {
+    if (!this.hasRemote()) return;
+    clearTimeout(this._timer);
+    this._timer = setTimeout(() => {
+      fetch(this.url(), { method: 'PUT', body: JSON.stringify(this.p) }).then(() => { this.syncStatus = 'shared'; }).catch(() => { this.syncStatus = 'offline'; });
+    }, 400);
+  },
+  save() { this.p.rev = Date.now(); this._saveLocal(); this._pushRemote(); },
+  setMode(m) { this.mode = m; this._saveLocal(); },
+  toggleMode() { this.setMode(this.mode === 'upgrades' ? 'hardcore' : 'upgrades'); },
+
+  // ---- upgrades ----
+  def(id) { return CONFIG.meta.upgrades.find((u) => u.id === id); },
+  level(id) { return (this.p && this.p.up[id]) | 0; },
+  nextCost(id) { const d = this.def(id), l = this.level(id); return l >= d.max ? null : d.cost[l]; },
+  buy(id) {
+    const c = this.nextCost(id);
+    if (c === null || this.p.brains < c) return false;
+    this.p.brains -= c; this.p.up[id] = this.level(id) + 1; this.save(); return true;
+  },
+  // ---- characters ----
+  chars() { return CONFIG.meta.characters; },
+  charDef(id) { return this.chars().find((c) => c.id === id) || this.chars()[0]; },
+  owns(id) { return !!(this.p && this.p.chars[id]); },
+  unlock(id) {
+    const c = this.charDef(id);
+    if (this.owns(id) || this.p.brains < c.cost) return false;
+    this.p.brains -= c.cost; this.p.chars[id] = 1; this.p.sel = id; this.save(); return true;
+  },
+  select(id) { if (this.owns(id)) { this.p.sel = id; this.save(); } },
+  selected() { return this.mode === 'hardcore' ? 'survivor' : (this.owns(this.p.sel) ? this.p.sel : 'survivor'); },
+
+  // Everything newGame() needs: character, stat multipliers, starting kit.
+  runConfig() {
+    const hard = this.mode === 'hardcore', ch = this.charDef(hard ? 'survivor' : this.selected());
+    const mods = { dmg: 1, range: 1, fire: 1, speed: 1, mag: 1, reload: 1, jam: 1, xp: 1, magnet: 1 };
+    const start = { blaster: 0, antidote: false, armor: false, sock: 0, allies: 0 };
+    if (!hard) {
+      const L = (id) => this.level(id);
+      mods.magnet *= 1 + 0.2 * L('magnet'); mods.xp *= 1 + 0.1 * L('xp'); mods.speed *= 1 + 0.04 * L('speed');
+      mods.mag *= 1 + 0.1 * L('mag'); mods.reload *= 1 - 0.08 * L('reload'); mods.jam *= 1 - 0.2 * L('jam'); mods.fire *= 1 + 0.05 * L('fire');
+      start.allies = L('allies'); start.blaster = L('startblaster'); start.antidote = L('antidote') > 0;
+    }
+    for (const k in ch.mods) mods[k] *= ch.mods[k];
+    if (ch.start) Object.assign(start, ch.start, { blaster: start.blaster, allies: start.allies, antidote: start.antidote || !!ch.start.antidote });
+    return { mode: this.mode, char: ch.id, special: ch.special, mods, start };
+  },
+
+  // Brains for a finished run. Returns {earned, total}.
+  award(g) {
+    const M = CONFIG.meta, r = g.result, hard = g.run && g.run.mode === 'hardcore';
+    let b = r.humanSec * M.brainsPerSec + g.kills * M.brainsPerShot + r.tally * M.brainsPerTag + (r.win ? M.winBonus : 0) + (g.zantaDead ? M.zantaBonus : 0);
+    b *= hard ? M.hardcoreMult : 1 + 0.1 * this.level('brains');
+    const earned = Math.max(1, Math.round(b));
+    this.p.brains += earned; this.p.runs++; this.save();
+    return { earned, total: this.p.brains };
+  },
+};
