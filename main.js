@@ -14,6 +14,7 @@
   nameEl.addEventListener('input', () => { Store.setName(nameEl.value); clearTimeout(nameTimer); nameTimer = setTimeout(() => Meta.use(nameEl.value), 500); });
 
   const params = new URLSearchParams(location.search);
+  if (params.has('event')) CONFIG.stages.unlockAll = 1;   // ?event = every stage open (club night)
   let screen = params.has('board') ? 'board' : 'title';
   const displayMode = params.has('board');   // ?board = projector / shared-screen mode
   let game = null, paused = false, settingsReturn = 'title', boardMode = Meta.mode;

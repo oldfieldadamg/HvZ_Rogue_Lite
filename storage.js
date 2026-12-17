@@ -52,11 +52,15 @@ const Store = {
   fetchRemote() {
     if (!this.hasRemote()) return Promise.resolve();
     this.remote.status = 'loading';
-    return fetch(CONFIG.leaderboard.remoteUrl.replace(/\/$/, '') + '/scores.json')
+    const base = CONFIG.leaderboard.remoteUrl.replace(/\/$/, '') + '/scores.json';
+    // with the ".indexOn": ["sec"] rule only the top 300 come down; without it, fall back to everything
+    return fetch(base + '?orderBy=%22sec%22&limitToLast=300')
+      .then((r) => (r.ok ? r : fetch(base)))
       .then((r) => r.json())
       .then((obj) => {
         const list = Object.values(obj || {}).filter((x) => x && typeof x.sec === 'number');
-        this.remote.entries = this.sortScores(list).slice(0, CONFIG.leaderboard.maxEntries * 6);
+        this.remote.entries = this.sortScores(list);
+        this.remote.recent = list.slice().sort((a, b) => (b.date || 0) - (a.date || 0)).slice(0, 6);
         this.remote.status = 'ok';
         this.remote.updated = Date.now();
       })

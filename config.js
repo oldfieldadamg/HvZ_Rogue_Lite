@@ -148,7 +148,7 @@ const CONFIG = {
   },
 
   stages: {
-    unlockAll: false,       // event mode: every stage open from the start (also in Settings)
+    unlockAll: 0,           // 1 = event mode: every stage open from the start (also in Settings)
   },
 
   // Survivors-style layer (vs.js).
@@ -306,6 +306,11 @@ const CONFIG = {
     speed:    { weight: 0.7, title: 'Speed Boost',          desc: 'Move faster for a bit' },
     rapid:    { weight: 0.7, title: 'Rapid Fire',           desc: 'Fire faster for a bit' },
     shield:   { weight: 0.7, title: 'Shield',               desc: 'Temporary invulnerability' },
+  },
+
+  // Club event night (see EVENT.md). joinUrl is printed on the ?board projector screen.
+  event: {
+    joinUrl: '',           // e.g. 'yourname.github.io/hvz' (blank = this page's address)
   },
 
   leaderboard: {

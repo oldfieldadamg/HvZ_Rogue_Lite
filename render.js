@@ -137,7 +137,22 @@ function drawBoard(ctx, displayMode, mode) {
     text(ctx, (e.tagged || 0) + ' tags', x0 + colW - 12, y, fs * 0.8, '#cfe6ff', 'right');
   });
   if (!displayMode) button(ctx, 'title', 'BACK', cx, UI.h - 50 * s, 200, 46, CONFIG.theme.red);
-  else text(ctx, 'Tap anywhere to open the game', cx, UI.h - 24 * s, 13, '#9fc4e8', 'center', false);
+  else {
+    // projector extras: club logo, the join address and the latest finished runs
+    const lg = Math.min(130 * s, UI.h * 0.16);
+    if (UI.w > 700) { drawLogo(ctx, 18 + lg / 2, 14 + lg / 2, lg); drawLogo(ctx, UI.w - 18 - lg / 2, 14 + lg / 2, lg); }
+    const url = (CONFIG.event && CONFIG.event.joinUrl) || (location.host + location.pathname).replace(/index\.html$/, '') + (CONFIG.stages.unlockAll ? '?event' : '');
+    text(ctx, 'PLAY ON YOUR PHONE:  ' + url, cx, UI.h - 52 * s, 20, '#fff3a0', 'center');
+    const R = (Store.remote && Store.remote.recent) || [];
+    if (R.length && UI.w > 1100) {
+      const rx = x0 + colW + 24 * s, rw = UI.w - rx - 16;
+      if (rw > 170) {
+        text(ctx, 'JUST IN', rx, y0 - 26 * s, 16, CONFIG.theme.gold);
+        R.forEach((e, i) => { const yy = y0 + i * 34 * s; text(ctx, e.name, rx, yy, 15, '#fff'); text(ctx, fmtTime(e.sec) + ' ' + (e.mode === 'upgrades' ? 'UPG' : 'HC'), rx, yy + 15 * s, 12, '#9fc4e8', 'left', false); });
+      }
+    }
+    text(ctx, 'Tap anywhere to open the game', cx, UI.h - 24 * s, 13, '#9fc4e8', 'center', false);
+  }
 }
 
 // ------------------------------------------------------------------ world --
@@ -887,6 +902,7 @@ function wrapText(ctx, str, x, y, maxW, size, color) {
 function drawEnd(ctx, g) {
   const r = g.result, s = UI.s, cx = UI.w / 2;
   ctx.fillStyle = 'rgba(8,20,35,0.85)'; ctx.fillRect(0, 0, UI.w, UI.h);
+  if (UI.h * 0.2 > 110 * s) drawLogo(ctx, cx, UI.h * 0.2 - 72 * s, 70 * s);
   text(ctx, r.win ? 'HUMANS WIN!' : 'ZOMBIES WIN', cx, UI.h * 0.2, 54, r.win ? CONFIG.theme.gold : '#8fd14f', 'center');
   text(ctx, r.reason, cx, UI.h * 0.2 + 52 * s, 16, '#cfe6ff', 'center', false);
   text(ctx, 'Time survived as a human: ' + fmtTime(r.humanSec), cx, UI.h * 0.2 + 100 * s, 24, '#fff', 'center');
