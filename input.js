@@ -33,7 +33,7 @@ const Input = {
     canvas.addEventListener('contextmenu', (e) => e.preventDefault());
     canvas.addEventListener('wheel', (e) => { if (this.scrollMode) { this.scrollDy += e.deltaY; e.preventDefault(); } }, { passive: false });
     canvas.addEventListener('pointerdown', (e) => {
-      const x = e.clientX, y = e.clientY;
+      const x = (e.clientX - UI.ox), y = (e.clientY - UI.oy);
       this.down[e.pointerId] = { x, y, ly: y, moved: 0 };
       if (e.pointerType === 'mouse') {
         this.mouse.x = x; this.mouse.y = y; this.mouse.seen = true;
@@ -53,16 +53,16 @@ const Input = {
     canvas.addEventListener('pointermove', (e) => {
       const d = this.down[e.pointerId];
       if (d) {
-        d.moved = Math.max(d.moved, Math.hypot(e.clientX - d.x, e.clientY - d.y));
-        if (this.scrollMode) this.scrollDy -= e.clientY - d.ly;
-        d.ly = e.clientY;
+        d.moved = Math.max(d.moved, Math.hypot((e.clientX - UI.ox) - d.x, (e.clientY - UI.oy) - d.y));
+        if (this.scrollMode) this.scrollDy -= (e.clientY - UI.oy) - d.ly;
+        d.ly = (e.clientY - UI.oy);
       }
-      if (e.pointerType === 'mouse') { this.mouse.x = e.clientX; this.mouse.y = e.clientY; this.mouse.seen = true; }
-      else if (this.joy && this.joy.id === e.pointerId) { this.joy.x = e.clientX; this.joy.y = e.clientY; }
+      if (e.pointerType === 'mouse') { this.mouse.x = (e.clientX - UI.ox); this.mouse.y = (e.clientY - UI.oy); this.mouse.seen = true; }
+      else if (this.joy && this.joy.id === e.pointerId) { this.joy.x = (e.clientX - UI.ox); this.joy.y = (e.clientY - UI.oy); }
     });
     const up = (e) => {
       const d = this.down[e.pointerId];
-      if (d && e.type === 'pointerup' && d.moved < 12) this.taps.push({ x: e.clientX, y: e.clientY });  // a tap, not a drag
+      if (d && e.type === 'pointerup' && d.moved < 12) this.taps.push({ x: (e.clientX - UI.ox), y: (e.clientY - UI.oy) });  // a tap, not a drag
       delete this.down[e.pointerId];
       if (e.pointerType === 'mouse') { if (e.button === 0) this.mouse.down = false; }
       else {

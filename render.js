@@ -1,6 +1,6 @@
 'use strict';
 // All drawing. Simple shapes only. Screens register tappable buttons in UI.buttons.
-const UI = { dt: 0.016, ammoDisp: 1, buttons: [], prevButtons: [], w: 0, h: 0, dpr: 1, z: 1, s: 1, camX: 0, camY: 0 };
+const UI = { ox: 0, oy: 0, dox: 0, doy: 0, dt: 0.016, ammoDisp: 1, buttons: [], prevButtons: [], w: 0, h: 0, dpr: 1, z: 1, s: 1, camX: 0, camY: 0 };
 
 function fmtTime(sec) {
   sec = Math.max(0, Math.floor(sec));
@@ -20,17 +20,30 @@ function makeSnow(ctx) {
   snowPattern = ctx.createPattern(c, 'repeat');
 }
 
+let safeEl = null, safeCache = null, safeAt = 0;
+function safeInsets() {
+  const now = performance.now();
+  if (safeCache && now - safeAt < 500) return safeCache;
+  safeAt = now; safeEl = safeEl || document.getElementById('safe');
+  if (!safeEl) return (safeCache = { l: 0, r: 0, t: 0, b: 0 });
+  const cs = getComputedStyle(safeEl), f = (v) => Math.round(parseFloat(v) || 0);
+  return (safeCache = { l: f(cs.paddingLeft), r: f(cs.paddingRight), t: f(cs.paddingTop), b: f(cs.paddingBottom) });
+}
 function beginFrame(ctx, canvas) {
-  const dpr = window.devicePixelRatio || 1, w = window.innerWidth, h = window.innerHeight;
-  if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
-    canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
-    canvas.style.width = w + 'px'; canvas.style.height = h + 'px';
+  // dpr capped at 2: a 3x iPhone canvas costs 2.25x the pixels for detail nobody can see
+  const dpr = Math.min(2, window.devicePixelRatio || 1), W = window.innerWidth, H = window.innerHeight;
+  if (canvas.width !== Math.round(W * dpr) || canvas.height !== Math.round(H * dpr)) {
+    canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+    canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
   }
-  UI.w = w; UI.h = h; UI.dpr = dpr;
+  // keep everything clear of the notch / rounded corners / home bar (iPhone safe area)
+  const sa = safeInsets(), w = W - sa.l - sa.r, h = H - sa.t - sa.b;
+  UI.w = w; UI.h = h; UI.dpr = dpr; UI.ox = sa.l; UI.oy = sa.t; UI.dox = sa.l * dpr; UI.doy = sa.t * dpr;
   UI.s = clamp(Math.min(w, h) / 700, 0.8, 1.4);   // UI scale
   UI.z = clamp(Math.min(w, h) / 640, 0.7, 1.25);  // world zoom
   UI.prevButtons = UI.buttons; UI.buttons = [];   // taps are tested against last frame's buttons
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  if (sa.l || sa.t || sa.r || sa.b) { ctx.fillStyle = '#071423'; ctx.fillRect(0, 0, W, H); ctx.translate(sa.l, sa.t); ctx.beginPath(); ctx.rect(0, 0, w, h); ctx.clip(); }
   if (!snowPattern) makeSnow(ctx);
 }
 
@@ -89,7 +102,7 @@ function drawTitle(ctx, nameEl) {
   text(ctx, 'Survive 10 minutes. One tag and you join the horde.', L, y, 13, '#cfe6ff', 'center', false); y += 34 * s;
   text(ctx, 'Your name', L, y - 6 * s, 13, '#cfe6ff', 'center', false);
   nameEl.style.display = 'block';
-  nameEl.style.left = (L - 110 * s) + 'px'; nameEl.style.top = (y + 4 * s) + 'px';
+  nameEl.style.left = (UI.ox + L - 110 * s) + 'px'; nameEl.style.top = (UI.oy + y + 4 * s) + 'px';
   nameEl.style.width = (220 * s) + 'px'; nameEl.style.fontSize = Math.round(18 * s) + 'px';
   y += 52 * s;
   const best = Store.getBest();
@@ -163,7 +176,7 @@ function hat(ctx, x, y, r, color) {
   ctx.beginPath(); ctx.arc(x + r * 0.4, y - r * 1.9, r * 0.28, 0, 6.3); ctx.fill();
 }
 function disc(ctx, x, y, r, fill, stroke) {
-  ctx.beginPath(); ctx.arc(x, y, r, 0, 6.3); ctx.fillStyle = fill; ctx.fill();
+  ctx.beginPath(); ctx.arc(x, y, r > 0 ? r : 0, 0, 6.3); ctx.fillStyle = fill; ctx.fill();
   if (stroke) { ctx.lineWidth = 2; ctx.strokeStyle = stroke; ctx.stroke(); }
 }
 
@@ -329,7 +342,7 @@ function applyLighting(ctx, g, t, vis) {
   const cv = ctx.canvas, z = UI.z, dpr = UI.dpr, p = g.p;
   if (!lightCanvas) { lightCanvas = document.createElement('canvas'); lightCtx = lightCanvas.getContext('2d'); lightSprite = makeSprite('255,255,255'); }
   if (lightCanvas.width !== cv.width || lightCanvas.height !== cv.height) { lightCanvas.width = cv.width; lightCanvas.height = cv.height; }
-  const lc = lightCtx, world = [dpr * z, 0, 0, dpr * z, -UI.camX * z * dpr, -UI.camY * z * dpr];
+  const lc = lightCtx, world = [dpr * z, 0, 0, dpr * z, -UI.camX * z * dpr + UI.dox, -UI.camY * z * dpr + UI.doy];
   lc.setTransform(1, 0, 0, 1, 0, 0); lc.globalCompositeOperation = 'source-over'; lc.globalAlpha = 1;
   lc.fillStyle = 'rgba(6,12,34,' + D + ')'; lc.fillRect(0, 0, lightCanvas.width, lightCanvas.height);
   lc.setTransform(...world); lc.globalCompositeOperation = 'destination-out';
@@ -373,7 +386,7 @@ let flakes = null;
 function drawSnowfall(ctx, t) {
   const n = CONFIG.visual.snowfall; if (!n) return;
   if (!flakes || flakes.length !== n) { const r = mulberry32(5); flakes = []; for (let i = 0; i < n; i++) flakes.push({ x: r(), y: r(), v: 20 + r() * 50, s: 0.8 + r() * 2.2, d: r() * 6.28 }); }
-  ctx.setTransform(UI.dpr, 0, 0, UI.dpr, 0, 0); ctx.fillStyle = '#fff';
+  ctx.setTransform(UI.dpr, 0, 0, UI.dpr, UI.dox, UI.doy); ctx.fillStyle = '#fff';
   for (const f of flakes) {
     const x = ((f.x * UI.w + t * 14 * f.s + Math.sin(t * 0.8 + f.d) * 22) % UI.w + UI.w) % UI.w, y = (f.y * UI.h + t * f.v) % UI.h;
     ctx.globalAlpha = 0.35 + f.s * 0.2; ctx.beginPath(); ctx.arc(x, y, f.s, 0, 6.3); ctx.fill();
@@ -381,7 +394,7 @@ function drawSnowfall(ctx, t) {
   ctx.globalAlpha = 1;
 }
 function drawVignette(ctx) {
-  ctx.setTransform(UI.dpr, 0, 0, UI.dpr, 0, 0);
+  ctx.setTransform(UI.dpr, 0, 0, UI.dpr, UI.dox, UI.doy);
   const g = ctx.createRadialGradient(UI.w / 2, UI.h / 2, Math.min(UI.w, UI.h) * 0.45, UI.w / 2, UI.h / 2, Math.hypot(UI.w, UI.h) * 0.62);
   g.addColorStop(0, 'rgba(0,0,15,0)'); g.addColorStop(1, 'rgba(0,0,15,0.5)');
   ctx.fillStyle = g; ctx.fillRect(0, 0, UI.w, UI.h);
@@ -537,12 +550,13 @@ function drawWorldPixel(ctx, g) {
   if (!pixCanvas) pixCanvas = document.createElement('canvas');
   if (pixCanvas.width !== w || pixCanvas.height !== h) { pixCanvas.width = w; pixCanvas.height = h; }
   const pc = pixCanvas.getContext('2d'); pc.setTransform(1, 0, 0, 1, 0, 0); pc.imageSmoothingEnabled = false;
-  UI.dpr = 1 / k; UI.pixel = true;
+  const dox = UI.dox, doy = UI.doy;
+  UI.dpr = 1 / k; UI.pixel = true; UI.dox = 0; UI.doy = 0;
   drawWorld(pc, g);
-  UI.dpr = realDpr;
+  UI.dpr = realDpr; UI.dox = dox; UI.doy = doy;
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false;
-  ctx.drawImage(pixCanvas, 0, 0, w * k * realDpr, h * k * realDpr);
-  ctx.setTransform(realDpr, 0, 0, realDpr, 0, 0);
+  ctx.drawImage(pixCanvas, dox, doy, w * k * realDpr, h * k * realDpr);
+  ctx.setTransform(realDpr, 0, 0, realDpr, dox, doy);
 }
 
 function drawWorld(ctx, g) {
@@ -553,7 +567,7 @@ function drawWorld(ctx, g) {
   if (g.shake > 0.05) { UI.camX += (Math.random() - 0.5) * 2 * g.shake; UI.camY += (Math.random() - 0.5) * 2 * g.shake; }
   if (UI.pixel) { const q = z * UI.dpr; UI.camX = Math.round(UI.camX * q) / q; UI.camY = Math.round(UI.camY * q) / q; }   // snap camera to the pixel grid
   ctx.fillStyle = (g.stage && g.stage.outside) || T.outside; ctx.fillRect(0, 0, UI.w, UI.h);
-  ctx.setTransform(UI.dpr * z, 0, 0, UI.dpr * z, -UI.camX * z * UI.dpr, -UI.camY * z * UI.dpr);
+  ctx.setTransform(UI.dpr * z, 0, 0, UI.dpr * z, -UI.camX * z * UI.dpr + UI.dox, -UI.camY * z * UI.dpr + UI.doy);
   drawGround(ctx, g, t);
   // candy-stripe border
   ctx.lineWidth = 14; ctx.strokeStyle = '#fff'; ctx.strokeRect(-7, -7, A.width + 14, A.height + 14);
@@ -719,7 +733,7 @@ function drawWorld(ctx, g) {
   }
   if (!(g.stage && g.stage.indoor)) drawSnowfall(ctx, t);
   if (CONFIG.lighting.darkness > 0) drawVignette(ctx);
-  ctx.setTransform(UI.dpr, 0, 0, UI.dpr, 0, 0);
+  ctx.setTransform(UI.dpr, 0, 0, UI.dpr, UI.dox, UI.doy);
 }
 
 // -------------------------------------------------------------------- HUD --
@@ -732,8 +746,10 @@ function drawHUD(ctx, g, showDebug) {
   const remaining = dur - g.t;
   text(ctx, over ? 'OVERTIME' : fmtTime(remaining), UI.w / 2, 24 * s, 30, over ? '#ff6b6b' : '#fff', 'center');
   let alive = 0; for (const h of g.humans) if (h.state === 'active') alive++;
-  const phaseLabel = g.phase === 1 ? (over ? 'Defeat Zanta to win!' : 'HUMAN - survive!') + '   Allies: ' + alive : 'ZOMBIE - hunt the humans! Tagged: ' + g.tally + '   Left: ' + alive;
-  text(ctx, phaseLabel, UI.w / 2, 50 * s, 14, g.phase === 1 ? '#cfe6ff' : '#9be37b', 'center');
+  const narrow = UI.w < 560;   // phone in portrait: shorter labels, buttons under the minimap
+  const phaseLabel = narrow ? (g.phase === 1 ? (over ? 'Beat Zanta!' : 'Survive!') + '  Allies ' + alive : 'Tagged ' + g.tally + '  Left ' + alive)
+    : g.phase === 1 ? (over ? 'Defeat Zanta to win!' : 'HUMAN - survive!') + '   Allies: ' + alive : 'ZOMBIE - hunt the humans! Tagged: ' + g.tally + '   Left: ' + alive;
+  text(ctx, phaseLabel, UI.w / 2, 50 * s, narrow ? 12 : 14, g.phase === 1 ? '#cfe6ff' : '#9be37b', 'center');
   if (g.phase === 2 && g.p.needBase) {
     const bx = g.base.x - g.p.x, by = g.base.y - g.p.y, a = Math.atan2(by, bx), pulse = 0.6 + 0.4 * Math.sin(performance.now() / 180);
     text(ctx, 'NEED COVER! Hide, or reach the Zombie Base', UI.w / 2, 72 * s, 15, '#ffd166', 'center');
@@ -750,7 +766,7 @@ function drawHUD(ctx, g, showDebug) {
     const smax = CONFIG.player.stamina.max * (g.mods.stamina || 1), sk = clamp((p.stam === undefined ? smax : p.stam) / smax, 0, 1);
     ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fillRect(12, 44 * s, bw, 5 * s);
     ctx.fillStyle = p.exh ? '#ff6b6b' : p.dashT > 0 ? '#ffd166' : '#7bf0a0'; ctx.fillRect(12, 44 * s, bw * sk, 5 * s);
-    text(ctx, p.exh ? 'WINDED' : Input.isTouch ? 'SPRINT: push stick to edge' : 'SHIFT sprint', 18 + bw, 46 * s, 10, p.exh ? '#ff6b6b' : 'rgba(207,230,255,0.75)', 'left', false);
+    if (p.exh || !narrow) text(ctx, p.exh ? 'WINDED' : Input.isTouch ? 'SPRINT: push stick to edge' : 'SHIFT sprint', 18 + bw, 46 * s, 10, p.exh ? '#ff6b6b' : 'rgba(207,230,255,0.75)', 'left', false);
     // tag pips
     text(ctx, 'Tags', 12, 58 * s, 12, '#cfe6ff', 'left', false);
     const pips = [['base', '#ffffff'], ['antidote', '#ff9ecb'], ['armor', '#9bb7ff']];
@@ -799,12 +815,12 @@ function drawHUD(ctx, g, showDebug) {
     }
   }
   // pause button (left of the minimap)
-  const pb = { x: mx - 46 * s, y: my, w: 38 * s, h: 38 * s };
+  const narrow2 = UI.w < 560, pb = narrow2 ? { x: UI.w - 10 - 38 * s, y: my + mh + 6, w: 38 * s, h: 38 * s } : { x: mx - 46 * s, y: my, w: 38 * s, h: 38 * s };
   ctx.fillStyle = 'rgba(10,25,40,0.65)'; rrect(ctx, pb.x, pb.y, pb.w, pb.h, 8 * s); ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; ctx.stroke();
   ctx.fillStyle = '#fff'; ctx.fillRect(pb.x + pb.w * 0.3, pb.y + pb.h * 0.25, pb.w * 0.14, pb.h * 0.5); ctx.fillRect(pb.x + pb.w * 0.56, pb.y + pb.h * 0.25, pb.w * 0.14, pb.h * 0.5);
   UI.buttons.push({ id: 'pause', x: pb.x, y: pb.y, w: pb.w, h: pb.h });
   // music on/off button (speaker icon)
-  const mb = { x: pb.x - 46 * s, y: my, w: 38 * s, h: 38 * s }, on = Music.isOn();
+  const mb = { x: pb.x - 46 * s, y: pb.y, w: 38 * s, h: 38 * s }, on = Music.isOn();
   ctx.fillStyle = 'rgba(10,25,40,0.65)'; rrect(ctx, mb.x, mb.y, mb.w, mb.h, 8 * s); ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; ctx.stroke();
   const sx = mb.x + mb.w * 0.3, sy = mb.y + mb.h / 2;
   ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(sx - 6 * s, sy - 4 * s); ctx.lineTo(sx, sy - 4 * s); ctx.lineTo(sx + 7 * s, sy - 10 * s); ctx.lineTo(sx + 7 * s, sy + 10 * s); ctx.lineTo(sx, sy + 4 * s); ctx.lineTo(sx - 6 * s, sy + 4 * s); ctx.closePath(); ctx.fill();
@@ -883,8 +899,9 @@ function drawLevelUp(ctx, g) {
     if (portrait) drawIcon(ctx, choiceIcon(c.id), bx + 14 + isz / 2 + 14 * s, by + ch / 2, isz);
     else drawIcon(ctx, choiceIcon(c.id), x, by + ch * 0.2, isz);
     if ((c.id.startsWith('p:') || c.id.startsWith('w:')) && !/Lv \d/.test(c.title)) text(ctx, 'NEW!', bx + cw - 30 * s, by + 16 * s, 12, '#7bf0a0', 'center');
-    text(ctx, c.title, x, by + ch * (portrait ? 0.34 : 0.44), 20, '#fff', 'center');
-    wrapText(ctx, c.desc, x, by + ch * (portrait ? 0.62 : 0.68), cw - 24, 14 * s, '#e8f1fa');
+    const pad = portrait ? 14 + isz + 22 * s : 0, tx = portrait ? bx + pad + (cw - pad) / 2 : x;   // portrait: text sits right of the icon
+    text(ctx, c.title, tx, by + ch * (portrait ? 0.34 : 0.44), 20, '#fff', 'center');
+    wrapText(ctx, c.desc, tx, by + ch * (portrait ? 0.62 : 0.68), cw - 24 - pad, 14 * s, '#e8f1fa');
     UI.buttons.push({ id: 'pick' + i, x: bx, y: by, w: cw, h: ch });
   });
   if (g.inv) drawLevelUpExtras(ctx, g);
@@ -900,19 +917,25 @@ function wrapText(ctx, str, x, y, maxW, size, color) {
 }
 
 function drawEnd(ctx, g) {
-  const r = g.result, s = UI.s, cx = UI.w / 2;
+  const r = g.result, s = UI.s;
   ctx.fillStyle = 'rgba(8,20,35,0.85)'; ctx.fillRect(0, 0, UI.w, UI.h);
-  if (UI.h * 0.2 > 110 * s) drawLogo(ctx, cx, UI.h * 0.2 - 72 * s, 70 * s);
-  text(ctx, r.win ? 'HUMANS WIN!' : 'ZOMBIES WIN', cx, UI.h * 0.2, 54, r.win ? CONFIG.theme.gold : '#8fd14f', 'center');
-  text(ctx, r.reason, cx, UI.h * 0.2 + 52 * s, 16, '#cfe6ff', 'center', false);
-  text(ctx, 'Time survived as a human: ' + fmtTime(r.humanSec), cx, UI.h * 0.2 + 100 * s, 24, '#fff', 'center');
-  text(ctx, 'Humans tagged as a zombie: ' + r.tally, cx, UI.h * 0.2 + 134 * s, 18, '#9be37b', 'center');
-  text(ctx, 'Zombies tagged by blasters: ' + g.kills, cx, UI.h * 0.2 + 162 * s, 16, '#cfe6ff', 'center', false);
-  text(ctx, 'Saved to the ' + (g.run.mode === 'hardcore' ? 'HARDCORE' : 'UPGRADES') + ' leaderboard' + (Store.hasRemote() ? ' (shared)' : ' (this device)'), cx, UI.h * 0.2 + 192 * s, 14, CONFIG.theme.gold, 'center', false);
-  if (r.brains) text(ctx, '+' + r.brains.earned + ' Brains   (total ' + r.brains.total + ')', cx, UI.h * 0.2 + 218 * s, 20, '#ff9ecb', 'center');
-  button(ctx, 'again', 'PLAY AGAIN', cx, UI.h * 0.2 + 250 * s, 240, 52, CONFIG.theme.red);
-  button(ctx, 'board', 'LEADERBOARD', cx, UI.h * 0.2 + 316 * s, 240, 46, CONFIG.theme.green);
-  button(ctx, 'title', 'MAIN MENU', cx, UI.h * 0.2 + 376 * s, 240, 42, '#33506b');
+  // short landscape phone: results on the left, buttons on the right
+  const wide = UI.h < 520 && UI.w > UI.h * 1.3, cx = wide ? UI.w * 0.32 : UI.w / 2, bx = wide ? UI.w * 0.76 : UI.w / 2;
+  const y0 = wide ? Math.max(40 * s, UI.h * 0.14) : UI.h * 0.2, sc = wide ? 0.85 : 1;
+  if (!wide && y0 > 110 * s) drawLogo(ctx, cx, y0 - 72 * s, 70 * s);
+  text(ctx, r.win ? 'HUMANS WIN!' : 'ZOMBIES WIN', cx, y0, 54 * sc, r.win ? CONFIG.theme.gold : '#8fd14f', 'center');
+  text(ctx, r.reason, cx, y0 + 52 * s * sc, 16, '#cfe6ff', 'center', false);
+  text(ctx, 'Time survived as a human: ' + fmtTime(r.humanSec), cx, y0 + 100 * s * sc, 24 * sc, '#fff', 'center');
+  text(ctx, 'Humans tagged as a zombie: ' + r.tally, cx, y0 + 134 * s * sc, 18 * sc, '#9be37b', 'center');
+  text(ctx, 'Zombies tagged by blasters: ' + g.kills, cx, y0 + 162 * s * sc, 16 * sc, '#cfe6ff', 'center', false);
+  text(ctx, 'Saved to the ' + (g.run.mode === 'hardcore' ? 'HARDCORE' : 'UPGRADES') + ' leaderboard' + (Store.hasRemote() ? ' (shared)' : ' (this device)'), cx, y0 + 192 * s * sc, 14, CONFIG.theme.gold, 'center', false);
+  if (r.brains) text(ctx, '+' + r.brains.earned + ' Brains   (total ' + r.brains.total + ')', cx, y0 + 218 * s * sc, 20 * sc, '#ff9ecb', 'center');
+  if ((r.brains && r.brains.unlocked)) text(ctx, 'NEW STAGE UNLOCKED: ' + (r.brains && r.brains.unlocked), cx, y0 + 244 * s * sc, 16 * sc, '#7bf0a0', 'center');
+  const by = wide ? UI.h / 2 - 66 * s : y0 + ((r.brains && r.brains.unlocked) ? 276 : 250) * s;
+  if (wide) drawLogo(ctx, bx, by - 70 * s, 64 * s);
+  button(ctx, 'again', 'PLAY AGAIN', bx, by, 240, 52, CONFIG.theme.red);
+  button(ctx, 'board', 'LEADERBOARD', bx, by + 66 * s, 240, 46, CONFIG.theme.green);
+  button(ctx, 'title', 'MAIN MENU', bx, by + 126 * s, 240, 42, '#33506b');
 }
 
 // -------------------------------------------------------- pause + settings --

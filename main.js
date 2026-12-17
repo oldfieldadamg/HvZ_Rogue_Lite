@@ -69,9 +69,10 @@
 
   if (screen === 'board') Store.fetchRemote();
 
-  function frame(now) {
+  function frame(now) { tick(now); requestAnimationFrame(frame); }
+  function tick(now) {
     const rawDt = (now - last) / 1000;
-    const dt = Math.min(0.05, rawDt); last = now;
+    const dt = clamp(rawDt, 0, 0.05); last = now;   // never negative (rAF stamps can trail performance.now)
     if (rawDt > 0) UI.fps = (UI.fps || 60) * 0.9 + (1 / rawDt) * 0.1;
     beginFrame(ctx, canvas); UI.dt = dt;
 
@@ -145,10 +146,9 @@
     }
 
     Input.endFrame();
-    requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
 
   // expose for debugging / automated checks
-  window.__hvz = { get game() { return game; }, startRun, get paused() { return paused; }, set paused(v) { paused = v; } };
+  window.__hvz = { get game() { return game; }, startRun, tick: (n) => { for (let i = 0; i < (n || 1); i++) { const t = performance.now(); last = t - 1000 / 60; tick(t); } }, get paused() { return paused; }, set paused(v) { paused = v; } };
 })();

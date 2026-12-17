@@ -2,7 +2,13 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="HvZ Z13">
+  <link rel="apple-touch-icon" href="assets/z13-logo.jpg">
+  <link rel="icon" href="assets/z13-logo.jpg">
   <meta name="theme-color" content="#0d2b45">
   <title>HvZ: Christmas Survivors</title>
   <style>
@@ -13,9 +19,12 @@
       padding: 6px 10px; border-radius: 10px; border: 2px solid #fff;
       background: rgba(255,255,255,0.95); color: #102030; font-family: system-ui, Arial, sans-serif;
     }
+    #safe { position: fixed; visibility: hidden; pointer-events: none; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+    body { -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
   </style>
 </head>
 <body>
+  <div id="safe"></div>
   <canvas id="c"></canvas>
   <input id="name" maxlength="16" placeholder="Anonymous" autocomplete="off" spellcheck="false">
   <!-- Plain scripts, no build step. Order matters. -->
