@@ -84,6 +84,7 @@ export class GameScene extends Phaser.Scene {
 
   private gameOver() {
     this.over = true;
+    this.hud.setText(`Wave ${this.wave}   HP 0/${PLAYER_MAX_HP}`);
     this.physics.pause();
     this.add
       .text(480, 290, `TAGGED OUT\nYou survived ${this.wave - 1} wave(s)`, {
