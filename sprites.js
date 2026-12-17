@@ -69,6 +69,9 @@ const Sprites = (function () {
     basic: {}, fast: { c: '#8a8a3a', C: '#6a6a2a', a: '#7e9a3d', n: '#7e9a3d' }, noodle: { c: '#c95a9a', C: '#a03c78' },
     shield: { c: '#5f6f86', C: '#44526a' }, spitter: { c: '#3f7f4a', C: '#2c5a35' }, boomer: { c: '#d9a21b', C: '#a77a10' },
     tank: { c: '#2f3b2c', C: '#1f281d', a: '#3d7a37', n: '#3d7a37' },
+    sapper: { c: '#8a7a3a', C: '#5e5228', a: '#6b5e2c', u: '#3a2a12', h: '#d9b13b' },
+    demon: { z: '#c25454', s: '#c25454', c: '#1a1016', C: '#0d080b', a: '#1a1016', n: '#1a1016', e: '#ffdd00', p: '#1a1016' },
+    jack: { c: '#f2ead8', C: '#c9bea4', a: '#7a2a2a', n: '#7a2a2a', u: '#3a2a12', p: '#2a2a3a' },
   };
   const OUT = { z: '#8aa386', s: '#8aa386', b: '#5a4a38', e: '#2a2a2a', a: '#707f68', n: '#707f68' };
   const ZANTA = Object.assign({}, HUMAN, { s: '#8fcf6a', d: '#ffffff', e: '#ff2b2b', c: '#c8102e', C: '#8a0f20', a: '#a30f27', n: '#ffffff', N: '', p: '#2a2a2a', o: '#111' });
@@ -98,7 +101,8 @@ const Sprites = (function () {
   function blit(ctx, cv, x, y, scale, flip, feet) {
     const q = 1 / ((UI.dpr || 1) * (UI.z || 1));          // one device pixel in world units: snap to it
     const w = W * scale, h = H * scale;
-    let dx = Math.round((x - w / 2) / q) * q, dy = Math.round((y + feet - h) / q) * q;
+    // snap the anchor first, then offset by a whole number of pixels: the sprite never wobbles against its position
+    let dx = (Math.round(x / q) - Math.round(w / 2 / q)) * q, dy = (Math.round(y / q) + Math.round((feet - h) / q)) * q;
     ctx.imageSmoothingEnabled = false;
     if (flip) { ctx.save(); ctx.translate(dx + w, dy); ctx.scale(-1, 1); ctx.drawImage(cv, 0, 0, w, h); ctx.restore(); }
     else ctx.drawImage(cv, dx, dy, w, h);

@@ -138,6 +138,94 @@ function zombieBrain(g, z, def, dt, scale) {
   return { vx: (dir.x - dir.y * sw) * sp * lurch, vy: (dir.y + dir.x * sw) * sp * lurch, want };
 }
 
+// ---- special infected (Club Z13 list) ----
+// Sapper: walks to a piece of cover near the humans, tears it down, then it's done (walks off).
+function sapperBrain(g, z, def, dt, scale) {
+  if (!z.sapO || !g.obstacles.includes(z.sapO)) {
+    z.sapO = null; z.sapT = 0;
+    let best = null, bs = Infinity;
+    for (const o of g.obstacles) {
+      if (Math.max(o.bw, o.bh) > 220 || o.kind === 'special') continue;
+      const cx = o.bx + o.bw / 2, cy = o.by + o.bh / 2, dz = Math.hypot(cx - z.x, cy - z.y);
+      if (dz > 1100) continue;
+      const sc = (o.temp ? 0 : 400) + dz * 0.5 + Math.hypot(cx - g.p.x, cy - g.p.y);   // your barricades first, then cover near you
+      if (sc < bs) { bs = sc; best = o; }
+    }
+    z.sapO = best;
+    if (!best) return zombieBrain(g, z, def, dt, scale);
+  }
+  const o = z.sapO, circ = o.shape === 'circle', cx = circ ? o.x : o.x + o.w / 2, cy = circ ? o.y : o.y + o.h / 2;
+  let ux = z.x - cx, uy = z.y - cy; const ul = Math.hypot(ux, uy) || 1; ux /= ul; uy /= ul;
+  const ext = circ ? o.r : Math.abs(ux) * o.w / 2 + Math.abs(uy) * o.h / 2;
+  const ax = cx + ux * (ext + z.r + 5), ay = cy + uy * (ext + z.r + 5), d = Math.hypot(ax - z.x, ay - z.y);
+  const want = Math.atan2(cy - z.y, cx - z.x);
+  if (d > 16 && z.sapT <= 0) { const dir = steerDir(g, z, { x: ax, y: ay }); const sp = z.speed * scale; return { vx: dir.x * sp, vy: dir.y * sp, want: Math.atan2(dir.y, dir.x) }; }
+  z.sapT += dt; z.wiggle += dt * 20;
+  if (z.sapT >= def.sapSec) {                          // cover torn down
+    g.obstacles.splice(g.obstacles.indexOf(o), 1); g.nav = buildNav(g.obstacles); g.fields.clear();
+    puff(g, cx, cy, '#ffffff', 24, 220, 0.6); confetti(g, cx, cy, 20, 220, 0.6, undefined, 0, ['#7a4b1a', '#2f7a3a', '#ffffff', '#c8102e']); shake(g, 3); sfx(g, 'crash');
+    say(g, cx, cy - 30, 'SAPPED!', '#e6d6a8');
+    goOut(g, z); return null;
+  }
+  return { vx: 0, vy: 0, want };
+}
+// The Demon: goes for your squad-mates first (their tag = possession).
+function demonBrain(g, z, def, dt, scale) {
+  let t = null, bd = 1200 * 1200;
+  for (const h of g.humans) { if (h.dead || h.state !== 'active' || h.possessed) continue; const q = (h.x - z.x) ** 2 + (h.y - z.y) ** 2; if (q < bd) { bd = q; t = h; } }
+  if (!t) t = nearestPrey(g, z.x, z.y, CONFIG.zombies.aggroRange);
+  if (!t) return zombieBrain(g, z, def, dt, scale);
+  if (g.t - (z.tauntAt || -9) > 5 && (z.x - g.p.x) ** 2 + (z.y - g.p.y) ** 2 < 500 * 500) { z.tauntAt = g.t; say(g, z.x, z.y - z.r - 14, pick(CONFIG.chatter.demon), '#d98aff'); }
+  const dir = steerDir(g, z, t), sp = z.speed * scale;
+  return { vx: dir.x * sp, vy: dir.y * sp, want: Math.atan2(dir.y, dir.x) };
+}
+// Jack Sparrow: stumbles about, drifting toward the humans now and then, asking where the rum went.
+function jackBrain(g, z, def, dt, scale) {
+  z.wt -= dt;
+  if (z.wt <= 0) {
+    z.wt = rand(0.6, 1.6); const pr = nearestPrey(g, z.x, z.y, 700);
+    z.wa = pr && Math.random() < 0.45 ? Math.atan2(pr.y - z.y, pr.x - z.x) + rand(-0.6, 0.6) : rand(0, 6.283);
+    z.idle = Math.random() < 0.2;
+  }
+  if (blockedAt(g, z.x + Math.cos(z.wa) * (z.r + 16), z.y + Math.sin(z.wa) * (z.r + 16))) z.wa += 2.3;
+  if (g.t - (z.tauntAt || -9) > 4.5 && (z.x - g.p.x) ** 2 + (z.y - g.p.y) ** 2 < 520 * 520) { z.tauntAt = g.t; say(g, z.x, z.y - z.r - 16, pick(CONFIG.chatter.jack), '#ffd9a0'); }
+  const sway = Math.sin(g.t * 3.1 + z.wiggle * 0.1) * 0.9, a = z.wa + sway, sp = z.idle ? 0 : z.speed * scale * (0.7 + 0.5 * Math.abs(Math.sin(g.t * 1.7)));
+  return { vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, want: a };
+}
+// A Demon's tag possesses a squad-mate: they hunt another human until they tag one (then they're free),
+// get mercy-shot by you, or the Demon takes them when time runs out.
+function possess(g, h, z) {
+  const def = CONFIG.zombies.types.demon;
+  h.possessed = { t: def.possessSec }; h.shootT = 0.8;
+  say(g, h.x, h.y - 24, (h.name ? h.name + ': ' : '') + pick(CONFIG.chatter.possessed), '#d98aff');
+  say(g, z.x, z.y - z.r - 14, 'Now... make them pay.', '#d98aff');
+  confetti(g, h.x, h.y, 20, 160, 0.6, undefined, 0, ['#b04dff', '#2a0a3a', '#ff4dd2']);
+  if (g.phase === 1) banner(g, (h.name || 'A squad-mate') + ' is POSSESSED! Mercy-shoot them (manual fire) or run!', '#d98aff', 3);
+  goOut(g, z);
+}
+function updatePossessed(g, h, dt) {
+  const P = h.possessed, p = g.p;
+  P.t -= dt;
+  if (P.t <= 0) { h.possessed = null; say(g, h.x, h.y - 24, 'The Demon takes ' + (h.name || 'them') + '...', '#d98aff'); tagHuman(g, h, false); return; }
+  let v = null, bd = Infinity;
+  for (const o of g.humans) { if (o === h || o.dead || o.state !== 'active' || o.possessed) continue; const q = (o.x - h.x) ** 2 + (o.y - h.y) ** 2; if (q < bd) { bd = q; v = o; } }
+  if (g.phase === 1 && p.eff.cloak <= 0) { const q = (p.x - h.x) ** 2 + (p.y - h.y) ** 2; if (q < bd) { bd = q; v = p; } }
+  let vx = 0, vy = 0;
+  if (v) {
+    const d = Math.sqrt(bd) || 1, a = Math.atan2(v.y - h.y, v.x - h.x);
+    if (d > 170) { vx = (v.x - h.x) / d * CONFIG.humans.speed * 1.1; vy = (v.y - h.y) / d * CONFIG.humans.speed * 1.1; }
+    h.face = turnTo(h.face || 0, a, dt * 8);
+    h.shootT -= dt;
+    if (h.shootT <= 0 && d < 300 && segClear(g, h.x, h.y, v.x, v.y, 2)) {
+      const sa = a + rand(-0.16, 0.16);
+      g.bullets.push({ x: h.x, y: h.y, vx: Math.cos(sa) * 420, vy: Math.sin(sa) * 420, life: 0.85, dmg: 0, pierce: 0, owner: 'c', src: h, hit: [], color: '#b04dff' });
+      h.shootT = rand(0.9, 1.3); h.kick = 1;
+    }
+  }
+  if (Math.random() < dt * 0.35) say(g, h.x, h.y - 24, pick(CONFIG.chatter.possessed), '#d98aff');
+  h.x += vx * dt; h.y += vy * dt; resolve(g, h);
+}
+
 // ---- hiding and peeking (late game) ----
 function lurkers(g) {
   if (g.lurkStamp !== g.t) { g.lurkStamp = g.t; g.lurkN = 0; for (const z of g.zombies) if (z.lurk && !z.dead) g.lurkN++; }
@@ -192,7 +280,8 @@ function lurk(g, z, def, dt, sp) {
 // ------------------------------------------------------------------- allies ----
 function initAlly(g, h) {
   const used = new Set(g.humans.map((o) => o.name));
-  const free = allyNames().filter((n) => !used.has(n));
+  const me = String(g.playerName || '').trim().toLowerCase();   // never give a squad-mate the player's own name
+  const free = allyNames().filter((n) => !used.has(n) && n.toLowerCase() !== me);
   h.name = free.length ? pick(free) : pick(allyNames()) + ' ' + (used.size + 1);
   h.pers = pick(Object.keys(ALLY_PERS));
   h.slotA = rand(0, 6.283); h.slotR = ALLY_PERS[h.pers].slotR * rand(0.85, 1.15);
@@ -278,9 +367,11 @@ function updateHumans(g, dt) {
       h.x += h.ox * H.speed * 0.7 * dt; h.y += h.oy * H.speed * 0.7 * dt; resolve(g, h);
       continue;
     }
+    if (h.state === 'snatched') continue;              // being carried off by Krampus
     if (!h.name) initAlly(g, h);
     const PS = ALLY_PERS[h.pers];
     if (h.stunT > 0) { h.stunT -= dt; continue; }
+    if (h.possessed) { updatePossessed(g, h, dt); continue; }
     h.shootT -= dt; h.sockT -= dt; h.noiseT -= dt; h.kick = Math.max(0, (h.kick || 0) - dt * 7);
     if (h.reloadT > 0) { h.reloadT -= dt; if (h.reloadT <= 0) h.ammo = h.mag; }
 
@@ -399,6 +490,8 @@ function updateHumans(g, dt) {
     for (const z of enemies(g)) {
       if (!canTag(z)) continue;
       if ((z.x - h.x) ** 2 + (z.y - h.y) ** 2 < (z.r + h.r + (z.reach || 0)) ** 2) {
+        if (z.type === 'demon') { if (!h.possessed) possess(g, h, z); break; }
+        if (z.boss === 'bfz' && z.stag > 0) { stunByNoodle(g, h); break; }   // staggered BFZ: stun, not tag
         tagHuman(g, h, false);
         if ((h.rogue || h.away) && g.phase === 1) squadSays(g, h, CONFIG.chatter.goneTagged, 0.6);
         break;

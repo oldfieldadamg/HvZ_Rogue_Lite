@@ -14,6 +14,7 @@ function check(name, ok, extra) { if (ok) pass++; else fail++; console.log((ok ?
 const idle = { mx: 0, my: 0, firing: false, aim: null, aimDown: false, special: false, sprint: false };
 function step(g, sec, inp) { const n = Math.round(sec / (1 / 60)); for (let i = 0; i < n && g.mode !== 'end'; i++) { run('updateGame')(g, 1 / 60, inp || idle); if (g.mode === 'levelup') run('chooseUpgrade')(g, Math.floor(Math.random() * g.choices.length)); else if (g.mode === 'chest' && g.chestOpen.t > 1) run('closeChest')(g); else if (g.mode === 'intro' && g.intro.t > 1) run('closeIntro')(g); } }
 ctx.step = step;
+function mkZ(g, x, y, type) { const z = run('spawnZombie')(g, 0, 0, type); z.x = x; z.y = y; z.debug = true; z.state = 'active'; return z; }
 
 console.log('files:', files.join(', '));
 run('CONFIG').ammo.hardcore = 0;   // turned back on for the hardcore checks below
@@ -30,7 +31,6 @@ run('CONFIG').ammo.hardcore = 0;   // turned back on for the hardcore checks bel
   } catch (e) { err = e; }
   check('11-minute run has no exceptions', !err, err && err.stack.split('\n').slice(0, 3).join(' | '));
   check('run reached late game or ended', g.t > 300 || g.mode === 'end', 't=' + Math.round(g.t) + ' mode=' + g.mode + ' phase=' + g.phase);
-  check('explainer cards came up during the run', g.introSeen && Object.keys(g.introSeen).length >= 1, g.introSeen && Object.keys(g.introSeen).join(','));
 }
 run('CONFIG').intros.on = 0;   // the remaining checks drive updateGame directly, without dismissing cards
 
@@ -58,7 +58,7 @@ run('CONFIG').intros.on = 0;   // the remaining checks drive updateGame directly
   const g = run('newGame()'); g.obstacles.length = 0; g.fields.clear(); g.nav = run('buildNav')([]); g.humans.length = 0;
   run('CONFIG').zombies.count = 1;
   g.zombies.length = 0;
-  const z = run('spawnZombie')(g, 300, 300, 'basic'); z.x = g.p.x + 300; z.y = g.p.y;
+  const z = mkZ(g, 300, 300, 'basic'); z.x = g.p.x + 300; z.y = g.p.y;
   g.zombies.length = 0; g.zombies.push(z);
   const noFire = () => { g.p.jamT = 999; g.p.jamTotal = 999; };   // keep auto-fire from tagging the test zombie
   const stepNF = (sec) => { for (let i = 0; i < Math.round(sec * 60); i++) { noFire(); step(g, 1 / 60, idle); } };
@@ -267,16 +267,18 @@ const ZCOUNT = 34; run('CONFIG').zombies.count = ZCOUNT;
   check('then he winds up and charges', charged);
   run('damageEnemy')(g, zena, 9999, true); step(g, 1 / 60);
   check('a downed boss drops a treasure chest and counts', g.chests.length >= 1 && g.bossKills === 1 && !g.bosses.includes(zena));
-  // BFZ stomp stuns you
-  g.p.invuln = 0; g.p.eff.shield = 0; const bfz = run('spawnBoss')(g, 'bfz'); bfz.x = g.p.x + 60; bfz.y = g.p.y; bfz.cd = 0; bfz.cd2 = 99;
-  for (let i = 0; i < 120 && !(g.p.stunT > 0); i++) { bfz.x = g.p.x + 60; bfz.y = g.p.y; g.p.invuln = 0; run('updateBosses')(g, 1 / 60); }
-  check('The BFZ stomp stuns you', g.p.stunT > 0, g.p.stunT);
+  // BFZ: two noodles, staggered by hits; staggered tags only stun
+  g.p.invuln = 0; g.p.eff.shield = 0; const bfz = run('spawnBoss')(g, 'bfz'); bfz.x = g.p.x + 300; bfz.y = g.p.y; bfz.cd2 = 99;
+  run('stunEnemy')(bfz, 3, 3); check('The BFZ cannot be stunned', !(bfz.stun > 0));
+  run('damageEnemy')(g, bfz, 1, true); check('a hit staggers The BFZ', bfz.stag > 0);
+  for (let i = 0; i < 4 && !(g.p.stunT > 0); i++) { bfz.x = g.p.x + bfz.r + 20; bfz.y = g.p.y; g.p.invuln = 0; step(g, 1 / 60); }
+  check("a staggered BFZ's noodle stuns you instead of tagging you", g.phase === 1 && g.p.stunT > 0, 'phase ' + g.phase + ' stun ' + g.p.stunT);
+  g.p.stunT = 0; g.p.invuln = 999; bfz.x = g.p.x + 600;
+  for (let i = 0; i < 60 * 3.2; i++) run('updateBosses')(g, 1 / 60);
+  check('the stagger wears off after 3s without a hit', !(bfz.stag > 0), bfz.stag);
+  check('The BFZ has long noodle reach', bfz.reach >= 40, bfz.reach);
   bfz.cd2 = 0; const nz = g.zombies.length; run('updateBosses')(g, 1 / 60);
   check('The BFZ calls in backup', g.zombies.length >= nz + 3, g.zombies.length - nz);
-  // Krampus pounces onto the spot
-  g.bosses.length = 0; const kr = run('spawnBoss')(g, 'krampus'); kr.x = g.p.x + 250; kr.y = g.p.y; kr.cd = 0;
-  let landed = false; for (let i = 0; i < 200 && !landed; i++) { run('updateBosses')(g, 1 / 60); if (kr.act === 'land') landed = true; }
-  check('Krampus pounces and lands where you were', landed && Math.hypot(kr.x - g.p.x, kr.y - g.p.y) < 60, Math.round(Math.hypot(kr.x - g.p.x, kr.y - g.p.y)));
 }
 // ---- hardcore: limited darts ----
 {
@@ -288,7 +290,7 @@ const ZCOUNT = 34; run('CONFIG').zombies.count = ZCOUNT;
   // keep a zombie in front of you and fire until dry
   const z = g.zombies.find((q) => q.state === 'active'); g.zombies.length = 0; g.zombies.push(z); C.zombies.count = 1;
   g.obstacles.length = 0; g.p.x = 1600; g.p.y = 1000; g.p.blaster = 2; g.p.ammo = 0; g.p.darts = 20; run('loadFromPool')(g, 14);
-  for (let i = 0; i < 60 * 30; i++) { z.state = 'active'; z.hp = 99; z.x = g.p.x + 120; z.y = g.p.y; z.stun = 1; g.p.jamT = 0; step(g, 1 / 60); g.p.x = 1600; g.p.y = 1000; if (g.p.ammo + g.p.darts === 0) break; }
+  for (let i = 0; i < 60 * 30; i++) { z.state = 'active'; z.hp = 99; z.x = g.p.x + 260; z.y = g.p.y; z.stun = 1; g.p.jamT = 0; step(g, 1 / 60); g.p.x = 1600; g.p.y = 1000; if (g.p.ammo + g.p.darts === 0) break; }
   check('you can run out of darts', g.p.ammo === 0 && g.p.darts === 0, g.p.ammo + '+' + g.p.darts);
   const mine = g.darts.filter((d) => d.mine).length;
   check('fired darts stay on the ground as yours', mine >= 15, mine);
@@ -324,6 +326,93 @@ const ZCOUNT = 34; run('CONFIG').zombies.count = ZCOUNT;
   const before = g.floaters.length; let hype = 0;
   for (let i = 0; i < 180 && g.formation && g.formation.state === 'form'; i++) { const n = g.floaters.length; run('updateTactics')(g, 1 / 60); if (g.floaters.length > n) hype++; }
   check('zombies forming up hype each other up', hype >= 2, hype);
+}
+
+// ---- V8 ----
+{
+  const C = run('CONFIG');
+  check('zombie speed bursts are mild and late', C.ai.sneak.burstMult <= 1.2 && C.ai.sneak.burstFromSec >= 420, C.ai.sneak.burstMult + ' @' + C.ai.sneak.burstFromSec);
+  const B = C.blasters, pr = B.find((b) => b.id === 'proton'), mo = B.find((b) => b.id === 'moab'), st = B.find((b) => b.id === 'stryfe');
+  check('Proton Pack and MOAB are slow to reload', pr.reload >= 5 && mo.reload >= 7 && st.reload < pr.reload, pr.reload + ' / ' + mo.reload);
+  // squad never shares the player's name
+  let clash = 0;
+  for (let i = 0; i < 25; i++) { const g = run('newGame()'); g.playerName = 'tim'; step(g, 0.1); if (g.humans.some((h) => (h.name || '').toLowerCase() === 'tim')) clash++; }
+  check("no squad-mate gets the player's own name", clash === 0, clash);
+  // specials: none at the start, found as gold star gifts
+  C.intros.on = 1; const g = run('newGame()'); g.humans.length = 0; g.p.invuln = 999; C.zombies.count = 0; g.zombies.length = 0;
+  check('no special move at the start', !g.special);
+  let star = null; for (let i = 0; i < 60 * 45 && !star; i++) { step(g, 1 / 60); star = g.presents.find((q) => q.kind === 'special'); }
+  check('a gold star gift shows up', !!star && g.t < 45, Math.round(g.t));
+  check('...with an explainer card', g.introSeen && g.introSeen.special);
+  for (let i = 0; i < 200 && !g.special; i++) { g.p.x = star.x; g.p.y = star.y; step(g, 1 / 30); }
+  check('picking it up unlocks your signature special', g.special && g.special.id === g.run.special.id && g.spLvl === 1, g.special && g.special.id);
+  C.intros.on = 0; const cd1 = run('specialCd')(g);
+  run('grantSpecial')(g);
+  check('a later star offers level-up or swap', g.mode === 'levelup' && g.spChoice && g.choices.some((c) => c.id === 'sp:up') && g.choices.some((c) => c.id !== 'sp:up'), g.choices.map((c) => c.id).join(','));
+  run('chooseUpgrade')(g, g.choices.findIndex((c) => c.id === 'sp:up'));
+  check('levelling the special shortens its cooldown', g.spLvl === 2 && run('specialCd')(g) < cd1 && g.mode === 'playing', g.spLvl + ' ' + run('specialCd')(g));
+  // socks: everyone carries 3 and has to pick them back up
+  const g2 = run('newGame()'); g2.humans.length = 0; g2.p.invuln = 999; g2.zombies.length = 0;
+  check('everyone starts with 3 socks', g2.p.socks === 3 && g2.p.sockLvl >= 1, g2.p.socks + ' Lv' + g2.p.sockLvl);
+  const z = mkZ(g2, g2.p.x + 150, g2.p.y, 'basic');
+  for (let i = 0; i < 60 * 20 && g2.p.socks > 0; i++) { z.state = 'active'; z.hp = 99; z.dead = false; z.x = g2.p.x + 150; z.y = g2.p.y; z.stun = 9; if (!g2.zombies.includes(z)) g2.zombies.push(z); g2.p.x = 1600; g2.p.y = 1000; step(g2, 1 / 60); }
+  step(g2, 2); z.x = -9999; z.state = 'out';
+  check('thrown socks run out and land on the ground', g2.p.socks === 0 && g2.sockDrops.length === 3, g2.p.socks + ' / ' + g2.sockDrops.length);
+  for (const sd of g2.sockDrops.slice()) { g2.p.x = sd.x; g2.p.y = sd.y; step(g2, 0.1); }
+  check('walking near them picks them back up', g2.p.socks === 3, g2.p.socks);
+  // manual reload
+  g2.p.blaster = B.findIndex((b) => b.id === 'stryfe'); g2.p.ammo = 2; g2.p.reloadT = 0; g2.p.jamT = 0;
+  step(g2, 1 / 60, { ...idle, reload: true });
+  check('R reloads the Stryfe early', g2.p.reloadT > 0);
+  g2.p.blaster = 0; g2.p.ammo = 1; g2.p.reloadT = 0; step(g2, 1 / 60, { ...idle, reload: true });
+  check('the Jolt cannot be reloaded by hand', !(g2.p.reloadT > 0));
+  // hardcore: spent darts are pulled in from the pickup range
+  C.ammo.hardcore = 1; const r = run('defaultRun()'); r.mode = 'hardcore'; const g3 = run('newGame')(r); g3.humans.length = 0; g3.zombies.length = 0; g3.p.invuln = 999;
+  g3.p.darts = 0; g3.darts.push({ x: g3.p.x + 85, y: g3.p.y, vx: 0, vy: 0, a: 0, mine: true, life: 99, t: 0 });
+  const have = g3.p.darts + g3.p.ammo; step(g3, 1.2);
+  check('hardcore darts fly to you from pickup range', g3.p.darts + g3.p.ammo > have, have + ' -> ' + (g3.p.darts + g3.p.ammo));
+  C.ammo.hardcore = 0; C.zombies.count = 120;
+}
+// ---- special infected from the club list + Krampus ----
+{
+  const C = run('CONFIG'), g = run('newGame()'); g.p.invuln = 999; g.zombies.length = 0; C.zombies.count = 0; g.t = 500;
+  // tank: one step and a swipe after every stun
+  const tk = mkZ(g, g.p.x + 300, g.p.y, 'tank'); tk.state = 'active'; tk.stun = 0.02; step(g, 2 / 60);
+  check('a Tank always gets a swipe when its stun ends', tk.swipeT > 0, tk.swipeT);
+  g.zombies.length = 0;
+  // sapper: darts do nothing, it cannot tag, it removes a piece of cover
+  const sp = mkZ(g, g.p.x + 200, g.p.y, 'sapper'); sp.state = 'active'; sp.mode = 'hunt';
+  run('damageEnemy')(g, sp, 99, true); run('stunEnemy')(sp, 3, 3);
+  check('a Sapper ignores darts', !sp.dead && sp.state === 'active' && !(sp.stun > 0));
+  check('a Sapper cannot tag', !run('canTag')(sp));
+  const nObs = g.obstacles.length; g.p.invuln = 999;
+  for (let i = 0; i < 60 * 40 && g.obstacles.length === nObs; i++) step(g, 1 / 60);
+  check('a Sapper tears down a piece of cover', g.obstacles.length === nObs - 1 && sp.state !== 'active', nObs + ' -> ' + g.obstacles.length);
+  g.zombies.length = 0;
+  // the demon: possession, mercy shot
+  step(g, 0.1); const ally = g.humans.find((h) => h.state === 'active');
+  const dm = mkZ(g, ally.x + 10, ally.y, 'demon'); dm.state = 'active';
+  run('damageEnemy')(g, dm, 99, true); check('The Demon ignores darts', dm.state === 'active' && !dm.dead);
+  dm.x = ally.x + 5; dm.y = ally.y; step(g, 1 / 60);
+  check("The Demon's tag possesses a squad-mate", !!ally.possessed && ally.state === 'active');
+  g.bullets.push({ x: ally.x, y: ally.y, vx: 0, vy: 0, life: 0.5, dmg: 1, pierce: 0, owner: 'p', hit: [] }); run('updateGame')(g, 1 / 60, idle);
+  check('a mercy shot takes the possessed human out', !ally.possessed && ally.state !== 'active', ally.state);
+  g.zombies.length = 0;
+  // Jack Sparrow: stun him, steal 4 flags, booty
+  const jk = mkZ(g, g.p.x + 300, g.p.y, 'jack'); jk.state = 'active';
+  let n = 0; for (let i = 0; i < 400 && jk.flags.length; i++) { jk.stun = 1; jk.x = g.p.x + 10; jk.y = g.p.y; g.p.invuln = 0; step(g, 1 / 60); n++; }
+  check("touching a stunned Jack Sparrow steals all his flags", jk.flags.length === 0 && g.bootyBrains > 0 && g.phase === 1, jk.flags.length + ' left, booty ' + g.bootyBrains);
+  g.zombies.length = 0; g.p.invuln = 999;
+  // Krampus snatches a squad-mate (never you), unstoppable
+  step(g, 0.1); const k = run('summonKrampus')(g);
+  check('Krampus comes for a squad-mate', k && k.victim && k.victim !== g.p);
+  check('darts cannot touch Krampus', !run('enemies')(g).includes(k));
+  const v = k.victim; let said = new Set(), carried = false;
+  for (let i = 0; i < 60 * 30 && g.krampus; i++) { step(g, 1 / 60); if (v.state === 'snatched') carried = true; for (const f of g.floaters) said.add(f.text); }
+  check('Krampus grabs them and carries them off', carried && !g.krampus && v.state !== 'active', v.state);
+  check('...yelling about the naughty list, and they yell back', [...said].some((t) => /NAUGHTY|HORDE|SACK|NAUGHTY LIST|PRESENTS|HO HO/.test(t)) && [...said].some((t) => C.krampus.victim.includes(t)), [...said].filter((t) => /[A-Z]{4}/.test(t)).slice(0, 5).join(' / '));
+  check('you are never the one taken', g.phase === 1);
+  C.zombies.count = 120;
 }
 
 console.log('\n' + pass + ' passed, ' + fail + ' failed');

@@ -22,7 +22,7 @@
 
   function startRun() {
     Store.setName(nameEl.value); Meta.use(nameEl.value);
-    game = newGame(); paused = false; screen = 'game';
+    game = newGame(); game.playerName = nameEl.value.trim(); paused = false; screen = 'game';
     Music.setPlaylist(game.stage.music);
     nameEl.style.display = 'none';
   }
@@ -120,14 +120,14 @@
         else if (game.mode === 'intro' && (k === 'enter' || k === ' ' || k === 'escape')) closeIntro(game);
         if (k === ']') skipTime(game, CONFIG.run.debugSkipSec);
         if (k === 'l') debugLevelUp(game);
-        if (k === 'b' && DEBUG.stats) debugBoss(game, pick(['zena', 'bfz', 'krampus']));
+        if (k === 'b' && DEBUG.stats) { if (Math.random() < 0.34) summonKrampus(game); else debugBoss(game, pick(['zena', 'bfz'])); }
         if (game.mode === 'end' && (k === 'enter' || k === 'r')) { startRun(); break; }
       }
       if (!paused) {
         const mv = Input.move();
         let aim = null;
         if (!Input.isTouch && Input.mouse.seen) aim = { x: UI.camX + Input.mouse.x / UI.z, y: UI.camY + Input.mouse.y / UI.z };
-        updateGame(game, dt, { mx: mv.x, my: mv.y, firing: Input.firing(), aim, aimDown: Input.mouse.down, special: Input.pressed.includes('e'), sprint: Input.sprinting() });
+        updateGame(game, dt, { mx: mv.x, my: mv.y, firing: Input.firing(), aim, aimDown: Input.mouse.down, special: Input.pressed.includes('e'), reload: Input.pressed.includes('r'), sprint: Input.sprinting() });
       }
       if (game.mode === 'end' && game.result && !game.result.saved) {
         game.result.saved = true;

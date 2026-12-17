@@ -102,6 +102,28 @@ function drawVsAir(ctx, g, vis) {
 }
 // called by drawZombie: elite glow, frozen tint, conga hat
 function drawZombieExtra(ctx, z, t) {
+  const ty = z.type;
+  if (ty === 'demon' && z.state === 'active') {          // horns + a purple haze
+    ctx.fillStyle = 'rgba(176,77,255,' + (0.18 + 0.1 * Math.sin(t * 7)) + ')'; ctx.beginPath(); ctx.arc(z.x, z.y - 6, z.r + 12, 0, 6.3); ctx.fill();
+    ctx.fillStyle = '#2a0a0a'; for (const sd of [-1, 1]) { ctx.beginPath(); ctx.moveTo(z.x + sd * 4, z.y - z.r * 2.0); ctx.lineTo(z.x + sd * 10, z.y - z.r * 2.9); ctx.lineTo(z.x + sd * 9, z.y - z.r * 1.9); ctx.fill(); }
+  }
+  if (ty === 'sapper' && z.sapT > 0) {                   // tearing at the cover: a fill-up ring
+    const k = clamp(z.sapT / CONFIG.zombies.types.sapper.sapSec, 0, 1);
+    ctx.strokeStyle = '#e6d6a8'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(z.x, z.y - z.r - 12, 7, -1.57, -1.57 + 6.283 * k); ctx.stroke();
+  }
+  if (ty === 'sapper' && z.state === 'active') { ctx.fillStyle = '#8a8a8a'; ctx.fillRect(z.x + 6, z.y - 10, 3, 14); ctx.fillStyle = '#c0c0c0'; ctx.fillRect(z.x + 3, z.y - 12, 9, 4); }   // crowbar
+  if (ty === 'jack' && z.state === 'active') {
+    ctx.fillStyle = '#7a2a2a'; ctx.fillRect(z.x - 10, z.y - z.r * 2.15, 20, 5);   // bandana-hat
+    if (z.flags) z.flags.forEach((c, i) => {            // booty flags on his belt
+      const fx = z.x - 12 + i * 8, fy = z.y - 2, wv = Math.sin(t * 6 + i) * 2;
+      ctx.fillStyle = '#3a2a12'; ctx.fillRect(fx, fy - 2, 1.5, 12);
+      ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(fx + 1.5, fy - 2); ctx.lineTo(fx + 8 + wv, fy + 1); ctx.lineTo(fx + 1.5, fy + 4); ctx.fill();
+    });
+    if (z.stun > 0 && z.flags && z.flags.length) { ctx.fillStyle = '#ffd166'; ctx.font = 'bold 11px system-ui, Arial'; ctx.textAlign = 'center'; ctx.fillText('GRAB A FLAG!', z.x, z.y + z.r + 14); }
+  }
+  if (z.swipeT > 0) {                                    // tank's after-stun swipe
+    ctx.globalAlpha = 0.7; ctx.strokeStyle = '#ff3b3b'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(z.x, z.y, z.r + 16, (z.face || 0) - 1.1, (z.face || 0) + 1.1); ctx.stroke(); ctx.globalAlpha = 1;
+  }
   if (z.elite) {
     ctx.globalAlpha = 0.55 + 0.25 * Math.sin(t * 6); ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 3;
     ctx.beginPath(); ctx.arc(z.x, z.y, z.r + 6, 0, 6.3); ctx.stroke(); ctx.globalAlpha = 1;
@@ -174,6 +196,7 @@ function drawLevelUpExtras(ctx, g) {
   if (g.banishMode) text(ctx, 'BANISH: tap a card to remove it from this run', cx, y - 34 * s, 15, '#ff8a8a', 'center');
 }
 function choiceIcon(id) {
+  if (id.startsWith('sp:')) return 'star';
   if (id.startsWith('w:') || id.startsWith('p:')) return id.slice(2);
   return { blaster: 'blaster', sock: 'sock', cane: 'cane', antidote: 'cocoa', armor: 'sweater', cloak: 'freeze', speed: 'boots', rapid: 'mittens', shield: 'star' }[id] || 'star';
 }
@@ -194,7 +217,7 @@ function drawIntro(ctx, g) {
   };
   let nLines = 0; for (const ln of I.lines) nLines += countLines(ln);
   const ph = Math.min(UI.h - 16, 62 * s + spriteH + nLines * lineFs * 1.3 + I.lines.length * 8 * s + 80 * s);
-  const isBoss = !!(CONFIG.bosses && CONFIG.bosses[I.kind] && I.kind !== 'schedule');
+  const isBoss = I.kind === 'krampus' || !!(CONFIG.bosses && CONFIG.bosses[I.kind] && I.kind !== 'schedule');
   const pop = Math.min(1, t * 6), py = UI.h / 2 - ph / 2 + (1 - pop) * 40 * s;
   ctx.globalAlpha = pop;
   ctx.fillStyle = '#0b2a45'; rrect(ctx, cx - pw / 2, py, pw, ph, 14 * s); ctx.fill();

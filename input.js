@@ -11,6 +11,7 @@ const Input = {
   captureMove: false,   // set by main: true only while actually playing
   fireBtn: { x: 0, y: 0, r: 0 }, // set by renderer
   specialBtn: { x: 0, y: 0, r: 0 }, // set by renderer
+  reloadBtn: { x: 0, y: 0, r: 0 },  // set by renderer
   noJoyRects: [],       // set by renderer: touches here (pause button) never start the joystick
   down: {},             // active pointers {x,y,ly,moved}
   scrollMode: false,    // set by main on scrolling screens (settings)
@@ -44,6 +45,8 @@ const Input = {
         if (this.noJoyRects.some((r) => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h)) return;
         const sb = this.specialBtn;
         if (sb.r && Math.hypot(x - sb.x, y - sb.y) <= sb.r * 1.25) { this.pressed.push('e'); return; }
+        const rb = this.reloadBtn;
+        if (rb.r && Math.hypot(x - rb.x, y - rb.y) <= rb.r * 1.2) { this.pressed.push('r'); return; }
         const fb = this.fireBtn;
         if (this.fireId === null && Math.hypot(x - fb.x, y - fb.y) <= fb.r * 1.3) this.fireId = e.pointerId;
         else if (!this.joy) this.joy = { id: e.pointerId, ox: x, oy: y, x, y };
@@ -98,8 +101,11 @@ const Input = {
   // Sprint: hold Shift, or push the touch stick past its ring.
   sprinting() {
     if (this.keys['shift']) return true;
-    if (!this.joy) return false;
-    return Math.hypot(this.joy.x - this.joy.ox, this.joy.y - this.joy.oy) > this.JOY_R * 1.15;
+    if (!this.joy) { this.joySprint = false; return false; }
+    // with a gap between "start" and "stop" so a thumb resting near the ring doesn't flicker sprint on/off every frame
+    const l = Math.hypot(this.joy.x - this.joy.ox, this.joy.y - this.joy.oy);
+    if (l > this.JOY_R * 1.2) this.joySprint = true; else if (l < this.JOY_R * 0.95) this.joySprint = false;
+    return !!this.joySprint;
   },
 
   endFrame() { this.pressed.length = 0; this.taps.length = 0; },

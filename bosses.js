@@ -4,9 +4,9 @@
 // and a treasure chest when it goes down.
 //   John Zena - "YOU CAN'T SEE ME!": turns invisible, then winds up and charges in a straight line.
 //               Charging into a tree or wall knocks him silly.
-//   The BFZ   - the Big Frosty Zombie: huge and slow. A growing red ring telegraphs a stomp that stuns
-//               everyone inside it, and he yells for backup now and then.
-//   Krampus   - crouches, then pounces onto the spot you were standing. Helpless for a moment after.
+//   The BFZ   - huge, two full-length pool noodles (long reach). Can't be stunned, but every hit staggers
+//               him until he goes 3s without one; staggered, his tags only stun. Yells for backup.
+// Krampus (late game) is not a boss: an unstoppable snatcher that carries off a squad-mate (updateKrampus).
 
 function bossesInit(g) {
   g.bosses = []; g.bossKills = 0;
@@ -90,34 +90,13 @@ function updateBosses(g, dt) {
         }
         bossSay(g, b, pick(["GET 'EM, BOYS!", 'BACKUP!', 'HORDE, TO ME!']));
       }
-      if (b.act === 'pound') {
-        b.actT -= dt;
-        if (b.actT <= 0) { b.act = null; bfzStomp(g, b, B); }
-      } else {
-        chase(1);
-        if (prey && b.cd <= 0 && d < B.poundRange * 0.85) { b.act = 'pound'; b.actT = B.poundWind; b.cd = rand(B.poundEvery[0], B.poundEvery[1]); bossSay(g, b, 'BFZ SMASH!'); }
-      }
-    } else if (b.boss === 'krampus') {
-      if (b.act === 'crouch') {
-        b.actT -= dt;
-        if (b.actT <= 0) { b.act = 'leap'; b.actT = B.pounceSec; b.air = true; b.sx = b.x; b.sy = b.y; }
-      } else if (b.act === 'leap') {
-        b.actT -= dt;
-        const k = clamp(1 - b.actT / B.pounceSec, 0, 1);
-        b.x = b.sx + (b.tx - b.sx) * k; b.y = b.sy + (b.ty - b.sy) * k; b.lift = Math.sin(k * Math.PI) * 46;
-        if (b.actT <= 0) { b.air = false; b.lift = 0; b.act = 'land'; b.actT = 0.9; krampusLand(g, b, B); }
-      } else if (b.act === 'land') {                  // helpless for a moment after landing
-        b.actT -= dt; if (b.actT <= 0) b.act = null;
-      } else {
-        chase(1);
-        if (prey && b.cd <= 0 && d > B.pounceMin && d < B.pounceMax && segClear(g, b.x, b.y, prey.x, prey.y, 6)) {
-          b.act = 'crouch'; b.actT = B.pounceWind; b.cd = rand(B.pounceEvery[0], B.pounceEvery[1]);
-          const pos = freeSpot(g, prey.x, prey.y, 0, 40, b.r); b.tx = pos.x; b.ty = pos.y; b.face = Math.atan2(b.ty - b.y, b.tx - b.x);
-          if (Math.random() < 0.5) bossSay(g, b, pick(['NAUGHTY!', 'Into the sack!', '*rattles chains*']));
-        }
-      }
+      // two full-length noodles: long reach. Every hit staggers him (slow, and his tags only stun) until
+      // he goes staggerSec without being hit.
+      if (b.stag > 0) { b.stag -= dt; if (b.stag <= 0) bossSay(g, b, pick(['NOW I AM MAD', 'MY TURN', 'NOODLE TIME'])); }
+      b.swing = (b.swing || 0) + dt * (b.stag > 0 ? 3 : 6);
+      chase(b.stag > 0 ? B.staggerSlow : 1);
+      b.reach = B.noodleReach;
     }
-    if (b.act === 'leap') continue;
     if (!prey && !b.act) {                              // nothing to chase: wander
       b.wt -= dt; if (b.wt <= 0) { b.wa = rand(0, 6.28); b.wt = rand(1.5, 3.5); }
       vx = Math.cos(b.wa) * b.speed * 0.4; vy = Math.sin(b.wa) * b.speed * 0.4;
@@ -128,31 +107,67 @@ function updateBosses(g, dt) {
   g.bosses = g.bosses.filter((b) => !b.dead);
 }
 
-// stun (and shove) every human inside the ring
-function bfzStomp(g, b, B) {
-  const p = g.p, R = B.poundRange;
-  g.blasts.push({ x: b.x, y: b.y, r: R, t: 0.45, max: 0.45 }); shake(g, 8); sfx(g, 'stomp');
-  puff(g, b.x, b.y, '#ffffff', 26, 280, 0.6);
-  if (g.phase === 1 && !DEBUG.god && p.invuln <= 0 && p.eff.shield <= 0 && p.eff.cloak <= 0) {
-    const d = Math.hypot(p.x - b.x, p.y - b.y);
-    if (d < R + p.r) {
-      p.stunT = Math.max(p.stunT || 0, B.poundStunSec); sfx(g, 'stun'); say(g, p.x, p.y - 30, 'STOMPED!', '#ffb36b');
-      if (d > 0) { p.x += (p.x - b.x) / d * 50; p.y += (p.y - b.y) / d * 50; resolve(g, p); }
+// ---- Krampus: the unstoppable snatcher (late game) ----
+// Walks in from off-screen, grabs a squad-mate (never you), and carries them off into the dark - they come
+// back as a zombie. Nothing stops him; darts pass through. Stand in his way and he flattens (stuns) you.
+function krampusInit(g) { const K = CONFIG.krampus; g.krampus = null; g.krampusAt = K ? rand(K.at[0], K.at[1]) : Infinity; }
+function summonKrampus(g) {
+  const K = CONFIG.krampus, p = g.p;
+  const victims = g.humans.filter((h) => !h.dead && h.state === 'active');
+  if (!victims.length) return null;
+  const v = victims.reduce((a, h) => (Math.hypot(h.x - p.x, h.y - p.y) < Math.hypot(a.x - p.x, a.y - p.y) ? h : a));
+  const a = rand(0, 6.283), A = CONFIG.arena;
+  const k = { big: true, boss: 'krampus', name: 'KRAMPUS', x: clamp(v.x + Math.cos(a) * 900, 30, A.width - 30), y: clamp(v.y + Math.sin(a) * 900, 30, A.height - 30),
+    r: K.radius, hp: 1, maxHp: 1, stun: 0, flash: 0, face: 0, lift: 0, act: 'hunt', victim: v, sayT: 0 };
+  g.krampus = k; v.krampused = true;
+  if (g.phase === 1) { banner(g, 'KRAMPUS IS COMING FOR ' + (v.name || 'SOMEONE').toUpperCase() + '!', '#ff3b3b', 4); introduce(g, 'krampus'); }
+  sfx(g, 'zanta'); shake(g, 4);
+  return k;
+}
+function updateKrampus(g, dt) {
+  if (g.krampus === undefined) krampusInit(g);
+  const K = CONFIG.krampus; if (!K) return;
+  if (!g.krampus) { if (g.t >= g.krampusAt) { g.krampusAt = g.t + rand(150, 220); summonKrampus(g); } return; }
+  const k = g.krampus, v = k.victim, p = g.p;
+  k.sayT -= dt;
+  if (k.act === 'hunt') {
+    if (!v || v.dead || v.state !== 'active') {           // lost his target: pick another or leave
+      if (v) v.krampused = false;
+      const others = g.humans.filter((h) => !h.dead && h.state === 'active');
+      if (others.length) { k.victim = others[Math.floor(Math.random() * others.length)]; k.victim.krampused = true; } else k.act = 'leave';
+      return;
+    }
+    const dx = v.x - k.x, dy = v.y - k.y, d = Math.hypot(dx, dy) || 1;
+    k.face = Math.atan2(dy, dx);
+    if (k.sayT <= 0 && d < 520) { k.sayT = rand(2.2, 3.4); say(g, k.x, k.y - k.r - 26, nameLine(pick(K.taunt), v.name || 'you'), '#ff4d4d'); }
+    if (d < k.r + v.r + 4) {                              // GRABBED
+      k.act = 'carry'; v.state = 'snatched'; v.possessed = null;
+      const away = Math.atan2(k.y - p.y, k.x - p.x); k.ex = k.x + Math.cos(away) * 1400; k.ey = k.y + Math.sin(away) * 1400;
+      say(g, k.x, k.y - k.r - 26, pick(K.taunt.slice(0, 2)), '#ff4d4d'); sfx(g, 'tag'); shake(g, 5);
+      if (g.phase === 1) banner(g, (v.name || 'A squad-mate') + ' got snatched by Krampus!', '#ff8a8a', 3);
+    } else { k.x += dx / d * K.speed * dt; k.y += dy / d * K.speed * dt; }
+  } else {                                                // carrying the victim off (or just leaving)
+    const tx = k.act === 'carry' ? k.ex : k.x + Math.cos(k.face) * 100, ty = k.act === 'carry' ? k.ey : k.y + Math.sin(k.face) * 100;
+    const dx = tx - k.x, dy = ty - k.y, d = Math.hypot(dx, dy) || 1;
+    k.face = Math.atan2(dy, dx); k.x += dx / d * K.carrySpeed * dt; k.y += dy / d * K.carrySpeed * dt;
+    if (k.act === 'carry' && v) {
+      v.x = k.x - Math.cos(k.face) * 6; v.y = k.y - 18; v.face = k.face + Math.PI;
+      if (k.sayT <= 0) { k.sayT = rand(1.4, 2.2); say(g, v.x, v.y - 30, pick(K.victim), '#cfe6ff'); }
+    }
+    const A = CONFIG.arena, gone = k.x < -60 || k.y < -60 || k.x > A.width + 60 || k.y > A.height + 60 || Math.hypot(k.x - p.x, k.y - p.y) > 1500;
+    if (gone) {
+      if (k.act === 'carry' && v) {                     // he comes back... as one of THEM
+        v.state = 'active'; v.krampused = false; v.x = clamp(k.x, 40, A.width - 40); v.y = clamp(k.y, 40, A.height - 40);
+        tagHuman(g, v, false); say(g, p.x, p.y - 40, (v.name || 'They') + ' joined the horde...', '#ff8a8a');
+      }
+      g.krampus = null; return;
     }
   }
-  for (const h of g.humans) {
-    if (h.dead || h.state !== 'active') continue;
-    const d = Math.hypot(h.x - b.x, h.y - b.y);
-    if (d < R + h.r) { h.stunT = Math.max(h.stunT || 0, B.poundStunSec); if (d > 0) { h.x += (h.x - b.x) / d * 50; h.y += (h.y - b.y) / d * 50; resolve(g, h); } }
+  // he walks THROUGH obstacles and over anyone in his way (stun, not a tag)
+  if (g.phase === 1 && !DEBUG.god && p.invuln <= 0 && !(p.stunT > 0) && (p.x - k.x) ** 2 + (p.y - k.y) ** 2 < (k.r + p.r) ** 2) {
+    p.stunT = 1.2; p.invuln = 1.6; sfx(g, 'stun'); shake(g, 5); say(g, p.x, p.y - 30, 'FLATTENED!', '#ffb36b');
+    const d = Math.hypot(p.x - k.x, p.y - k.y) || 1; p.x += (p.x - k.x) / d * 60; p.y += (p.y - k.y) / d * 60; resolve(g, p);
   }
-}
-
-function krampusLand(g, b, B) {
-  shake(g, 5); puff(g, b.x, b.y, '#ffffff', 18, 200, 0.5); sfx(g, 'stomp');
-  g.blasts.push({ x: b.x, y: b.y, r: B.landR, t: 0.3, max: 0.3 });
-  const p = g.p;
-  if (g.phase === 1 && (p.x - b.x) ** 2 + (p.y - b.y) ** 2 < (B.landR + p.r) ** 2) tagPlayer(g, false);
-  for (const h of g.humans) if (!h.dead && h.state === 'active' && (h.x - b.x) ** 2 + (h.y - b.y) ** 2 < (B.landR + h.r) ** 2) tagHuman(g, h, false);
 }
 
 function debugBoss(g, id) { if (g.mode === 'playing' && CONFIG.bosses[id]) { const b = spawnBoss(g, id); const pos = freeSpot(g, g.p.x, g.p.y, 320, 420, b.r); b.x = pos.x; b.y = pos.y; } }

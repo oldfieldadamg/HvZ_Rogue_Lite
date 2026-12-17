@@ -70,7 +70,7 @@ function drawChars(ctx) {
       if (typeof drawCharIcon === 'function') drawCharIcon(c, ch.id, x + 34 * s, y + h / 2);
       text(c, ch.name, x + 70 * s, y + 20 * s, 18, own ? '#fff' : '#aab', 'left');
       text(c, ch.desc, x + 70 * s, y + 42 * s, 12, '#cfe6ff', 'left', false);
-      text(c, 'E: ' + ch.special.name + ' - ' + ch.special.desc, x + 70 * s, y + 64 * s, 12, '#ffd166', 'left', false);
+      text(c, 'Signature special (find a gold star): ' + ch.special.name + ' - ' + ch.special.desc, x + 70 * s, y + 64 * s, 12, '#ffd166', 'left', false);
       text(c, 'cooldown ' + ch.special.cd + 's', x + 70 * s, y + 82 * s, 11, '#9fc4e8', 'left', false);
       const bw = 104 * s, bh = 38 * s, bx = x + w - bw - 10 * s, by = y + (h - bh) / 2;
       if (sel) cardButton(c, '', 'SELECTED', bx, by, bw, bh, '#555', addBtn, false);

@@ -50,12 +50,13 @@ const CONFIG = {
     { id: 'outlaw', jam: 0.02,  name: 'Dart Zone Outlaw', damage: 1.5, cooldown: 0.38, mag: 5,   reload: 1.0, count: 1, spread: 0,    jitter: 0.02, speed: 560, range: 420, pierce: 0, color: '#fb8500' },
     { id: 'stryfe', jam: 0.012,  name: 'Stryfe',           damage: 1.5, cooldown: 0.25, mag: 14,  reload: 1.5, count: 1, spread: 0,    jitter: 0.05, speed: 580, range: 450, pierce: 0, color: '#ff6b35' },
     { id: 'fdl3', jam: 0.006,    name: 'FDL-3',            damage: 2,   cooldown: 0.16, mag: 22,  reload: 2.0, count: 1, spread: 0,    jitter: 0.06, speed: 620, range: 480, pierce: 1, color: '#e63946' },
-    { id: 'proton', jam: 0.0008, manual: true,  name: 'Proton Pack',      damage: 2.5, cooldown: 0.10, mag: 500, reload: 3.0, count: 2, spread: 0.10, jitter: 0.05, speed: 660, range: 560, pierce: 3, color: '#ffe600', ball: true },  // yellow Rival balls
+    { id: 'proton', jam: 0.0008, manual: true,  name: 'Proton Pack',      damage: 2.5, cooldown: 0.10, mag: 500, reload: 5.5, count: 2, spread: 0.10, jitter: 0.05, speed: 660, range: 560, pierce: 3, color: '#ffe600', ball: true },  // yellow Rival balls
     // MOAB (Mother Of All Blasters): 1000-round minigun, 50 darts per second. Offered from level 'minLevel'.
-    { id: 'moab', jam: 0.0003, manual: true,    name: 'MOAB',             damage: 1.5, cooldown: 0.02, mag: 1000, reload: 5.0, count: 1, spread: 0, jitter: 0.12, speed: 700, range: 520, pierce: 1, color: '#d62828', minLevel: 10 },
+    { id: 'moab', jam: 0.0003, manual: true,    name: 'MOAB',             damage: 1.5, cooldown: 0.02, mag: 1000, reload: 8.0, count: 1, spread: 0, jitter: 0.12, speed: 700, range: 520, pierce: 1, color: '#d62828', minLevel: 10 },
   ],
 
   sock: {                  // sock grenade: lobbed at nearest zombie, AoE + stun
+    carry: 3,              // EVERYONE starts with 3 socks (any mode). A thrown sock lands where it went off: go pick it back up.
     maxLevel: 5,
     cooldown: 4.0,         cooldownPerLevel: -0.4,
     range: 380,            speed: 320,
@@ -135,10 +136,20 @@ const CONFIG = {
       boomer: { hp: 1, speed: 72,  radius: 15, xp: 4, color: '#d9a21b', fromSec: 300, weight: 0.8, max: 3, reach: 42,
                 plants: true, plantSec: 15, circleSec: 1.0, range: 900, ringR: 75,
                 announce: 'BOOMER! Stop it or it will respawn the horde around it.' },
-      // Tank: cannot be eliminated, only stunned.
+      // Tank: cannot be eliminated, only stunned (3s). When a stun wears off it ALWAYS gets one step and a swipe.
       tank:   { hp: 1, speed: 55,  radius: 20, xp: 0, color: '#3d7a37', fromSec: 420, weight: 0.6, max: 3,
-                immortal: true, stunSec: 3, stunImmuneSec: 1.2,
+                immortal: true, stunSec: 3, stunImmuneSec: 1.2, swipeSec: 0.5, swipeReach: 24,
                 announce: 'TANKS! They cannot be eliminated - only stunned. Keep moving.' },
+      // Sapper: can't be stunned and can't tag. Walks to a piece of cover, tears it down, then is done.
+      sapper: { hp: 1, speed: 78, radius: 12, xp: 2, color: '#9a8a4a', fromSec: 240, weight: 0.5, max: 2, sapper: true, sapSec: 2.2,
+                announce: 'SAPPER! It tears down cover - and darts do not stop it.' },
+      // The Demon: can't be stunned. Its tag POSSESSES a squad-mate, who turns on the other humans.
+      demon:  { hp: 1, speed: 86, radius: 13, xp: 5, color: '#a33a3a', fromSec: 300, weight: 0.35, max: 1, demon: true, possessSec: 10,
+                announce: 'THE DEMON! Keep your squad away from it.' },
+      // Jack Sparrow: a tank that stumbles about asking where the rum went. Stun him, then grab his 4 flags.
+      jack:   { hp: 1, speed: 50, radius: 18, xp: 0, color: '#7fa86a', fromSec: 450, weight: 0.5, max: 1, immortal: true, stunSec: 3.5, stunImmuneSec: 1,
+                swipeSec: 0.4, swipeReach: 18, jack: true, flags: ['#e63946', '#ffd166', '#3b9bff', '#7bdc7b'], bootyBrains: 50,
+                announce: 'JACK SPARROW! Stun him and steal all 4 flags for booty.' },
     },
   },
 
@@ -150,7 +161,7 @@ const CONFIG = {
     // Later in the run zombies get sneaky: some duck behind cover, peek out, then rush you, and hunters
     // put on short little bursts of speed as they close in.
     sneak: { fromSec: 330, maxHiders: 6, chance: 0.3, waitSec: [3, 7], peekEvery: [1.1, 2.4], peekSec: 0.6, springDist: 230,
-             burstMult: 1.4, burstSec: 0.3, burstCd: [1.2, 2.8], burstFromSec: 270 },
+             burstMult: 1.15, burstSec: 0.22, burstCd: [3, 6], burstFromSec: 480 },
   },
 
   stages: {
@@ -216,7 +227,23 @@ const CONFIG = {
     runoff: ['What are you doing? Get back here!', '{n}! Get back here!', 'Welp, {n} is definitely dead', 'Where is {n} going?!', 'Bye {n}, it was nice knowing you', '{n} is going rogue!', 'Somebody grab {n}!', '{n}, NO!'],
     runoffSelf: ['I got this!', 'Be right back!', 'I saw a sock!', 'Trust me!', 'Cover me, going in!'],
     back: ["I'm back!", 'Told you I was fine', 'Miss me?', 'That was a bad idea'],
+    demon: ['*laughs*', 'Your darts mean nothing', 'Join me...', 'Who wants to play a game?'],
+    possessed: ['I CAN\'T STOP!', 'Run! I\'m sorry!', 'It\'s making me do it!', 'GET AWAY FROM ME', 'Shoot me, please!'],
+    freed: ["I'm free! Sorry!!", 'Phew. That was weird.', 'I owe you one'],
+    mercy: ['Thank... you...', 'Tell my blaster I loved it', 'Worth it'],
+    sapper: ["Can't stop me!", 'Darts tickle', 'Just doing my job', 'Nice tree. Shame if...'],
+    jack: ['Why is the rum gone?', 'But WHY is the rum always gone?', 'Savvy?', '*hic*', 'This is the day you will always remember...', 'Not all treasure is silver and gold, mate'],
     goneTagged: ['Called it.', 'Yep. {n} is gone.', 'RIP {n}', 'We warned you, {n}!'],
+  },
+
+  // Special moves are a second progression slot: you start WITHOUT one. Gold star gifts show up on the map
+  // (first at 'firstSec'); the first one gives your character's signature move, later ones let you level it
+  // up or swap it for another character's move.
+  specials: {
+    firstSec: 40, everySec: [75, 110], lifeSec: 120,
+    maxLevel: 5,
+    cdPerLevel: 0.85,      // each level: cooldown x0.85
+    powerPerLevel: 0.25,   // each level: +25% radius / damage / socks / wall time
   },
 
   // Rogue-lite meta layer: earn Brains after every run, spend them in the Workshop.
@@ -296,13 +323,21 @@ const CONFIG = {
   // Mid-run bosses (Zanta is still the finale). One boss is picked from each pool when its time comes.
   // Bosses have health bars, their own moves, and drop a treasure chest.
   bosses: {
-    schedule: [{ at: 200, pool: ['zena', 'krampus'] }, { at: 360, pool: ['bfz'] }],
+    schedule: [{ at: 200, pool: ['zena'] }, { at: 360, pool: ['bfz'] }],
     zena: { name: 'John Zena', hp: 90, speed: 96, radius: 20, xp: 30, announce: "JOHN ZENA is here - and you can't see him!",
             hideEvery: [6, 9], hideSec: 2.4, chargeRange: 420, chargeWind: 0.7, chargeSec: 0.6, chargeMult: 3.6, wallStunSec: 2.2 },
-    bfz: { name: 'The BFZ', hp: 220, speed: 50, radius: 34, xp: 50, announce: 'THE BFZ! The Big Frosty Zombie stomps in.',
-           poundRange: 150, poundWind: 1.0, poundEvery: [4.5, 6.5], poundStunSec: 1.2, summonEvery: 15, summonN: 4 },
-    krampus: { name: 'Krampus', hp: 120, speed: 86, radius: 22, xp: 35, announce: 'KRAMPUS has come for the naughty list!',
-               pounceMin: 140, pounceMax: 380, pounceWind: 0.6, pounceSec: 0.55, pounceEvery: [3.5, 5.5], landR: 50 },
+    // The BFZ: two full-length pool noodles. Can't be stunned, but every hit staggers him until he goes
+    // 3 seconds without being hit - and his tags while staggered only STUN a human instead of turning them.
+    bfz: { name: 'The BFZ', hp: 220, speed: 52, radius: 34, xp: 50, announce: 'THE BFZ! Two pool noodles. RUN.',
+           noodleReach: 46, staggerSec: 3, staggerSlow: 0.4, stunHumanSec: 2.5, summonEvery: 18, summonN: 4 },
+  },
+
+  // Late game: Krampus walks in, grabs a squad-mate (never you), and carries them off to join the horde.
+  // Nothing stops him - darts pass right through. Like the yeti on the ski slope: just get out of his way.
+  krampus: {
+    at: [420, 540], speed: 165, carrySpeed: 125, radius: 24,
+    taunt: ["YOU'VE BEEN A NAUGHTY LITTLE HUMAN", "YOU'LL MAKE A GREAT ADDITION TO THE HORDE", 'INTO THE SACK!', 'NAUGHTY LIST, PAGE ONE: {n}', 'NO PRESENTS FOR YOU', 'HO HO... NO.'],
+    victim: ['NOOOO', 'I WANT MOMMY', 'HELP ME!', 'TELL MY MOM I LOVE HER', "I'VE BEEN GOOD! MOSTLY!", 'NOT THE SACK!'],
   },
 
   zanta: {                 // zombie Santa boss
@@ -322,12 +357,16 @@ const CONFIG = {
     shield:  { title: 'SHIELD ZOMBIE', lines: ['Darts bounce off the shield in front.', 'It turns slowly: flank it and shoot it from the side or back.', 'A sock grenade busts the shield.'] },
     spitter: { title: 'SPITTER', lines: ['Stops at range and lobs a dodgeball at you.', 'A hit STUNS you for 5 seconds - unless an ally runs over and touches you.', 'Strafe sideways to dodge.'] },
     boomer:  { title: 'BOOMER', lines: ['Tagging it out makes it PLANT for 15 seconds (orange ring).', 'While planted, every tagged-out zombie runs to it and respawns right away.', 'Lead the fight away from the ring until the timer runs out.'] },
-    tank:    { title: 'TANK', lines: ['Cannot be eliminated - darts only STUN it for a few seconds.', 'Other zombies hide behind it as a dart shield.', 'Stun it, then flank the escorts. Keep moving!'] },
     elite:   { title: 'ELITE ZOMBIE', lines: ['A huge, tough zombie with a health bar.', 'Take it down and it drops a TREASURE CHEST.', 'Chests level up your gear - and evolve maxed weapons.'] },
     conga:   { title: 'CONGA LINE', lines: ['A long line of dancing zombies marches straight across the map.', 'They do not turn - step out of the way, or mow them down for XP.'] },
     zena:    { title: 'JOHN ZENA', lines: ["\"YOU CAN'T SEE ME!\" - he turns invisible for a few seconds (darts pass right through).", 'Then he winds up and CHARGES in a straight line. Sidestep!', 'Make him charge into a tree or wall and he knocks himself silly.'] },
-    bfz:     { title: 'THE BFZ', lines: ['The Big Frosty Zombie: slow, huge, and 220 HP.', 'When the red ring grows under him, get OUT - the stomp stuns everyone inside.', 'Every so often he yells for backup and more zombies show up.'] },
-    krampus: { title: 'KRAMPUS', lines: ['Crouches, then POUNCES onto the spot you were standing.', 'Watch for the landing circle and keep moving.', 'He is helpless for a moment after he lands - unload on him.'] },
+    bfz:     { title: 'THE BFZ', lines: ['Huge, 220 HP, swinging TWO full-length pool noodles.', 'Socks do not stun him. Every dart STAGGERS him until he goes 3 seconds without a hit.', 'While staggered, his noodles only stun you instead of turning you. Keep the darts coming!'] },
+    krampus: { title: 'KRAMPUS', lines: ['He is here for one of your squad-mates, and NOTHING stops him.', 'Darts pass right through. He grabs someone and carries them off to join the horde.', 'Get out of his way - he will flatten you if you stand in his path.'] },
+    sapper:  { title: 'SAPPER', lines: ['Darts do not stop it, and it cannot tag you.', 'It walks to a piece of cover - a tree, a wall, YOUR barricade - and tears it down.', 'Then it is done and walks off. Plan for the cover to disappear.'] },
+    demon:   { title: 'THE DEMON', lines: ['Darts do not stop it. If it tags a squad-mate, they are POSSESSED (purple).', 'The possessed hunts another human. If they tag someone, they are free.', 'You can mercy-shoot a possessed human (manual fire). After 10 seconds the Demon takes them anyway.'] },
+    jack:    { title: 'JACK SPARROW', lines: ['A tank who stumbles around asking why the rum is gone.', 'He wears 4 colored flags. Stun him with darts, then touch him to steal a flag.', 'Grab all 4 without getting tagged for BOOTY: a treasure chest and bonus Brains.'] },
+    tank:    { title: 'TANK', lines: ['Cannot be eliminated - darts only STUN it for 3 seconds.', 'When the stun wears off it ALWAYS gets one step and a swipe - back off first.', 'Other zombies hide behind it as a dart shield. Keep moving!'] },
+    special: { title: 'SPECIAL MOVES', lines: ['A gold star gift just appeared (gold star on the minimap).', 'Grab it to unlock your special move. Later stars level it up or swap it for another one.'] },
     ammo:    { title: 'HARDCORE: LIMITED DARTS', lines: ['You start with 50 darts. Every shot is a dart you have to pick back up.', 'Walk over your spent darts (they glint) to grab them. Gift boxes can hold dart resupplies.', 'MOAB uses darts too (carry up to 500). The Proton Pack has its own 200 balls.'] },
     zanta:   { title: 'ZANTA', lines: ['The boss: zombie Santa with 400 HP.', 'His tag ALWAYS turns you, even with Antidote or Body Armor.', 'Sock grenades stun him. Take him down for bonus Brains!'] },
   },

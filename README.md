@@ -139,6 +139,31 @@ Push to GitHub, then Settings -> Pages -> "Deploy from a branch" -> `main` / roo
 
 **Sneaky late game** (`CONFIG.ai.sneak`): from about 5:30 some zombies duck behind trees/walls/cars, peek out, then spring and rush you, and hunters put on short bursts of speed as they close in.
 
+## V8: specials you find, recoverable socks, the club's special infected
+
+- **Mobile jitter fixed**: in pixel mode the camera is locked to the player's pixel-snapped spot (before, the
+  player and camera rounded separately and hopped a pixel back and forth). The touch sprint ring has a gap
+  between turning on and off, and speed changes ease in.
+- **Special moves are a second progression slot.** You start without one. Gold star gifts appear (first at
+  ~40s, gold star on the minimap): the first gives your character's signature move, later ones level it up
+  (faster recharge, harder hit) or swap it for another character's move.
+- **Everyone carries 3 socks**, in every mode. A thrown sock lands where it went off; walk near it and it
+  flies back to you (pickup range, like XP gems). Hardcore darts are pulled in the same way.
+- **Reloading**: R (or the RELOAD touch button) reloads any blaster except the Jolt. Proton Pack 5.5s, MOAB 8s.
+- Zombie speed bursts are milder (x1.15) and only from 8:00.
+- A squad-mate never gets the name you typed in.
+- From the club's special infected list:
+  - **Tank**: still a 3s stun only, but it always gets one step and a swipe when the stun wears off.
+  - **Sapper**: darts don't stop it and it can't tag; it tears down a piece of cover (your barricade first), then walks off.
+  - **The Demon**: darts don't stop it; its tag *possesses* a squad-mate, who hunts another human. Tagging someone frees them;
+    you can mercy-shoot them; after 10s the Demon takes them.
+  - **The BFZ**: two full-length pool noodles (long reach), keeps his health bar. Can't be stunned, but every hit
+    staggers him until 3s without one, and while staggered his tags only stun you.
+  - **Jack Sparrow** (late): a stumbling tank asking where the rum went. Stun him and touch him to steal his 4 flags;
+    all 4 = a chest and +50 Brains.
+- **Krampus** (late game, 7:00-9:00): walks in, grabs a squad-mate (never you), and carries them off to join the horde.
+  Nothing stops him; stand in his way and he flattens you.
+
 ## Leaderboard
 
 Default: each device keeps its own top 10 in `localStorage`.

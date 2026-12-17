@@ -10,17 +10,7 @@ function drawBoss(ctx, b, t) {
     ctx.globalAlpha = 0.25 + 0.35 * k; ctx.strokeStyle = '#ff3b3b'; ctx.lineWidth = b.r * 1.6; ctx.lineCap = 'butt';
     ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.lineTo(b.x + b.cx * L, b.y + b.cy * L); ctx.stroke(); ctx.globalAlpha = 1;
   }
-  if (b.boss === 'bfz' && b.act === 'pound') {          // stomp telegraph: a ring that fills up
-    const k = 1 - b.actT / B.poundWind;
-    ctx.fillStyle = 'rgba(255,40,40,' + (0.12 + 0.2 * k) + ')'; ctx.beginPath(); ctx.arc(b.x, b.y, B.poundRange * k, 0, 6.3); ctx.fill();
-    ctx.strokeStyle = '#ff3b3b'; ctx.lineWidth = 3; ctx.setLineDash([10, 8]); ctx.beginPath(); ctx.arc(b.x, b.y, B.poundRange, 0, 6.3); ctx.stroke(); ctx.setLineDash([]);
-  }
-  if (b.boss === 'krampus' && (b.act === 'crouch' || b.act === 'leap')) {   // landing marker
-    const pulse = 0.5 + 0.5 * Math.sin(t * 20);
-    ctx.strokeStyle = 'rgba(255,60,60,' + (0.5 + 0.4 * pulse) + ')'; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.arc(b.tx, b.ty, B.landR, 0, 6.3); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(b.tx - 10, b.ty); ctx.lineTo(b.tx + 10, b.ty); ctx.moveTo(b.tx, b.ty - 10); ctx.lineTo(b.tx, b.ty + 10); ctx.stroke();
-  }
+  if (b.boss === 'bfz') drawNoodles(ctx, b, B, t, false);
   ctx.globalAlpha = b.hidden ? 0.1 + 0.06 * Math.sin(t * 9) : b.stun > 0 ? 0.65 : 1;
   shadow(ctx, b.x, b.y, b.r * (b.lift ? 0.8 : 1), 1.2);
   const ang = b.act === 'wind' || b.act === 'crouch' ? b.face : (b.fa !== undefined ? b.fa : b.face);
@@ -31,11 +21,37 @@ function drawBoss(ctx, b, t) {
     ctx.beginPath(); ctx.arc(b.x, b.y, b.r + 6, 0, 6.3); ctx.stroke();
   }
   ctx.globalAlpha = 1;
+  if (b.boss === 'bfz') drawNoodles(ctx, b, B, t, true);
+  if (b.stag > 0) { ctx.fillStyle = '#ffd166'; ctx.font = 'bold 12px system-ui, Arial, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('STAGGERED', b.x, b.y + b.r + 16); }
   if (b.stun > 0) { ctx.strokeStyle = CONFIG.theme.gold; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(b.x, b.y - b.r - 14, 10, t * 8, t * 8 + 4.5); ctx.stroke(); }
 }
 
+// The BFZ's two full-length pool noodles, swinging. Back ones drawn behind him, front ones over him.
+function drawNoodles(ctx, b, B, t, front) {
+  const L = b.r + (B ? B.noodleReach : 46) + 10, sw = Math.sin((b.swing || t * 4)) * 0.6, f = b.fa !== undefined ? b.fa : b.face;
+  for (const side of [-1, 1]) {
+    const a = f + side * (0.9 + sw * side), hx = b.x + Math.cos(f + side * 1.4) * b.r * 0.8, hy = b.y - b.r * 0.6 + Math.sin(f + side * 1.4) * b.r * 0.5;
+    if ((Math.sin(a) > 0) !== front) continue;
+    ctx.strokeStyle = side < 0 ? '#ff5fb8' : '#3bd1ff'; ctx.lineWidth = 9; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(hx, hy); ctx.quadraticCurveTo(hx + Math.cos(a - side * 0.4) * L * 0.6, hy + Math.sin(a - side * 0.4) * L * 0.6, hx + Math.cos(a) * L, hy + Math.sin(a) * L); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 3; ctx.stroke();
+  }
+}
+// Krampus the snatcher: drawn through obstacles, with a sack.
+function drawKrampus(ctx, k, t) {
+  shadow(ctx, k.x, k.y, k.r, 1.2);
+  if (CONFIG.visual.sprites) Sprites.boss(ctx, k, k.face, false); else disc(ctx, k.x, k.y, k.r, '#5a3434', '#1a1212');
+  const bx = k.x - Math.cos(k.face) * k.r * 0.9, by = k.y - k.r * 0.4;   // sack on his back
+  ctx.fillStyle = '#7a5a3a'; ctx.strokeStyle = '#2a1a0e'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.ellipse(bx, by, k.r * 0.6, k.r * 0.75, 0, 0, 6.3); ctx.fill(); ctx.stroke();
+  if (k.act === 'hunt' && k.victim) {                   // red line to his target
+    ctx.globalAlpha = 0.35 + 0.2 * Math.sin(t * 10); ctx.strokeStyle = '#ff3b3b'; ctx.lineWidth = 2; ctx.setLineDash([8, 10]);
+    ctx.beginPath(); ctx.moveTo(k.x, k.y); ctx.lineTo(k.victim.x, k.victim.y); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
+  }
+}
+
 // Fake boss for the explainer card.
-function fakeBoss(id) { const B = CONFIG.bosses[id]; return { big: true, boss: id, name: B.name, x: 0, y: 0, r: B.radius, hp: 1, maxHp: 1, stun: 0, flash: 0, face: Math.PI / 2, lift: 0 }; }
+function fakeBoss(id) { const B = CONFIG.bosses[id] || Object.assign({ name: 'KRAMPUS' }, CONFIG.krampus); return { big: true, boss: id, name: B.name, x: 0, y: 0, r: B.radius, hp: 1, maxHp: 1, stun: 0, flash: 0, face: Math.PI / 2, lift: 0 }; }
 
 // Top-of-screen health bars: Zanta and every boss on the field.
 function drawBossBars(ctx, g) {

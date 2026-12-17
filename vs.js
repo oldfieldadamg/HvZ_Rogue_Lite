@@ -61,13 +61,13 @@ function addPassive(g, id) {
   }
 }
 
-function rerollChoices(g) { if (g.mode !== 'levelup' || g.rerolls <= 0) return; g.rerolls--; g.choices = pickChoices(g); g.banishMode = false; }
+function rerollChoices(g) { if (g.mode !== 'levelup' || g.rerolls <= 0 || g.spChoice) return; g.rerolls--; g.choices = pickChoices(g); g.banishMode = false; }
 function skipLevel(g) {
-  if (g.mode !== 'levelup' || g.skips <= 0) return;
+  if (g.mode !== 'levelup' || g.skips <= 0 || g.spChoice) return;
   g.skips--; g.coins += CONFIG.vs.coins.skipCoins; g.choices = null; g.mode = 'playing'; g.banishMode = false;
   say(g, g.p.x, g.p.y - 30, '+' + CONFIG.vs.coins.skipCoins + ' candy coins', '#ffd166');
 }
-function toggleBanish(g) { if (g.mode === 'levelup' && g.banishes > 0) g.banishMode = !g.banishMode; }
+function toggleBanish(g) { if (g.mode === 'levelup' && g.banishes > 0 && !g.spChoice) g.banishMode = !g.banishMode; }
 function banishChoice(g, i) {
   const c = g.choices && g.choices[i]; if (!c || g.banishes <= 0) return;
   g.banishes--; g.banished[c.id] = true; g.banishMode = false;
