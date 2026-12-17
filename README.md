@@ -15,11 +15,12 @@ python -m http.server 8000     # then open http://localhost:8000
 **Controls**
 - Computer: WASD / arrows to move. Blasters fire automatically. Space or mouse click = manual shot (click aims at the cursor).
 - Phone: drag anywhere to move (virtual joystick). Blasters fire automatically. FIRE button = manual shot.
-- Debug (desktop only): `]` skips 1 minute, `L` forces a level-up.
+- **Esc / P** or the pause button: pause menu (Resume, Settings/Debug, Restart, Quit). The game also auto-pauses when the tab is hidden.
+- Debug (desktop only): `]` skips 1 minute, `L` forces a level-up. More in the Settings screen.
 
 ## The run (10 minutes)
 
-1. **Phase 1 - human.** Survive growing zombie hordes in a large fenced arena full of trees, snowmen, gift stacks and candy-cane fences (scrolls with you; minimap top right). Shot zombies drop XP and respawn after 5 s. Level up -> pick 1 of 3 upgrades.
+1. **Phase 1 - human.** Survive growing zombie hordes in a large fenced arena full of trees, snowmen, gift stacks and candy-cane fences (scrolls with you; minimap top right). Zombies wear **orange bandanas**. A shot zombie drops XP, takes its bandana off, walks away for 5 s, then comes back (maybe as a different type). The zombie count is **fixed** (default 30, tunable in Settings), so the horde is constantly cycling. Zombies get faster the longer the run goes (+6% per minute by default). Spent darts stay on the ground. Level up -> pick 1 of 3 upgrades.
 2. **One tag turns you into a zombie.** Antidote (+1 tag) and Body Armor (+1 tag) stack, up to 3 tags total. Shield power-up = temporary invulnerability.
 3. **Phase 2 - zombie.** For the rest of the 10 minutes, hunt computer-controlled human survivors (they flee and shoot back; if they shoot you down you respawn after 5 s). They respawn too.
 4. **Zanta** (zombie Santa) arrives at minute 8. Darts and canes wear his health bar down; sock grenades stun him. He ignores armor/antidote. If you are still a human at 10:00 the run goes into **overtime** until Zanta is dead (humans win) or he tags you.
@@ -32,11 +33,17 @@ python -m http.server 8000     # then open http://localhost:8000
 - Other weapons: Sock Grenade (lobbed AoE + stun), Candy Cane (spinning melee) - both level up
 - Present drops (random): speed boost, rapid fire, shield, antidote, body armor, cloak
 - **Cloak** (blue glow stick): zombies and Zanta ignore you and *all auto-fire stops* until you fire manually, which reveals you.
-- Zombies: basic, fast, tank
+- Blasters: Jolt -> Outlaw (just faster fire) -> Stryfe -> FDL-3 -> Proton Pack (fires yellow Rival balls)
+- Zombies, arriving roughly a minute apart (times and caps are in `config.js` / Settings):
+  - basic; **fast** (0:45)
+  - **noodle** (1:30): waves a pool noodle, so it can tag from farther away
+  - **shield** (3:00): darts bounce off its front and it turns slowly, so flank it, or bust the shield with a sock grenade
+  - **boomer** (5:00): one hit plants it in place for 15 s, swinging its staff and shouting BOOM. Zombies you tag run to it, circle it, and respawn instantly. Dangerous to walk near
+  - **tank** (7:00): cannot be eliminated, only stunned for 3 s
 
 ## Tuning / adding your club's rules
 
-Everything lives in [`config.js`](config.js): weapons, zombie stats and spawn mix, upgrade weights, Zanta, timing (run length, Zanta arrival, respawn delays), arena size and seed, XP curve, theme colors. No code changes needed for balance edits.
+Everything lives in [`config.js`](config.js), and the most useful values can also be changed live from **Settings** (title screen or pause menu; saved in the browser, with Reset Defaults): weapons, zombie stats and spawn mix, upgrade weights, Zanta, timing (run length, Zanta arrival, respawn delays), arena size and seed, XP curve, theme colors. No code changes needed for balance edits.
 
 ## Files
 
@@ -48,6 +55,7 @@ Everything lives in [`config.js`](config.js): weapons, zombie stats and spawn mi
 | `render.js` | Drawing and HUD |
 | `input.js` | Keyboard, mouse, touch |
 | `storage.js` | localStorage saves + optional shared leaderboard |
+| `settings.js` | Settings/debug screen definitions and saving |
 | `main.js` | Screens and main loop |
 
 ## Deploy to GitHub Pages

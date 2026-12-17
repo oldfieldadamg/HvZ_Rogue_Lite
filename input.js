@@ -10,6 +10,10 @@ const Input = {
   fireId: null,         // touch pointer id holding the FIRE button
   captureMove: false,   // set by main: true only while actually playing
   fireBtn: { x: 0, y: 0, r: 0 }, // set by renderer
+  noJoyRects: [],       // set by renderer: touches here (pause button) never start the joystick
+  down: {},             // active pointers {x,y,ly,moved}
+  scrollMode: false,    // set by main on scrolling screens (settings)
+  scrollDy: 0,
   isTouch: false,
   JOY_R: 60,
 
@@ -26,15 +30,17 @@ const Input = {
 
     canvas.style.touchAction = 'none';
     canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+    canvas.addEventListener('wheel', (e) => { if (this.scrollMode) { this.scrollDy += e.deltaY; e.preventDefault(); } }, { passive: false });
     canvas.addEventListener('pointerdown', (e) => {
       const x = e.clientX, y = e.clientY;
-      this.taps.push({ x, y });
+      this.down[e.pointerId] = { x, y, ly: y, moved: 0 };
       if (e.pointerType === 'mouse') {
         this.mouse.x = x; this.mouse.y = y;
         if (e.button === 0) this.mouse.down = true;
       } else {
         this.isTouch = true;
-        if (!this.captureMove) return;
+        if (!this.captureMove) { try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ } return; }
+        if (this.noJoyRects.some((r) => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h)) return;
         const fb = this.fireBtn;
         if (this.fireId === null && Math.hypot(x - fb.x, y - fb.y) <= fb.r * 1.3) this.fireId = e.pointerId;
         else if (!this.joy) this.joy = { id: e.pointerId, ox: x, oy: y, x, y };
@@ -42,10 +48,19 @@ const Input = {
       try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
     });
     canvas.addEventListener('pointermove', (e) => {
+      const d = this.down[e.pointerId];
+      if (d) {
+        d.moved = Math.max(d.moved, Math.hypot(e.clientX - d.x, e.clientY - d.y));
+        if (this.scrollMode) this.scrollDy -= e.clientY - d.ly;
+        d.ly = e.clientY;
+      }
       if (e.pointerType === 'mouse') { this.mouse.x = e.clientX; this.mouse.y = e.clientY; }
       else if (this.joy && this.joy.id === e.pointerId) { this.joy.x = e.clientX; this.joy.y = e.clientY; }
     });
     const up = (e) => {
+      const d = this.down[e.pointerId];
+      if (d && e.type === 'pointerup' && d.moved < 12) this.taps.push({ x: e.clientX, y: e.clientY });  // a tap, not a drag
+      delete this.down[e.pointerId];
       if (e.pointerType === 'mouse') { if (e.button === 0) this.mouse.down = false; }
       else {
         if (this.joy && this.joy.id === e.pointerId) this.joy = null;

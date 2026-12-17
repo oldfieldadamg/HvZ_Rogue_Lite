@@ -1,0 +1,106 @@
+'use strict';
+// Tunable values editable in the Settings screen (title or pause menu). Changes apply
+// to CONFIG immediately and are saved in this browser. Defaults live in config.js.
+const Settings = {
+  scroll: 0,
+  defaults: {},
+  defs: [
+    { group: 'Zombies' },
+    { path: 'zombies.count', label: 'Zombie count (fixed)', step: 5, min: 0, max: 250 },
+    { path: 'zombies.outSec', label: 'Respawn delay (s)', step: 1, min: 1, max: 60 },
+    { path: 'zombies.speedScalePerMin', label: 'Speed gain per minute', step: 0.01, min: 0, max: 0.5, pct: true },
+    { path: 'zombies.aggroRange', label: 'Aggro range (px)', step: 100, min: 200, max: 3000 },
+    { group: 'Special zombies (arrival time / max alive)' },
+    { path: 'zombies.types.fast.fromSec', label: 'Fast: arrives (s)', step: 15, min: 0, max: 1200 },
+    { path: 'zombies.types.noodle.fromSec', label: 'Noodle: arrives (s)', step: 15, min: 0, max: 1200 },
+    { path: 'zombies.types.noodle.max', label: 'Noodle: max alive', step: 1, min: 0, max: 60 },
+    { path: 'zombies.types.noodle.reach', label: 'Noodle: reach (px)', step: 5, min: 0, max: 120 },
+    { path: 'zombies.types.shield.fromSec', label: 'Shield: arrives (s)', step: 15, min: 0, max: 1200 },
+    { path: 'zombies.types.shield.max', label: 'Shield: max alive', step: 1, min: 0, max: 60 },
+    { path: 'zombies.types.shield.turnRate', label: 'Shield: turn rate (rad/s)', step: 0.1, min: 0.1, max: 6 },
+    { path: 'zombies.types.shield.shieldArc', label: 'Shield: cover (half-arc rad)', step: 0.1, min: 0.1, max: 3 },
+    { path: 'zombies.types.boomer.fromSec', label: 'Boomer: arrives (s)', step: 15, min: 0, max: 1200 },
+    { path: 'zombies.types.boomer.max', label: 'Boomer: max alive', step: 1, min: 0, max: 20 },
+    { path: 'zombies.types.boomer.plantSec', label: 'Boomer: stays planted (s)', step: 1, min: 1, max: 120 },
+    { path: 'zombies.types.tank.fromSec', label: 'Tank: arrives (s)', step: 15, min: 0, max: 1200 },
+    { path: 'zombies.types.tank.max', label: 'Tank: max alive', step: 1, min: 0, max: 20 },
+    { path: 'zombies.types.tank.stunSec', label: 'Tank: stun time (s)', step: 0.5, min: 0.5, max: 20 },
+    { group: 'Run' },
+    { path: 'run.durationSec', label: 'Run length (s)', step: 60, min: 60, max: 3600 },
+    { path: 'run.zantaSpawnSec', label: 'Zanta arrives (s)', step: 30, min: 0, max: 3600 },
+    { path: 'zanta.hp', label: 'Zanta health', step: 50, min: 50, max: 5000 },
+    { path: 'zanta.speed', label: 'Zanta speed', step: 5, min: 10, max: 200 },
+    { group: 'Player and humans' },
+    { path: 'player.speed', label: 'Player speed', step: 10, min: 60, max: 400 },
+    { path: 'player.baseTags', label: 'Starting tags', step: 1, min: 1, max: 5 },
+    { path: 'player.maxTags', label: 'Max tags (stacking)', step: 1, min: 1, max: 8 },
+    { path: 'humans.count', label: 'AI humans (zombie phase)', step: 1, min: 1, max: 40 },
+    { path: 'humans.respawnSec', label: 'AI human respawn (s)', step: 5, min: 1, max: 120 },
+    { path: 'darts.maxOnGround', label: 'Darts kept on ground', step: 50, min: 0, max: 1000 },
+    { group: 'Debug' },
+    { toggle: 'god', label: 'God mode (cannot be tagged)' },
+    { toggle: 'hitboxes', label: 'Show hitboxes and states' },
+    { toggle: 'stats', label: 'Show FPS and counts' },
+    { group: 'Debug actions (needs a run in progress)', needsGame: true },
+    { action: 'spawn:fast', label: 'Spawn fast zombie', needsGame: true },
+    { action: 'spawn:noodle', label: 'Spawn noodle zombie', needsGame: true },
+    { action: 'spawn:shield', label: 'Spawn shield zombie', needsGame: true },
+    { action: 'spawn:boomer', label: 'Spawn boomer', needsGame: true },
+    { action: 'spawn:tank', label: 'Spawn tank', needsGame: true },
+    { action: 'skip', label: 'Skip ahead 1 minute', needsGame: true },
+    { action: 'zanta', label: 'Jump to Zanta arrival', needsGame: true },
+    { action: 'level', label: 'Level up now', needsGame: true },
+    { action: 'gear', label: 'Give antidote + body armor', needsGame: true },
+    { action: 'cloak', label: 'Give cloak', needsGame: true },
+  ],
+
+  getPath(path) {
+    let o = CONFIG; const k = path.split('.');
+    for (let i = 0; i < k.length - 1; i++) { o = o[k[i]]; if (o == null) return undefined; }
+    return o[k[k.length - 1]];
+  },
+  setPath(path, v) {
+    let o = CONFIG; const k = path.split('.');
+    for (let i = 0; i < k.length - 1; i++) { o = o[k[i]]; if (o == null) return; }
+    o[k[k.length - 1]] = v;
+  },
+  decimals(step) { return (String(step).split('.')[1] || '').length; },
+  format(d) {
+    const v = this.getPath(d.path);
+    if (v === undefined) return '-';
+    return d.pct ? Math.round(v * 100) + '%' : String(+v.toFixed(this.decimals(d.step)));
+  },
+
+  init() {
+    for (const d of this.defs) if (d.path) this.defaults[d.path] = this.getPath(d.path);
+    const saved = Store.load().settings || {};
+    for (const p in saved) if (p in this.defaults && typeof saved[p] === 'number') this.setPath(p, saved[p]);
+  },
+  persist() {
+    const out = {};
+    for (const p in this.defaults) { const v = this.getPath(p); if (v !== this.defaults[p]) out[p] = v; }
+    const d = Store.load(); d.settings = out; Store.save(d);
+  },
+  change(i, dir) {
+    const d = this.defs[i]; if (!d || !d.path) return;
+    const cur = this.getPath(d.path); if (cur === undefined) return;
+    const dec = this.decimals(d.step);
+    this.setPath(d.path, +clamp(cur + dir * d.step, d.min, d.max).toFixed(dec));
+    this.persist();
+  },
+  toggle(i) { const d = this.defs[i]; if (d && d.toggle) DEBUG[d.toggle] = !DEBUG[d.toggle]; },
+  reset() {
+    for (const p in this.defaults) this.setPath(p, this.defaults[p]);
+    this.persist();
+  },
+  action(id, g) {
+    if (!g || g.mode === 'end') return;
+    const [kind, arg] = id.split(':');
+    if (kind === 'spawn') debugSpawn(g, arg);
+    else if (kind === 'skip') skipTime(g, CONFIG.run.debugSkipSec);
+    else if (kind === 'zanta') g.t = Math.max(g.t, CONFIG.run.zantaSpawnSec - 1);
+    else if (kind === 'level') debugLevelUp(g);
+    else if (kind === 'gear' && g.phase === 1) { g.p.antidote = true; g.p.armor = true; }
+    else if (kind === 'cloak' && g.phase === 1) g.p.eff.cloak = CONFIG.powerups.cloak.sec;
+  },
+};

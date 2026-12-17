@@ -37,10 +37,10 @@ const CONFIG = {
   // upgrade moves one step up the list.
   blasters: [
     { id: 'jolt',   name: 'Jolt',             damage: 1.5, cooldown: 0.6 , count: 1, spread: 0,    jitter: 0,    speed: 540, range: 380, pierce: 0, color: '#ffb703' },
-    { id: 'outlaw', name: 'Dart Zone Outlaw', damage: 1.5, cooldown: 0.55, count: 2, spread: 0.16, jitter: 0.02, speed: 560, range: 420, pierce: 0, color: '#fb8500' },
-    { id: 'stryfe', name: 'Stryfe',           damage: 1.5, cooldown: 0.28, count: 1, spread: 0,    jitter: 0.05, speed: 580, range: 450, pierce: 0, color: '#ff6b35' },
+    { id: 'outlaw', name: 'Dart Zone Outlaw', damage: 1.5, cooldown: 0.38, count: 1, spread: 0,    jitter: 0.02, speed: 560, range: 420, pierce: 0, color: '#fb8500' },
+    { id: 'stryfe', name: 'Stryfe',           damage: 1.5, cooldown: 0.25, count: 1, spread: 0,    jitter: 0.05, speed: 580, range: 450, pierce: 0, color: '#ff6b35' },
     { id: 'fdl3',   name: 'FDL-3',            damage: 2,   cooldown: 0.16, count: 1, spread: 0,    jitter: 0.06, speed: 620, range: 480, pierce: 1, color: '#e63946' },
-    { id: 'proton', name: 'Proton Pack',      damage: 2.5, cooldown: 0.10, count: 2, spread: 0.10, jitter: 0.05, speed: 660, range: 560, pierce: 3, color: '#4cc9f0' },
+    { id: 'proton', name: 'Proton Pack',      damage: 2.5, cooldown: 0.10, count: 2, spread: 0.10, jitter: 0.05, speed: 660, range: 560, pierce: 3, color: '#ffe600', ball: true }  // yellow Rival balls,
   ],
 
   sock: {                  // sock grenade: lobbed at nearest zombie, AoE + stun
@@ -78,25 +78,40 @@ const CONFIG = {
   },
 
   zombies: {
-    types: {
-      basic: { hp: 3,  speed: 70,  radius: 12, xp: 1, color: '#6fbf4f' },
-      fast:  { hp: 2,  speed: 125, radius: 10, xp: 2, color: '#b7e34f' },
-      tank:  { hp: 14, speed: 45,  radius: 20, xp: 5, color: '#3d7a37' },
-    },
-    // Spawn mix by time; the last entry whose 'from' <= elapsed is used.
-    waves: [
-      { from: 0,   weights: { basic: 1 } },
-      { from: 90,  weights: { basic: 4, fast: 1 } },
-      { from: 240, weights: { basic: 4, fast: 2, tank: 1 } },
-      { from: 420, weights: { basic: 3, fast: 2, tank: 2 } },
-    ],
-    baseCount: 8,          // zombies alive at t=0 ...
-    perMinute: 10,         // ... growing by this much per minute
-    maxCount: 130,
-    respawnSec: 5,         // shot zombies come back after this long
+    // Fixed population: shot zombies take off their orange bandana, walk away for
+    // 'outSec' seconds, then come back (possibly as a different type). The total
+    // never changes, so the horde is "constantly respawning".
+    count: 30,
+    outSec: 5,
+    speedScalePerMin: 0.06, // every minute zombies get this much faster (0.06 = +6%/min)
     aggroRange: 800,
-    speedScalePerMin: 0.03,
-    spawnMinDist: 500, spawnMaxDist: 900,
+    spawnMinDist: 450, spawnMaxDist: 1500,
+    // A type becomes available at 'fromSec'. 'weight' = how often it is rolled when a
+    // zombie (re)spawns; 'max' = most of this type alive at once.
+    types: {
+      basic:  { hp: 3, speed: 70,  radius: 12, xp: 1, color: '#6fbf4f', fromSec: 0,   weight: 4 },
+      fast:   { hp: 2, speed: 125, radius: 10, xp: 2, color: '#b7e34f', fromSec: 45,  weight: 2,
+                announce: 'Fast zombies are on the loose!' },
+      // Noodle zombie: waves a pool noodle, so it can tag from farther away.
+      noodle: { hp: 3, speed: 78,  radius: 12, xp: 3, color: '#76c25a', fromSec: 90,  weight: 1.5, max: 10, reach: 34,
+                announce: 'Noodle zombies: long reach, keep your distance!' },
+      // Shield zombie: darts bounce off its front. Turns slowly, so flank it, or use a sock bomb to bust the shield.
+      shield: { hp: 3, speed: 62,  radius: 14, xp: 3, color: '#5fae52', fromSec: 180, weight: 1.5, max: 8,
+                shield: true, shieldArc: 1.0, turnRate: 1.2,
+                announce: 'Shield zombies: flank them or bust the shield with a sock bomb!' },
+      // Boomer: one hit and it plants for 'plantSec'. Tagged-out zombies run to it, circle it, and respawn instantly.
+      boomer: { hp: 2, speed: 60,  radius: 15, xp: 4, color: '#d9a21b', fromSec: 300, weight: 0.8, max: 3, reach: 42,
+                plants: true, plantSec: 15, circleSec: 1.0, range: 900, ringR: 75,
+                announce: 'BOOMER! Stop it or it will respawn the horde around it.' },
+      // Tank: cannot be eliminated, only stunned.
+      tank:   { hp: 1, speed: 45,  radius: 20, xp: 0, color: '#3d7a37', fromSec: 420, weight: 0.6, max: 3,
+                immortal: true, stunSec: 3, stunImmuneSec: 1.2,
+                announce: 'TANKS! They cannot be eliminated - only stunned. Keep moving.' },
+    },
+  },
+
+  darts: {
+    maxOnGround: 400,      // spent darts stay on the ground (oldest vanish past this many)
   },
 
   zanta: {                 // zombie Santa boss
@@ -154,3 +169,6 @@ const CONFIG = {
     ui: '#102030',
   },
 };
+
+// Debug flags (toggled in the pause > Settings menu; not saved).
+const DEBUG = { god: false, hitboxes: false, stats: false };
