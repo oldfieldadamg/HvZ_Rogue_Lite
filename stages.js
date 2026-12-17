@@ -143,7 +143,7 @@ function stageDartHit(g, x, y) {
   const o = obstacleAt(g, x + 0.01, y + 0.01) || obstacleAt(g, x, y);
   if (!o || o.kind !== 'car') return;
   if ((o.alarmT || 0) > 0) { o.alarmT = Math.max(o.alarmT, 4); return; }
-  o.alarmT = 6;
+  o.alarmT = 6; sfx(g, 'alarm');
   emitNoise(g, o.x + o.w / 2, o.y + o.h / 2, 950);
   say(g, o.x + o.w / 2, o.y - 10, 'WEE-OO WEE-OO!', '#ff6b6b');
   if (g.phase === 1 && Math.random() < 0.5) say(g, g.p.x, g.p.y - 34, pick(['Oops.', 'Not the car!', "That's gonna draw a crowd...", 'My bad!']), '#cfe6ff');

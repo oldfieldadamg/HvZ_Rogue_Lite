@@ -86,6 +86,7 @@ function zombieBrain(g, z, def, dt, scale) {
     const canLunge = AI.lunge && !def.immortal && !def.shield && !def.plants && !def.spit;
     if (canLunge && d < AI.lungeRange * (def.speed > 120 ? 1.25 : 1) && d > 30 && z.lcd <= 0 && !(z.ls > 0) && segClear(g, z.x, z.y, t.x, t.y, z.r)) {
       z.lw = AI.lungeWind; z.lcd = rand(2.4, 4.4) * (def.speed > 120 ? 0.7 : 1); z.lgx = dx / d; z.lgy = dy / d;
+      if (t === g.p) sfx(g, 'lunge');
       return { vx: 0, vy: 0, want: Math.atan2(dy, dx) };
     }
     dir = steerDir(g, z, t);

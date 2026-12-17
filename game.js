@@ -111,7 +111,7 @@ function newGame(run) {
   const A = CONFIG.arena, P = CONFIG.player;
   run = run || (typeof Meta !== 'undefined' && Meta.p ? Meta.runConfig() : defaultRun());
   const g = {
-    run, mods: run.mods, noises: [], marks: [], power: 0, shake: 0, balls: [], beams: [], spitT: 0, chatT: 0,
+    run, mods: run.mods, sfx: [], noises: [], marks: [], power: 0, shake: 0, balls: [], beams: [], spitT: 0, chatT: 0,
     obstacles: [], zones: [], stage: null, nav: null,
     t: 0, phase: 1, mode: 'playing', // mode: playing | levelup | end
     p: {
@@ -175,6 +175,7 @@ function trackPrints(g) {
 }
 
 function tagsLeft(g) { return CONFIG.player.baseTags + (g.p.antidote ? 1 : 0) + (g.p.armor ? 1 : 0); }
+function sfx(g, name) { if (g.sfx && g.sfx.length < 40) g.sfx.push(name); }
 function say(g, x, y, text, color) { g.floaters.push({ x, y, text, color: color || '#fff', t: 1.3 }); }
 function banner(g, text, color, sec) { g.banner = { text, color: color || '#fff', t: sec || 3 }; }
 
@@ -485,7 +486,7 @@ function damageEnemy(g, e, dmg, byPlayer) {
   }
   if (e.state !== 'active') return;
   const def = CONFIG.zombies.types[e.type];
-  e.flash = 0.1; puff(g, e.x, e.y, '#c8f2a0', 3, 70, 0.3);
+  e.flash = 0.1; puff(g, e.x, e.y, '#c8f2a0', 3, 70, 0.3); if (byPlayer) sfx(g, 'hit');
   if ((g.J || 0) > 0.05) confetti(g, e.x, e.y, 2 + Math.floor(g.J * 12), 150 + g.J * 150, 0.4 + g.J * 0.4);
   if (def.immortal) { stunEnemy(e, def.stunSec, def.stunSec); return; }   // tanks can only be stunned
   e.hp -= dmg;
@@ -493,7 +494,7 @@ function damageEnemy(g, e, dmg, byPlayer) {
   if (e.elite) { reward(g, e, byPlayer); eliteDown(g, e); }
   else if (e.conga) { reward(g, e, byPlayer); e.dead = true; confetti(g, e.x, e.y, 8, 160, 0.5, undefined, 0, ['#ff8cf0', '#ffd166', '#7bf0a0']); }
   else if (def.plants) plantBoomer(g, e, byPlayer);
-  else { reward(g, e, byPlayer); goOut(g, e); }
+  else { reward(g, e, byPlayer); goOut(g, e); if (byPlayer) sfx(g, 'out'); }
 }
 
 function stunEnemy(e, sec, bossSec) {
@@ -618,7 +619,7 @@ function updateZombies(g, dt) {
       if (dd <= SP.range && dd >= SP.minRange && segClear(g, z.x, z.y, prey.x, prey.y, 7)) {
         handled = true; want = Math.atan2(prey.y - z.y, prey.x - z.x);
         z.spitCd -= dt;
-        if (z.spitCd <= 0 && z.wind <= 0) { z.wind = 0.6; say(g, z.x, z.y - z.r - 14, 'DODGEBALL!', '#ffb36b'); }
+        if (z.spitCd <= 0 && z.wind <= 0) { z.wind = 0.6; if ((z.x - p.x) ** 2 + (z.y - p.y) ** 2 < 600 * 600) sfx(g, 'spit'); say(g, z.x, z.y - z.r - 14, 'DODGEBALL!', '#ffb36b'); }
         if (z.wind > 0) {
           z.wind -= dt;
           if (z.wind <= 0) {
@@ -659,7 +660,7 @@ function updateZombies(g, dt) {
 function updateZanta(g, dt) {
   const Zc = CONFIG.zanta;
   if (!g.zantaSpawned && g.t >= CONFIG.run.zantaSpawnSec) {
-    g.zantaSpawned = true;
+    g.zantaSpawned = true; sfx(g, 'zanta');
     const A = CONFIG.arena, p = g.p;
     // start in the corner farthest from the player
     const cx = p.x < A.width / 2 ? A.width - 160 : 160, cy = p.y < A.height / 2 ? A.height - 160 : 160;
@@ -733,15 +734,16 @@ function shoot(g, tx, ty) {
   p.fireT += b.cooldown * rapid / g.mods.fire;   // accumulates, so very fast blasters (MOAB) can fire several times per frame
   p.aim = base; p.aimT = 0.7; p.kick = 1;
   puff(g, p.x + Math.cos(base) * 16, p.y + Math.sin(base) * 16, b.ball ? '#fff3a0' : '#ffd37a', 3, 70, 0.14);
+  sfx(g, b.ball ? 'ball' : 'dart');
   if (g.t - (g.noiseAt || -9) > 0.35) { g.noiseAt = g.t; emitNoise(g, p.x, p.y, b.manual ? 700 : 460); }
   const J = g.J || 0;
   if (J > 0.05 && Math.random() < 0.25 + J) confetti(g, p.x + Math.cos(base) * 18, p.y + Math.sin(base) * 18, 1 + Math.floor(J * 7), 120 + J * 260, 0.3 + J * 0.5, base, 0.5 + J * 0.6);
   if (J > 0.6) shake(g, (J - 0.5) * 4);
   p.ammo = Math.max(0, p.ammo - b.count);
-  if (p.ammo <= 0) { p.reloadTotal = Math.max(0.05, b.reload * rapid * g.mods.reload); p.reloadT = p.reloadTotal; }   // empty: reload
+  if (p.ammo <= 0) { p.reloadTotal = Math.max(0.05, b.reload * rapid * g.mods.reload); p.reloadT = p.reloadTotal; sfx(g, 'reload'); }   // empty: reload
   if (b.jam && Math.random() < b.jam * b.count * CONFIG.player.jamScale * g.mods.jam) {                              // jam!
     p.jamT = p.jamTotal = CONFIG.player.jamFixSec; p.reloadT = 0;
-    say(g, p.x, p.y - 34, 'Dart jam!', '#ff6b6b'); say(g, p.x, p.y - 56, 'Aww jam it!', '#ffb36b');
+    sfx(g, 'jam'); say(g, p.x, p.y - 34, 'Dart jam!', '#ff6b6b'); say(g, p.x, p.y - 56, 'Aww jam it!', '#ffb36b');
   }
 }
 
@@ -828,7 +830,7 @@ function updateGrenades(g, dt) {
       const r = (S.radius + S.radiusPerLevel * (lvl - 1)) * (gr.mini ? 0.65 : 1), dmg = (S.damage + S.damagePerLevel * (lvl - 1)) * g.mods.dmg;
       if (g.lamps) { hitLamps(g, gr.x, gr.y, r * 0.6); sockEvolved(g, gr); }
       g.blasts.push({ x: gr.x, y: gr.y, r, t: 0.45, max: 0.45 }); emitNoise(g, gr.x, gr.y, 520);
-      puff(g, gr.x, gr.y, '#ffffff', 22, 260, 0.55);
+      puff(g, gr.x, gr.y, '#ffffff', 22, 260, 0.55); if (!gr.ally || Math.hypot(gr.x - p.x, gr.y - p.y) < 500) sfx(g, 'sock');
       confetti(g, gr.x, gr.y, 10 + Math.floor((g.J || 0) * 50), 300, 0.7, undefined, 0, ['#ffffff', '#c8102e', '#ffd166', '#9bd1ff']); shake(g, 3 + (g.J || 0) * 5);
       for (const e of enemies(g)) {
         if (!isTarget(e)) continue;
@@ -941,6 +943,7 @@ function tagPlayer(g, byZanta) {
   const p = g.p, P = CONFIG.player;
   if (DEBUG.god || p.invuln > 0 || p.eff.shield > 0 || p.eff.cloak > 0) return;
   if (byZanta && CONFIG.zanta.ignoresArmor) { becomeZombie(g, true); return; }
+  sfx(g, 'armor');
   if (p.antidote) { p.antidote = false; say(g, p.x, p.y - 20, 'Antidote used!', '#ff9ecb'); }
   else if (p.armor) { p.armor = false; say(g, p.x, p.y - 20, 'Body armor broke!', '#9bb7ff'); }
   else { becomeZombie(g, false); return; }
@@ -956,7 +959,7 @@ function becomeZombie(g, byZanta) {
   g.phase = 2; g.humanSec = g.t;
   p.antidote = false; p.armor = false;
   for (const k in p.eff) p.eff[k] = 0;
-  p.hp = P.zombieHp; p.downed = 1.5; p.invuln = 3; p.needBase = true; p.respT = 0; p.stunT = 0;
+  p.hp = P.zombieHp; p.downed = 1.5; p.invuln = 3; p.needBase = true; p.respT = 0; p.stunT = 0; sfx(g, 'tag');
   g.gems = []; g.presents = []; g.grenades = []; g.bullets = [];
   banner(g, (byZanta ? 'ZANTA TAGGED YOU! ' : 'TAGGED! ') + 'Slip out of sight, or reach the Zombie Base, to respawn.', '#7bdc7b', 4);
   if (g.t >= CONFIG.run.durationSec) endRun(g, false, byZanta ? 'Zanta got you in overtime.' : 'Tagged in overtime.');
@@ -991,7 +994,7 @@ function shake(g, k) { if (CONFIG.juice.shake) g.shake = Math.max(g.shake, k); }
 function useSpecial(g, inp) {
   const p = g.p, sp = g.run.special;
   if (!sp || p.spT > 0 || p.stunT > 0 || g.phase !== 1) return;
-  p.spT = sp.cd;
+  p.spT = sp.cd; sfx(g, 'special');
   const e = nearestEnemy(g, p.x, p.y, 99999);
   let ax = p.dx, ay = p.dy;
   if (inp.aim) { const d = Math.hypot(inp.aim.x - p.x, inp.aim.y - p.y) || 1; ax = (inp.aim.x - p.x) / d; ay = (inp.aim.y - p.y) / d; }
@@ -1038,7 +1041,7 @@ function updateBalls(g, dt) {
       gone = true;
       if (p.eff.shield > 0) say(g, p.x, p.y - 24, 'Blocked!', '#7fe7ff');
       else if (DEBUG.god) { /* god mode ignores stun */ }
-      else { p.stunT = S.stunSec; say(g, p.x, p.y - 30, 'STUNNED!', '#ffb36b'); confetti(g, p.x, p.y, 14, 120, 0.5, undefined, 0, ['#ff4d4d', '#ffffff']); shake(g, 4); }
+      else { p.stunT = S.stunSec; sfx(g, 'stun'); say(g, p.x, p.y - 30, 'STUNNED!', '#ffb36b'); confetti(g, p.x, p.y, 14, 120, 0.5, undefined, 0, ['#ff4d4d', '#ffffff']); shake(g, 4); }
     }
     if (!gone) for (const h of g.humans) {
       if (h.dead || h.state !== 'active' || h.stunT > 0) continue;
@@ -1065,6 +1068,7 @@ function updateChatter(g, dt) {
   if (z.state === 'out') list = (g.t > 420 && Math.random() < 0.5) ? C.late : C.out;
   else if (z.type === 'spitter' && Math.random() < 0.5) list = C.spit;
   say(g, z.x, z.y - z.r - 14, list[Math.floor(Math.random() * list.length)], col);
+  if (z.state === 'active') sfx(g, 'groan');
 }
 
 // Stamina: hold Shift (or push the touch stick all the way) to sprint. Running dry leaves you winded
@@ -1107,7 +1111,7 @@ function updateHumanPlayer(g, dt, inp) {
   for (let i = g.gems.length - 1; i >= 0; i--) {
     const gem = g.gems[i], dx = p.x - gem.x, dy = p.y - gem.y, d = Math.hypot(dx, dy);
     if (gem.vac || d < P.magnetRadius * g.mods.magnet) { const s = CONFIG.xp.gemMagnetSpeed * dt * (gem.vac ? 2.6 : 1); gem.x += dx / (d || 1) * s; gem.y += dy / (d || 1) * s; }
-    if (d < p.r + 8) { g.gems.splice(i, 1); addXp(g, gem.xp); }
+    if (d < p.r + 8) { g.gems.splice(i, 1); addXp(g, gem.xp); sfx(g, 'gem'); }
   }
   updatePresents(g, dt);
   updateWeapons(g, dt, inp);
@@ -1179,7 +1183,7 @@ function levelUp(g) {
   if (g.phase !== 1) return;
   g.xp -= CONFIG.xp.levelNeeded(g.level);
   g.level++;
-  confetti(g, g.p.x, g.p.y, 60, 320, 0.9); shake(g, 4);
+  confetti(g, g.p.x, g.p.y, 60, 320, 0.9); shake(g, 4); sfx(g, 'level');
   g.choices = pickChoices(g);
   g.mode = 'levelup';
 }
@@ -1225,6 +1229,7 @@ function chooseUpgrade(g, i) {
 
 // ------------------------------------------------------------------ end ----
 function endRun(g, win, reason) {
+  sfx(g, win ? 'win' : 'lose');
   if (g.mode === 'end') return;
   g.mode = 'end';
   const dur = CONFIG.run.durationSec;

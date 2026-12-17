@@ -95,7 +95,7 @@ function openChest(g) {
   for (let i = 0; i < n; i++) items.push(chestItem(g));
   const coins = V.chest.coins * n + Math.floor(rand(0, 10));
   g.coins += coins;
-  g.chestOpen = { items, coins, t: 0, n };
+  g.chestOpen = { items, coins, t: 0, n }; sfx(g, items.some((it) => it.evo) ? 'evolve' : 'chest');
   g.mode = 'chest';
 }
 function chestItem(g) {
@@ -136,7 +136,7 @@ function spawnLamp(g) {
 function breakLamp(g, l) {
   l.dead = true;
   confetti(g, l.x, l.y - 18, 18, 200, 0.6, undefined, 0, ['#ffffff', '#c8102e', '#fff3a0']);
-  say(g, l.x, l.y - 34, 'CRASH!', '#fff3a0');
+  say(g, l.x, l.y - 34, 'CRASH!', '#fff3a0'); sfx(g, 'crash');
   dropPickup(g, l.x, l.y, pickWeighted(CONFIG.vs.lamps.drops));
   g.lampRespawn = (g.lampRespawn || 0) + 1;
 }
@@ -150,6 +150,7 @@ function hitLamps(g, x, y, r) {             // darts / socks / canes break lamps
 }
 function applyPickup(g, kind) {
   const p = g.p, V = CONFIG.vs.pickups;
+  sfx(g, { freeze: 'freeze', miracle: 'miracle', coin1: 'coin', coins: 'coin' }[kind] || 'pickup');
   if (kind === 'cocoa') { p.stam = CONFIG.player.stamina.max * g.mods.stamina; p.exh = false; p.eff.speed = Math.max(p.eff.speed, V.cocoaSpeedSec); say(g, p.x, p.y - 28, 'Hot cocoa! Full stamina', '#ffb36b'); }
   else if (kind === 'magnet') { g.vacuum = 1.5; say(g, p.x, p.y - 28, 'Tinsel magnet!', '#7bdcb5'); }
   else if (kind === 'freeze') {
@@ -184,7 +185,7 @@ function startConga(g) {
     else { z.y = dir > 0 ? -off : A.height + off; z.x = clamp(p.x + rand(-60, 60), 40, A.width - 40) + wob; z.cvy = dir * C.speed; z.cvx = 0; }
     z.ci = i;
   }
-  banner(g, 'CONGA LINE INCOMING!', '#ff8cf0', 3);
+  banner(g, 'CONGA LINE INCOMING!', '#ff8cf0', 3); sfx(g, 'conga');
   for (const z of g.zombies) if (z.conga && z.ci === 0) say(g, z.x, z.y, 'da da da da da da DA!', '#ff8cf0');
 }
 // conga zombies just march in a straight line, wiggling, and leave the arena

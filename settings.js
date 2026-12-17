@@ -47,6 +47,7 @@ const Settings = {
     { path: 'humans.speed', label: 'AI human speed', step: 5, min: 20, max: 300 },
     { path: 'humans.convertSec', label: 'Tagged human becomes zombie after (s)', step: 1, min: 1, max: 60 },
     { path: 'audio.volume', label: 'Music volume (0 = off)', step: 5, min: 0, max: 100 },
+    { path: 'audio.sfx', label: 'Sound effects volume', step: 5, min: 0, max: 100 },
     { path: 'darts.maxOnGround', label: 'Darts kept on ground', step: 50, min: 0, max: 1000 },
     { group: 'Blasters (magazine size / reload seconds)' },
     { path: 'blasters.0.mag', label: 'Jolt: magazine', step: 1, min: 1, max: 100 },

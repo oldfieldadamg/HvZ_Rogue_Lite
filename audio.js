@@ -1,49 +1,123 @@
 'use strict';
-// Background Christmas music, synthesized live with WebAudio (no audio files).
-// All tunes are traditional public-domain carols. Browsers only allow audio after
-// a click/tap/key press, so playback starts on the first interaction.
-// Volume: CONFIG.audio.volume (0-100) / Settings. Toggle with the speaker button or M.
+// Music and sound effects, synthesized live with WebAudio (no audio files).
+// All tunes are traditional public-domain carols. Each stage has its own playlist; the music is
+// auto-arranged: the melody is harmonized bar by bar (I / IV / V / vi ...), with a bass line,
+// chords, a 16-bit arpeggio and drums that come in as the action heats up. Zanta gets a boss
+// arrangement of Carol of the Bells. Browsers only allow audio after a tap/click/key press.
+// Volumes: CONFIG.audio.volume (music) and CONFIG.audio.sfx (effects), 0-100. Toggle music: M / speaker.
 const Music = {
-  ctx: null, master: null, noise: null, started: false, off: false,
-  songIdx: 0, noteIdx: 0, nextT: 0, timer: null, songs: [],
+  ctx: null, master: null, sfxBus: null, noise: null, started: false, off: false,
+  playlist: ['jingle', 'wish', 'deck', 'silent'], plIdx: 0, song: null, noteIdx: 0, nextT: 0, timer: null,
+  intensity: 0, boss: false, songs: {}, songBeat: 0,
 
-  // Notation: "E4:1" = note E4 for 1 beat, "R:1" = rest. '#' for sharps.
-  SONGS: [
-    { name: 'Jingle Bells', bpm: 138, sleigh: true, notes:
+  // Notation: "E4:1" = E4 for 1 beat, "R:1" = rest, sharps "F#4", flats "Bb4".
+  // key: harmonization key; bar: beats per bar; pickup: beats before bar 1; lead: bell | chip | flute | brass.
+  SONGS: {
+    jingle: { name: 'Jingle Bells', bpm: 140, key: 'C', bar: 4, lead: 'chip', drums: true, sleigh: true, notes:
       'E4:1 E4:1 E4:2 E4:1 E4:1 E4:2 E4:1 G4:1 C4:1.5 D4:.5 E4:4 ' +
       'F4:1 F4:1 F4:1.5 F4:.5 F4:1 E4:1 E4:1 E4:.5 E4:.5 E4:1 D4:1 D4:1 E4:1 D4:2 G4:2 ' +
       'E4:1 E4:1 E4:2 E4:1 E4:1 E4:2 E4:1 G4:1 C4:1.5 D4:.5 E4:4 ' +
       'F4:1 F4:1 F4:1 F4:1 F4:1 E4:1 E4:1 E4:.5 E4:.5 G4:1 G4:1 F4:1 D4:1 C4:4' },
-    { name: 'We Wish You a Merry Christmas', bpm: 150, sleigh: true, notes:
+    wish: { name: 'We Wish You a Merry Christmas', bpm: 150, key: 'C', bar: 3, pickup: 1, lead: 'bell', drums: true, sleigh: true, notes:
       'G3:1 C4:1 C4:.5 D4:.5 C4:.5 B3:.5 A3:1 A3:1 A3:1 D4:1 D4:.5 E4:.5 D4:.5 C4:.5 B3:1 G3:1 G3:1 ' +
-      'E4:1 E4:.5 F4:.5 E4:.5 D4:.5 C4:1 A3:1 G3:.5 G3:.5 A3:1 D4:1 B3:1 C4:3 ' +
-      'G3:1 C4:1 C4:1 C4:1 B3:2 B3:1 C4:1 B3:1 A3:1 G3:3 D4:1 E4:.5 D4:.5 D4:.5 C4:.5 G4:1 G3:1 G3:.5 G3:.5 A3:1 D4:1 B3:1 C4:3' },
-    { name: 'Deck the Halls', bpm: 132, notes:
-      'G4:1.5 F4:.5 E4:1 D4:1 C4:1 D4:1 E4:1 C4:1 D4:.5 E4:.5 F4:.5 D4:.5 E4:1.5 D4:.5 C4:1 B3:1 C4:2 R:1 ' +
-      'G4:1.5 F4:.5 E4:1 D4:1 C4:1 D4:1 E4:1 C4:1 D4:.5 E4:.5 F4:.5 D4:.5 E4:1.5 D4:.5 C4:1 B3:1 C4:2 R:1 ' +
-      'D4:1.5 E4:.5 F4:1 D4:1 E4:1.5 F4:.5 G4:1 D4:1 E4:.5 F4:.5 G4:1 A4:.5 B4:.5 C5:2 R:1 ' +
-      'G4:1.5 F4:.5 E4:1 D4:1 C4:1 B3:1 C4:2 R:2' },
-    { name: 'Silent Night', bpm: 84, slow: true, notes:
+      'E4:1 E4:.5 F4:.5 E4:.5 D4:.5 C4:1 A3:1 G3:.5 G3:.5 A3:1 D4:1 B3:1 C4:2 ' +
+      'G3:1 C4:1 C4:1 C4:1 B3:2 B3:1 C4:1 B3:1 A3:1 G3:2 D4:1 E4:1 D4:.5 D4:.5 C4:.5 C4:.5 G4:1 G3:1 G3:.5 G3:.5 A3:1 D4:1 B3:1 C4:3' },
+    deck: { name: 'Deck the Halls', bpm: 132, key: 'C', bar: 4, lead: 'chip', drums: true, notes:
+      'G4:1.5 F4:.5 E4:1 D4:1 C4:1 D4:1 E4:1 C4:1 D4:.5 E4:.5 F4:.5 D4:.5 E4:1.5 D4:.5 C4:1 B3:1 C4:4 ' +
+      'G4:1.5 F4:.5 E4:1 D4:1 C4:1 D4:1 E4:1 C4:1 D4:.5 E4:.5 F4:.5 D4:.5 E4:1.5 D4:.5 C4:1 B3:1 C4:4 ' +
+      'D4:1.5 E4:.5 F4:1 D4:1 E4:1.5 F4:.5 G4:1 D4:1 E4:.5 F4:.5 G4:1 A4:.5 B4:.5 C5:1 B4:1 A4:1 G4:1 ' +
+      'G4:1.5 F4:.5 E4:1 D4:1 C4:1 D4:1 E4:1 C4:1 A4:.5 A4:.5 A4:.5 A4:.5 G4:1.5 F4:.5 E4:1 D4:1 C4:4' },
+    silent: { name: 'Silent Night', bpm: 84, key: 'C', bar: 3, lead: 'flute', slow: true, notes:
       'G4:1.5 A4:.5 G4:1 E4:3 G4:1.5 A4:.5 G4:1 E4:3 D5:2 D5:1 B4:3 C5:2 C5:1 G4:3 ' +
       'A4:2 A4:1 C5:1.5 B4:.5 A4:1 G4:1.5 A4:.5 G4:1 E4:3 A4:2 A4:1 C5:1.5 B4:.5 A4:1 G4:1.5 A4:.5 G4:1 E4:3 ' +
       'D5:2 D5:1 F5:1.5 D5:.5 B4:1 C5:3 E5:3 C5:1 G4:1 E4:1 G4:1.5 F4:.5 D4:1 C4:3 R:3' },
-  ],
+    carol: { name: 'Carol of the Bells', bpm: 168, key: 'Gm', bar: 3, lead: 'bell', drums: true, notes:
+      'Bb4:1 A4:.5 Bb4:.5 G4:1 Bb4:1 A4:.5 Bb4:.5 G4:1 Bb4:1 A4:.5 Bb4:.5 G4:1 Bb4:1 A4:.5 Bb4:.5 G4:1 ' +
+      'D5:1 C5:.5 D5:.5 Bb4:1 D5:1 C5:.5 D5:.5 Bb4:1 D5:1 C5:.5 D5:.5 Bb4:1 D5:1 C5:.5 D5:.5 Bb4:1 ' +
+      'G5:.5 G5:.5 G5:.5 F5:.5 Eb5:.5 D5:.5 C5:.5 C5:.5 C5:.5 D5:.5 C5:.5 Bb4:.5 Bb4:.5 Bb4:.5 Bb4:.5 C5:.5 Bb4:.5 A4:.5 G4:1 A4:.5 Bb4:.5 G4:1 ' +
+      'G5:.5 G5:.5 G5:.5 F5:.5 Eb5:.5 D5:.5 C5:.5 C5:.5 C5:.5 D5:.5 C5:.5 Bb4:.5 Bb4:.5 Bb4:.5 Bb4:.5 C5:.5 Bb4:.5 A4:.5 G4:1 A4:.5 Bb4:.5 G4:1 ' +
+      'D4:.5 E4:.5 F#4:.5 G4:.5 A4:.5 Bb4:.5 C5:.5 D5:.5 C5:1 Bb4:1 A4:1 Bb4:1 A4:.5 Bb4:.5 G4:1 Bb4:1 A4:.5 Bb4:.5 G4:1 R:3' },
+    firstnoel: { name: 'The First Noel', bpm: 120, key: 'C', bar: 3, pickup: 1, lead: 'flute', notes:
+      'E4:.5 D4:.5 C4:1.5 D4:.5 E4:.5 F4:.5 G4:2 A4:.5 B4:.5 C5:1 B4:1 A4:1 G4:2 A4:.5 B4:.5 C5:1 B4:1 A4:1 G4:1 A4:1 B4:1 C5:1 G4:1 F4:1 E4:2 ' +
+      'E4:.5 D4:.5 C4:1.5 D4:.5 E4:.5 F4:.5 G4:2 A4:.5 B4:.5 C5:1 B4:1 A4:1 G4:2 A4:.5 B4:.5 C5:1 B4:1 A4:1 G4:1 A4:1 B4:1 C5:1 G4:1 F4:1 E4:2 ' +
+      'E4:.5 D4:.5 C4:1.5 D4:.5 E4:.5 F4:.5 G4:2 C5:.5 B4:.5 A4:2 A4:1 G4:3 C5:1 B4:1 A4:1 G4:1 A4:1 B4:1 C5:1 G4:1 F4:1 E4:3 R:1' },
+    housetop: { name: 'Up on the Housetop', bpm: 132, key: 'C', bar: 4, lead: 'chip', drums: true, sleigh: true, notes:
+      'G4:1 G4:1 A4:1 G4:1 E4:1 C4:1 E4:1 G4:1 A4:1 A4:1 G4:1 E4:1 G4:4 ' +
+      'G4:1 G4:1 A4:1 G4:1 E4:1 C4:1 E4:1 G4:1 A4:1 A4:1 G4:1 E4:1 D4:4 ' +
+      'F4:1 F4:1 D4:2 G4:1 G4:1 E4:2 C4:1 D4:1 E4:1 C4:1 D4:1 F4:1 A4:2 ' +
+      'G4:1 G4:1 A4:1 G4:1 E4:1 C4:1 E4:1 G4:1 A4:.5 A4:.5 G4:1 E4:1 D4:1 C4:4' },
+    jolly: { name: 'Jolly Old Saint Nicholas', bpm: 120, key: 'C', bar: 4, lead: 'bell', drums: true, notes:
+      'E4:1 E4:1 E4:1 E4:1 D4:1 D4:1 D4:2 C4:1 C4:1 C4:1 C4:1 E4:4 A3:1 A3:1 A3:1 A3:1 G3:1 G3:1 G3:2 D4:1 D4:1 E4:1 D4:1 G4:4 ' +
+      'E4:1 E4:1 E4:1 E4:1 D4:1 D4:1 D4:2 C4:1 C4:1 C4:1 C4:1 E4:4 A3:1 A3:1 A3:1 A3:1 G3:1 G3:1 C4:2 D4:1 E4:1 D4:1 B3:1 C4:4' },
+    wenceslas: { name: 'Good King Wenceslas', bpm: 126, key: 'G', bar: 4, lead: 'brass', drums: true, notes:
+      'G4:1 G4:1 G4:1 A4:1 G4:1 G4:1 D4:2 E4:1 D4:1 E4:1 F#4:1 G4:2 G4:2 ' +
+      'G4:1 G4:1 G4:1 A4:1 G4:1 G4:1 D4:2 E4:1 D4:1 E4:1 F#4:1 G4:2 G4:2 ' +
+      'D5:1 C5:1 B4:1 A4:1 B4:1 A4:1 G4:2 E4:1 D4:1 E4:1 F#4:1 G4:2 G4:2 ' +
+      'D4:1 D4:1 E4:1 F#4:1 G4:1 G4:1 A4:2 D5:1 C5:1 B4:1 A4:1 G4:2 C5:2 G4:4' },
+    tannenbaum: { name: 'O Christmas Tree', bpm: 108, key: 'G', bar: 3, pickup: 1, lead: 'flute', notes:
+      'D4:1 G4:.75 G4:.25 G4:1.5 A4:.5 B4:.75 B4:.25 B4:1.5 B4:.5 A4:.5 B4:.5 C5:1 F#4:1 A4:1 G4:2 ' +
+      'D5:.5 D5:.5 B4:.5 E5:1.5 D5:.5 D5:.5 C5:.5 C5:1.5 C5:.5 C5:.5 A4:.5 D5:1.5 C5:.5 C5:.5 B4:.5 B4:2 ' +
+      'D4:1 G4:.75 G4:.25 G4:1.5 A4:.5 B4:.75 B4:.25 B4:1.5 B4:.5 A4:.5 B4:.5 C5:1 F#4:1 A4:1 G4:2 R:1' },
+    godrest: { name: 'God Rest Ye Merry Gentlemen', bpm: 132, key: 'Em', bar: 4, lead: 'brass', drums: true, notes:
+      'E4:1 E4:1 B4:1 B4:1 A4:1 G4:1 F#4:1 E4:1 D4:1 E4:1 F#4:1 G4:1 A4:1 B4:3 ' +
+      'E4:1 E4:1 B4:1 B4:1 A4:1 G4:1 F#4:1 E4:1 D4:1 E4:1 F#4:1 G4:1 A4:1 B4:3 ' +
+      'B4:1 C5:1 A4:1 B4:1 C5:1 D5:1 E5:1 B4:1 A4:1 G4:1 E4:1 F#4:1 G4:1 A4:2 G4:1 A4:1 ' +
+      'B4:2 C5:1 B4:1 A4:1 G4:1 F#4:1 E4:2 G4:.5 F#4:.5 E4:1 D4:2 G4:1 A4:1 B4:2 C5:1 B4:1 A4:1 G4:1 F#4:1 E4:4' },
+    joy: { name: 'Joy to the World', bpm: 112, key: 'C', bar: 4, lead: 'brass', drums: true, notes:
+      'C5:1.5 B4:.5 A4:1.5 G4:.5 F4:1.5 E4:1 D4:1 C4:3 G4:.5 A4:1.5 A4:.5 B4:1.5 B4:.5 C5:3.5 ' +
+      'C5:.5 C5:.5 B4:.5 A4:.5 G4:.5 G4:.75 F4:.25 E4:.5 C5:.5 C5:.5 B4:.5 A4:.5 G4:.5 G4:.75 F4:.25 E4:.5 ' +
+      'E4:.5 E4:.5 E4:.5 E4:.5 E4:.25 F4:.25 G4:1.5 F4:.25 E4:.25 D4:.5 D4:.5 D4:.5 D4:.25 E4:.25 F4:1.5 E4:.25 D4:.25 ' +
+      'C4:.5 C5:1 A4:.5 G4:.75 F4:.25 E4:.5 F4:.5 E4:1 D4:1 C4:4' },
+  },
+
+  KEYS: {   // chord candidates: [root semitone, major/minor, prior]
+    C: [[0, 'M', 1], [5, 'M', 0.9], [7, 'M', 0.95], [9, 'm', 0.7], [2, 'm', 0.6], [4, 'm', 0.5]],
+    G: [[7, 'M', 1], [0, 'M', 0.9], [2, 'M', 0.95], [4, 'm', 0.7], [9, 'm', 0.6], [11, 'm', 0.5]],
+    F: [[5, 'M', 1], [10, 'M', 0.9], [0, 'M', 0.95], [2, 'm', 0.7], [7, 'm', 0.6]],
+    Em: [[4, 'm', 1], [9, 'm', 0.85], [11, 'M', 0.9], [0, 'M', 0.8], [7, 'M', 0.85], [2, 'M', 0.75]],
+    Gm: [[7, 'm', 1], [0, 'm', 0.85], [2, 'M', 0.9], [3, 'M', 0.8], [10, 'M', 0.85], [5, 'M', 0.75]],
+  },
 
   parse(str) {
     const base = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
     return str.trim().split(/\s+/).map((tok) => {
       const [n, b] = tok.split(':'), beats = parseFloat(b);
       if (n === 'R') return { midi: null, beats };
-      const m = /^([A-G])(#?)(\d)$/.exec(n);
-      return { midi: 12 * (parseInt(m[3], 10) + 1) + base[m[1]] + (m[2] ? 1 : 0), beats };
+      const m = /^([A-G])([#b]?)(\d)$/.exec(n);
+      return { midi: 12 * (parseInt(m[3], 10) + 1) + base[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0), beats };
     });
+  },
+  // Pick a chord for each bar from the melody notes in it (longer / downbeat notes count more).
+  harmonize(song) {
+    const bar = song.bar, cands = this.KEYS[song.key] || this.KEYS.C, out = [];
+    let t = -(song.pickup || 0);
+    const notes = song.seq.map((n) => { const o = { n, t }; t += n.beats; return o; });
+    const nBars = Math.max(1, Math.ceil(t / bar));
+    for (let b = 0; b < nBars; b++) {
+      let best = cands[0], bs = -1e9;
+      for (const c of cands) {
+        const tri = [c[0], (c[0] + (c[1] === 'M' ? 4 : 3)) % 12, (c[0] + 7) % 12];
+        let sc = c[2] * 0.6;
+        for (const o of notes) {
+          if (o.n.midi === null || o.t + o.n.beats <= b * bar || o.t >= (b + 1) * bar) continue;
+          const pc = ((o.n.midi % 12) + 12) % 12, w = Math.min(o.t + o.n.beats, (b + 1) * bar) - Math.max(o.t, b * bar);
+          if (tri.includes(pc)) sc += w * (Math.abs(o.t - b * bar) < 0.01 ? 1.8 : 1); else sc -= w * 0.6;
+        }
+        if ((b === nBars - 1 || b === 0) && c === cands[0]) sc += 3;    // start and end on the home chord
+        if (sc > bs) { bs = sc; best = c; }
+      }
+      out.push(best);
+    }
+    return out;
   },
 
   init() {
-    this.songs = this.SONGS.map((s) => Object.assign({}, s, { seq: this.parse(s.notes) }));
+    for (const id in this.SONGS) { const s = this.SONGS[id]; s.id = id; s.seq = this.parse(s.notes); s.chords = this.harmonize(s); this.songs[id] = s; }
+    this.song = this.songs[this.playlist[0]];
     this.off = !!Store.load().musicOff;
     const unlock = () => { this.start(); };
     window.addEventListener('pointerdown', unlock);
+    window.addEventListener('touchend', unlock);     // iOS Safari unlocks audio on touchend
     window.addEventListener('keydown', unlock);
     document.addEventListener('visibilitychange', () => {
       if (!this.ctx) return;
@@ -52,17 +126,34 @@ const Music = {
   },
 
   isOn() { return !this.off && CONFIG.audio.volume > 0; },
-
   toggle() {
     this.off = !this.off;
     const d = Store.load(); d.musicOff = this.off; Store.save(d);
     this.applyVolume();
   },
-
   applyVolume() {
     if (!this.master) return;
-    const v = this.off ? 0 : clamp(CONFIG.audio.volume, 0, 100) / 100 * 0.5;
+    const v = this.off ? 0 : clamp(CONFIG.audio.volume, 0, 100) / 100 * 0.42;
     this.master.gain.setTargetAtTime(v, this.ctx.currentTime, 0.05);
+    this.sfxBus.gain.setTargetAtTime(clamp(CONFIG.audio.sfx == null ? 60 : CONFIG.audio.sfx, 0, 100) / 100 * 0.5, this.ctx.currentTime, 0.05);
+  },
+
+  // ---- game hooks ----
+  setPlaylist(ids) {
+    const list = (ids || []).filter((i) => this.songs[i]);
+    if (!list.length || (list.join() === this.playlist.join() && !this.boss)) return;
+    this.playlist = list; this.plIdx = 0; this.boss = false; this.switchTo(list[0]);
+  },
+  setIntensity(x) { this.intensity += (clamp(x, 0, 1) - this.intensity) * 0.02; },
+  setBoss(on) {
+    if (on === this.boss) return;
+    this.boss = on;
+    this.switchTo(on ? 'carol' : this.playlist[this.plIdx % this.playlist.length]);
+  },
+  switchTo(id) {
+    if (!this.songs[id]) return;
+    this.song = this.songs[id]; this.noteIdx = 0;
+    if (this.ctx) this.nextT = Math.max(this.nextT, this.ctx.currentTime + 0.4);
   },
 
   start() {
@@ -71,59 +162,189 @@ const Music = {
     if (!AC) return;
     try { this.ctx = new AC(); } catch (e) { return; }
     this.started = true;
-    this.master = this.ctx.createGain(); this.master.gain.value = 0; this.master.connect(this.ctx.destination);
-    // a second of white noise for the sleigh bells
-    const len = this.ctx.sampleRate, buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate), d = buf.getChannelData(0);
+    const c = this.ctx;
+    // gentle compression so drums + effects never clip on phone speakers
+    const comp = c.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4; comp.connect(c.destination);
+    this.master = c.createGain(); this.master.gain.value = 0; this.master.connect(comp);
+    this.sfxBus = c.createGain(); this.sfxBus.gain.value = 0; this.sfxBus.connect(comp);
+    // a little room reverb for the music
+    const conv = c.createConvolver(), irLen = Math.floor(c.sampleRate * 1.4), ir = c.createBuffer(2, irLen, c.sampleRate);
+    for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); for (let i = 0; i < irLen; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / irLen, 3); }
+    conv.buffer = ir; this.wet = c.createGain(); this.wet.gain.value = 0.18; conv.connect(this.wet); this.wet.connect(this.master);
+    this.verb = conv;
+    const len = c.sampleRate, buf = c.createBuffer(1, len, c.sampleRate), d = buf.getChannelData(0);
     for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
     this.noise = buf;
     this.applyVolume();
-    this.nextT = this.ctx.currentTime + 0.3;
-    this.timer = setInterval(() => this.tick(), 80);
+    this.nextT = c.currentTime + 0.3;
+    this.timer = setInterval(() => this.tick(), 60);
   },
 
   tick() {
     if (!this.ctx || this.ctx.state !== 'running') return;
     this.applyVolume();
-    while (this.nextT < this.ctx.currentTime + 0.3) this.step();
+    let guard = 0;
+    if (this.nextT < this.ctx.currentTime - 1) this.nextT = this.ctx.currentTime + 0.05;   // came back from a pause
+    while (this.nextT < this.ctx.currentTime + 0.3 && guard++ < 64) this.step();
   },
 
+  tempo() { return this.song.bpm * (1 + 0.08 * this.intensity) * (this.boss ? 1.12 : 1); },
+
   step() {
-    const song = this.songs[this.songIdx], spb = 60 / song.bpm;
-    if (this.noteIdx >= song.seq.length) {            // song over: short pause, next carol
-      this.noteIdx = 0; this.songIdx = (this.songIdx + 1) % this.songs.length; this.nextT += spb * 3; return;
+    const song = this.song, spb = 60 / this.tempo();
+    if (this.noteIdx >= song.seq.length) {            // song over: short pause, next carol in the playlist
+      if (!this.boss) { this.plIdx = (this.plIdx + 1) % this.playlist.length; this.song = this.songs[this.playlist[this.plIdx]]; }
+      this.noteIdx = 0; this.nextT += spb * 2; return;
     }
+    if (this.noteIdx === 0) this.songBeat = -(song.pickup || 0);
     const n = song.seq[this.noteIdx++], t = this.nextT, dur = n.beats * spb;
-    if (n.midi !== null) {
-      this.bell(n.midi, t, dur, 0.5);
-      if (n.beats >= 1.5) this.bell(n.midi - 12, t, dur, 0.22, true);   // soft low octave under longer notes
+    const lead = this.boss ? 'brass' : song.lead;
+    if (n.midi !== null) this.voice(lead, n.midi + (lead === 'chip' ? 12 : 0), t, dur, 0.45);
+    // accompaniment: walk through the half-beats this note covers
+    const I = this.intensity, drums = (song.drums || this.boss) && (I > 0.12 || this.boss);
+    for (let b = 0; b < n.beats - 1e-6; b += 0.5) {
+      const beat = this.songBeat + b, tt = t + b * spb;
+      if (beat < -1e-6) continue;
+      const barIdx = Math.floor(beat / song.bar + 1e-6), inBar = beat - barIdx * song.bar, ch = song.chords[Math.min(barIdx, song.chords.length - 1)];
+      const root = 48 + ch[0] - (ch[0] > 6 ? 12 : 0), third = ch[1] === 'M' ? 4 : 3;
+      const onBeat = Math.abs(inBar - Math.round(inBar)) < 1e-6, at = (x) => Math.abs(inBar - x) < 1e-6;
+      if (onBeat) {
+        if (at(0)) this.voice('bass', root - 12, tt, spb * (song.bar === 3 ? 1.5 : 1.8), 0.5);
+        else if (song.bar === 4 && at(2)) this.voice('bass', root - 5, tt, spb * 1.5, 0.42);
+        else if (song.bar === 3) { this.voice('pad', root + third, tt, spb * 0.7, 0.05); this.voice('pad', root + 7, tt, spb * 0.7, 0.05); }
+        if (at(0) && (song.slow || !song.drums)) this.chord(root, third, tt, spb * song.bar * 0.95, 0.05);
+      }
+      if (I > 0.45 || this.boss) {                     // 16-bit arpeggio
+        const arp = [0, third, 7, 12][Math.round(beat * 2) % 4];
+        this.voice('arp', root + 12 + arp, tt, spb * 0.45, 0.06 + 0.05 * I);
+      }
+      if (drums) {
+        if (onBeat && (at(0) || (song.bar === 4 && at(2)))) this.kick(tt, 0.5);
+        if (onBeat && ((song.bar === 4 && (at(1) || at(3))) || (song.bar === 3 && !at(0)))) this.snare(tt, 0.16 + 0.12 * I);
+        this.hat(tt, onBeat ? 0.045 : 0.028);
+      } else if (song.sleigh) this.hat(tt, onBeat ? 0.05 : 0.025);   // sleigh bells
     }
-    if (song.sleigh) {                                 // sleigh bells on the beat
-      for (let b = 0; b < n.beats; b += 0.5) { this.jingle(t + b * spb, b % 1 === 0 ? 0.07 : 0.035); }
-    }
+    this.songBeat += n.beats;
     this.nextT += dur;
   },
 
-  // Music-box style note: sine + octave partial with a bell-like decay.
-  bell(midi, t, dur, vel, soft) {
-    const f = 440 * Math.pow(2, (midi - 69) / 12), c = this.ctx, g = c.createGain();
-    const len = Math.min(Math.max(dur * 1.15, 0.35), 2.4);
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(vel * (soft ? 0.5 : 0.6), t + 0.012);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + len);
-    g.connect(this.master);
-    const o1 = c.createOscillator(); o1.type = soft ? 'sine' : 'triangle'; o1.frequency.value = f;
-    o1.connect(g); o1.start(t); o1.stop(t + len + 0.05);
-    if (!soft) {
-      const o2 = c.createOscillator(), g2 = c.createGain(); o2.type = 'sine'; o2.frequency.value = f * 2.005; g2.gain.value = 0.28;
-      o2.connect(g2); g2.connect(g); o2.start(t); o2.stop(t + len + 0.05);
+  // ---- instruments ----
+  out(g, wet) { g.connect(this.master); if (wet && this.verb) g.connect(this.verb); },
+  voice(kind, midi, t, dur, vel) {
+    const c = this.ctx, f = 440 * Math.pow(2, (midi - 69) / 12), g = c.createGain();
+    if (kind === 'bell') {
+      const len = Math.min(Math.max(dur * 1.15, 0.35), 2.4);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vel * 0.6, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+      this.out(g, true);
+      const o1 = c.createOscillator(); o1.type = 'triangle'; o1.frequency.value = f; o1.connect(g); o1.start(t); o1.stop(t + len + 0.05);
+      const o2 = c.createOscillator(), g2 = c.createGain(); o2.type = 'sine'; o2.frequency.value = f * 2.005; g2.gain.value = 0.3; o2.connect(g2); g2.connect(g); o2.start(t); o2.stop(t + len + 0.05);
+    } else if (kind === 'chip' || kind === 'arp') {
+      const len = kind === 'arp' ? dur : Math.max(0.08, dur * 0.92);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vel * (kind === 'arp' ? 0.5 : 0.3), t + 0.008);
+      g.gain.setValueAtTime(vel * (kind === 'arp' ? 0.35 : 0.24), t + len * 0.6); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+      const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 3600; lp.connect(g); this.out(g, kind === 'chip');
+      const o = c.createOscillator(); o.type = 'square'; o.frequency.value = f;
+      if (kind === 'chip' && dur > 0.4) { const lfo = c.createOscillator(), lg = c.createGain(); lfo.frequency.value = 5.5; lg.gain.value = f * 0.008; lfo.connect(lg); lg.connect(o.frequency); lfo.start(t + 0.15); lfo.stop(t + len); }
+      o.connect(lp); o.start(t); o.stop(t + len + 0.02);
+    } else if (kind === 'flute') {
+      const len = dur * 0.98;
+      g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vel * 0.5, t + 0.06); g.gain.setValueAtTime(vel * 0.42, t + len * 0.7); g.gain.linearRampToValueAtTime(0.0001, t + len + 0.08);
+      this.out(g, true);
+      const o = c.createOscillator(); o.type = 'sine'; o.frequency.value = f;
+      const lfo = c.createOscillator(), lg = c.createGain(); lfo.frequency.value = 5; lg.gain.value = f * 0.006; lfo.connect(lg); lg.connect(o.frequency); lfo.start(t); lfo.stop(t + len + 0.1);
+      const o2 = c.createOscillator(), g2 = c.createGain(); o2.type = 'triangle'; o2.frequency.value = f * 2; g2.gain.value = 0.12; o2.connect(g2); g2.connect(g); o2.start(t); o2.stop(t + len + 0.1);
+      o.connect(g); o.start(t); o.stop(t + len + 0.1);
+    } else if (kind === 'brass') {
+      const len = Math.max(0.1, dur * 0.95);
+      const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 2;
+      lp.frequency.setValueAtTime(400, t); lp.frequency.exponentialRampToValueAtTime(2600, t + 0.06); lp.frequency.exponentialRampToValueAtTime(1300, t + len);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vel * 0.28, t + 0.03); g.gain.setValueAtTime(vel * 0.22, t + len * 0.8); g.gain.exponentialRampToValueAtTime(0.0001, t + len + 0.05);
+      lp.connect(g); this.out(g, true);
+      for (const det of [-6, 6]) { const o = c.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; o.detune.value = det; o.connect(lp); o.start(t); o.stop(t + len + 0.08); }
+    } else if (kind === 'bass') {
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vel * 0.55, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      this.out(g, false);
+      const o = c.createOscillator(); o.type = 'triangle'; o.frequency.value = f; o.connect(g); o.start(t); o.stop(t + dur + 0.02);
+      const o2 = c.createOscillator(), g2 = c.createGain(); o2.type = 'square'; o2.frequency.value = f; g2.gain.value = 0.12; o2.connect(g2); g2.connect(g); o2.start(t); o2.stop(t + dur + 0.02);
+    } else if (kind === 'pad') {
+      g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vel, t + dur * 0.3); g.gain.linearRampToValueAtTime(0.0001, t + dur);
+      const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1200; lp.connect(g); this.out(g, true);
+      for (const det of [-8, 8]) { const o = c.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; o.detune.value = det; o.connect(lp); o.start(t); o.stop(t + dur + 0.05); }
     }
   },
-
-  jingle(t, vel) {
+  chord(root, third, t, dur, vel) { for (const iv of [0, third, 7]) this.voice('pad', root + iv, t, dur, vel); },
+  kick(t, vel) {
+    const c = this.ctx, o = c.createOscillator(), g = c.createGain();
+    o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.12);
+    g.gain.setValueAtTime(vel, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.18);
+    o.connect(g); this.out(g, false); o.start(t); o.stop(t + 0.2);
+  },
+  snare(t, vel) {
+    const c = this.ctx, src = c.createBufferSource(), bp = c.createBiquadFilter(), g = c.createGain();
+    src.buffer = this.noise; bp.type = 'bandpass'; bp.frequency.value = 1900; bp.Q.value = 0.7;
+    g.gain.setValueAtTime(vel, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.14);
+    src.connect(bp); bp.connect(g); this.out(g, true); src.start(t, Math.random() * 0.8, 0.16);
+  },
+  hat(t, vel) {
     const c = this.ctx, src = c.createBufferSource(), hp = c.createBiquadFilter(), g = c.createGain();
-    src.buffer = this.noise; hp.type = 'highpass'; hp.frequency.value = 6500;
-    g.gain.setValueAtTime(vel, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);
-    src.connect(hp); hp.connect(g); g.connect(this.master);
-    src.start(t, Math.random() * 0.8, 0.1);
+    src.buffer = this.noise; hp.type = 'highpass'; hp.frequency.value = 7000;
+    g.gain.setValueAtTime(vel, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.06);
+    src.connect(hp); hp.connect(g); this.out(g, false); src.start(t, Math.random() * 0.8, 0.07);
+  },
+};
+
+// ------------------------------------------------------------------- SFX ----
+// The game logic pushes event names into g.sfx; main.js plays them through here.
+const Sfx = {
+  last: {},
+  play(name) {
+    const M = Music, c = M.ctx;
+    if (!c || c.state !== 'running' || !M.sfxBus) return;
+    const now = c.currentTime, gap = { dart: 0.05, hit: 0.04, groan: 0.5, gem: 0.04, coin: 0.05 }[name] || 0.06;
+    if (this.last[name] && now - this.last[name] < gap) return;
+    this.last[name] = now;
+    const t = now + 0.005, bus = M.sfxBus;
+    const tone = (type, f0, f1, dur, vel, delay) => {
+      const o = c.createOscillator(), g = c.createGain(), s = t + (delay || 0);
+      o.type = type; o.frequency.setValueAtTime(f0, s); if (f1) o.frequency.exponentialRampToValueAtTime(f1, s + dur);
+      g.gain.setValueAtTime(vel, s); g.gain.exponentialRampToValueAtTime(0.0001, s + dur);
+      o.connect(g); g.connect(bus); o.start(s); o.stop(s + dur + 0.02);
+    };
+    const noise = (fType, freq, dur, vel, delay) => {
+      const src = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(), s = t + (delay || 0);
+      src.buffer = M.noise; f.type = fType; f.frequency.value = freq;
+      g.gain.setValueAtTime(vel, s); g.gain.exponentialRampToValueAtTime(0.0001, s + dur);
+      src.connect(f); f.connect(g); g.connect(bus); src.start(s, Math.random() * 0.7, dur + 0.02);
+    };
+    switch (name) {
+      case 'dart': noise('bandpass', 1400, 0.05, 0.25); tone('square', 520, 260, 0.04, 0.05); break;       // foam "thwip"
+      case 'ball': noise('bandpass', 900, 0.06, 0.25); tone('sine', 300, 180, 0.06, 0.1); break;
+      case 'hit': tone('square', 330, 160, 0.06, 0.07); break;
+      case 'out': tone('square', 660, 990, 0.07, 0.07); tone('square', 990, 1320, 0.07, 0.06, 0.07); break;   // bandana off
+      case 'jam': tone('sawtooth', 120, 80, 0.2, 0.14); noise('lowpass', 600, 0.15, 0.2); break;
+      case 'reload': noise('bandpass', 2600, 0.04, 0.18); noise('bandpass', 1800, 0.05, 0.18, 0.08); break;
+      case 'tag': tone('sawtooth', 300, 80, 0.5, 0.2); tone('square', 150, 60, 0.5, 0.12); break;
+      case 'armor': tone('square', 880, 440, 0.25, 0.12); noise('highpass', 3000, 0.2, 0.15); break;
+      case 'level': [523, 659, 784, 1047].forEach((f, i) => tone('square', f, 0, 0.12, 0.09, i * 0.07)); break;
+      case 'chest': [392, 523, 659, 784, 1047, 1319].forEach((f, i) => tone('triangle', f, 0, 0.22, 0.12, i * 0.08)); noise('highpass', 6000, 0.6, 0.08, 0.1); break;
+      case 'evolve': [523, 659, 784, 1047, 784, 1047, 1319, 1568].forEach((f, i) => tone('square', f, 0, 0.14, 0.08, i * 0.07)); break;
+      case 'pickup': tone('sine', 880, 1760, 0.08, 0.1); break;
+      case 'coin': tone('square', 988, 0, 0.05, 0.05); tone('square', 1319, 0, 0.12, 0.05, 0.05); break;
+      case 'gem': tone('sine', 1200 + Math.random() * 400, 0, 0.05, 0.03); break;
+      case 'sock': noise('lowpass', 500, 0.25, 0.3); tone('sine', 160, 50, 0.25, 0.25); break;
+      case 'special': tone('sawtooth', 220, 880, 0.3, 0.12); noise('highpass', 4000, 0.3, 0.1); break;
+      case 'stun': [0, 1, 2].forEach((i) => tone('triangle', 1400 - i * 200, 900, 0.1, 0.08, i * 0.09)); break;
+      case 'spit': tone('sine', 200, 420, 0.12, 0.12); break;
+      case 'groan': { const f = 90 + Math.random() * 50; tone('sawtooth', f, f * 0.7, 0.6, 0.05); break; }
+      case 'alarm': for (let i = 0; i < 4; i++) tone('square', i % 2 ? 700 : 950, 0, 0.18, 0.06, i * 0.2); break;
+      case 'lunge': tone('sawtooth', 180, 90, 0.18, 0.06); break;
+      case 'miracle': [523, 659, 784, 1047, 1319, 1568, 2093].forEach((f, i) => tone('sine', f, 0, 0.5, 0.08, i * 0.05)); break;
+      case 'freeze': tone('sine', 2000, 400, 0.6, 0.1); noise('highpass', 5000, 0.5, 0.1); break;
+      case 'crash': noise('highpass', 2500, 0.25, 0.25); tone('square', 1800, 600, 0.12, 0.05); break;
+      case 'zanta': tone('sawtooth', 110, 55, 1.0, 0.2); tone('square', 82, 41, 1.0, 0.12); break;
+      case 'win': [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone('square', f, 0, 0.2, 0.1, i * 0.12)); break;
+      case 'lose': [392, 370, 349, 330].forEach((f, i) => tone('sawtooth', f, 0, 0.3, 0.08, i * 0.25)); break;
+      case 'conga': [0, 1, 2, 3, 4, 5, 6].forEach((i) => tone('square', i === 6 ? 784 : 523, 0, 0.09, 0.06, i * 0.13)); break;
+    }
   },
 };

@@ -22,6 +22,7 @@
   function startRun() {
     Store.setName(nameEl.value); Meta.use(nameEl.value);
     game = newGame(); paused = false; screen = 'game';
+    Music.setPlaylist(game.stage.music);
     nameEl.style.display = 'none';
   }
   function openBoard() { screen = 'board'; boardTimer = 0; boardMode = Meta.mode; Store.fetchRemote(); }
@@ -37,7 +38,7 @@
     else if (id.indexOf('char:') === 0) { const c = id.slice(5); if (Meta.owns(c)) Meta.select(c); else Meta.unlock(c); }
     else if (id === 'bm:up') boardMode = 'upgrades';
     else if (id === 'bm:hc') boardMode = 'hardcore';
-    else if (id === 'title') { screen = 'title'; game = null; paused = false; if (displayMode) history.replaceState(null, '', location.pathname); }
+    else if (id === 'title') { screen = 'title'; if (game) { Music.setBoss(false); Music.setPlaylist(stageById('yard').music); } game = null; paused = false; if (displayMode) history.replaceState(null, '', location.pathname); }
     else if (id === 'settings') { settingsReturn = screen; screen = 'settings'; Settings.scroll = 0; }
     else if (id === 'music') Music.toggle();
     else if (id === 'sback') screen = settingsReturn;
@@ -127,6 +128,12 @@
         game.result.saved = true;
         Store.addScore({ name: nameEl.value.trim() || 'Anonymous', sec: game.result.humanSec, win: game.result.win, tagged: game.result.tally, mode: game.run.mode, char: game.run.char, stage: game.stage.id });
         game.result.brains = Meta.award(game);
+      }
+      if (game.sfx && game.sfx.length) { for (const n of game.sfx) Sfx.play(n); game.sfx.length = 0; }
+      if (game.mode === 'playing') {
+        let near = 0; for (const z of game.zombies) if (z.state === 'active' && (z.x - game.p.x) ** 2 + (z.y - game.p.y) ** 2 < 300 * 300) near++;
+        Music.setIntensity(Math.max(game.J || 0, Math.min(1, near / 14), game.t / 600 * 0.6));
+        Music.setBoss(!!game.zanta && game.phase === 1);
       }
       drawWorldPixel(ctx, game);
       drawHUD(ctx, game, !Input.isTouch);

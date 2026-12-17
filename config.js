@@ -256,6 +256,7 @@ const CONFIG = {
 
   audio: {
     volume: 35,            // 0-100, 0 = music off (also toggle with the speaker button or M)
+    sfx: 55,               // sound effects volume 0-100
   },
 
   darts: {
