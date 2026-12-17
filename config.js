@@ -34,14 +34,17 @@ const CONFIG = {
     zombieInvulnSec: 1.5,
   },
 
-  // Starter blaster line-up. The player starts on index 0 and each blaster
+  // 'mag' = shots (projectiles) per magazine, 'reload' = seconds to reload an empty blaster
+  // (halved by the rapid-fire power-up). Starter blaster line-up. The player starts on index 0 and each blaster
   // upgrade moves one step up the list.
   blasters: [
-    { id: 'jolt',   name: 'Jolt',             damage: 1.5, cooldown: 0.6 , count: 1, spread: 0,    jitter: 0,    speed: 540, range: 380, pierce: 0, color: '#ffb703' },
-    { id: 'outlaw', name: 'Dart Zone Outlaw', damage: 1.5, cooldown: 0.38, count: 1, spread: 0,    jitter: 0.02, speed: 560, range: 420, pierce: 0, color: '#fb8500' },
-    { id: 'stryfe', name: 'Stryfe',           damage: 1.5, cooldown: 0.25, count: 1, spread: 0,    jitter: 0.05, speed: 580, range: 450, pierce: 0, color: '#ff6b35' },
-    { id: 'fdl3',   name: 'FDL-3',            damage: 2,   cooldown: 0.16, count: 1, spread: 0,    jitter: 0.06, speed: 620, range: 480, pierce: 1, color: '#e63946' },
-    { id: 'proton', name: 'Proton Pack',      damage: 2.5, cooldown: 0.10, count: 2, spread: 0.10, jitter: 0.05, speed: 660, range: 560, pierce: 3, color: '#ffe600', ball: true }  // yellow Rival balls,
+    { id: 'jolt',   name: 'Jolt',             damage: 1.5, cooldown: 0.6 , mag: 1,   reload: 1.0, count: 1, spread: 0,    jitter: 0,    speed: 540, range: 380, pierce: 0, color: '#ffb703' },
+    { id: 'outlaw', name: 'Dart Zone Outlaw', damage: 1.5, cooldown: 0.38, mag: 5,   reload: 1.0, count: 1, spread: 0,    jitter: 0.02, speed: 560, range: 420, pierce: 0, color: '#fb8500' },
+    { id: 'stryfe', name: 'Stryfe',           damage: 1.5, cooldown: 0.25, mag: 14,  reload: 1.5, count: 1, spread: 0,    jitter: 0.05, speed: 580, range: 450, pierce: 0, color: '#ff6b35' },
+    { id: 'fdl3',   name: 'FDL-3',            damage: 2,   cooldown: 0.16, mag: 22,  reload: 2.0, count: 1, spread: 0,    jitter: 0.06, speed: 620, range: 480, pierce: 1, color: '#e63946' },
+    { id: 'proton', name: 'Proton Pack',      damage: 2.5, cooldown: 0.10, mag: 500, reload: 3.0, count: 2, spread: 0.10, jitter: 0.05, speed: 660, range: 560, pierce: 3, color: '#ffe600', ball: true },  // yellow Rival balls
+    // MOAB (Mother Of All Blasters): 1000-round minigun, 50 darts per second. Offered from level 'minLevel'.
+    { id: 'moab',   name: 'MOAB',             damage: 1.5, cooldown: 0.02, mag: 1000, reload: 5.0, count: 1, spread: 0, jitter: 0.12, speed: 700, range: 520, pierce: 1, color: '#d62828', minLevel: 10 },
   ],
 
   sock: {                  // sock grenade: lobbed at nearest zombie, AoE + stun
@@ -86,6 +89,7 @@ const CONFIG = {
     outSec: 5,
     speedScalePerMin: 0.06, // every minute zombies get this much faster (0.06 = +6%/min)
     aggroRange: 800,
+    sightRange: 650,       // a walked-away zombie only respawns when no human has a clear line of sight within this range
     spawnMinDist: 450, spawnMaxDist: 1500,
     // A type becomes available at 'fromSec'. 'weight' = how often it is rolled when a
     // zombie (re)spawns; 'max' = most of this type alive at once.
@@ -109,6 +113,19 @@ const CONFIG = {
                 immortal: true, stunSec: 3, stunImmuneSec: 1.2,
                 announce: 'TANKS! They cannot be eliminated - only stunned. Keep moving.' },
     },
+  },
+
+  lighting: {              // night mode: dark arena, lit around players and on trees
+    darkness: 0.74,        // 0 = daylight/off, 0.95 = nearly black
+    playerRadius: 300,
+    allyRadius: 130,
+    treeRadius: 125,
+    presentRadius: 75,
+  },
+
+  visual: {
+    snowfall: 140,         // falling snowflakes (0 = off)
+    footprints: true,      // footprints in the snow
   },
 
   audio: {

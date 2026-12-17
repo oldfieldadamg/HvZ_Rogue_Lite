@@ -57,7 +57,7 @@
     const rawDt = (now - last) / 1000;
     const dt = Math.min(0.05, rawDt); last = now;
     if (rawDt > 0) UI.fps = (UI.fps || 60) * 0.9 + (1 / rawDt) * 0.1;
-    beginFrame(ctx, canvas);
+    beginFrame(ctx, canvas); UI.dt = dt;
 
     const playing = screen === 'game' && game && game.mode === 'playing' && !paused;
     // taps -> buttons. While playing only the pause button counts.

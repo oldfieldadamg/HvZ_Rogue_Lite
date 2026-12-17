@@ -33,7 +33,10 @@ python -m http.server 8000     # then open http://localhost:8000
 - Other weapons: Sock Grenade (lobbed AoE + stun), Candy Cane (spinning melee) - both level up
 - Present drops (random): speed boost, rapid fire, shield, antidote, body armor, cloak
 - **Cloak** (blue glow stick): zombies and Zanta ignore you and *all auto-fire stops* until you fire manually, which reveals you.
-- Blasters: Jolt -> Outlaw (just faster fire) -> Stryfe -> FDL-3 -> Proton Pack (fires yellow Rival balls)
+- Blasters (magazine, then reload): Jolt 1 shot / 1s -> Outlaw 5 / 1s -> Stryfe 14 / 1.5s -> FDL-3 22 / 2s -> Proton Pack 500 (yellow Rival balls) / 3s -> **MOAB** (1000-round minigun, 50 darts/s, 5s reload, offered from level 10). Stryfe/FDL-3/Proton/MOAB reload times were my picks: change them in `config.js` (`mag`, `reload`) or in the pause > Settings menu. The ammo panel at the bottom of the screen shows the magazine and animates the reload.
+- Spent darts bounce off obstacles and settle on the ground.
+- Zombies walk around obstacles (grid flow-field) and a shot zombie only respawns once no human has line of sight to it (`zombies.sightRange`).
+- Night mode: dark arena lit around you, allies, the trees (string lights), presents and Zanta. `lighting.darkness` in config/settings (0 = daylight); `visual.snowfall`, `visual.footprints` too.
 - Zombies, arriving roughly a minute apart (times and caps are in `config.js` / Settings):
   - basic; **fast** (0:45)
   - **noodle** (1:30): waves a pool noodle, so it can tag from farther away

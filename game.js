@@ -103,17 +103,17 @@ function freeSpot(g, fromX, fromY, minD, maxD, r) {
 function newGame() {
   const A = CONFIG.arena, P = CONFIG.player;
   const g = {
-    obstacles: buildObstacles(),
+    obstacles: buildObstacles(), nav: null,
     t: 0, phase: 1, mode: 'playing', // mode: playing | levelup | end
     p: {
       x: A.width / 2, y: A.height / 2, r: P.radius, dx: 1, dy: 0,
       antidote: false, armor: false, invuln: 0,
       eff: { speed: 0, rapid: 0, shield: 0, cloak: 0 },
-      fireT: 0.3, blaster: 0, sockLvl: 0, sockT: 2, caneLvl: 0, caneA: 0,
+      fireT: 0.3, blaster: 0, ammo: CONFIG.blasters[0].mag, reloadT: 0, reloadTotal: 1, kick: 0, aim: 0, aimT: 0, sockLvl: 0, sockT: 2, caneLvl: 0, caneA: 0,
       hp: P.zombieHp, downed: 0,
     },
     level: 1, xp: 0, choices: null,
-    zombies: [], spawnT: 0, darts: [], announced: {}, converts: 0,
+    zombies: [], spawnT: 0, darts: [], announced: {}, converts: 0, fx: [], prints: [], fields: new Map(), navBudget: 0, decor: [],
     humans: [],
     bullets: [], grenades: [], blasts: [], gems: [], presents: [],
     presentT: CONFIG.presents.firstSpawnSec,
@@ -121,9 +121,38 @@ function newGame() {
     floaters: [], banner: null,
     kills: 0, tally: 0, humanSec: null, result: null, time: 0,
   };
+  g.nav = buildNav(g.obstacles);
+  g.decor = buildDecor(g);
   for (let i = 0; i < CONFIG.zombies.count; i++) spawnZombie(g);
   for (let i = 0; i < CONFIG.humans.count; i++) g.humans.push(makeHuman(g, CONFIG.humans.startMinDist, CONFIG.humans.startMaxDist));   // you start with allies
   return g;
+}
+
+function puff(g, x, y, color, n, speed, life) {
+  for (let i = 0; i < n; i++) g.fx.push({ x, y, vx: rand(-1, 1) * speed, vy: rand(-1, 1) * speed, life: life * rand(0.6, 1), max: life, r: rand(1.5, 3.5), color });
+  if (g.fx.length > 240) g.fx.splice(0, g.fx.length - 240);
+}
+function updateFx(g, dt) {
+  const damp = Math.pow(0.04, dt);
+  for (const f of g.fx) { f.x += f.vx * dt; f.y += f.vy * dt; f.vx *= damp; f.vy *= damp; f.life -= dt; }
+  g.fx = g.fx.filter((f) => f.life > 0);
+}
+
+// Footprints in the snow (player, allies and active zombies).
+function trackPrints(g) {
+  const add = (e) => {
+    if (e.px === undefined) { e.px = e.x; e.py = e.y; e.pside = 1; return; }
+    const dx = e.x - e.px, dy = e.y - e.py;
+    if (dx * dx + dy * dy > (e.r * 2.6) ** 2) {
+      e.pside = -e.pside; const a = Math.atan2(dy, dx);
+      g.prints.push({ x: e.x - Math.sin(a) * e.pside * e.r * 0.4, y: e.y + Math.cos(a) * e.pside * e.r * 0.4, a, r: e.r, t: g.t });
+      e.px = e.x; e.py = e.y;
+    }
+  };
+  add(g.p);
+  for (const h of g.humans) if (h.state === 'active') add(h);
+  for (const z of g.zombies) if (!z.dead && z.state === 'active') add(z);
+  if (g.prints.length > 320) g.prints.splice(0, g.prints.length - 320);
 }
 
 function tagsLeft(g) { return CONFIG.player.baseTags + (g.p.antidote ? 1 : 0) + (g.p.armor ? 1 : 0); }
@@ -135,6 +164,110 @@ function pickWeighted(weights) {
   let r = Math.random() * total;
   for (const k in weights) { r -= weights[k]; if (r <= 0) return k; }
   return Object.keys(weights)[0];
+}
+
+// ---------------------------------------------------------- navigation ----
+// Zombies walk straight at their prey when the way is clear; otherwise they follow a
+// flow field (BFS over a grid with the obstacles inflated), so they route around trees,
+// gifts and fences instead of getting stuck.
+const NAV_CELL = 40, NAV_INFLATE = 26;
+const NAV_DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
+
+function buildNav(obstacles) {
+  const A = CONFIG.arena, w = Math.ceil(A.width / NAV_CELL), h = Math.ceil(A.height / NAV_CELL), blocked = new Uint8Array(w * h);
+  for (let cy = 0; cy < h; cy++) for (let cx = 0; cx < w; cx++) {
+    const x = (cx + 0.5) * NAV_CELL, y = (cy + 0.5) * NAV_CELL;
+    for (const o of obstacles) {
+      const hit = o.shape === 'circle' ? (x - o.x) ** 2 + (y - o.y) ** 2 < (o.r + NAV_INFLATE) ** 2
+        : (x > o.x - NAV_INFLATE && x < o.x + o.w + NAV_INFLATE && y > o.y - NAV_INFLATE && y < o.y + o.h + NAV_INFLATE);
+      if (hit) { blocked[cy * w + cx] = 1; break; }
+    }
+  }
+  return { w, h, blocked };
+}
+function navCell(nav, x, y) { return clamp(Math.floor(y / NAV_CELL), 0, nav.h - 1) * nav.w + clamp(Math.floor(x / NAV_CELL), 0, nav.w - 1); }
+
+function buildField(nav, x, y) {
+  const n = nav.w * nav.h, dist = new Uint16Array(n).fill(65535), q = new Int32Array(n);
+  const s = navCell(nav, x, y); dist[s] = 0; let qh = 0, qt = 0; q[qt++] = s;
+  while (qh < qt) {
+    const c = q[qh++], cx = c % nav.w, cy = (c / nav.w) | 0, d = dist[c] + 1;
+    for (let k = 0; k < 8; k++) {
+      const nx = cx + NAV_DIRS[k][0], ny = cy + NAV_DIRS[k][1];
+      if (nx < 0 || ny < 0 || nx >= nav.w || ny >= nav.h) continue;
+      const ni = ny * nav.w + nx;
+      if (dist[ni] <= d || nav.blocked[ni]) continue;
+      if (k >= 4 && (nav.blocked[cy * nav.w + nx] || nav.blocked[ny * nav.w + cx])) continue;   // no corner cutting
+      dist[ni] = d; q[qt++] = ni;
+    }
+  }
+  return dist;
+}
+
+function getField(g, target) {
+  let f = g.fields.get(target);
+  const cell = navCell(g.nav, target.x, target.y);
+  if ((!f || (f.cell !== cell && g.t - f.t > 0.35) || g.t - f.t > 1.2) && g.navBudget > 0) {
+    g.navBudget--; f = { dist: buildField(g.nav, target.x, target.y), cell, t: g.t, used: g.t }; g.fields.set(target, f);
+  }
+  if (f) f.used = g.t;
+  return f || null;
+}
+
+function segHitsRect(x1, y1, x2, y2, minx, miny, maxx, maxy) {
+  let t0 = 0, t1 = 1; const dx = x2 - x1, dy = y2 - y1, p = [-dx, dx, -dy, dy], q = [x1 - minx, maxx - x1, y1 - miny, maxy - y1];
+  for (let i = 0; i < 4; i++) {
+    if (p[i] === 0) { if (q[i] < 0) return false; }
+    else { const t = q[i] / p[i]; if (p[i] < 0) { if (t > t1) return false; if (t > t0) t0 = t; } else { if (t < t0) return false; if (t < t1) t1 = t; } }
+  }
+  return true;
+}
+// Is the straight line between two points free of obstacles (for something of radius r)?
+function segClear(g, x1, y1, x2, y2, r) {
+  const lx = Math.min(x1, x2) - r, hx = Math.max(x1, x2) + r, ly = Math.min(y1, y2) - r, hy = Math.max(y1, y2) + r;
+  for (const o of g.obstacles) {
+    if (o.bx > hx || o.bx + o.bw < lx || o.by > hy || o.by + o.bh < ly) continue;
+    if (o.shape === 'circle') { if (pointSegDist(o.x, o.y, x1, y1, x2, y2) < o.r + r) return false; }
+    else if (segHitsRect(x1, y1, x2, y2, o.x - r, o.y - r, o.x + o.w + r, o.y + o.h + r)) return false;
+  }
+  return true;
+}
+
+// Direction (unit vector) for entity z to move toward target, going around obstacles.
+function steerDir(g, z, target) {
+  const dx = target.x - z.x, dy = target.y - z.y, d = Math.hypot(dx, dy) || 1, direct = { x: dx / d, y: dy / d };
+  if (d < 70 || segClear(g, z.x, z.y, target.x, target.y, z.r + 2)) return direct;
+  const f = getField(g, target);
+  if (!f) return direct;
+  const nav = g.nav, c = navCell(nav, z.x, z.y), cx = c % nav.w, cy = (c / nav.w) | 0;
+  let bi = -1, bv = f.dist[c];
+  for (let k = 0; k < 8; k++) {
+    const nx = cx + NAV_DIRS[k][0], ny = cy + NAV_DIRS[k][1];
+    if (nx < 0 || ny < 0 || nx >= nav.w || ny >= nav.h) continue;
+    const v = f.dist[ny * nav.w + nx];
+    if (v >= bv) continue;
+    if (k >= 4 && (nav.blocked[cy * nav.w + nx] || nav.blocked[ny * nav.w + cx])) continue;
+    bv = v; bi = k;
+  }
+  if (bi < 0) return direct;
+  const tx = (cx + NAV_DIRS[bi][0] + 0.5) * NAV_CELL - z.x, ty = (cy + NAV_DIRS[bi][1] + 0.5) * NAV_CELL - z.y, l = Math.hypot(tx, ty) || 1;
+  return { x: tx / l, y: ty / l };
+}
+
+// Static scenery (snow mounds, bushes, candy-cane stakes): purely visual.
+function buildDecor(g) {
+  const A = CONFIG.arena, rng = mulberry32(A.seed + 7), out = [];
+  for (let i = 0, tries = 0; i < 150 && tries < 1000; tries++) {
+    const x = 40 + rng() * (A.width - 80), y = 40 + rng() * (A.height - 80), roll = rng();
+    let bad = false;
+    for (const o of g.obstacles) {
+      if (o.shape === 'circle' ? (x - o.x) ** 2 + (y - o.y) ** 2 < (o.r + 30) ** 2 : (x > o.x - 30 && x < o.x + o.w + 30 && y > o.y - 30 && y < o.y + o.h + 30)) { bad = true; break; }
+    }
+    if (bad) continue;
+    out.push({ x, y, kind: roll < 0.55 ? 'mound' : roll < 0.8 ? 'bush' : roll < 0.92 ? 'stake' : 'rock', s: 0.7 + rng() * 0.9, a: rng() * 6.28 });
+    i++;
+  }
+  return out;
 }
 
 // -------------------------------------------------------------- zombies ----
@@ -217,11 +350,18 @@ function reward(g, z, byPlayer) {
 }
 
 function goOut(g, z) {
-  z.state = 'out'; z.outT = CONFIG.zombies.outSec; z.stun = 0; z.shield = false;
+  z.state = 'out'; z.outT = CONFIG.zombies.outSec; z.stun = 0; z.shield = false; z.hidden = false; z.seenT = 0;
   let dx = z.x - g.p.x, dy = z.y - g.p.y;
   if (g.phase !== 1 || (!dx && !dy)) { const a = rand(0, 6.28); dx = Math.cos(a); dy = Math.sin(a); }
   const a = Math.atan2(dy, dx) + rand(-0.6, 0.6);
   z.ox = Math.cos(a); z.oy = Math.sin(a);
+}
+function seenByHumans(g, z) {
+  const R2 = CONFIG.zombies.sightRange ** 2;
+  const see = (e) => (e.x - z.x) ** 2 + (e.y - z.y) ** 2 < R2 && segClear(g, z.x, z.y, e.x, e.y, 2);
+  if (g.phase === 1 && see(g.p)) return true;
+  for (const h of g.humans) if (!h.dead && h.state === 'active' && see(h)) return true;
+  return false;
 }
 function becomeActive(g, z) { initZombie(z, rollType(g, z)); }
 
@@ -243,7 +383,7 @@ function damageEnemy(g, e, dmg, byPlayer) {
   }
   if (e.state !== 'active') return;
   const def = CONFIG.zombies.types[e.type];
-  e.flash = 0.1;
+  e.flash = 0.1; puff(g, e.x, e.y, '#c8f2a0', 3, 70, 0.3);
   if (def.immortal) { stunEnemy(e, def.stunSec, def.stunSec); return; }   // tanks can only be stunned
   e.hp -= dmg;
   if (e.hp > 0) return;
@@ -276,6 +416,8 @@ function updateZombies(g, dt) {
     if (victim) victim.dead = true;
   }
 
+  g.navBudget = 4;                                    // at most 4 flow-field rebuilds per frame
+  if (g.fields.size > 14 || Math.floor(g.t) % 4 === 0) for (const [k, f] of g.fields) if (g.t - f.used > 3) g.fields.delete(k);
   const planted = [];
   for (const z of g.zombies) if (!z.dead && z.state === 'planted') planted.push(z);
 
@@ -310,7 +452,17 @@ function updateZombies(g, dt) {
         if (d < bdef.ringR + 25) { z.state = 'circling'; z.boomer = b; z.circleT = bdef.circleSec; z.orbA = Math.atan2(z.y - b.y, z.x - b.x); continue; }
         vx = dx / d * sp * 1.6; vy = dy / d * sp * 1.6;
       } else {
-        if (z.outT <= 0) { becomeActive(g, z); continue; }
+        if (z.outT <= 0) {                           // ready to respawn, but only once no human can see us
+          z.seenT = (z.seenT || 0) - dt;
+          if (z.seenT <= 0) { z.seenT = 0.2; z.hidden = !seenByHumans(g, z); }
+          if (z.hidden) { becomeActive(g, z); continue; }
+        }
+        // turn away from obstacles / arena edges instead of pushing into them
+        const ax = z.x + z.ox * (z.r + 20), ay = z.y + z.oy * (z.r + 20), A = CONFIG.arena;
+        if (pointBlocked(g, ax, ay) || ax < 10 || ay < 10 || ax > A.width - 10 || ay > A.height - 10) {
+          if (!z.side) z.side = Math.random() < 0.5 ? 1 : -1;
+          const na = Math.atan2(z.oy, z.ox) + z.side * 0.9; z.ox = Math.cos(na); z.oy = Math.sin(na);
+        }
         vx = z.ox * sp; vy = z.oy * sp;
       }
       z.x += vx * dt; z.y += vy * dt; z.face = Math.atan2(vy, vx);
@@ -327,9 +479,9 @@ function updateZombies(g, dt) {
     const prey = nearestPrey(g, z.x, z.y, Z.aggroRange);
     const tx = prey ? prey.x : null, ty = prey ? prey.y : null;
     let vx = 0, vy = 0, want = z.face;
-    if (tx !== null) {
-      const dx = tx - z.x, dy = ty - z.y, d = Math.hypot(dx, dy) || 1;
-      vx = dx / d * z.speed * scale; vy = dy / d * z.speed * scale; want = Math.atan2(dy, dx);
+    if (prey) {
+      const sd = steerDir(g, z, prey);
+      vx = sd.x * z.speed * scale; vy = sd.y * z.speed * scale; want = def.shield ? Math.atan2(ty - z.y, tx - z.x) : Math.atan2(sd.y, sd.x);
     } else {
       z.wt -= dt;
       if (z.wt <= 0) { z.wa = rand(0, 6.28); z.wt = rand(1, 3); z.idle = Math.random() < 0.4; }
@@ -377,9 +529,9 @@ function updateZanta(g, dt) {
   const prey = nearestPrey(g, z.x, z.y, 1e5);
   const tx = prey ? prey.x : null, ty = prey ? prey.y : null;
   let vx = 0, vy = 0;
-  if (tx !== null) {
-    const dx = tx - z.x, dy = ty - z.y, d = Math.hypot(dx, dy) || 1;
-    vx = dx / d * z.speed; vy = dy / d * z.speed;
+  if (prey) {
+    const sd = steerDir(g, z, prey);
+    vx = sd.x * z.speed; vy = sd.y * z.speed;
   } else {
     z.wt -= dt;
     if (z.wt <= 0) { z.wa = rand(0, 6.28); z.wt = rand(1.5, 3.5); }
@@ -433,7 +585,12 @@ function shoot(g, tx, ty) {
     g.bullets.push({ x: p.x, y: p.y, vx: Math.cos(a) * b.speed, vy: Math.sin(a) * b.speed,
       life: b.range / b.speed, dmg: b.damage, pierce: b.pierce, owner: 'p', hit: [], color: b.color, ball: !!b.ball });
   }
-  p.fireT = b.cooldown * (p.eff.rapid > 0 ? CONFIG.powerups.rapid.mult : 1);
+  const rapid = p.eff.rapid > 0 ? CONFIG.powerups.rapid.mult : 1;
+  p.fireT += b.cooldown * rapid;   // accumulates, so very fast blasters (MOAB) can fire several times per frame
+  p.aim = base; p.aimT = 0.7; p.kick = 1;
+  puff(g, p.x + Math.cos(base) * 16, p.y + Math.sin(base) * 16, b.ball ? '#fff3a0' : '#ffd37a', 3, 70, 0.14);
+  p.ammo = Math.max(0, p.ammo - b.count);
+  if (p.ammo <= 0) { p.reloadTotal = Math.max(0.05, b.reload * rapid); p.reloadT = p.reloadTotal; }   // empty: reload
 }
 
 function pointSegDist(px, py, ax, ay, bx, by) {
@@ -444,23 +601,27 @@ function pointSegDist(px, py, ax, ay, bx, by) {
 
 function updateWeapons(g, dt, inp) {
   const p = g.p, S = CONFIG.sock, C = CONFIG.cane;
-  p.fireT -= dt;
+  p.fireT = Math.max(p.fireT - dt, -0.06); p.kick = Math.max(0, p.kick - dt * 7); p.aimT -= dt;
   const cloaked = p.eff.cloak > 0;
   const b = CONFIG.blasters[p.blaster];
+  if (p.reloadT > 0) { p.reloadT -= dt; if (p.reloadT <= 0) { p.reloadT = 0; p.ammo = b.mag; } }   // reloading: cannot fire
 
-  // manual fire (works always; reveals a cloaked player)
-  if (inp.firing && p.fireT <= 0) {
-    let tx, ty;
-    if (inp.aim) { tx = inp.aim.x; ty = inp.aim.y; }
-    else {
-      const e = nearestEnemy(g, p.x, p.y, 99999);
-      if (e) { tx = e.x; ty = e.y; } else { tx = p.x + p.dx * 100; ty = p.y + p.dy * 100; }
-    }
-    shoot(g, tx, ty);
-    if (cloaked) { p.eff.cloak = 0; say(g, p.x, p.y - 20, 'Revealed!', '#ff8888'); }
-  } else if (!cloaked && p.fireT <= 0) {
-    const e = nearestEnemy(g, p.x, p.y, b.range);
-    if (e) shoot(g, e.x, e.y);
+  // Fire: manual (always allowed; reveals a cloaked player) or automatic at the nearest enemy.
+  for (let shots = 0; shots < 6 && p.fireT <= 0 && p.reloadT <= 0 && p.ammo > 0; shots++) {
+    if (inp.firing) {
+      let tx, ty;
+      if (inp.aim) { tx = inp.aim.x; ty = inp.aim.y; }
+      else {
+        const e = nearestEnemy(g, p.x, p.y, 99999);
+        if (e) { tx = e.x; ty = e.y; } else { tx = p.x + p.dx * 100; ty = p.y + p.dy * 100; }
+      }
+      shoot(g, tx, ty);
+      if (cloaked) { p.eff.cloak = 0; say(g, p.x, p.y - 20, 'Revealed!', '#ff8888'); }
+    } else if (!cloaked) {
+      const e = nearestEnemy(g, p.x, p.y, b.range);
+      if (!e) break;
+      shoot(g, e.x, e.y);
+    } else break;
   }
   if (cloaked) return; // all auto weapons are off while cloaked
 
@@ -507,6 +668,7 @@ function updateGrenades(g, dt) {
       const lvl = Math.max(1, p.sockLvl);
       const r = S.radius + S.radiusPerLevel * (lvl - 1), dmg = S.damage + S.damagePerLevel * (lvl - 1);
       g.blasts.push({ x: gr.x, y: gr.y, r, t: 0.45, max: 0.45 });
+      puff(g, gr.x, gr.y, '#ffffff', 22, 260, 0.55);
       for (const e of enemies(g)) {
         if (!isTarget(e)) continue;
         if (Math.hypot(e.x - gr.x, e.y - gr.y) < r + e.r) {
@@ -527,8 +689,9 @@ function updateBullets(g, dt) {
     b.life -= dt;
     const n = Math.max(1, Math.ceil(Math.hypot(b.vx, b.vy) * dt / 7));   // sub-steps of <= 7px so fast darts never skip a zombie
     for (let k = 0; k < n && !b.dead; k++) {
+      b.lx = b.x; b.ly = b.y;
       b.x += b.vx * dt / n; b.y += b.vy * dt / n;
-      if (b.x < 0 || b.y < 0 || b.x > A.width || b.y > A.height || pointBlocked(g, b.x, b.y)) { b.dead = true; break; }
+      if (blockedAt(g, b.x, b.y)) { b.dead = true; b.cause = 'wall'; puff(g, b.lx, b.ly, '#ffffff', 3, 60, 0.3); break; }
       if (b.deflected) continue;
       if (b.owner === 'p') {
         for (const e of es) {
@@ -554,23 +717,52 @@ function updateBullets(g, dt) {
         }
       }
     }
-    if (b.life <= 0) b.dead = true;
+    if (b.life <= 0 && !b.dead) { b.dead = true; b.cause = 'range'; }
   }
-  // spent darts stay on the ground
+  // spent darts bounce, settle and stay on the ground
   const D = CONFIG.darts;
-  for (const b of g.bullets) {
-    if (!b.dead) continue;
-    g.darts.push({ x: clamp(b.x + rand(-3, 3), 0, CONFIG.arena.width), y: clamp(b.y + rand(-3, 3), 0, CONFIG.arena.height),
-      a: Math.atan2(b.vy, b.vx) + (b.deflected ? rand(-1.2, 1.2) : 0), ball: !!b.ball, color: b.color });
-  }
+  for (const b of g.bullets) if (b.dead) landDart(g, b);
   if (g.darts.length > D.maxOnGround) g.darts.splice(0, g.darts.length - D.maxOnGround);
   g.bullets = g.bullets.filter((b) => !b.dead);
+}
+
+const blockedAt = (g, x, y) => x < 0 || y < 0 || x > CONFIG.arena.width || y > CONFIG.arena.height || pointBlocked(g, x, y);
+
+// A spent dart/ball lands on the ground with some velocity, bounces off obstacles and settles.
+function landDart(g, b) {
+  let x = b.x, y = b.y, vx, vy;
+  if (b.cause === 'wall') {
+    x = b.lx; y = b.ly;
+    const sx = Math.sign(b.vx) * 5, sy = Math.sign(b.vy) * 5, bx = blockedAt(g, x + sx, y), by = blockedAt(g, x, y + sy);
+    vx = (bx || !by ? -b.vx : b.vx) * 0.3; vy = (by || !bx ? -b.vy : b.vy) * 0.3;
+  } else if (b.cause === 'range') { vx = b.vx * 0.3; vy = b.vy * 0.3; }
+  else { vx = -b.vx * 0.2 + rand(-70, 70); vy = -b.vy * 0.2 + rand(-70, 70); }   // hit something: drops/bounces off
+  if (b.ball) { vx *= 1.6; vy *= 1.6; }
+  g.darts.push({ x: clamp(x, 0, CONFIG.arena.width), y: clamp(y, 0, CONFIG.arena.height), a: Math.atan2(b.vy, b.vx) + (b.deflected ? rand(-1.2, 1.2) : 0),
+    ball: !!b.ball, color: b.color, vx, vy, spin: rand(-14, 14) });
+}
+
+function updateDarts(g, dt) {
+  for (const d of g.darts) {
+    if (!d.vx && !d.vy) continue;
+    if (d.vx * d.vx + d.vy * d.vy < 64) { d.vx = d.vy = 0; continue; }
+    const nx = d.x + d.vx * dt, ny = d.y + d.vy * dt;
+    if (!blockedAt(g, nx, ny)) { d.x = nx; d.y = ny; }
+    else {
+      const bx = blockedAt(g, nx, d.y), by = blockedAt(g, d.x, ny), e = d.ball ? 0.75 : 0.5;
+      if (bx || !by) d.vx = -d.vx * e;
+      if (by || !bx) d.vy = -d.vy * e;
+    }
+    const f = Math.pow(d.ball ? 0.22 : 0.03, dt);
+    d.vx *= f; d.vy *= f; d.a += d.spin * dt; d.spin *= f;
+  }
 }
 
 function deflect(g, b, e) {
   b.deflected = true;
   b.vx = -b.vx * 0.35 + rand(-70, 70); b.vy = -b.vy * 0.35 + rand(-70, 70);
   b.life = Math.min(b.life, 0.22);
+  puff(g, b.x, b.y, '#ffe9a0', 5, 120, 0.25);
   say(g, e.x, e.y - e.r - 8, 'CLANG', '#cfd8e3');
 }
 
@@ -708,6 +900,7 @@ function updateHumans(g, dt) {
       g.bullets.push({ x: h.x, y: h.y, vx: Math.cos(a) * H.bulletSpeed, vy: Math.sin(a) * H.bulletSpeed, life: 0.9, dmg: H.bulletDamage, pierce: 0, owner: 'h', hit: [], color: '#9bd1ff' });
       h.shootT = H.shootCooldown + rand(0, 0.3);
     }
+    if (best && d < H.shootRange) h.face = Math.atan2(best.y - h.y, best.x - h.x); else if (vx || vy) h.face = Math.atan2(vy, vx);
     const prevX = h.x, prevY = h.y;
     h.x += vx * dt; h.y += vy * dt;
     resolve(g, h);
@@ -740,7 +933,10 @@ function levelUp(g) {
 function pickChoices(g) {
   const U = CONFIG.upgrades, p = g.p, pool = [];
   const add = (id, title, desc) => pool.push({ id, title: title || U[id].title, desc: desc || U[id].desc, weight: U[id].weight });
-  if (p.blaster < CONFIG.blasters.length - 1) { const nb = CONFIG.blasters[p.blaster + 1]; add('blaster', nb.name, 'Blaster upgrade: faster, harder-hitting'); }
+  if (p.blaster < CONFIG.blasters.length - 1) {
+    const nb = CONFIG.blasters[p.blaster + 1];
+    if (!nb.minLevel || g.level >= nb.minLevel) add('blaster', nb.name, nb.id === 'moab' ? 'The Mother Of All Blasters: ' + nb.mag + ' rounds, ' + Math.round(1 / nb.cooldown) + ' darts a second' : 'Blaster upgrade: ' + nb.mag + ' rounds per magazine');
+  }
   if (p.sockLvl < CONFIG.sock.maxLevel) add('sock', p.sockLvl ? 'Sock Grenade Lv ' + (p.sockLvl + 1) : 'Sock Grenade', p.sockLvl ? 'Bigger blast, more damage, faster' : U.sock.desc);
   if (p.caneLvl < CONFIG.cane.maxLevel) add('cane', p.caneLvl ? 'Candy Cane Lv ' + (p.caneLvl + 1) : 'Candy Cane', p.caneLvl ? 'Longer reach, more damage' : U.cane.desc);
   if (tagsLeft(g) < CONFIG.player.maxTags) { if (!p.antidote) add('antidote'); if (!p.armor) add('armor'); }
@@ -758,7 +954,7 @@ function pickChoices(g) {
 function chooseUpgrade(g, i) {
   if (g.mode !== 'levelup' || !g.choices || !g.choices[i]) return;
   const id = g.choices[i].id, p = g.p;
-  if (id === 'blaster') p.blaster++;
+  if (id === 'blaster') { p.blaster++; p.ammo = CONFIG.blasters[p.blaster].mag; p.reloadT = 0; }   // new blaster comes loaded
   else if (id === 'sock') { p.sockLvl++; p.sockT = 0.5; }
   else if (id === 'cane') p.caneLvl++;
   else applyPowerup(g, id);
@@ -793,6 +989,9 @@ function updateGame(g, dt, inp) {
   updateHumans(g, dt);
   updateGrenades(g, dt);
   updateBullets(g, dt);
+  updateDarts(g, dt);
+  updateFx(g, dt);
+  if (CONFIG.visual.footprints) trackPrints(g);
   g.zombies = g.zombies.filter((z) => !z.dead);
 
   const dur = CONFIG.run.durationSec;

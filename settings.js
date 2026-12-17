@@ -10,6 +10,7 @@ const Settings = {
     { path: 'zombies.outSec', label: 'Respawn delay (s)', step: 1, min: 1, max: 60 },
     { path: 'zombies.speedScalePerMin', label: 'Speed gain per minute', step: 0.01, min: 0, max: 0.5, pct: true },
     { path: 'zombies.aggroRange', label: 'Aggro range (px)', step: 100, min: 200, max: 3000 },
+    { path: 'zombies.sightRange', label: 'Respawn hidden from humans (range px)', step: 50, min: 100, max: 2000 },
     { group: 'Special zombies (arrival time / max alive)' },
     { path: 'zombies.types.fast.fromSec', label: 'Fast: arrives (s)', step: 15, min: 0, max: 1200 },
     { path: 'zombies.types.noodle.fromSec', label: 'Noodle: arrives (s)', step: 15, min: 0, max: 1200 },
@@ -40,6 +41,26 @@ const Settings = {
     { path: 'humans.convertSec', label: 'Tagged human becomes zombie after (s)', step: 1, min: 1, max: 60 },
     { path: 'audio.volume', label: 'Music volume (0 = off)', step: 5, min: 0, max: 100 },
     { path: 'darts.maxOnGround', label: 'Darts kept on ground', step: 50, min: 0, max: 1000 },
+    { group: 'Blasters (magazine size / reload seconds)' },
+    { path: 'blasters.0.mag', label: 'Jolt: magazine', step: 1, min: 1, max: 100 },
+    { path: 'blasters.0.reload', label: 'Jolt: reload (s)', step: 0.5, min: 0.1, max: 10 },
+    { path: 'blasters.1.mag', label: 'Outlaw: magazine', step: 1, min: 1, max: 100 },
+    { path: 'blasters.1.reload', label: 'Outlaw: reload (s)', step: 0.5, min: 0.1, max: 10 },
+    { path: 'blasters.2.mag', label: 'Stryfe: magazine', step: 1, min: 1, max: 100 },
+    { path: 'blasters.2.reload', label: 'Stryfe: reload (s)', step: 0.5, min: 0.1, max: 10 },
+    { path: 'blasters.3.mag', label: 'FDL-3: magazine', step: 1, min: 1, max: 200 },
+    { path: 'blasters.3.reload', label: 'FDL-3: reload (s)', step: 0.5, min: 0.1, max: 10 },
+    { path: 'blasters.4.mag', label: 'Proton Pack: magazine', step: 50, min: 50, max: 2000 },
+    { path: 'blasters.4.reload', label: 'Proton Pack: reload (s)', step: 0.5, min: 0.1, max: 15 },
+    { path: 'blasters.5.mag', label: 'MOAB: magazine', step: 100, min: 100, max: 5000 },
+    { path: 'blasters.5.reload', label: 'MOAB: reload (s)', step: 0.5, min: 0.1, max: 20 },
+    { path: 'blasters.5.minLevel', label: 'MOAB: offered from level', step: 1, min: 1, max: 60 },
+    { group: 'Visuals' },
+    { path: 'lighting.darkness', label: 'Night darkness (0 = day)', step: 0.05, min: 0, max: 0.95 },
+    { path: 'lighting.playerRadius', label: 'Light around you (px)', step: 20, min: 100, max: 900 },
+    { path: 'lighting.allyRadius', label: 'Light around allies (px)', step: 10, min: 40, max: 400 },
+    { path: 'lighting.treeRadius', label: 'Light around trees (px)', step: 10, min: 40, max: 400 },
+    { path: 'visual.snowfall', label: 'Snowflakes (0 = off)', step: 20, min: 0, max: 400 },
     { group: 'Debug' },
     { toggle: 'god', label: 'God mode (cannot be tagged)' },
     { toggle: 'hitboxes', label: 'Show hitboxes and states' },
@@ -55,6 +76,7 @@ const Settings = {
     { action: 'level', label: 'Level up now', needsGame: true },
     { action: 'gear', label: 'Give antidote + body armor', needsGame: true },
     { action: 'cloak', label: 'Give cloak', needsGame: true },
+    { action: 'moab', label: 'Give MOAB', needsGame: true },
   ],
 
   getPath(path) {
@@ -104,6 +126,7 @@ const Settings = {
     else if (kind === 'zanta') g.t = Math.max(g.t, CONFIG.run.zantaSpawnSec - 1);
     else if (kind === 'level') debugLevelUp(g);
     else if (kind === 'gear' && g.phase === 1) { g.p.antidote = true; g.p.armor = true; }
+    else if (kind === 'moab' && g.phase === 1) { g.p.blaster = CONFIG.blasters.length - 1; g.p.ammo = CONFIG.blasters[g.p.blaster].mag; g.p.reloadT = 0; }
     else if (kind === 'cloak' && g.phase === 1) g.p.eff.cloak = CONFIG.powerups.cloak.sec;
   },
 };
