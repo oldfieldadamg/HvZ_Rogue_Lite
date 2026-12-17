@@ -1,6 +1,8 @@
 # HvZ: Christmas Survivors
 
-A Christmas-themed survivors rogue-lite (Vampire Survivors style) based on Humans vs. Zombies foam blaster games, made for a Nerf club event. Simple shapes for art, original names, no external assets.
+A Christmas-themed survivors rogue-lite (Vampire Survivors style) based on Humans vs. Zombies foam blaster games, made for **Club Z13** (Detroit SDNC) event night. 16-bit-style pixel art drawn in code, original names, synthesized music: the only asset is the club logo.
+
+**Running the club night (30 phones + projector leaderboard): see [EVENT.md](EVENT.md).**
 
 **Tech:** static site (plain HTML + JS canvas). No backend, no build step, no npm. Runs on GitHub Pages.
 
@@ -13,10 +15,11 @@ python -m http.server 8000     # then open http://localhost:8000
 ```
 
 **Controls**
-- Computer: WASD / arrows to move. Blasters fire automatically. Space or mouse click = manual shot (click aims at the cursor).
-- Phone: drag anywhere to move (virtual joystick). Blasters fire automatically. FIRE button = manual shot.
+- Computer: WASD / arrows to move, **Shift to sprint**. Blasters fire automatically. Space or mouse click = manual shot (click aims at the cursor). E = character special.
+- Phone: drag anywhere to move (virtual joystick); **push the stick past its ring to sprint**. Blasters fire automatically. FIRE button = manual shot, SPECIAL button = character special. Portrait and landscape both work; on iPhone, Share -> Add to Home Screen gives a full-screen app.
+- **Stamina** (green bar under XP): sprinting drains it, it refills after a short rest. Run it empty and you are WINDED (slower until it recovers to 35%).
 - **Esc / P** or the pause button: pause menu (Resume, Settings/Debug, Restart, Quit). The game also auto-pauses when the tab is hidden.
-- **M** or the speaker button: music on/off (volume in Settings). Christmas carols (Jingle Bells, We Wish You a Merry Christmas, Deck the Halls, Silent Night) are synthesized live in the browser, so no audio files; playback starts after your first tap or key press.
+- **M** or the speaker button: music on/off (music and sound-effects volumes in Settings). Twelve public-domain carols are arranged live in the browser (melody + automatic bass/chords + drums and 16-bit arpeggios that kick in as the fight heats up); each stage has its own playlist and Zanta gets a Carol of the Bells boss theme. Every action has a synthesized sound effect. Audio starts after your first tap or key press.
 - Debug (desktop only): `]` skips 1 minute, `L` forces a level-up. More in the Settings screen.
 
 ## The run (10 minutes)
@@ -63,7 +66,15 @@ Everything lives in [`config.js`](config.js), and the most useful values can als
 | `game.js` | Game rules and simulation (no DOM) |
 | `render.js` | Drawing and HUD |
 | `input.js` | Keyboard, mouse, touch |
-| `audio.js` | Synthesized Christmas music |
+| `audio.js` | Music engine (carols, auto-arranged) + synthesized sound effects |
+| `ai.js` | Zombie brains (sight, hearing, search, lunges, herds) and the ally squad |
+| `vs.js` / `vsdraw.js` | Survivors layer: weapons, passives, evolutions, elites, chests, lamps, coins, conga lines (logic / drawing) |
+| `stages.js` / `stagedraw.js` | The five stages: layouts, ice, belts, car alarms (logic / drawing) |
+| `blasters.js` | Pixel-art foam blasters |
+| `sprites.js` | 16-bit character sprites |
+| `meta.js` / `menus.js` | Brains, Workshop, characters, stage unlocks / their screens |
+| `tests/sim.js` | Headless checks: `node tests/sim.js` |
+| `EVENT.md` | Club night runbook (hosting, shared leaderboard, projector, QR) |
 | `storage.js` | localStorage saves + optional shared leaderboard |
 | `settings.js` | Settings/debug screen definitions and saving |
 | `main.js` | Screens and main loop |
@@ -80,6 +91,30 @@ Push to GitHub, then Settings -> Pages -> "Deploy from a branch" -> `main` / roo
 - **Chatter:** zombies and allies mutter lines ("brainssss", "when is lunch"...). Edit `chatter` in `config.js`.
 - **Effects escalation:** the more powered up you are (blaster tier, socks, canes, level, power-ups), the more candy-coloured pixel confetti, trails and screen shake the game throws out (`juice`).
 - **16-bit sprites:** characters are now palette-swapped pixel sprites with walk frames and facing (`sprites.js`). `visual.sprites = 0` brings back the old vector shapes.
+
+## V6: stages, survivors loot, living AI, real blasters
+
+**Stages** (STAGE button on the title). Survive the listed time on one to unlock the next (`?event` in the URL, or Settings -> "Unlock all stages", opens them all):
+
+| Stage | What's different |
+| --- | --- |
+| Snowy Backyard | The original: trees, snowmen, presents. |
+| Frozen Lake | Big ice sheet in the middle: everyone slides, zombies too. Fishing huts and reeds on the shore. |
+| North Pole Workshop | Indoors. Conveyor belts carry you, the horde, darts and gems around the toy factory. |
+| Mall Parking Lot | Detroit, Christmas Eve. Darts that hit a car set off its alarm and every zombie in earshot comes running. Lots of lamp posts. |
+| Candy Cane Forest | Dense and dark. Spitters love it. |
+
+**Survivors layer** (borrowed from Vampire Survivors and friends, adapted to HvZ):
+- **Weapons + passives:** up to 4 weapons (Snowball, Ugly Sweater aura, Nutcracker sentry, plus the dart/sock/cane line) and 5 passives (Cocoa, Mittens, Boots, Sweater, Tinsel, Snow Globe, Star, Extra Hands). Inventory shows top-left.
+- **Evolutions:** a maxed weapon + its passive evolves when you open a chest: sock + tinsel = Stocking Stuffer, cane + mittens = Peppermint Twister, snowball + snow globe = Blizzard, aura + cocoa = Hideous Holiday Sweater, sentry + sweater = Nutcracker Battalion.
+- **Elites** (big glowing zombies) drop **treasure chests**: 1, 3 or 5 items with a slot-machine reveal, plus candy coins. Arrows at the screen edge point to chests.
+- **Lamp posts** break and drop cocoa (heal), magnet, freeze, Christmas miracle (clears the screen), coins or a big gem.
+- **Candy coins** turn into Brains at the end of the run. **Conga line** events: a long line of zombies marches straight across the map. Gems merge when too many lie around.
+- Level-up has **Reroll / Skip / Banish** (2 each per run).
+
+**Living AI:** zombies see (line of sight) and hear (shots, alarms), search where they last saw you, wander in herds, lunge when close (watch for the wind-up), and stagger when hit. Ally humans have names and personalities (brave, cautious, scout, sock-thrower), keep formation, kite, sprint, reload, call out "Behind you!", and carry real blasters.
+
+**Blasters:** pixel-art Jolt, Outlaw, Stryfe, FDL-3, Proton Pack (with backpack and hose) and the spinning MOAB, drawn from reference shapes of the real foam blasters.
 
 ## Leaderboard
 
