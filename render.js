@@ -564,7 +564,8 @@ function drawWorld(ctx, g) {
   const vw = UI.w / z, vh = UI.h / z;
   UI.camX = clamp(p.x - vw / 2, 0, Math.max(0, A.width - vw)); UI.camY = clamp(p.y - vh / 2, 0, Math.max(0, A.height - vh));
   if (A.width < vw) UI.camX = (A.width - vw) / 2; if (A.height < vh) UI.camY = (A.height - vh) / 2;
-  if (g.shake > 0.05) { UI.camX += (Math.random() - 0.5) * 2 * g.shake; UI.camY += (Math.random() - 0.5) * 2 * g.shake; }
+  // never shake under a menu: shake only decays while playing, so it would wobble the level-up screen forever
+  if (g.shake > 0.05 && g.mode === 'playing') { UI.camX += (Math.random() - 0.5) * 2 * g.shake; UI.camY += (Math.random() - 0.5) * 2 * g.shake; }
   if (UI.pixel) { const q = z * UI.dpr; UI.camX = Math.round(UI.camX * q) / q; UI.camY = Math.round(UI.camY * q) / q; }   // snap camera to the pixel grid
   ctx.fillStyle = (g.stage && g.stage.outside) || T.outside; ctx.fillRect(0, 0, UI.w, UI.h);
   ctx.setTransform(UI.dpr * z, 0, 0, UI.dpr * z, -UI.camX * z * UI.dpr + UI.dox, -UI.camY * z * UI.dpr + UI.doy);

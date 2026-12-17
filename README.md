@@ -112,9 +112,11 @@ Push to GitHub, then Settings -> Pages -> "Deploy from a branch" -> `main` / roo
 - **Candy coins** turn into Brains at the end of the run. **Conga line** events: a long line of zombies marches straight across the map. Gems merge when too many lie around.
 - Level-up has **Reroll / Skip / Banish** (2 each per run).
 
-**Living AI:** zombies see (line of sight) and hear (shots, alarms), search where they last saw you, wander in herds, lunge when close (watch for the wind-up), and stagger when hit. Ally humans have names and personalities (brave, cautious, scout, sock-thrower), keep formation, kite, sprint, reload, call out "Behind you!", and carry real blasters.
+**Living AI:** zombies see (line of sight) and hear (shots, alarms), search where they last saw you, wander in herds, lunge when close (watch for the wind-up), and stagger when hit. Ally humans have names and personalities (brave, cautious, scout, sock-thrower), hang around you as a loose squad (milling about, pausing, glancing around on their own), each watch their own direction and pick their own targets (but always cover zombies about to tag you), kite, sprint, reload, call out "Behind you!", and carry real blasters.
 
-**Blasters:** pixel-art Jolt, Outlaw, Stryfe, FDL-3, Proton Pack (with backpack and hose) and the spinning MOAB, drawn from reference shapes of the real foam blasters.
+**Specials are announced:** a banner and a fanfare every time. The first time a player meets one (each zombie type, elites, conga lines, Zanta and their own special move), the game pauses on a card with the sprite and how it works until they tap GOT IT. Remembered per browser; Settings can turn it off or show them all again. Card text lives in `CONFIG.intros`.
+
+**Blasters:** pixel-art Jolt (blue/white, orange priming handle), Dart Zone Max Outlaw (red/white revolver), Stryfe (white/blue with the vertical mag), FDL-3, Proton Pack (with backpack and hose) and the spinning MOAB, drawn from photos of the real blasters. Every one has an orange tip.
 
 ## Leaderboard
 

@@ -12,7 +12,7 @@ const run = (code) => vm.runInContext(code, ctx);
 let pass = 0, fail = 0;
 function check(name, ok, extra) { if (ok) pass++; else fail++; console.log((ok ? '  ok   ' : '  FAIL ') + name + (extra !== undefined ? '  [' + extra + ']' : '')); }
 const idle = { mx: 0, my: 0, firing: false, aim: null, aimDown: false, special: false, sprint: false };
-function step(g, sec, inp) { const n = Math.round(sec / (1 / 60)); for (let i = 0; i < n && g.mode !== 'end'; i++) { run('updateGame')(g, 1 / 60, inp || idle); if (g.mode === 'levelup') run('chooseUpgrade')(g, Math.floor(Math.random() * g.choices.length)); else if (g.mode === 'chest' && g.chestOpen.t > 1) run('closeChest')(g); } }
+function step(g, sec, inp) { const n = Math.round(sec / (1 / 60)); for (let i = 0; i < n && g.mode !== 'end'; i++) { run('updateGame')(g, 1 / 60, inp || idle); if (g.mode === 'levelup') run('chooseUpgrade')(g, Math.floor(Math.random() * g.choices.length)); else if (g.mode === 'chest' && g.chestOpen.t > 1) run('closeChest')(g); else if (g.mode === 'intro' && g.intro.t > 1) run('closeIntro')(g); } }
 ctx.step = step;
 
 console.log('files:', files.join(', '));
@@ -29,7 +29,9 @@ console.log('files:', files.join(', '));
   } catch (e) { err = e; }
   check('11-minute run has no exceptions', !err, err && err.stack.split('\n').slice(0, 3).join(' | '));
   check('run reached late game or ended', g.t > 300 || g.mode === 'end', 't=' + Math.round(g.t) + ' mode=' + g.mode + ' phase=' + g.phase);
+  check('explainer cards came up during the run', g.introSeen && Object.keys(g.introSeen).length >= 1, g.introSeen && Object.keys(g.introSeen).join(','));
 }
+run('CONFIG').intros.on = 0;   // the remaining checks drive updateGame directly, without dismissing cards
 
 // ---- stamina ----
 {
@@ -91,7 +93,7 @@ console.log('files:', files.join(', '));
   // ally reloads after emptying its mag
   const h = a[0]; h.ammo = 1; h.shootT = 0; g.zombies.forEach((z) => { z.x = -9999; });
   const zz = g.zombies[0]; zz.state = 'active'; zz.x = h.x + 150; zz.y = h.y; g.obstacles.length = 0;
-  step(g, 0.2, idle);
+  step(g, 0.6, idle);   // allies turn to face a target before they fire
   check('ally reloads when its mag runs dry', h.reloadT > 0 || h.ammo === h.mag, 'ammo=' + h.ammo + ' reloadT=' + (h.reloadT || 0).toFixed(2));
 }
 
@@ -187,6 +189,37 @@ for (const st of run('STAGES')) {
   const best = {};
   check('only the backyard is open at first', run('STAGES').filter((s) => run('stageUnlocked')(s.id, best)).length === 1);
   best.yard = 200; check('surviving 3:00 in the yard opens the lake', run('stageUnlocked')('lake', best));
+}
+
+// ---- special explainer cards ----
+{
+  run('CONFIG').intros.on = 1;
+  const g = run('newGame()'); g.t = run('CONFIG').zombies.types.fast.fromSec - 0.01;
+  step(g, 0.05);
+  run('updateGame')(g, 1 / 60, idle);
+  const seen = [];
+  for (let i = 0; i < 5 && g.mode === 'intro' && g.intro.id !== 'fast'; i++) { seen.push(g.intro.id); g.intro.t = 1; run('closeIntro')(g); run('updateGame')(g, 1 / 60, idle); }
+  check('a new special pauses the game on its card', g.mode === 'intro' && g.intro.id === 'fast', g.mode + ' after ' + seen.join(','));
+  g.intro.t = 1;
+  const t0 = g.t; run('updateGame')(g, 1, idle);
+  check('the game clock is frozen while the card is up', g.t === t0);
+  run('closeIntro')(g);
+  check('GOT IT resumes the game', g.mode === 'playing');
+  run('introduce')(g, 'fast');
+  check('a card is only shown once', !(g.introQ && g.introQ.length));
+  run('CONFIG').intros.on = 0;
+}
+
+// ---- allies don't move as one ring ----
+{
+  const g = run('newGame()'); g.zombies.length = 0; run('CONFIG').zombies.count = 0;
+  step(g, 12);
+  const faces = g.humans.filter((h) => h.state === 'active').map((h) => h.face);
+  const spread = faces.length > 1 ? Math.max(...faces.map((a) => Math.abs(Math.atan2(Math.sin(a - faces[0]), Math.cos(a - faces[0]))))) : 0;
+  check('idle allies look in different directions', faces.length < 2 || spread > 0.6, spread.toFixed(2));
+  const xs = g.humans.map((h) => [h.x, h.y]); step(g, 6);
+  const moved = g.humans.filter((h, i) => xs[i] && Math.hypot(h.x - xs[i][0], h.y - xs[i][1]) > 4).length;
+  check('idle allies mill about instead of standing on a ring', moved >= 1, moved + '/' + g.humans.length);
 }
 
 console.log('\n' + pass + ' passed, ' + fail + ' failed');

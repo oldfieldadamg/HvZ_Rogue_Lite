@@ -47,6 +47,8 @@ const Settings = {
     { path: 'humans.speed', label: 'AI human speed', step: 5, min: 20, max: 300 },
     { path: 'humans.convertSec', label: 'Tagged human becomes zombie after (s)', step: 1, min: 1, max: 60 },
     { path: 'stages.unlockAll', label: 'Unlock all stages (event mode: 1)', step: 1, min: 0, max: 1 },
+    { path: 'intros.on', label: 'Explain new specials the first time (1 = on)', step: 1, min: 0, max: 1 },
+    { action: 'intros', label: 'Show the special explainers again' },
     { path: 'player.stamina.max', label: 'Stamina (sprint)', step: 10, min: 20, max: 400 },
     { path: 'player.stamina.sprintMult', label: 'Sprint speed (x)', step: 0.05, min: 1, max: 2.5 },
     { path: 'ai.lungeRange', label: 'Zombie lunge range (0 = no lunges)', step: 15, min: 0, max: 240 },
@@ -135,6 +137,7 @@ const Settings = {
     this.persist();
   },
   action(id, g) {
+    if (id === 'intros') { Store.resetIntros(); if (g) g.introSeen = {}; return; }
     if (!g || g.mode === 'end') return;
     const [kind, arg] = id.split(':');
     if (kind === 'spawn') debugSpawn(g, arg);

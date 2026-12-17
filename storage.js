@@ -14,6 +14,10 @@ const Store = {
   getName() { return this.load().name || ''; },
   setName(n) { const d = this.load(); d.name = String(n || '').slice(0, 16); this.save(d); },
   getBest() { return this.load().best || null; },
+  // first-time explainer cards already seen in this browser
+  seenIntro(id) { return !!(this.load().seen || {})[id]; },
+  markIntro(id) { const d = this.load(); d.seen = d.seen || {}; d.seen[id] = 1; this.save(d); },
+  resetIntros() { const d = this.load(); d.seen = {}; this.save(d); },
   getLocal() { return this.load().scores || []; },
 
   sortScores(list) {

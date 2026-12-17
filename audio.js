@@ -338,6 +338,7 @@ const Sfx = {
       case 'groan': { const f = 90 + Math.random() * 50; tone('sawtooth', f, f * 0.7, 0.6, 0.05); break; }
       case 'alarm': for (let i = 0; i < 4; i++) tone('square', i % 2 ? 700 : 950, 0, 0.18, 0.06, i * 0.2); break;
       case 'lunge': tone('sawtooth', 180, 90, 0.18, 0.06); break;
+      case 'announce': [[392, 0], [392, 0.12], [587, 0.24]].forEach(([f, d]) => { tone('square', f, 0, 0.16, 0.08, d); tone('triangle', f / 2, 0, 0.16, 0.08, d); }); break;   // da-da-DAA
       case 'miracle': [523, 659, 784, 1047, 1319, 1568, 2093].forEach((f, i) => tone('sine', f, 0, 0.5, 0.08, i * 0.05)); break;
       case 'freeze': tone('sine', 2000, 400, 0.6, 0.1); noise('highpass', 5000, 0.5, 0.1); break;
       case 'crash': noise('highpass', 2500, 0.25, 0.25); tone('square', 1800, 600, 0.12, 0.05); break;

@@ -179,6 +179,31 @@ function sfx(g, name) { if (g.sfx && g.sfx.length < 40) g.sfx.push(name); }
 function say(g, x, y, text, color) { g.floaters.push({ x, y, text, color: color || '#fff', t: 1.3 }); }
 function banner(g, text, color, sec) { g.banner = { text, color: color || '#fff', t: sec || 3 }; }
 
+// First time a player meets a special (zombie type, elite, conga, Zanta, their own special move),
+// queue a pause card that explains it. Remembered per browser, so it only happens once.
+function introduce(g, id) {
+  const I = CONFIG.intros;
+  if (!I || !I.on || g.phase !== 1) return;
+  g.introSeen = g.introSeen || {};
+  if (g.introSeen[id]) return;
+  g.introSeen[id] = true;
+  const St = typeof Store !== 'undefined' ? Store : null;
+  if (St && St.seenIntro(id)) return;
+  let card;
+  if (id.indexOf('special:') === 0) {
+    const sp = g.run.special; if (!sp) return;
+    card = { title: 'YOUR SPECIAL: ' + sp.name.toUpperCase(), lines: [sp.desc, 'Press E (or tap SPECIAL). Recharges every ' + sp.cd + ' seconds.'], kind: 'special' };
+  } else if (I[id]) card = { title: I[id].title, lines: I[id].lines, kind: id };
+  else return;
+  card.t = 0; card.id = id;
+  (g.introQ = g.introQ || []).push(card);
+}
+function closeIntro(g) {
+  if (g.mode !== 'intro' || !g.intro || g.intro.t < 0.7) return;
+  if (typeof Store !== 'undefined') Store.markIntro(g.intro.id);   // only counts as seen once confirmed
+  g.intro = null; g.mode = 'playing';
+}
+
 function pickWeighted(weights) {
   let total = 0; for (const k in weights) total += weights[k];
   let r = Math.random() * total;
@@ -666,7 +691,7 @@ function updateZanta(g, dt) {
     const cx = p.x < A.width / 2 ? A.width - 160 : 160, cy = p.y < A.height / 2 ? A.height - 160 : 160;
     const pos = freeSpot(g, cx, cy, 0, 120, Zc.radius);
     g.zanta = { zanta: true, x: pos.x, y: pos.y, r: Zc.radius, hp: Zc.hp, maxHp: Zc.hp, speed: Zc.speed, stun: 0, flash: 0, wa: 0, wt: 1, idle: false };
-    banner(g, 'ZANTA APPROACHES! Take him down.', '#ff4d4d', 4);
+    banner(g, 'ZANTA APPROACHES! Take him down.', '#ff4d4d', 4); introduce(g, 'zanta');
   }
   const z = g.zanta; if (!z) return;
   z.flash = Math.max(0, z.flash - dt);
@@ -1183,7 +1208,7 @@ function levelUp(g) {
   if (g.phase !== 1) return;
   g.xp -= CONFIG.xp.levelNeeded(g.level);
   g.level++;
-  confetti(g, g.p.x, g.p.y, 60, 320, 0.9); shake(g, 4); sfx(g, 'level');
+  confetti(g, g.p.x, g.p.y, 60, 320, 0.9); g.shake = 0; sfx(g, 'level');
   g.choices = pickChoices(g);
   g.mode = 'levelup';
 }
@@ -1239,7 +1264,10 @@ function endRun(g, win, reason) {
 // ---------------------------------------------------------------- update ---
 function updateGame(g, dt, inp) {
   if (g.mode === 'chest' && g.chestOpen) { g.chestOpen.t += dt; return; }
+  if (g.mode === 'intro' && g.intro) { g.intro.t += dt; return; }
   if (g.mode !== 'playing') return;
+  if (g.introQ && g.introQ.length) { g.intro = g.introQ.shift(); g.mode = 'intro'; g.shake = 0; sfx(g, 'announce'); return; }
+  if (!g.spIntro && g.t > 0.6) { g.spIntro = true; introduce(g, 'special:' + g.run.char); }
   g.t += dt;
   if (g.banner) { g.banner.t -= dt; if (g.banner.t <= 0) g.banner = null; }
   for (const f of g.floaters) { f.t -= dt; f.y -= 28 * dt; }
@@ -1247,7 +1275,7 @@ function updateGame(g, dt, inp) {
 
   for (const k in CONFIG.zombies.types) {
     const d = CONFIG.zombies.types[k];
-    if (d.announce && !g.announced[k] && g.t >= d.fromSec) { g.announced[k] = true; if (g.phase === 1) banner(g, 'NEW: ' + d.announce, '#ffb36b', 4.5); }
+    if (d.announce && !g.announced[k] && g.t >= d.fromSec) { g.announced[k] = true; if (g.phase === 1) { banner(g, 'NEW: ' + d.announce, '#ffb36b', 4.5); sfx(g, 'announce'); introduce(g, k); } }
   }
   if (g.phase === 1) updateHumanPlayer(g, dt, inp); else updateZombiePlayer(g, dt, inp);
   if (g.mode === 'end') return;

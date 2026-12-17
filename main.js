@@ -54,6 +54,7 @@
     else if (id === 'skip' && game) skipLevel(game);
     else if (id === 'banish' && game) toggleBanish(game);
     else if (id === 'chestok' && game) closeChest(game);
+    else if (id === 'introok' && game) closeIntro(game);
   }
   function hit(tap) {
     for (let i = UI.prevButtons.length - 1; i >= 0; i--) {
@@ -116,6 +117,7 @@
         else if (game.mode === 'levelup' && k === 'x') skipLevel(game);
         else if (game.mode === 'levelup' && k === 'b') toggleBanish(game);
         else if (game.mode === 'chest') closeChest(game);
+        else if (game.mode === 'intro' && (k === 'enter' || k === ' ' || k === 'escape')) closeIntro(game);
         if (k === ']') skipTime(game, CONFIG.run.debugSkipSec);
         if (k === 'l') debugLevelUp(game);
         if (game.mode === 'end' && (k === 'enter' || k === 'r')) { startRun(); break; }
@@ -141,6 +143,7 @@
       drawHUD(ctx, game, !Input.isTouch);
       if (game.mode === 'levelup') drawLevelUp(ctx, game);
       if (game.mode === 'chest') drawChestOverlay(ctx, game);
+      if (game.mode === 'intro') drawIntro(ctx, game);
       if (game.mode === 'end') drawEnd(ctx, game);
       if (paused && game.mode === 'playing') drawPause(ctx);
     }

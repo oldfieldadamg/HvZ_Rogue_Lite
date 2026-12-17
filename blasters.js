@@ -13,36 +13,45 @@ const BLASTERS = (function () {
   };
   // gx, gy = where the hand holds it (grip)
   const MAPS = {
-    jolt: { gx: 3, gy: 4, rows: [
-      'oo.kkkkkkkk.',
-      'oobbbbbbbbbk',
-      '.bwwwwwwbBBk',
-      '.BBbbbbbBBBk',
-      '..bBk.......',
-      '..bbb.......',
-      '..BBb.......',
-      '...BB.......'] },
-    outlaw: { gx: 4, gy: 5, rows: [
-      '.....k.......k....',
-      '.kk.ggggggggggggk.',
-      'kSSgsssssggggggggk',
-      '.SgsSkSkSgGGGGGGGk',
-      '..gsSSSSSgk.......',
-      '..ggsssgk.........',
-      '..hhgGk...........',
-      '..hhh.............',
-      '...hh.............'] },
-    stryfe: { gx: 6, gy: 6, rows: [
-      '.......bbbbbbb.........',
-      '......bBBBBBBBb........',
-      'kk..bbbbbbbbbbbbbbbbbkk',
-      'kwwwwwwwwwwwwwwwwwwwwwk',
-      '.wWWwwwwwwwwwwwWWWwwwwk',
-      '..wwwwoowkSSk.wwwwwwW..',
-      '...wwwkoo.kSk..wWWWW...',
-      '....wwk...kSk..........',
-      '....WWk...kSk..........',
-      '..........kkk..........'] },
+    // Jolt: stubby blue body, white top stripe, orange priming handle out the back,
+    // grey trigger, dark grip with the orange tab, orange barrel ring.
+    jolt: { gx: 4, gy: 5, rows: [
+      '...kkkkkkkkk...',
+      'ookbwwwwwwwbkoo',
+      'oOkbbbbbbbbbbOo',
+      '..kBBsbbbbBBkoo',
+      '...kBsSkkkkkk..',
+      '...kKK.Sk......',
+      '..kKKk.k.......',
+      '..kOOk.........',
+      '..kkk..........'] },
+    // Outlaw: red/white revolver - hammer, slotted white top slide, big red cylinder,
+    // grey grip raked back, orange muzzle.
+    outlaw: { gx: 3, gy: 6, rows: [
+      '...kk..................',
+      '..kRRkkkkkkkkkkkkkkkk..',
+      '..kwwwwkwkwkwkwwwwwwwko',
+      '.kkRRRRRRRwwwwwwwwwwwoo',
+      '.kWRkRkRkRRkkkkkkkkkkoo',
+      '..kWRRRRRRk............',
+      '..kWWkRSRk.............',
+      '..kWWk.kk..............',
+      '.kWWk..................',
+      '.kWWk..................',
+      '.kkk...................'] },
+    // Stryfe: white/blue flywheel blaster - grey top rail, orange jam door, grey trigger,
+    // dark grip and the straight vertical mag ahead of it, orange muzzle.
+    stryfe: { gx: 4, gy: 6, rows: [
+      '......kkkkkkkk..........',
+      '.....kSSSSSSSSk.........',
+      'kkkkkbbbbbbbbbbbbbbbbkoo',
+      'kwwwwwwwwwwwwwwwwwwwwwoo',
+      'kbBwwwwwoOowwwwwwwbbbkoo',
+      '.kbbbbkSkbbbkddkbbbbbk..',
+      '..kbbk.Sk...kDdk........',
+      '..kKKk......kDdk........',
+      '..kKKk......kDdk........',
+      '..kkk.......kkkk........'] },
     fdl3: { gx: 11, gy: 5, rows: [
       '...........YYYYYYYY..........',
       'ppp.......pPPPcPPPPpppppppp..',
@@ -77,6 +86,15 @@ const BLASTERS = (function () {
       '.........dDrrDDd..................',
       '..........ddddd...................'] },
   };
+  // Every foam blaster has an orange tip: paint the last 2 pixels of each row that reaches the muzzle.
+  for (const id of ['fdl3', 'proton', 'moab']) {
+    const m = MAPS[id], W = Math.max(...m.rows.map((r) => r.length));
+    m.rows = m.rows.map((r) => {
+      const last = r.replace(/\.+$/, '').length;
+      if (last < W - 1) return r;
+      return r.slice(0, last - 2) + 'oo' + r.slice(last);
+    });
+  }
   // MOAB barrels spin: a second frame with the barrel bands shifted
   MAPS.moab2 = { gx: MAPS.moab.gx, gy: MAPS.moab.gy, rows: MAPS.moab.rows.map((r, j) => (j >= 3 && j <= 7 ? r.replace(/[sS]/g, (ch, i) => ((i + j) % 2 ? 's' : 'S')) : r)) };
   const cache = {};

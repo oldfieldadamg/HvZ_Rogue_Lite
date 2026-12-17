@@ -178,6 +178,55 @@ function choiceIcon(id) {
   return { blaster: 'blaster', sock: 'sock', cane: 'cane', antidote: 'cocoa', armor: 'sweater', cloak: 'freeze', speed: 'boots', rapid: 'mittens', shield: 'star' }[id] || 'star';
 }
 
+// First-time explainer card for a special (paused until GOT IT).
+function drawIntro(ctx, g) {
+  const I = g.intro; if (!I) return;
+  const s = UI.s, cx = UI.w / 2, t = I.t, tp = performance.now() / 1000;
+  ctx.fillStyle = 'rgba(8,10,25,' + Math.min(0.8, t * 3) + ')'; ctx.fillRect(0, 0, UI.w, UI.h);
+  const pw = Math.min(UI.w - 24, 520 * s), short = UI.h < 520, spriteH = (short ? 70 : 120) * s;
+  const lineFs = Math.max(13, 16 * s), wrapW = pw - 40 * s;
+  // measure wrapped lines so the panel fits its text
+  const countLines = (ln) => {
+    ctx.font = Math.round(lineFs) + 'px system-ui, Arial, sans-serif';
+    let cur = '', n = 1;
+    for (const w of ln.split(' ')) { const tst = cur ? cur + ' ' + w : w; if (ctx.measureText(tst).width > wrapW && cur) { n++; cur = w; } else cur = tst; }
+    return n;
+  };
+  let nLines = 0; for (const ln of I.lines) nLines += countLines(ln);
+  const ph = Math.min(UI.h - 16, 62 * s + spriteH + nLines * lineFs * 1.3 + I.lines.length * 8 * s + 80 * s);
+  const pop = Math.min(1, t * 6), py = UI.h / 2 - ph / 2 + (1 - pop) * 40 * s;
+  ctx.globalAlpha = pop;
+  ctx.fillStyle = '#0b2a45'; rrect(ctx, cx - pw / 2, py, pw, ph, 14 * s); ctx.fill();
+  ctx.lineWidth = 3; ctx.strokeStyle = I.kind === 'special' ? '#7bdc7b' : I.kind === 'zanta' ? '#ff4d4d' : '#ffb36b'; ctx.stroke();
+  text(ctx, I.kind === 'special' ? 'NEW MOVE' : 'NEW SPECIAL', cx, py + 16 * s, 12, '#9fc4e8', 'center');
+  text(ctx, I.title, cx, py + 38 * s, short ? 22 : 26, I.kind === 'zanta' ? '#ff6b6b' : '#ffd166', 'center');
+  // the real sprite, big
+  const sy = py + 60 * s + spriteH / 2;
+  ctx.save(); ctx.beginPath(); ctx.rect(cx - pw / 2, py + 52 * s, pw, spriteH + 12 * s); ctx.clip();
+  if (I.kind === 'special') drawIcon(ctx, 'star', cx, sy, spriteH * 0.7);
+  else {
+    if (!I.fake) {
+      const mk = (type) => { const z = { x: 0, y: 0, face: 0.5, wa: 0, wt: 1, idle: false, ox: 0, oy: 0 }; initZombie(z, type); z.state = 'active'; z.wiggle = 0; z.swing = 0; return z; };
+      if (I.kind === 'zanta') I.fake = [{ zanta: true, x: 0, y: 0, r: CONFIG.zanta.radius, hp: 1, maxHp: 1, stun: 0, flash: 0 }];
+      else if (I.kind === 'conga') I.fake = [-1, 0, 1].map((k) => { const z = mk('basic'); z.x = k * 30; z.conga = true; z.ci = k + 1; return z; });
+      else if (I.kind === 'elite') { const z = mk('basic'); z.elite = true; z.r = Math.round(z.r * CONFIG.vs.elite.radiusMult); I.fake = [z]; }
+      else I.fake = [mk(I.kind)];
+    }
+    const big = I.kind === 'zanta' ? 1.3 : I.kind === 'conga' ? 1.6 : I.kind === 'tank' || I.kind === 'elite' ? 2.2 : 2.8, k = big * spriteH / (120 * s) * s;
+    ctx.translate(cx, sy + 4 * s); ctx.scale(k, k);
+    for (const z of I.fake) {
+      z.face = I.kind === 'conga' ? 0 : 0.6 + Math.sin(tp * 1.5) * 0.5; z.wiggle = tp * 4; z.swing = tp * 5;
+      if (z.zanta) drawZanta(ctx, z, tp); else drawZombie(ctx, z, tp);
+    }
+  }
+  ctx.restore();
+  let ly = py + 70 * s + spriteH;
+  for (const ln of I.lines) { wrapText(ctx, ln, cx, ly, wrapW, lineFs, '#eaf4ff'); ly += countLines(ln) * lineFs * 1.3 + 8 * s; }
+  ctx.globalAlpha = 1;
+  if (t > 0.7) button(ctx, 'introok', 'GOT IT', cx, py + ph - 30 * s, 180, 44, CONFIG.theme.green, 18);
+  else button(ctx, 'none', '...', cx, py + ph - 30 * s, 180, 44, '#3a4656', 18);
+}
+
 function drawChestOverlay(ctx, g) {
   const C = g.chestOpen; if (!C) return;
   const s = UI.s, cx = UI.w / 2, t = C.t;

@@ -273,6 +273,21 @@ const CONFIG = {
     ignoresArmor: true,    // a Zanta tag always turns you, even with antidote/armor
   },
 
+  // Specials are always announced with a banner. The FIRST time a player meets one (remembered
+  // in this browser), the game pauses on a card that explains how it works, until they tap GOT IT.
+  intros: {
+    on: 1,                 // 0 = banners only, never pause
+    fast:    { title: 'FAST ZOMBIE', lines: ['Half again as quick as a basic zombie.', 'Only 2 hits - pick them off before they reach you.'] },
+    noodle:  { title: 'NOODLE ZOMBIE', lines: ['Swings a pool noodle: it can tag you from farther away.', 'Keep a little extra distance.'] },
+    shield:  { title: 'SHIELD ZOMBIE', lines: ['Darts bounce off the shield in front.', 'It turns slowly: flank it and shoot it from the side or back.', 'A sock grenade busts the shield.'] },
+    spitter: { title: 'SPITTER', lines: ['Stops at range and lobs a dodgeball at you.', 'A hit STUNS you for 5 seconds - unless an ally runs over and touches you.', 'Strafe sideways to dodge.'] },
+    boomer:  { title: 'BOOMER', lines: ['Tagging it out makes it PLANT for 15 seconds (orange ring).', 'While planted, every tagged-out zombie runs to it and respawns right away.', 'Lead the fight away from the ring until the timer runs out.'] },
+    tank:    { title: 'TANK', lines: ['Cannot be eliminated - darts only STUN it for a few seconds.', 'Other zombies hide behind it as a dart shield.', 'Stun it, then flank the escorts. Keep moving!'] },
+    elite:   { title: 'ELITE ZOMBIE', lines: ['A huge, tough zombie with a health bar.', 'Take it down and it drops a TREASURE CHEST.', 'Chests level up your gear - and evolve maxed weapons.'] },
+    conga:   { title: 'CONGA LINE', lines: ['A long line of dancing zombies marches straight across the map.', 'They do not turn - step out of the way, or mow them down for XP.'] },
+    zanta:   { title: 'ZANTA', lines: ['The boss: zombie Santa with 400 HP.', 'His tag ALWAYS turns you, even with Antidote or Body Armor.', 'Sock grenades stun him. Take him down for bonus Brains!'] },
+  },
+
   // Computer-controlled human survivors (phase 2)
   // Allied computer-controlled humans. You start the run with them. A tagged human walks
   // away for 'convertSec' and then returns as a zombie. They do not respawn.

@@ -135,13 +135,23 @@ function initAlly(g, h) {
   h.gun = pick(ALLY_GUNS[h.pers]);
   const G = ALLY_GUN[h.gun]; h.mag = G.mag; h.ammo = h.mag; h.reloadT = 0; h.kick = 0;
   h.stam = 1; h.sprint = false; h.sockT = rand(6, 12); h.noiseT = 0; h.scan = rand(0, 6.28);
+  h.jx = 0; h.jy = 0; h.jT = rand(0.5, 3); h.pauseT = 0;   // milling about near their spot
+  h.look = h.slotA; h.lookT = rand(0.5, 2.5); h.tgt = null; // where they're watching, who they're shooting
 }
+function turnTo(a, want, max) { const d = Math.atan2(Math.sin(want - a), Math.cos(want - a)); return a + clamp(d, -max, max); }
 
 function updateHumans(g, dt) {
   const H = CONFIG.humans, p = g.p, AI = CONFIG.ai;
-  // spread formation slots evenly around the player
+  // A loose squad, not a ring: everyone keeps their own favourite spot near you, and only
+  // shuffles over when they're standing on top of a squadmate.
   const act = g.humans.filter((h) => !h.dead && h.state === 'active');
-  act.forEach((h, i) => { if (h.name) h.slotA += (i / Math.max(1, act.length) * 6.283 + g.t * 0.04 - h.slotA) * Math.min(1, dt * 0.6); });
+  for (const h of act) {
+    if (!h.name) continue;
+    for (const o of act) if (o !== h && o.name && Math.abs(angDiff(h.slotA, o.slotA)) < 0.6 && Math.abs(h.slotR - o.slotR) < 40) {
+      h.slotA += Math.sign(Math.sin(h.slotA - o.slotA) || 1) * dt * 0.5;
+    }
+    h.slotA += Math.sin(g.t * 0.13 + h.scan) * dt * 0.05;   // slow, individual drift
+  }
 
   // stunned humans (you or allies) are cured when another human touches them
   const free = act.filter((h) => !(h.stunT > 0));
@@ -199,10 +209,15 @@ function updateHumans(g, dt) {
       vx = ax - ay * h.side * 0.6; vy = ay + ax * h.side * 0.6;
       const l = Math.hypot(vx, vy) || 1; vx /= l; vy /= l;
       sprint = d < 130;
-    } else if (g.phase === 1) {                         // hold a formation slot around you
-      const sx = p.x + Math.cos(h.slotA) * h.slotR, sy = p.y + Math.sin(h.slotA) * h.slotR, sd = Math.hypot(sx - h.x, sy - h.y);
-      if (sd > 22) { const k = clamp(sd / 90, 0.3, 1); vx = (sx - h.x) / sd * k; vy = (sy - h.y) / sd * k; sprint = sd > 280; }
-      else h.scan += dt * 0.8;
+    } else if (g.phase === 1) {                         // stay near your spot, but mill about in it
+      h.jT -= dt;
+      if (h.jT <= 0) {
+        h.jT = rand(1.8, 5); const ja = rand(0, 6.283), jr = rand(0, 48); h.jx = Math.cos(ja) * jr; h.jy = Math.sin(ja) * jr;
+        h.pauseT = Math.random() < 0.35 ? rand(0.6, 2) : 0;   // sometimes just stand there a moment
+      }
+      const sx = p.x + Math.cos(h.slotA) * h.slotR + h.jx, sy = p.y + Math.sin(h.slotA) * h.slotR + h.jy, sd = Math.hypot(sx - h.x, sy - h.y);
+      if (h.pauseT > 0 && sd < 110) h.pauseT -= dt;
+      else if (sd > 14) { const k = clamp(sd / 110, 0.22, 1); vx = (sx - h.x) / sd * k; vy = (sy - h.y) / sd * k; sprint = sd > 280; }
     } else {                                            // you turned: the survivors huddle and roam
       h.wt -= dt;
       if (h.wt <= 0) { h.wa = rand(0, 6.28); h.wt = rand(1, 3); }
@@ -214,10 +229,38 @@ function updateHumans(g, dt) {
     const sp = base * (h.sprint ? AI.allySprint : 1) * (h.stam <= 0.05 ? 0.8 : 1);
     vx *= sp; vy *= sp;
 
+    // where am I watching? each ally glances around on their own clock
+    h.lookT -= dt;
+    if (h.lookT <= 0) {
+      h.lookT = rand(1.2, 3.6); const r = Math.random(), out = g.phase === 1 ? Math.atan2(h.y - p.y, h.x - p.x) : h.face;
+      if (r < 0.5) h.look = out + rand(-1.1, 1.1);                       // cover your own side
+      else if (r < 0.7 && best) h.look = Math.atan2(best.y - h.y, best.x - h.x) + rand(-0.3, 0.3);   // eye the closest one
+      else if (r < 0.85 && g.phase === 1) h.look = Math.atan2(p.y - h.y, p.x - h.x);                 // check on you
+      else h.look = rand(0, 6.283);                                       // check six
+    }
+    // who do I shoot? the zombies in the direction I'm watching count as "closer", and I stick
+    // with my target for a bit, so the squad spreads its fire instead of all aiming at one zombie
+    let tgt = null;
+    if (best && d < H.shootRange) {
+      let ts = Infinity;
+      const keep = h.tgt && isThreat(h.tgt) ? h.tgt : null;
+      for (const z of enemies(g)) {
+        if (!isThreat(z)) continue;
+        const zd = Math.hypot(z.x - h.x, z.y - h.y); if (zd > H.shootRange) continue;
+        let sc = zd * (1 + 0.55 * Math.abs(angDiff(h.look, Math.atan2(z.y - h.y, z.x - h.x))));
+        if (z === keep) sc *= 0.7;
+        if (zd < 60) sc *= 0.4;                                           // too close to ignore
+        if (g.phase === 1 && (z.x - p.x) ** 2 + (z.y - p.y) ** 2 < 160 * 160) sc *= 0.35;   // it's about to get you: protect the MC
+        if (sc < ts) { ts = sc; tgt = z; }
+      }
+      if (g.phase === 2 && best === p) tgt = p;
+    }
+    h.tgt = tgt;
+
     // shooting: limited magazine, reload pauses
-    const inRange = best && d < H.shootRange;
-    if (inRange && h.shootT <= 0 && h.reloadT <= 0 && h.ammo > 0 && segClear(g, h.x, h.y, best.x, best.y, 2)) {
-      const a = Math.atan2(best.y - h.y, best.x - h.x) + rand(-0.14, 0.14);   // not perfectly accurate
+    const inRange = !!tgt;
+    if (inRange && h.shootT <= 0 && h.reloadT <= 0 && h.ammo > 0 && Math.abs(angDiff(Math.atan2(tgt.y - h.y, tgt.x - h.x), h.face)) < 0.5 && segClear(g, h.x, h.y, tgt.x, tgt.y, 2)) {
+      const a = Math.atan2(tgt.y - h.y, tgt.x - h.x) + rand(-0.14, 0.14);   // not perfectly accurate
       g.bullets.push({ x: h.x, y: h.y, vx: Math.cos(a) * H.bulletSpeed, vy: Math.sin(a) * H.bulletSpeed, life: 0.9, dmg: H.bulletDamage, pierce: 0, owner: 'h', src: h, hit: [], color: '#9bd1ff' });
       h.shootT = (H.shootCooldown + rand(0, 0.3)) * PS.shoot * ALLY_GUN[h.gun].rate; h.kick = 1;
       if (h.noiseT <= 0) { emitNoise(g, h.x, h.y, 300); h.noiseT = 0.6; }
@@ -235,9 +278,12 @@ function updateHumans(g, dt) {
         if (zd < 170 && zd > 1 && (zx * p.dx + zy * p.dy) / zd < -0.35) { say(g, h.x, h.y - 22, pick(['Behind you!', 'On your six!', 'Watch your back!']), '#ffd166'); g.callT = rand(6, 10); break; }
       }
     }
-    if (inRange) h.face = Math.atan2(best.y - h.y, best.x - h.x);
-    else if (vx || vy) h.face = Math.atan2(vy, vx);
-    else h.face = h.slotA + Math.sin(h.scan) * 0.9;      // idle: look outward, scanning
+    // turn (not snap) toward: the target, else where you're running, else where you're watching
+    let wantF = h.look + Math.sin(g.t * 0.7 + h.scan) * 0.25;
+    const mv = Math.hypot(vx, vy);
+    if (inRange) wantF = Math.atan2(tgt.y - h.y, tgt.x - h.x);
+    else if (h.sprint || mv > base * 0.75) wantF = Math.atan2(vy, vx);
+    h.face = turnTo(h.face || 0, wantF, dt * (inRange ? 11 : 4.5));
     if (g.zones.length) [vx, vy] = groundMove(g, h, vx, vy, dt);
     const prevX = h.x, prevY = h.y;
     h.x += vx * dt; h.y += vy * dt;

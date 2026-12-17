@@ -30,17 +30,19 @@ function vsChoices(g, add) {
   for (const id in V.weapons) {
     const W = V.weapons[id], lv = g.inv.w[id] || 0;
     if (lv >= W.max || (lv === 0 && wFull)) continue;
-    add('w:' + id, lv ? W.name + ' Lv ' + (lv + 1) : W.name, lv ? W.up : W.desc, 1.1);
+    add('w:' + id, lv ? W.name + ' Lv ' + (lv + 1) : 'NEW: ' + W.name, lv ? W.up : W.desc, 1.1);
   }
   for (const id in V.passives) {
     const P = V.passives[id], lv = g.inv.p[id] || 0;
     if (lv >= P.max || (lv === 0 && pFull)) continue;
-    add('p:' + id, lv ? P.name + ' Lv ' + (lv + 1) : P.name, P.desc + evoHint(id), 1);
+    add('p:' + id, lv ? P.name + ' Lv ' + (lv + 1) : P.name, P.desc + evoHint(g, id), 1);
   }
 }
-function evoHint(pid) {
+// Only hint at an evolution once you actually own the weapon: "(evolves Snowball Flinger)" on a
+// Snow Globe card read like a snowball power-up to players who didn't have the flinger yet.
+function evoHint(g, pid) {
   const e = CONFIG.vs.evolutions.find((x) => x.passive === pid);
-  return e ? ' (evolves ' + weaponName(e.weapon) + ')' : '';
+  return e && hasWeapon(g, e.weapon) ? ' Max both to evolve your ' + weaponName(e.weapon) + '.' : '';
 }
 function weaponName(id) { return id === 'sock' ? 'Sock Grenade' : id === 'cane' ? 'Candy Cane' : CONFIG.vs.weapons[id].name; }
 
@@ -78,7 +80,7 @@ function spawnElite(g) {
   const z = spawnZombie(g, 500, 900, pick(types));
   z.elite = true; z.hp = z.maxHp = Math.ceil(z.maxHp * V.hpMult + g.t / 60 * V.hpPerMin); z.r = Math.round(z.r * V.radiusMult); z.speed *= V.speedMult;
   z.debug = true;                  // not part of the fixed population count
-  banner(g, 'An ELITE zombie appeared - it carries a treasure chest!', '#ffd166', 3.5);
+  banner(g, 'An ELITE zombie appeared - it carries a treasure chest!', '#ffd166', 3.5); sfx(g, 'announce'); introduce(g, 'elite');
 }
 
 function eliteDown(g, z) {
@@ -185,7 +187,7 @@ function startConga(g) {
     else { z.y = dir > 0 ? -off : A.height + off; z.x = clamp(p.x + rand(-60, 60), 40, A.width - 40) + wob; z.cvy = dir * C.speed; z.cvx = 0; }
     z.ci = i;
   }
-  banner(g, 'CONGA LINE INCOMING!', '#ff8cf0', 3); sfx(g, 'conga');
+  banner(g, 'CONGA LINE INCOMING!', '#ff8cf0', 3); sfx(g, 'conga'); introduce(g, 'conga');
   for (const z of g.zombies) if (z.conga && z.ci === 0) say(g, z.x, z.y, 'da da da da da da DA!', '#ff8cf0');
 }
 // conga zombies just march in a straight line, wiggling, and leave the arena
