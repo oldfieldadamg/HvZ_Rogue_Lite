@@ -4,22 +4,22 @@ Decisions from the design talk, 2026-12-17. Nothing here is implemented until th
 
 ## Run structure
 - A run is 4 stages back to back; dying always restarts at stage 1.
-- Stage 1 is a ZDTM match (pure PvP, no upgrades). Everyone reaches stage 2; ZDTM points add to the run score.
+- Stage 1 is a ZTDM match (pure PvP, no upgrades). Everyone reaches stage 2; ZTDM points add to the run score.
 - Stages 2-4 are HvZ survival scenarios, about 5 min each, so a full run is about 20 min.
 - Upgrades carry across stages. Far fewer level-ups than now (aim: a few per stage).
 - Tuned so a first run basically can't reach the end (typical rogue-lite). Score is attrition based.
 - Permanent meta progression between runs: at the end of a run, points convert to brains, and brains buy permanent upgrades.
 - Visible pause button on mobile (resume / quit).
-- Hardcore (limited ammo) is a run-wide setting, applies to every stage including ZDTM.
+- Hardcore (limited ammo) is a run-wide setting, applies to every stage including ZTDM.
 - Existing timeline content (sapper, demon, Jack, bosses, Krampus, sprint bursts) has to be spread across stages 2-4.
 - Turning in stages 2-4 ends the run, followed by a satisfying score tally screen.
-- Stage 2 is tuned as the real first stage of the run; ZDTM is a fun intro and perk.
+- Stage 2 is tuned as the real first stage of the run; ZTDM is a fun intro and perk.
 - Specials: ready from the start of each stage on their normal cooldown; gold stars level them up.
 - Squad: the run starts with a big squad (10-15, tunable in debug; difficulty settings maybe later); each later stage refills to a smaller number. Krampus skips his cutscene if only one squad-mate is left.
-- Leaderboard: wiped for the new run score (ZDTM points + brains + stages + bosses).
+- Leaderboard: wiped for the new run score (ZTDM points + brains + stages + bosses).
 - Endless "Classic" single-map mode stays, with all current features. Unlock-all only in dev debug options.
 
-## ZDTM (Zombie Team Death Match)
+## ZTDM (Zombie Team Death Match)
 - Red vs Blue, 10 v 10. Player picks a team and keeps it for the whole match.
 - Humans wear the team bandana on one arm; zombies wear theirs on the head.
 - Human team spawns on opposite sides; zombies have their own spawn.
@@ -32,18 +32,18 @@ Decisions from the design talk, 2026-12-17. Nothing here is implemented until th
 - NPC humans throw socks too, but fewer and less often than the player.
 - Match: rounds 1-2 normal; if 1-1, round 3 is announced as an AWFULS tiebreaker (everyone gets a Jolt). Only 2 rounds if one team wins both.
 - Score: round wins; points go into the overall run score.
-- No upgrades, no power-ups during ZDTM.
-- Characters play fully in ZDTM, specials included (chosen for chaos). NPCs on both teams are a random mix of characters. In an awfuls tiebreaker everyone has a Jolt and no specials.
+- No upgrades, no power-ups during ZTDM.
+- Characters play fully in ZTDM, specials included (chosen for chaos). NPCs on both teams are a random mix of characters. In an awfuls tiebreaker everyone has a Jolt and no specials.
 - Human AI: competitive and smart.
 - Music: upbeat, heavy, driving (Doom-slayer spirit), original synth track.
 - Blaster classes (choose before the match, same reload time):
   - OFD Meowser (flywheel): small Mauser-shaped pistol, 22-round mag, faster fire, more spread, shorter range.
   - Worker Seagull (springer): purple mid-length carbine, 22-round mag, slower fire, more accurate, longer range.
-- Also a standalone game type from the menu: best of 3 / 5 / 7, starting with 5 ZDTM maps. No awfuls rounds in standalone, all normal.
+- Also a standalone game type from the menu: best of 3 / 5 / 7, starting with 5 ZTDM maps. No awfuls rounds in standalone, all normal.
 - Maps: warehouse (crates, big tires, an old car or two), parking garage, school gym, park playground, campus quad.
 
 ## Dart sweep and Z Creds
-- After the ZDTM match and after every later stage: "DART SWEEP!" is yelled, big 10 s timer, scramble to collect darts. NPCs scramble too.
+- After the ZTDM match and after every later stage: "DART SWEEP!" is yelled, big 10 s timer, scramble to collect darts. NPCs scramble too.
 - End animation: the player empties a quart zip-lock bag of darts into a bin; darts convert to Z Creds.
 - Brains are an in-run pickup for humans and zombies alike and count toward the run score (no gold coins). At the end of a run the score converts to banked brains for permanent upgrades.
 - Z Creds come only from the dart sweep, plus 1-2 hidden brown treasure chests per map holding 1 Cred each.

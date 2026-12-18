@@ -1,6 +1,6 @@
 'use strict';
 // V10 drawing: run HUD (objective, items, Z Creds, brains), scenario markers in the world, the dart sweep,
-// the bag of darts, the shop, the ZDTM team / class pick, the run's end tally and the cutscene letterbox.
+// the bag of darts, the shop, the ZTDM team / class pick, the run's end tally and the cutscene letterbox.
 
 const ITEM_ICON = { antidote: 'hands', cloak: 'freeze', decoy: 'star', barricade: 'chest', rapid: 'star', socks: 'sock', magnet: 'magnet', riot: 'chest', reroll: 'miracle', martyr: 'star' };
 const ITEM_COLOR = { cloak: '#4dd2ff', decoy: '#ffd166', barricade: '#b8742a', rapid: '#ff8a3c', magnet: '#9bd1ff', martyr: '#ff6b6b' };
@@ -199,7 +199,7 @@ function drawShop(ctx, g) {
 function drawZPick(ctx, g) {
   const s = UI.s, cx = UI.w / 2, z = g.zpick;
   ctx.fillStyle = 'rgba(8,20,35,0.92)'; ctx.fillRect(0, 0, UI.w, UI.h);
-  text(ctx, 'ZDTM', cx, 40 * s, 44, '#ff4d4d', 'center');
+  text(ctx, 'ZTDM', cx, 40 * s, 44, '#ff4d4d', 'center');
   text(ctx, 'Zombie Team Death Match: Red vs Blue, 10 v 10. Shot by the other team = you turn.', cx, 74 * s, 13, '#cfe6ff', 'center', false);
   text(ctx, 'PICK YOUR TEAM', cx, 110 * s, 18, '#ffd166', 'center');
   ['red', 'blue'].forEach((t, i) => {
@@ -232,8 +232,8 @@ function drawRunEnd(ctx, g) {
   const rows = [];
   if (st) {
     rows.push(['Reached', 'Stage ' + st.reached + ' - ' + st.stageName]);
-    rows.push(['ZDTM rounds won', st.zdtmWins + '  x ' + CONFIG.story.score.zdtmRound]);
-    rows.push(['ZDTM tags', st.zdtmTags + '  x ' + CONFIG.story.score.zdtmTag]);
+    rows.push(['ZTDM rounds won', st.zdtmWins + '  x ' + CONFIG.story.score.zdtmRound]);
+    rows.push(['ZTDM tags', st.zdtmTags + '  x ' + CONFIG.story.score.zdtmTag]);
     rows.push(['Stages cleared', st.stages + '  x ' + CONFIG.story.score.stage]);
     rows.push(['Bosses beaten', st.bosses + '  x ' + CONFIG.story.score.boss]);
     rows.push(['Brains', st.brains + '  x ' + CONFIG.story.score.brain]);
@@ -257,11 +257,11 @@ function drawRunEnd(ctx, g) {
   button(ctx, 'title', 'MAIN MENU', cx, Math.min(y + 134 * s, UI.h - 18 * s), 240, 40, '#33506b');
 }
 
-// standalone ZDTM: how long a match?
+// standalone ZTDM: how long a match?
 function drawZSetup(ctx) {
   backdrop(ctx);
   const s = UI.s, cx = UI.w / 2;
-  text(ctx, 'ZDTM', cx, UI.h * 0.16, 54, '#ff4d4d', 'center');
+  text(ctx, 'ZTDM', cx, UI.h * 0.16, 54, '#ff4d4d', 'center');
   text(ctx, 'Zombie Team Death Match', cx, UI.h * 0.16 + 40 * s, 18, '#fff', 'center');
   text(ctx, 'Red vs Blue, 10 v 10. Shot by the other team = you turn. Zombies tag anyone.', cx, UI.h * 0.16 + 66 * s, 13, '#cfe6ff', 'center', false);
   [3, 5, 7].forEach((n, i) => button(ctx, 'zbo:' + n, 'BEST OF ' + n, cx, UI.h * 0.42 + i * 64 * s, 240, 52, i === 0 ? CONFIG.theme.red : '#5a1a6a'));
@@ -269,11 +269,11 @@ function drawZSetup(ctx) {
   button(ctx, 'title', 'BACK', cx, UI.h - 50 * s, 200, 46, '#33506b');
 }
 
-// ZDTM > Park War > Mall Parking Lot > Candy Cane Forest, the current stage lit
+// ZTDM > Park War > Mall Parking Lot > Candy Cane Forest, the current stage lit
 function drawRunStrip(ctx, y, cur) {
   const s = UI.s, L = CONFIG.story.stages, n = L.length, w = Math.min(UI.w - 30, 560 * s), step = w / n, x0 = UI.w / 2 - w / 2;
   L.forEach((d, i) => {
-    const x = x0 + step * (i + 0.5), on = i === cur, done = i < cur, name = d.kind === 'zdtm' ? 'ZDTM' : stageById(d.stage).name;
+    const x = x0 + step * (i + 0.5), on = i === cur, done = i < cur, name = d.kind === 'zdtm' ? 'ZTDM' : stageById(d.stage).name;
     if (i < n - 1) { ctx.fillStyle = done ? '#7bf0a0' : 'rgba(255,255,255,0.25)'; ctx.fillRect(x + 12 * s, y - 2 * s, step - 24 * s, 4 * s); }
     ctx.beginPath(); ctx.arc(x, y, (on ? 11 : 8) * s, 0, 6.3); ctx.fillStyle = on ? '#ffd166' : done ? '#7bf0a0' : '#3a4656'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; ctx.stroke();
     text(ctx, '' + (i + 1), x, y + 1, on ? 12 : 10, on || done ? '#10202e' : '#cfe6ff', 'center');

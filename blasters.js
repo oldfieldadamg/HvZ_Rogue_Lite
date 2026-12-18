@@ -14,7 +14,7 @@ const BLASTERS = (function () {
   };
   // gx, gy = where the hand holds it (grip)
   const MAPS = {
-    // OFD Meowser (ZDTM): little flywheel "broomhandle" pistol - box mag in front of the trigger,
+    // OFD Meowser (ZTDM): little flywheel "broomhandle" pistol - box mag in front of the trigger,
     // black body, orange top rail and muzzle, round grip raked back.
     meowser: { gx: 3, gy: 5, rows: [
       '...kkkkkkkkkkk.....',
@@ -26,7 +26,7 @@ const BLASTERS = (function () {
       'kmmmk..Sk..........',
       'kmmk...............',
       'kkk................'] },
-    // Worker Seagull (ZDTM): purple springer carbine - long body, priming handle on top, stock, orange tip.
+    // Worker Seagull (ZTDM): purple springer carbine - long body, priming handle on top, stock, orange tip.
     seagull: { gx: 9, gy: 5, rows: [
       '.........kkkkkk..............',
       '........kSSSSSSk.............',

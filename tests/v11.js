@@ -1,4 +1,4 @@
-// V11 checks: node tests/v11.js  (boss timing, objectives a bot can finish, continue as zombie, super sweep, ZDTM rules, specials)
+// V11 checks: node tests/v11.js  (boss timing, objectives a bot can finish, continue as zombie, super sweep, ZTDM rules, specials)
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const root = path.join(__dirname, '..');
@@ -133,19 +133,19 @@ safe('out state', () => {
   check('OUT -> hidden for a moment -> BACK IN', !g.p.needBase, 'hideT ' + g.p.hideT + ' seen ' + g.p.seen + ' far ' + g.p.farOk);
 });
 
-// ---- ZDTM: last human standing ----
+// ---- ZTDM: last human standing ----
 safe('zdtm rules', () => {
   const r = base('survivor'); const maps = C.zdtm.maps;
   r.zdtm = run('newZdtmMatch')({ bestOf: 3, map: maps[0], maps }); r.stage = maps[0];
   const g = run('newGame')(r); run('zdtmPick')(g, 'red', 'meowser'); g.zr.phase = 'live';
   for (const h of g.humans) if (h.team === 'blue') h.state = 'tagged';
   step(g, 1, idle);
-  check('ZDTM: blue all turned -> round goes on', g.zr.phase === 'live' && g.zdtm.rounds.length === 0, g.zr.phase);
+  check('ZTDM: blue all turned -> round goes on', g.zr.phase === 'live' && g.zdtm.rounds.length === 0, g.zr.phase);
   for (const h of g.humans) if (h.team === 'red') h.state = 'tagged';
   g.p.invuln = 0; run('becomeZombie')(g, false);
   step(g, 0.2, idle);
-  check('ZDTM: everyone turned -> the last team standing (red) wins', g.zdtm.rounds.length === 1 && g.zdtm.rounds[0].winner === 'red', JSON.stringify(g.zdtm.rounds[0]));
-  check('ZDTM: the turned player keeps playing (no end)', g.mode !== 'end');
+  check('ZTDM: everyone turned -> the last team standing (red) wins', g.zdtm.rounds.length === 1 && g.zdtm.rounds[0].winner === 'red', JSON.stringify(g.zdtm.rounds[0]));
+  check('ZTDM: the turned player keeps playing (no end)', g.mode !== 'end');
 });
 
 // ---- exclusive specials ----

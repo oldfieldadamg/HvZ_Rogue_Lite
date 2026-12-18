@@ -99,7 +99,7 @@ function drawTitle(ctx, nameEl) {
   text(ctx, 'HvZ', L, y + 22 * s, wide ? 44 : 52, CONFIG.theme.gold, 'center'); y += 56 * s;
   text(ctx, 'CHRISTMAS SURVIVORS', L, y, wide ? 24 : 28, '#fff', 'center'); y += 26 * s;
   text(ctx, 'Club Z13  -  Detroit', L, y, 13, '#ff9ecb', 'center'); y += 22 * s;
-  text(ctx, 'RUN: a ZDTM match, then 3 stages - beat each boss. One tag ends it.', L, y, 13, '#cfe6ff', 'center', false); y += 34 * s;
+  text(ctx, 'RUN: a ZTDM match, then 3 stages - beat each boss. One tag ends it.', L, y, 13, '#cfe6ff', 'center', false); y += 34 * s;
   text(ctx, 'Your name', L, y - 6 * s, 13, '#cfe6ff', 'center', false);
   nameEl.style.display = 'block';
   nameEl.style.left = (UI.ox + L - 110 * s) + 'px'; nameEl.style.top = (UI.oy + y + 4 * s) + 'px';
@@ -114,7 +114,7 @@ function drawTitle(ctx, nameEl) {
   const bx = R;
   button(ctx, 'story', 'PLAY RUN', bx, y + 24 * s, 250, 50, CONFIG.theme.red); y += 56 * s;
   button(ctx, 'start', 'CLASSIC', bx - 64 * s, y + 18 * s, 122, 36, '#8a2a3a', 14);
-  button(ctx, 'zdtm', 'ZDTM', bx + 64 * s, y + 18 * s, 122, 36, '#5a1a6a', 14); y += 42 * s;
+  button(ctx, 'zdtm', 'ZTDM', bx + 64 * s, y + 18 * s, 122, 36, '#5a1a6a', 14); y += 42 * s;
   button(ctx, 'stages', 'CLASSIC STAGE: ' + st.name, bx, y + 16 * s, 250, 32, '#1d6b8a', 13); y += 38 * s;
   button(ctx, 'mode', hard ? 'MODE: HARDCORE' : 'MODE: UPGRADES', bx, y + 18 * s, 250, 36, hard ? '#7a1a1a' : '#2c6e49', 16); y += 40 * s;
   text(ctx, (hard ? 'Hardcore: no workshop upgrades, limited darts.  ' : '') + 'Playing as ' + ch.name + '  |  Brains: ' + (Meta.p ? Meta.p.brains : 0), bx, y + 4 * s, 12, hard ? '#ff9a9a' : '#bfe9a6', 'center', false); y += 18 * s;
@@ -318,7 +318,7 @@ function drawVoltronAura(ctx, g, p, t) {
   ctx.globalAlpha = 0.18 * k; ctx.fillStyle = '#ffd400'; ctx.beginPath(); ctx.arc(p.x, p.y, R - 6, 0, 6.3); ctx.fill();
   ctx.restore();
 }
-// ZDTM: a coloured ring on the ground under each human (brighter, doubled for your own team)
+// ZTDM: a coloured ring on the ground under each human (brighter, doubled for your own team)
 function teamRing(ctx, x, y, r, team, mine, t) {
   const col = TEAM[team].color;
   ctx.globalAlpha = mine ? 0.9 : 0.6; ctx.strokeStyle = col; ctx.lineWidth = mine ? 3 : 2;
@@ -393,7 +393,7 @@ function applyLighting(ctx, g, t, vis) {
   for (const zb of g.zombies) if (vis(zb.x, zb.y, 40)) hole(zb.x, zb.y, zb.state === 'planted' ? 120 : 36, zb.state === 'planted' ? 0.9 : zb.tucked ? 0.08 : 0.4);
   if (g.zanta) hole(g.zanta.x, g.zanta.y, 190, 0.95);
   if (g.bosses) for (const b of g.bosses) if (!b.hidden && vis(b.x, b.y, 150)) hole(b.x, b.y, 150, 0.9);
-  if (g.ammoLim || g.zdtm || g.sweep) for (const d of g.darts) if ((d.mine || g.zdtm || g.sweep) && vis(d.x, d.y, 20)) hole(d.x, d.y, 16, 0.5);   // spent darts glint (ZDTM and sweeps: every dart)
+  if (g.ammoLim || g.zdtm || g.sweep) for (const d of g.darts) if ((d.mine || g.zdtm || g.sweep) && vis(d.x, d.y, 20)) hole(d.x, d.y, 16, 0.5);   // spent darts glint (ZTDM and sweeps: every dart)
   for (const bl of g.blasts) hole(bl.x, bl.y, bl.r * 2.2, 0.9 * (bl.t / bl.max));
   lc.globalAlpha = 1; lc.globalCompositeOperation = 'source-over';
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(lightCanvas, 0, 0);
@@ -673,7 +673,7 @@ function drawWorld(ctx, g) {
   for (const d of g.darts) if (vis(d.x, d.y, 10)) {
     if (d.ball) { disc(ctx, d.x, d.y, 3.2, '#ffe600', '#a38900'); }
     else {
-      if (g.zdtm) {                                      // ZDTM floors are dark: a pale rim so darts on the ground stand out
+      if (g.zdtm) {                                      // ZTDM floors are dark: a pale rim so darts on the ground stand out
         const L = CONFIG.darts.length / 2 + 1.5; ctx.lineCap = 'round'; ctx.lineWidth = CONFIG.darts.width + 3; ctx.strokeStyle = 'rgba(255,255,230,0.6)';
         ctx.beginPath(); ctx.moveTo(d.x - Math.cos(d.a) * L, d.y - Math.sin(d.a) * L); ctx.lineTo(d.x + Math.cos(d.a) * L, d.y + Math.sin(d.a) * L); ctx.stroke();
       }

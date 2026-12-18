@@ -30,17 +30,17 @@ Recorded 2026-12-17. Every item below is decided unless marked OPEN.
 15. **STAGE CLEAR screen between maps,** so it's obvious each stage is a new map. After the boss falls:
     "STAGE CLEAR!" with that stage's tally (objective, boss, tags, creds), then the sweep, bag and shop, then a
     "NEXT: Mall Parking Lot - Escort" card (map name, a small preview or icon, the objective name) before the new
-    map loads. Include a run progress strip (ZDTM > Park War > Mall Parking Lot > Candy Cane Forest) with the
+    map loads. Include a run progress strip (ZTDM > Park War > Mall Parking Lot > Candy Cane Forest) with the
     current stage lit. The top bar shows the map name, not just "STAGE 3".
 
 ## Testing
 16. **Dev mode for skipping levels and testing.** **Decided:** turned on only by a special link,
     https://oldfieldadamg.github.io/HvZ_Rogue_Lite/?dev, and off for normal players. Dev runs never post to the shared leaderboard or stats.
     A small DEV button in-game opens a panel with:
-    - Jump to stage: ZDTM / Park War / Mall Parking Lot / Candy Cane Forest, with a chosen objective and boss.
+    - Jump to stage: ZTDM / Park War / Mall Parking Lot / Candy Cane Forest, with a chosen objective and boss.
     - Finish objective now / Spawn the boss now / Beat the boss now (straight to STAGE CLEAR).
     - Skip to: dart sweep, bag, shop, NEXT card, SUPER DART SWEEEEEEP, run end.
-    - ZDTM: win or lose the round, jump to the next round, end the match.
+    - ZTDM: win or lose the round, jump to the next round, end the match.
     - Get tagged now (tests CONTINUE AS ZOMBIE / RAGE QUIT and the "out" state).
     - God mode, +5 levels, +5 Z Creds, pick any character or blaster, summon Krampus, slow-mo or fast-forward.
     - Reset "seen" flags (intros, cutscenes, What's New).
@@ -50,12 +50,12 @@ Recorded 2026-12-17. Every item below is decided unless marked OPEN.
 ## Dart sweeps (all of them)
 6. No blasters out and no firing for anyone, and nobody is stunned or see-through during any sweep.
 
-## ZDTM
+## ZTDM
 7. **Round end.** A round keeps going until the last human is turned, or time runs out. Turned players keep playing as
    zombies. The last human standing wins it for their team. On a time-out, the team with more humans left wins (equal = draw).
    (V10 wrongly ends the round as soon as one team is all zombies.)
-8. **Darts on the ground** must be clearly visible on the ZDTM maps.
-9. **End of a standalone ZDTM match:** a normal dart sweep (no wide pull).
+8. **Darts on the ground** must be clearly visible on the ZTDM maps.
+9. **End of a standalone ZTDM match:** a normal dart sweep (no wide pull).
 
 ## Playing as a zombie
 10. **Make "not respawned yet" obvious.** No freeze after you turn or after a stun. You move right away, but you're clearly
@@ -63,7 +63,7 @@ Recorded 2026-12-17. Every item below is decided unless marked OPEN.
     "A human can see you" / "Respawning 3..2..1", plus the BASE countdown. Respawn follows the V9 rule (out of sight and
     10+ body lengths away, or BASE), then you pop back in full colour with "BACK IN!". First check what V10 really does after a stun.
 
-17. **Make the ZDTM teams more obvious.** Red vs Blue is hard to tell apart. Ideas:
+17. **Make the ZTDM teams more obvious.** Red vs Blue is hard to tell apart. Ideas:
     - A team-coloured head bandana (the user's suggestion). The catch: in this game (and in HvZ) a head bandana
       means ZOMBIE. If team humans wear one on the head, a red human and a zombie can look alike. Options: a team
       HEADBAND (thin band round the forehead, not the full bandana) while zombies keep the full head bandana; or
@@ -71,7 +71,7 @@ Recorded 2026-12-17. Every item below is decided unless marked OPEN.
     - Team-coloured name pills and a coloured ground ring under each player.
     - Turned players keep a small team-coloured mark (e.g. a wristband) so you can see which side they came from.
     - Your own team gets a bright outline; the minimap already uses team colours.
-    - **Decided:** team-coloured VESTS (red / blue) over the shirt in ZDTM, the main team marker. Zombies keep the
+    - **Decided:** team-coloured VESTS (red / blue) over the shirt in ZTDM, the main team marker. Zombies keep the
       head bandana, and turned players keep their vest (dimmed) so you can still see which side they came from. Add
       the coloured name pills, ground ring and own-team outline on top.
 
@@ -103,4 +103,4 @@ All 19 items above are in, except the voice-line sheet import (item 18, a later 
 Tuning knobs: CONFIG.story.bossMinSec (240), holdoutEvery / holdoutN, hintEvery, superSweep { sec 10, magnetMult 2.5, capPct 15 },
 score.zombieTag (100), CONFIG.player.respawnHideSec (1.5), CONFIG.specials.exclusive.
 Tests: node tests/v11.js (a bot plays every objective to completion; boss timing; continue as zombie; super sweep cap;
-no firing in sweeps; OUT -> BACK IN; ZDTM last human standing; exclusive specials; Voltron ring).
+no firing in sweeps; OUT -> BACK IN; ZTDM last human standing; exclusive specials; Voltron ring).

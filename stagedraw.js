@@ -193,7 +193,7 @@ function drawStageObstacle(ctx, o, t) {
   return drawV10Obstacle(ctx, o, t);
 }
 
-// V10 park and ZDTM map pieces
+// V10 park and ZTDM map pieces
 function drawV10Obstacle(ctx, o, t) {
   const k = o.kind, sh = (dx, dy) => { ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.fillRect(o.x + dx, o.y + dy, o.w, o.h); };
   const horiz = o.w > o.h;

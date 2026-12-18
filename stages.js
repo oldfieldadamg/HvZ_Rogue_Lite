@@ -33,7 +33,7 @@ const STAGES = [
     typeMult: { spitter: 2.2, noodle: 1.4 }, music: ['godrest', 'carol', 'silent'], icon: 'cane',
     unlock: { stage: 'lot', sec: 240 } },
 ];
-// Maps used only by a run (Park War) and by ZDTM matches. Not in the Classic stage picker.
+// Maps used only by a run (Park War) and by ZTDM matches. Not in the Classic stage picker.
 const EXTRA_STAGES = [
   { id: 'park', name: 'Park War', blurb: 'A city park after dark: the gazebo, the playground and a lot of picnic tables.',
     seed: 1987, obstacleCount: 60, mix: { tree: 26, picnic: 22, gazebo: 4, slide: 6, swing: 6, pbench: 8, snowman: 6 },
@@ -80,7 +80,7 @@ const OB_KINDS = {
   car:       (r) => { const h = r() < 0.5; return { shape: 'rect', w: h ? 92 : 46, h: h ? 46 : 92, color: ['#c8102e', '#2b5fa8', '#e8e8ea', '#2a2a30', '#6a7480', '#0b6e4f', '#d9a21b'][Math.floor(r() * 7)] }; },
   snowbank:  (r) => { const h = r() < 0.5, len = 120 + r() * 120; return { shape: 'rect', w: h ? len : 40, h: h ? 40 : len }; },
   cartcorral:(r) => { const h = r() < 0.5; return { shape: 'rect', w: h ? 110 : 30, h: h ? 30 : 110 }; },
-  // V10: park and ZDTM maps
+  // V10: park and ZTDM maps
   picnic:    (r) => { const h = r() < 0.6; return { shape: 'rect', w: h ? 110 : 50, h: h ? 50 : 110 }; },
   gazebo:    (r) => ({ shape: 'circle', r: 62 + r() * 12 }),
   slide:     (r) => { const h = r() < 0.5; return { shape: 'rect', w: h ? 120 : 36, h: h ? 36 : 120 }; },
@@ -156,7 +156,7 @@ function buildStageObstacles(st) {
     if (o.shape === 'circle') { o.x = px + o.r; o.y = py + o.r; } else { o.x = px; o.y = py; }
     const ox = px + bw / 2, oy = py + bh / 2;
     if (!st.zdtm && Math.hypot(ox - cx, oy - cy) < 260) continue;   // keep the start clear
-    if (st.zdtm && (ox < 330 || ox > A.width - 330) && Math.abs(oy - cy) < 260) continue;   // ZDTM: keep both team spawns clear
+    if (st.zdtm && (ox < 330 || ox > A.width - 330) && Math.abs(oy - cy) < 260) continue;   // ZTDM: keep both team spawns clear
     // keep ice clear except huts (ice fishing!) and keep belts clear entirely
     const onZone = zones.some((z) => inZone(z, ox, oy) || inZone(z, px, py) || inZone(z, px + bw, py + bh) || inZone(z, px + bw, py) || inZone(z, px, py + bh));
     if (onZone && !(o.kind === 'hut')) continue;

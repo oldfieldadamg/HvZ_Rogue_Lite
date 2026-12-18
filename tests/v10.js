@@ -1,4 +1,4 @@
-// V10 checks: node tests/v10.js  (story run, scenarios, sweep, shop, ZDTM, new bosses, characters)
+// V10 checks: node tests/v10.js  (story run, scenarios, sweep, shop, ZTDM, new bosses, characters)
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const root = path.join(__dirname, '..');
@@ -41,17 +41,17 @@ safe('creds', () => {
 // ---- the whole run ----
 safe('story run', () => {
   let g = run('Run').start(base('survivor'));
-  check('stage 1 is ZDTM with a team pick', !!g.zdtm && g.mode === 'zpick');
+  check('stage 1 is ZTDM with a team pick', !!g.zdtm && g.mode === 'zpick');
   run('zdtmPick')(g, 'red', 'meowser');
-  check('ZDTM: 10 v 10 with you', g.humans.filter((h) => h.team === 'red').length === 9 && g.humans.filter((h) => h.team === 'blue').length === 10);
-  check('ZDTM: you have the Meowser', C.blasters[g.p.blaster].id === 'meowser');
+  check('ZTDM: 10 v 10 with you', g.humans.filter((h) => h.team === 'red').length === 9 && g.humans.filter((h) => h.team === 'blue').length === 10);
+  check('ZTDM: you have the Meowser', C.blasters[g.p.blaster].id === 'meowser');
   step(g, 40, wander);
-  check('ZDTM: a round runs without errors', g.mode !== 'end', g.mode);
+  check('ZTDM: a round runs without errors', g.mode !== 'end', g.mode);
   // force round wins for red
   let rounds = 0;
   for (const h of g.humans) if (h.team === 'blue') h.dead = true;
   step(g, 0.5, idle);
-  check('ZDTM: one team out does NOT end the round (last human standing)', g.zr.phase === 'live' && g.zdtm.rounds.length === 0, g.zr.phase);
+  check('ZTDM: one team out does NOT end the round (last human standing)', g.zr.phase === 'live' && g.zdtm.rounds.length === 0, g.zr.phase);
   while (!g.zdtm.over && rounds < 6) {
     for (const h of g.humans) if (h.team === 'blue') h.dead = true;
     if (g.zr.phase === 'live') g.zdT = C.zdtm.roundSec;      // time-up: more humans left wins
@@ -59,8 +59,8 @@ safe('story run', () => {
     if (g.mode === 'znext') { g = run('zdtmNext')(g); g.mode = 'playing'; g.zr.phase = 'live'; }
     rounds++;
   }
-  check('ZDTM story match: red wins 2-0 in 2 rounds', g.zdtm.over && g.zdtm.wins.red === 2 && g.zdtm.rounds.length === 2, JSON.stringify(g.zdtm.wins));
-  check('ZDTM points go to the run score', run('Run').s.score >= 2 * C.story.score.zdtmRound, run('Run').s.score);
+  check('ZTDM story match: red wins 2-0 in 2 rounds', g.zdtm.over && g.zdtm.wins.red === 2 && g.zdtm.rounds.length === 2, JSON.stringify(g.zdtm.wins));
+  check('ZTDM points go to the run score', run('Run').s.score >= 2 * C.story.score.zdtmRound, run('Run').s.score);
   step(g, 3.5, idle);
   check('then: DART SWEEP', !!g.sweep);
   step(g, 11, wander);
@@ -202,9 +202,9 @@ safe('long', () => {
 safe('zdtm standalone', () => {
   const r = base('survivor'); r.zdtm = run('newZdtmMatch')({ bestOf: 3, map: 'garage', maps: ['garage', 'gym', 'quad'], team: 'blue', cls: 'seagull' }); r.stage = 'garage';
   let g = run('newGame')(r);
-  check('standalone ZDTM skips the pick when chosen', g.mode === 'playing' && g.p.team === 'blue');
+  check('standalone ZTDM skips the pick when chosen', g.mode === 'playing' && g.p.team === 'blue');
   step(g, 120, wander);
-  check('standalone ZDTM round plays 2 min', true, g.mode + ' red ' + g.humans.filter((h) => h.team === 'red').length + ' blue ' + g.humans.filter((h) => h.team === 'blue').length + ' z ' + g.zombies.length);
+  check('standalone ZTDM round plays 2 min', true, g.mode + ' red ' + g.humans.filter((h) => h.team === 'red').length + ' blue ' + g.humans.filter((h) => h.team === 'blue').length + ' z ' + g.zombies.length);
 });
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

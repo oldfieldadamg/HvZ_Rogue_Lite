@@ -56,7 +56,7 @@ const CONFIG = {
     { id: 'proton', jam: 0.0008, manual: true,  name: 'Proton Pack',      damage: 2.5, cooldown: 0.10, mag: 500, reload: 5.5, count: 2, spread: 0.10, jitter: 0.05, speed: 660, range: 560, pierce: 3, color: '#ffe600', ball: true },  // yellow Rival balls
     // MOAB (Mother Of All Blasters): 1000-round minigun, 50 darts per second. Offered from level 'minLevel'.
     { id: 'moab', jam: 0.0003, manual: true,    name: 'MOAB',             damage: 1.5, cooldown: 0.02, mag: 1000, reload: 8.0, count: 1, spread: 0, jitter: 0.12, speed: 700, range: 520, pierce: 1, color: '#d62828', minLevel: 10 },
-    // ZDTM classes only (never offered as upgrades). Same reload, same 22-round mag.
+    // ZTDM classes only (never offered as upgrades). Same reload, same 22-round mag.
     // OFD Meowser: small Mauser-shaped flywheel pistol - fast, sprays, short range.
     { id: 'meowser', zdtm: true, jam: 0.008, name: 'OFD Meowser',     damage: 1.5, cooldown: 0.17, mag: 22, reload: 2.2, count: 1, spread: 0, jitter: 0.13, speed: 560, range: 330, pierce: 0, color: '#ff7a1a' },
     // Worker Seagull: purple mid-length springer carbine - slow, accurate, long range.
@@ -309,7 +309,7 @@ const CONFIG = {
     runBrainsPerPoint: 0.1, // a story run's score turns into banked Brains at this rate
   },
 
-  // ---- V10 story run: ZDTM, then 3 stages. Death (turning) ends the run. ----
+  // ---- V10 story run: ZTDM, then 3 stages. Death (turning) ends the run. ----
   story: {
     squad: [12, 8, 5],     // squad-mates at the start of stages 2 / 3 / 4 (refilled to this: attrition)
     xpMult: 2.4,           // level-ups need this many times more XP than Classic (far fewer)
@@ -327,7 +327,7 @@ const CONFIG = {
     // the run's last act: SUPER DART SWEEEEEEP. Bonus = % of the map's darts you grab, capped.
     superSweep: { sec: 10, magnetMult: 2.5, capPct: 15 },
     stages: [
-      { kind: 'zdtm', map: 'warehouse', name: 'ZDTM' },
+      { kind: 'zdtm', map: 'warehouse', name: 'ZTDM' },
       { stage: 'park', tOff: 0, zcount: 24, scenarios: ['supply', 'rescue'], bosses: ['zena', 'gingerbread'],
         types: { basic: 0, fast: 15, noodle: 50, spitter: 100 } },
       { stage: 'lot', tOff: 220, zcount: 30, scenarios: ['escort', 'hold'], bosses: ['mod', 'oz'],
@@ -362,7 +362,7 @@ const CONFIG = {
     ],
     cloakSec: 30, decoySec: 10, barricadeSec: 20, rapidSec: 10, martyrSec: 15,
   },
-  // ---- ZDTM: Red vs Blue, 10 v 10, plus a horde made of whoever gets tagged ----
+  // ---- ZTDM: Red vs Blue, 10 v 10, plus a horde made of whoever gets tagged ----
   zdtm: {
     roundSec: 300, perTeam: 10, convertSec: 2.5, zombieStunSec: 2.5,
     extrasFromSec: 180, extraChance: 0.35,   // turned zombies sometimes come back with a noodle or shield
@@ -481,7 +481,7 @@ const CONFIG = {
     mod:     { title: 'THE MOD', lines: ['A referee who is NOT on your side.', '"RULE CHECK!" - a whistle, then every human in his sight freezes for 2 seconds. Get behind cover when he winds up!', 'He also calls "That\'s a tag!" on squad-mates near him.'] },
     oz:      { title: 'THE OZ', lines: ['One of your squad-mates was the Original Zombie all along.', 'Fast, and dodges darts. Keep shooting - every dodge has a cooldown.'] },
     mallsanta: { title: 'MALL SANTA', lines: ['Darts bounce off his big belly from the front. Flank him!', 'He rings his bell to call in waves of zombies.'] },
-    zdtm:    { title: 'ZDTM: RED vs BLUE', lines: ['Two human teams and one horde. A dart (or sock) from the OTHER team turns you.', 'No friendly fire. Human darts only STUN zombies.', 'A team wins the round when the other team is all zombies, or has fewer humans when time runs out.'] },
+    zdtm:    { title: 'ZTDM: RED vs BLUE', lines: ['Two human teams and one horde. A dart (or sock) from the OTHER team turns you.', 'No friendly fire. Human darts only STUN zombies.', 'A team wins the round when the other team is all zombies, or has fewer humans when time runs out.'] },
     sweep:   { title: 'DART SWEEP!', lines: ['10 seconds: grab as many darts off the floor as you can. Your squad is grabbing them too!', 'Darts turn into Z Creds for the shop. Hidden brown treasure chests hold a Cred each.'] },
   },
 

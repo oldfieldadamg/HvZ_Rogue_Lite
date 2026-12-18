@@ -15,8 +15,8 @@ version; the **V11 - WHAT'S NEW** button (top right of the title screen) shows i
 
 | Version | Date | Highlights | Details |
 |---|---|---|---|
-| **V11** | 2026-12-17 | Stage briefing and STAGE CLEAR cards, objective bar and squad tips, boss at the objective + 4 minutes, CONTINUE AS ZOMBIE / RAGE QUIT, SUPER DART SWEEEEEEP, blaster-free sweeps, zombie OUT state, ZDTM last-human-standing rounds and team vests, exclusive specials, Invictus FORM VOLTRON, phone character cards, mute switch, `?dev` mode | [V11](#v11-clearer-stages-play-on-as-a-zombie-super-dart-sweep) |
-| V10 | 2026-12-17 | PLAY RUN (ZDTM match + 3 objective stages with hidden bosses), dart sweep, Z Creds and the shop, standalone ZDTM (Red vs Blue), Invictus / DDW / OFD, Gingerbread Man, The Mod, The OZ, Mall Santa, cinematics, RUN leaderboard, iPhone sound fix, What's New popup | [V10](#v10-the-run-zdtm-scenarios-the-shop-new-characters-and-bosses) |
+| **V11** | 2026-12-17 | Stage briefing and STAGE CLEAR cards, objective bar and squad tips, boss at the objective + 4 minutes, CONTINUE AS ZOMBIE / RAGE QUIT, SUPER DART SWEEEEEEP, blaster-free sweeps, zombie OUT state, ZTDM last-human-standing rounds and team vests, exclusive specials, Invictus FORM VOLTRON, phone character cards, mute switch, `?dev` mode | [V11](#v11-clearer-stages-play-on-as-a-zombie-super-dart-sweep) |
+| V10 | 2026-12-17 | PLAY RUN (ZTDM match + 3 objective stages with hidden bosses), dart sweep, Z Creds and the shop, standalone ZTDM (Red vs Blue), Invictus / DDW / OFD, Gingerbread Man, The Mod, The OZ, Mall Santa, cinematics, RUN leaderboard, iPhone sound fix, What's New popup | [V10](#v10-the-run-ztdm-scenarios-the-shop-new-characters-and-bosses) |
 | V9 | 2026-12-17 | Turned squad-mates hunt you by name, socks on a button, turned-player respawn rules, offline app, run stats | [V9](#v9-playing-as-a-turned-human-socks-on-a-button-offline-run-stats) |
 | V8 | 2026-12-17 | Phone jitter fix, specials found as gold stars, recoverable socks, the club's special infected | [V8](#v8-specials-you-find-recoverable-socks-the-clubs-special-infected) |
 | V7 | 2026-12-17 | One-hit zombies, mid-run bosses (John Zena, The BFZ, Krampus), hardcore limited darts, the Z13 squad, shared event leaderboard | [V7](#v7-one-hit-rules-bosses-hardcore-darts-the-z13-squad) |
@@ -107,7 +107,7 @@ Everything lives in [`config.js`](config.js), and the most useful values can als
 | `meta.js` / `menus.js` | Brains, Workshop, characters, stage unlocks / their screens |
 | `run.js` | V10 run: stages, carry-over, dart sweep, Z Creds, shop, items, FINAL STAND, scoring |
 | `scenarios.js` | V10 stage objectives: Supply Run, Rescue, Escort, Hold the Line, Extraction, Signal Fires |
-| `zdtm.js` | ZDTM (Red vs Blue team death match): rounds, teams, NPC AI |
+| `zdtm.js` | ZTDM (Red vs Blue team death match): rounds, teams, NPC AI |
 | `cutscene.js` | First-time cinematics (Krampus, FINAL STAND) |
 | `rundraw.js` | V10 HUD, sweep / bag / shop / team pick / end tally screens, scenario markers |
 | `tests/sim.js`, `tests/v10.js` | Headless checks: `node tests/sim.js` and `node tests/v10.js` |
@@ -228,7 +228,7 @@ Push to GitHub, then Settings -> Pages -> "Deploy from a branch" -> `main` / roo
 - A briefing card opens every stage: the map, the objective and how far through the run you are.
 - An objective bar with a progress line sits at the top, and squad-mates shout what to do when you're stuck.
 - The top bar names the map, for example "Mall Parking Lot", instead of just "STAGE 3".
-- After the boss, a STAGE CLEAR card shows the tally and the run map: ZDTM > Park War > Mall Parking Lot > Candy Cane Forest.
+- After the boss, a STAGE CLEAR card shows the tally and the run map: ZTDM > Park War > Mall Parking Lot > Candy Cane Forest.
 
 **Boss timing**
 - The stage boss arrives at the later of two moments: the objective is done, and minute 4 (`CONFIG.story.bossMinSec`).
@@ -251,7 +251,7 @@ Push to GitHub, then Settings -> Pages -> "Deploy from a branch" -> `main` / roo
 - When you turn, or a zombie of yours is shot, you are OUT: grey, you can't tag, and humans ignore you.
 - You can move right away. Stay out of sight and far enough away for 1.5 seconds (or reach the base) to get BACK IN.
 
-**ZDTM**
+**ZTDM**
 - A round runs until every human has turned or time runs out.
 - The last human standing wins the round for their team. On a time-out, the team with more humans wins; a tie is a draw.
 - Red and blue vests, team rings on the ground and team-coloured name tags make the sides easy to tell apart.
@@ -272,17 +272,17 @@ Push to GitHub, then Settings -> Pages -> "Deploy from a branch" -> `main` / roo
   - Stage jumps, with the objective and boss of your choice.
   - Finish the objective, spawn or beat the boss.
   - Skip to the sweep, shop, next stage, super sweep or end.
-  - ZDTM: win or lose the round, next round, end the match.
+  - ZTDM: win or lose the round, next round, end the match.
   - Get tagged, god mode, +5 levels, Z Creds, blasters, characters, slow-mo and fast-forward, spawns, and a reset of seen explainers.
 - Dev games never post to the leaderboard or stats.
 - The old Settings debug actions moved into this panel.
 
-## V10: the run, ZDTM, scenarios, the shop, new characters and bosses
+## V10: the run, ZTDM, scenarios, the shop, new characters and bosses
 
 Full design notes: `docs/V10-design.md`.
 
 - **PLAY RUN** (title screen): one run is
-  1. **ZDTM** (warehouse): Red vs Blue, 10 v 10, no upgrades. Everyone goes on to stage 2; round wins and tags score points.
+  1. **ZTDM** (warehouse): Red vs Blue, 10 v 10, no upgrades. Everyone goes on to stage 2; round wins and tags score points.
   2. **Park War** - Supply Run or Rescue, then a boss (John Zena or the Gingerbread Man).
   3. **Mall Parking Lot** - Escort or Hold the Line, then a boss (The Mod or the OZ).
   4. **Candy Cane Forest** - Extraction or Signal Fires, then a big boss (Zanta, The BFZ or Mall Santa). Late on it's the kitchen sink.
@@ -294,9 +294,9 @@ Full design notes: `docs/V10-design.md`.
 - **The shop** (between stages): Antidote, Cloak, Decoy, Barricade, Rapid Fire, Sock Bundle, Dart Magnet, Riot Armor,
   Reroll Token, Martyr. 1 Cred for the first item, 2 for the second, 3 for the third. One of each. Use items with
   keys 1-5 or the slots bottom-left.
-- **Score** = ZDTM round wins + tags, stages, bosses, brains. At the end it turns into banked brains. New **RUN**
+- **Score** = ZTDM round wins + tags, stages, bosses, brains. At the end it turns into banked brains. New **RUN**
   leaderboard tab (the classic boards are unchanged).
-- **CLASSIC** is the old 10-minute endless game. **ZDTM** on its own: best of 3 / 5 / 7 over five maps
+- **CLASSIC** is the old 10-minute endless game. **ZTDM** on its own: best of 3 / 5 / 7 over five maps
   (warehouse, garage, gym, playground, quad), pick a team and the OFD Meowser or Worker Seagull.
 - **Characters** (playable in hardcore too, without workshop upgrades): Survivor (Second Wind = a fart that gags
   zombies), Sock Ninja (socks only, 10 of them, sock upgrades incl. Sockbreaker), Sniper, Engineer, Invictus
@@ -307,8 +307,8 @@ Full design notes: `docs/V10-design.md`.
   his bell calls waves).
 - Demon: one possession and it's gone, never with fewer than 2 humans. Jack asks for rum.
 - **Cinematics** the first time Krampus comes and the first FINAL STAND.
-- **Music**: an original heavy track for ZDTM. iPhone: sound now plays with the silent switch on (media channel).
-- Settings > Run (V10): squad sizes, XP pace, ZDTM round length. Debug: unlock all stages / all characters.
+- **Music**: an original heavy track for ZTDM. iPhone: sound now plays with the silent switch on (media channel).
+- Settings > Run (V10): squad sizes, XP pace, ZTDM round length. Debug: unlock all stages / all characters.
 
 ## Leaderboard
 

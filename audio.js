@@ -68,8 +68,8 @@ const Music = {
       'C5:.5 C5:.5 B4:.5 A4:.5 G4:.5 G4:.75 F4:.25 E4:.5 C5:.5 C5:.5 B4:.5 A4:.5 G4:.5 G4:.75 F4:.25 E4:.5 ' +
       'E4:.5 E4:.5 E4:.5 E4:.5 E4:.25 F4:.25 G4:1.5 F4:.25 E4:.25 D4:.5 D4:.5 D4:.5 D4:.25 E4:.25 F4:1.5 E4:.25 D4:.25 ' +
       'C4:.5 C5:1 A4:.5 G4:.75 F4:.25 E4:.5 F4:.5 E4:1 D4:1 C4:4' },
-    // ZDTM: an original heavy track - chugging E minor riff, double-kick drums, a distorted lead
-    doom: { name: 'Bandana Rip (ZDTM)', bpm: 172, key: 'Em', bar: 4, lead: 'guitar', drums: true, heavy: true, notes:
+    // ZTDM: an original heavy track - chugging E minor riff, double-kick drums, a distorted lead
+    doom: { name: 'Bandana Rip (ZTDM)', bpm: 172, key: 'Em', bar: 4, lead: 'guitar', drums: true, heavy: true, notes:
       'E3:.5 E3:.5 G3:.5 E3:.5 A3:.5 E3:.5 Bb3:.5 A3:.5 E3:.5 E3:.5 G3:.5 E3:.5 D4:.5 C4:.5 B3:1 ' +
       'E3:.5 E3:.5 G3:.5 E3:.5 A3:.5 E3:.5 Bb3:.5 A3:.5 G3:.5 G3:.5 F#3:.5 F#3:.5 E3:2 ' +
       'E4:.5 G4:.5 A4:.5 B4:1 A4:.5 G4:.5 E4:.5 D4:.5 E4:1 B3:.5 D4:1.5 ' +
@@ -236,7 +236,7 @@ const Music = {
         const arp = [0, third, 7, 12][Math.round(beat * 2) % 4];
         this.voice('arp', root + 12 + arp, tt, spb * 0.45, 0.06 + 0.05 * I);
       }
-      if (song.heavy && !this.boss) {                 // ZDTM: palm-muted chugs on every half-beat, double kicks
+      if (song.heavy && !this.boss) {                 // ZTDM: palm-muted chugs on every half-beat, double kicks
         this.voice('chug', root - 12, tt, spb * 0.42, 0.32 + 0.1 * I);
         this.kick(tt, onBeat ? 0.45 : 0.3);
       }

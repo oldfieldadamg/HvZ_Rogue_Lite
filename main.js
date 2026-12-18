@@ -30,12 +30,12 @@
     Store.setName(nameEl.value); Meta.use(nameEl.value); Run.end(); lastKind = 'classic';
     begin(newGame());
   }
-  // V10 run: ZDTM, then three stages
+  // V10 run: ZTDM, then three stages
   function startStory() {
     Store.setName(nameEl.value); Meta.use(nameEl.value); lastKind = 'story';
     begin(Run.start(Meta.runConfig()));
   }
-  // standalone ZDTM: best of 3 / 5 / 7 over the ZDTM maps
+  // standalone ZTDM: best of 3 / 5 / 7 over the ZTDM maps
   function startZdtm(bestOf) {
     Store.setName(nameEl.value); Meta.use(nameEl.value); Run.end(); lastKind = 'zdtm'; zBestOf = bestOf;
     const maps = CONFIG.zdtm.maps.slice().sort(() => Math.random() - 0.5), r = Meta.runConfig();
@@ -177,7 +177,7 @@
         if (!Input.isTouch && Input.mouse.seen) aim = { x: UI.camX + Input.mouse.x / UI.z, y: UI.camY + Input.mouse.y / UI.z };
         updateGame(game, dt * (typeof Dev !== 'undefined' ? Dev.speed : 1), { mx: mv.x, my: mv.y, firing: Input.firing(), aim, aimDown: Input.mouse.down, special: Input.pressed.includes('e'), reload: Input.pressed.includes('r'), sock: Input.pressed.includes('q'), sprint: Input.sprinting() });
         if (game.mode === 'next') { const n = Run.advance(game); if (n) begin(n); }          // shop done: the next stage
-        else if (game.mode === 'znext') begin(zdtmNext(game));                              // the next ZDTM round
+        else if (game.mode === 'znext') begin(zdtmNext(game));                              // the next ZTDM round
       }
       if (game.mode === 'end' && game.result && !game.result.saved) {
         game.result.saved = true;

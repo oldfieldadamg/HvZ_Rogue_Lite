@@ -358,7 +358,7 @@ const isTarget = (e) => !e.dead && (e.big ? !e.hidden && !e.air : e.state === 'a
 const canTag = (e) => !e.dead && e.stun <= 0 && !e.noTag && !(e.gagT > 0) && (e.big ? !e.air : e.state === 'active' || e.state === 'planted');
 const isThreat = (e) => !e.dead && (e.big || e.state === 'active' || e.state === 'planted');
 
-// Is this zombie type out yet? Classic: CONFIG fromSec. A run stage (or ZDTM) has its own list: seconds into the stage.
+// Is this zombie type out yet? Classic: CONFIG fromSec. A run stage (or ZTDM) has its own list: seconds into the stage.
 function typeOk(g, k) {
   const m = g.typesAt || (g.story && g.story.types);
   if (m) return m[k] !== undefined && g.t >= m[k];
@@ -423,7 +423,7 @@ function enemies(g) {
   const out = g.zombies.slice(); if (g.zanta) out.push(g.zanta); if (b) for (const x of g.bosses) out.push(x);
   return out;
 }
-// ZDTM: from your side, the enemy is the horde AND the other team
+// ZTDM: from your side, the enemy is the horde AND the other team
 function zdtmEnemies(g) {
   const out = g.zombies.slice(), team = g.p.team;
   for (const h of g.humans) if (!h.dead && h.state === 'active' && h.team !== team) out.push(h);
@@ -565,8 +565,8 @@ function plantBoomer(g, z, byPlayer) {
 
 function damageEnemy(g, e, dmg, byPlayer) {
   if (e.dead) return;
-  if (e.team && !e.type && !e.big) { if (typeof zdtmTagHuman === 'function') zdtmTagHuman(g, e, byPlayer ? g.p : null); return; }   // ZDTM: an enemy human
-  if (g.zdtm && !e.big && e.state === 'active') { stunEnemy(e, CONFIG.zdtm.zombieStunSec, 2); e.flash = 0.1; if (byPlayer) sfx(g, 'hit'); return; }   // ZDTM: darts only stun zombies
+  if (e.team && !e.type && !e.big) { if (typeof zdtmTagHuman === 'function') zdtmTagHuman(g, e, byPlayer ? g.p : null); return; }   // ZTDM: an enemy human
+  if (g.zdtm && !e.big && e.state === 'active') { stunEnemy(e, CONFIG.zdtm.zombieStunSec, 2); e.flash = 0.1; if (byPlayer) sfx(g, 'hit'); return; }   // ZTDM: darts only stun zombies
   if (e.big) {
     if (e.hidden || e.air) return;
     e.hp -= dmg; e.flash = 0.1; if (byPlayer) sfx(g, 'hit');
@@ -609,7 +609,7 @@ function nameLine(line, n) { return line.split('{n}').join(n || 'them'); }
 function stunEnemy(e, sec, bossSec) {
   if (e.zanta) { if (CONFIG.zanta.stunnedBySocks) e.stun = Math.max(e.stun, bossSec); return; }
   if (e.big) { if (e.air || e.boss === 'bfz' || (e.stunImm || 0) > 0) return; e.stun = Math.max(e.stun, bossSec * 0.7); e.stunImm = e.stun + 2; return; }
-  if (e.state !== 'active' || !e.type) return;      // (ZDTM humans are tagged, not stunned)
+  if (e.state !== 'active' || !e.type) return;      // (ZTDM humans are tagged, not stunned)
   const def = CONFIG.zombies.types[e.type];
   if (def.sapper || def.demon) return;
   if (def.immortal) { if (e.stun <= 0 && e.stunImmune <= 0) e.stun = def.stunSec; return; }
@@ -1021,7 +1021,7 @@ function updateGrenades(g, dt) {
       const lvl = Math.max(1, p.sockLvl), sk = g.sk || {};
       const r = (S.radius + S.radiusPerLevel * (lvl - 1)) * (gr.mini ? 0.65 : 1) * (1 + 0.15 * (sk.radius || 0)), dmg = (S.damage + S.damagePerLevel * (lvl - 1)) * g.mods.dmg;
       const stunSec = S.stunSec * (1 + 0.25 * (sk.stun || 0));
-      if (g.zdtm && typeof zdtmSockBlast === 'function' && (gr.team || !gr.ally)) {   // ZDTM: socks turn the other team, stun zombies
+      if (g.zdtm && typeof zdtmSockBlast === 'function' && (gr.team || !gr.ally)) {   // ZTDM: socks turn the other team, stun zombies
         zdtmSockBlast(g, gr, r);
         if (gr.mine && g.sockDrops) g.sockDrops.push({ x: clamp(gr.x, 10, CONFIG.arena.width - 10), y: clamp(gr.y, 10, CONFIG.arena.height - 10), t: 0, butter: gr.butter });
         g.grenades.splice(i, 1); continue;
@@ -1066,7 +1066,7 @@ function updateBullets(g, dt) {
       if (blockedAt(g, b.x, b.y)) { b.dead = true; b.cause = 'wall'; puff(g, b.lx, b.ly, '#ffffff', 3, 60, 0.3); if (typeof stageDartHit === 'function') stageDartHit(g, b.x, b.y); break; }
       if (b.owner === 'p' && g.lamps && g.lamps.length && hitLamps(g, b.x, b.y, 2)) { b.dead = true; break; }
       if (b.deflected) continue;
-      if (g.zdtm && b.team) { if (typeof zdtmBulletStep === 'function') zdtmBulletStep(g, b); continue; }   // ZDTM: team darts
+      if (g.zdtm && b.team) { if (typeof zdtmBulletStep === 'function') zdtmBulletStep(g, b); continue; }   // ZTDM: team darts
       if (b.owner === 'c') {                          // a possessed human's cursed dart: tags humans
         const src = b.src;
         for (const o of g.humans) {
@@ -1706,7 +1706,7 @@ function runStats(g) {
 function updateGame(g, dt, inp) {
   if (g.mode === 'chest' && g.chestOpen) { g.chestOpen.t += dt; return; }
   if (g.mode === 'intro' && g.intro) { g.intro.t += dt; return; }
-  if (g.mode !== 'playing') { if (typeof storyIdle === 'function') storyIdle(g, dt); return; }   // sweep bag, shop, ZDTM pick screen
+  if (g.mode !== 'playing') { if (typeof storyIdle === 'function') storyIdle(g, dt); return; }   // sweep bag, shop, ZTDM pick screen
   if (g.cut && typeof updateCut === 'function') { updateCut(g, dt); return; }                      // cutscene: the world freezes
   if (g.introQ && g.introQ.length) { g.intro = g.introQ.shift(); g.mode = 'intro'; g.shake = 0; sfx(g, 'announce'); return; }
   if (!g.spIntro && g.t > 0.6) { g.spIntro = true; if (g.ammoLim) introduce(g, 'ammo'); }

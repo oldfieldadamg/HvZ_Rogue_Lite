@@ -1,6 +1,6 @@
 'use strict';
 // V10 story run (pure logic, no DOM). A run is:
-//   Stage 1  ZDTM (Red vs Blue, no upgrades, just for points - everyone makes it to stage 2)
+//   Stage 1  ZTDM (Red vs Blue, no upgrades, just for points - everyone makes it to stage 2)
 //   Stage 2  Park War            scenario (Supply Run / Rescue)       -> boss (John Zena / Gingerbread Man)
 //   Stage 3  Mall Parking Lot    scenario (Escort / Hold the Line)    -> boss (The Mod / The OZ)
 //   Stage 4  Candy Cane Forest   scenario (Extraction / Signal Fires) -> big boss (Zanta / The BFZ / Mall Santa)
@@ -70,7 +70,7 @@ const Run = {
   // After the shop: on to the next stage. Returns the next game (or null when the run is over).
   advance(g) {
     const s = this.s;
-    if (s.idx === 0) s.carry = { first: true, items: (g.p.items || []).slice(), antidote: g.p.antidote, bonusSocks: g.p.bonusSocks || 0, rerolls: g.rerolls };   // after ZDTM only the shop buys carry
+    if (s.idx === 0) s.carry = { first: true, items: (g.p.items || []).slice(), antidote: g.p.antidote, bonusSocks: g.p.bonusSocks || 0, rerolls: g.rerolls };   // after ZTDM only the shop buys carry
     else this.takeCarry(g);
     s.time += g.t;
     s.idx++;
@@ -256,7 +256,7 @@ function updateSweep(g, dt) {
     else { h.x += dx / q * Math.min(sp, q); h.y += dy / q * Math.min(sp, q); h.face = Math.atan2(dy, dx); resolve(g, h); }
   }
   if (W.t <= 0 && W.super) { superSweepDone(g); return; }
-  if (W.t <= 0 && g.zdEnd && typeof zdFinish === 'function') { zdFinish(g); return; }   // standalone ZDTM: sweep, then the result
+  if (W.t <= 0 && g.zdEnd && typeof zdFinish === 'function') { zdFinish(g); return; }   // standalone ZTDM: sweep, then the result
   if (W.t <= 0) {
     const creds = credsFor(W.got, g.ammoLim || (Run.s && Run.s.hard));
     g.bag = { t: 0, darts: W.got, creds, chests: g.credFound || 0 };

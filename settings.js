@@ -85,7 +85,7 @@ const Settings = {
     { path: 'story.squad.1', label: 'Squad size, stage 3', step: 1, min: 0, max: 20 },
     { path: 'story.squad.2', label: 'Squad size, stage 4', step: 1, min: 0, max: 20 },
     { path: 'story.xpMult', label: 'XP needed per level (x)', step: 0.2, min: 0.4, max: 5 },
-    { path: 'zdtm.roundSec', label: 'ZDTM round length (s)', step: 30, min: 60, max: 600 },
+    { path: 'zdtm.roundSec', label: 'ZTDM round length (s)', step: 30, min: 60, max: 600 },
     { group: 'Debug' },
     { path: 'stages.unlockAll', label: 'Unlock all classic stages (1 = on)', step: 1, min: 0, max: 1 },
     { path: 'meta.allChars', label: 'All characters unlocked (1 = on)', step: 1, min: 0, max: 1 },

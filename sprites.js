@@ -71,7 +71,7 @@ const Sprites = (function () {
     ddw: { h: '#7a3bb8', H: '#4e2180', w: '#ff8a1c', c: '#7a3bb8', C: '#55257f', a: '#6a30a3', s: '#f0c49a', p: '#2e2240', o: '#2a1a0e', q: '#ff8a1c' },   // mainly purple, some orange
     ofd: { h: '#8fd3ff', H: '#5aa8d8', w: '#ff7a1a', c: '#8fd3ff', C: '#5aa8d8', a: '#7cc4f0', p: '#2a3a52', o: '#111', q: '#ff7a1a' },               // mainly light blue, some orange
   };
-  // ZDTM: a team-coloured VEST over the shirt (humans keep the orange arm bandana; zombies keep the head bandana
+  // ZTDM: a team-coloured VEST over the shirt (humans keep the orange arm bandana; zombies keep the head bandana
   // and a dimmed vest so you can see which side they came from)
   const TEAMBAND = { red: { c: '#e0393b', C: '#9e2224', u: '#5a1214' }, blue: { c: '#3b7bff', C: '#2148a8', u: '#13285e' } };
   const TEAMZ = { red: { c: '#8a3a3a', C: '#5e2626' }, blue: { c: '#3a527e', C: '#26385a' } };

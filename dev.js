@@ -17,7 +17,7 @@ const Dev = {
     const B = [], add = (id, label, col) => B.push({ id, label, col });
     const st = CONFIG.story.stages;
     if (this.tab === 'run') {
-      st.forEach((d, i) => add('stage:' + i, 'Go to ' + (i + 1) + ': ' + (d.kind === 'zdtm' ? 'ZDTM' : stageById(d.stage).name), '#1d6b8a'));
+      st.forEach((d, i) => add('stage:' + i, 'Go to ' + (i + 1) + ': ' + (d.kind === 'zdtm' ? 'ZTDM' : stageById(d.stage).name), '#1d6b8a'));
       const all = (k) => [...new Set(st.flatMap((d) => d[k] || []))];
       const cur = { scenarios: all('scenarios'), bosses: all('bosses') };
       for (const id of cur.scenarios) add('scn:' + id, (this.pick.scn === id ? '> ' : '') + 'Objective: ' + CONFIG.scenarios[id].name, this.pick.scn === id ? '#2c6e49' : '#3a4656');
@@ -29,7 +29,7 @@ const Dev = {
       }
     } else if (this.tab === 'zdtm') {
       if (g && g.zdtm) { add('zwin', 'Win this round'); add('zlose', 'Lose this round'); add('znext', 'Next round now'); add('zend', 'End the match', '#8a2a2a'); }
-      add('zgo:3', 'New ZDTM match (best of 3)', '#1d6b8a');
+      add('zgo:3', 'New ZTDM match (best of 3)', '#1d6b8a');
     } else if (this.tab === 'player') {
       add('god', 'God mode: ' + (DEBUG.god ? 'ON' : 'off'), DEBUG.god ? '#2c6e49' : '#3a4656');
       add('tag', 'Get tagged now', '#8a2a2a');

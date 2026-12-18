@@ -1,5 +1,5 @@
 'use strict';
-// ZDTM - Zombie Team Death Match (pure logic). Red vs Blue, 10 v 10 counting you.
+// ZTDM - Zombie Team Death Match (pure logic). Red vs Blue, 10 v 10 counting you.
 //  - Shot by an enemy human (dart or sock) = you turn. No friendly fire.
 //  - Zombies are one team: they tag ANY human. Human darts stun zombies (they don't go out).
 //  - Round: 5 minutes. Runs until every human is turned (the team of the last human standing wins), or
