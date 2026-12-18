@@ -150,3 +150,54 @@ function drawHomeApp(ctx) {
   for (const st of steps) { for (const ln of wrapLines(ctx, st, w, 15 * s)) { text(ctx, ln, cx - w / 2, y, 15, '#fff', 'left', false); y += 22 * s; } y += 10 * s; }
   button(ctx, 'homeback', 'BACK', cx, UI.h - 40 * s, 160, 44, CONFIG.theme.red);
 }
+
+// ------------------------------------------------------------- seed screen ----
+function drawSeed(ctx, el) {
+  backdrop(ctx);
+  const s = UI.s, cx = UI.w / 2, w = Math.min(UI.w - 30, 460 * s);
+  text(ctx, 'Z13 CAMPAIGN', cx, 46 * s, 30, CONFIG.theme.gold, 'center');
+  text(ctx, 'EVENT SEED', cx, 92 * s, 16, '#fff', 'center');
+  let y = 112 * s;
+  for (const ln of wrapLines(ctx, 'Everyone who types the same seed gets the same missions and bosses, and their scores share a leaderboard category. No seed = a random campaign.', w, 13 * s)) { text(ctx, ln, cx, y, 13, '#cfe6ff', 'center', false); y += 18 * s; }
+  y += 8 * s;
+  el.style.display = (typeof Dev !== 'undefined' && Dev.open) ? 'none' : 'block';
+  el.style.left = (UI.ox + cx - 150 * s) + 'px'; el.style.top = (UI.oy + y) + 'px';
+  el.style.width = (300 * s) + 'px'; el.style.fontSize = Math.round(17 * s) + 'px';
+  y += 52 * s;
+  const typed = String(el.value || '').trim();
+  if (typed) { const keep = Seed.code; Seed.set(typed); for (const ln of wrapLines(ctx, 'Seed ' + Seed.code + ': ' + Seed.describe(), w, 12 * s)) { text(ctx, ln, cx, y, 12, '#ffd166', 'center', false); y += 17 * s; } Seed.set(keep); }
+  y += 14 * s;
+  button(ctx, 'seedgo', typed ? 'PLAY THIS SEED' : 'PLAY (NO SEED)', cx, y + 24 * s, 260, 50, CONFIG.theme.red); y += 62 * s;
+  if (typed) { button(ctx, 'seednone', 'NO SEED', cx, y + 18 * s, 200, 36, '#33506b', 14); y += 46 * s; }
+  if (typeof Dev !== 'undefined' && Dev.on) { button(ctx, 'seededit', 'SEED EDITOR (DEV)', cx, y + 18 * s, 220, 36, '#6b4a9a', 14); y += 46 * s; }
+  button(ctx, 'seedback', 'BACK', cx, UI.h - 40 * s, 160, 44, '#33506b');
+}
+
+function drawSeedEdit(ctx) {
+  backdrop(ctx);
+  const s = UI.s, cx = UI.w / 2, E = Seed.edit, sc = CONFIG.scenarios, defs = Seed.stageDefs();
+  const bn = (id) => id === 'zanta' ? 'Zanta' : (CONFIG.bosses[id] && CONFIG.bosses[id].name) || id;
+  text(ctx, 'SEED EDITOR', cx, 36 * s, 26, CONFIG.theme.gold, 'center');
+  text(ctx, 'Tap a mission or boss to change it. Stage 0 is always the ZTDM match.', cx, 62 * s, 12, '#cfe6ff', 'center', false);
+  let y = 92 * s;
+  const bw = Math.min(170, (UI.w / s - 40) / 2 - 8);
+  defs.forEach((d, i) => {
+    text(ctx, 'STAGE ' + (i + 1) + ': ' + stageById(d.stage).name, cx, y, 13, '#fff', 'center'); y += 22 * s;
+    button(ctx, 'se:scn:' + i, sc[E.stages[i].scn].name, cx - (bw / 2 + 6) * s, y, bw, 30, '#2c6e49', 12);
+    button(ctx, 'se:boss:' + i, bn(E.stages[i].boss), cx + (bw / 2 + 6) * s, y, bw, 30, '#8a2a2a', 12); y += 40 * s;
+  });
+  text(ctx, 'CHARACTERS ALLOWED (none ticked = any)', cx, y, 13, '#fff', 'center'); y += 20 * s;
+  const all = CONFIG.meta.characters, per = Math.max(2, Math.floor((UI.w / s - 20) / 112)), cw = 104;
+  all.forEach((c, i) => {
+    const col = i % per, row = Math.floor(i / per), n = Math.min(per, all.length - row * per);
+    const x = cx + (col - (n - 1) / 2) * (cw + 8) * s, on = E.chars.includes(c.id);
+    button(ctx, 'se:char:' + c.id, (on ? '* ' : '') + c.name, x, y + row * 34 * s, cw, 28, on ? '#2c6e49' : '#33506b', 11);
+  });
+  y += Math.ceil(all.length / per) * 34 * s + 8 * s;
+  button(ctx, 'se:mode', 'MODE: ' + (E.mode ? E.mode.toUpperCase() : 'PLAYER PICKS'), cx, y, 240, 32, '#6b4a9a', 13); y += 40 * s;
+  text(ctx, Seed.encode(E), cx, y, 13, '#ffd166', 'center'); y += 26 * s;
+  const copied = Seed.copied && performance.now() - Seed.copied < 1500;
+  button(ctx, 'se:use', 'USE THIS SEED', cx - 90 * s, y + 6 * s, 160, 36, CONFIG.theme.red, 13);
+  button(ctx, 'se:copy', copied ? 'COPIED!' : 'COPY CODE', cx + 90 * s, y + 6 * s, 160, 36, '#33506b', 13);
+  button(ctx, 'se:back', 'BACK', cx, UI.h - 34 * s, 140, 40, '#33506b');
+}

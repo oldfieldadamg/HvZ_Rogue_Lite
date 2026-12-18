@@ -102,7 +102,8 @@ const Store = {
 
   // Entries to show for one board ('upgrades' | 'hardcore'): shared if configured and loaded, else local.
   board(mode) {
-    const pick = (list) => list.filter((e) => (mode === 'run' ? this.isRun(e) : !e.kind && (e.mode || 'hardcore') === mode)).slice(0, CONFIG.leaderboard.maxEntries);
+    const sf = typeof Seed !== 'undefined' ? Seed.filter : null;
+    const pick = (list) => list.filter((e) => (mode === 'run' ? this.isRun(e) && (sf === null || (e.seed || '') === sf) : !e.kind && (e.mode || 'hardcore') === mode)).slice(0, CONFIG.leaderboard.maxEntries);
     if (this.hasRemote() && this.remote.entries) return { entries: pick(this.remote.entries), source: 'Shared leaderboard' };
     return { entries: pick(this.getLocal()), source: this.hasRemote() ? 'This device (shared board unavailable)' : 'This device' };
   },

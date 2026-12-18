@@ -80,12 +80,69 @@ const Run = {
   end() { this.s = null; },
 };
 
+// ----------------------------------------------------------------- seeds ----
+// A seed makes every player's campaign the same: the mission and boss on each stage.
+//  - any word ("SNOWDAY") picks from each stage's normal pools, the same way for everyone
+//  - a dev-made code fixes everything: Z13-HOLD.ZENA-ESCORT.MOD-FIRES.BFZ-C013-H
+//      one SCENARIO.BOSS per stage, then C + the allowed characters (index digits) or CA for any, then U / H / A (mode)
+// Scores remember their seed, and the CAMPAIGN leaderboard can show one seed at a time.
+const Seed = {
+  code: '', plan: null, filter: null,                // filter: null = all scores, '' = no seed, 'X' = that seed
+  set(code) {
+    code = String(code || '').trim().toUpperCase().replace(/[^A-Z0-9.\-]/g, '').slice(0, 48);
+    this.code = code; this.plan = code ? this.parse(code) : null;
+  },
+  stageDefs() { return CONFIG.story.stages.filter((d) => d.kind !== 'zdtm'); },
+  bossIds() { return Object.keys(CONFIG.bosses).filter((k) => k !== 'schedule').concat(['zanta']); },
+  parse(code) {
+    const st = this.stageDefs();
+    if (code.startsWith('Z13-')) {
+      const parts = code.slice(4).toLowerCase().split('-'), plan = { stages: [], chars: null, mode: null, dev: true };
+      st.forEach((d, i) => {
+        const [scn, boss] = (parts[i] || '').split('.');
+        plan.stages.push({ scn: CONFIG.scenarios[scn] ? scn : d.scenarios[0], boss: this.bossIds().includes(boss) ? boss : d.bosses[0] });
+      });
+      const c = parts[st.length] || '', all = CONFIG.meta.characters;
+      if (c.startsWith('c') && c !== 'ca') plan.chars = [...c.slice(1)].map((k) => all[parseInt(k, 36)]).filter(Boolean).map((x) => x.id);
+      if (plan.chars && !plan.chars.length) plan.chars = null;
+      const m = parts[st.length + 1];
+      plan.mode = m === 'h' ? 'hardcore' : m === 'u' ? 'upgrades' : null;
+      return plan;
+    }
+    let h = 2166136261; for (const ch of code) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+    const rng = mulberry32(h >>> 0);
+    return { stages: st.map((d) => ({ scn: d.scenarios[Math.floor(rng() * d.scenarios.length)], boss: d.bosses[Math.floor(rng() * d.bosses.length)] })), chars: null, mode: null };
+  },
+  encode(plan) {                                     // the dev seed editor's output
+    const all = CONFIG.meta.characters;
+    return ('Z13-' + plan.stages.map((s) => s.scn + '.' + s.boss).join('-') + '-' +
+      (plan.chars && plan.chars.length ? 'C' + plan.chars.map((id) => all.findIndex((c) => c.id === id).toString(36)).join('') : 'CA') + '-' +
+      (plan.mode === 'hardcore' ? 'H' : plan.mode === 'upgrades' ? 'U' : 'A')).toUpperCase();
+  },
+  stage(idx) { return this.plan && this.plan.stages[idx - 1]; },   // story idx 1..3 (0 is the ZTDM match)
+  describe() {
+    if (!this.plan) return 'No seed: a random campaign.';
+    const P = this.plan, sc = CONFIG.scenarios, bn = (id) => id === 'zanta' ? 'Zanta' : (CONFIG.bosses[id] && CONFIG.bosses[id].name) || id;
+    let t = P.dev ? P.stages.map((s, i) => (i + 1) + ': ' + sc[s.scn].name + ' / ' + bn(s.boss)).join('   ') : 'Same missions and bosses for everyone on this seed.';
+    if (P.mode) t += '   Mode: ' + P.mode.toUpperCase();
+    if (P.chars) t += '   Characters: ' + P.chars.map((id) => Meta.charDef(id).name).join(', ');
+    return t;
+  },
+  // the run config with the seed's mode and characters applied
+  runConfig() {
+    const P = this.plan, m0 = Meta.mode, sel = Meta.selected;
+    if (P && P.mode) Meta.mode = P.mode;
+    if (P && P.chars) { const want = P.chars.includes(Meta.p.sel) ? Meta.p.sel : P.chars[0]; Meta.selected = () => want; }
+    try { return Meta.runConfig(); } finally { Meta.mode = m0; Meta.selected = sel; }
+  },
+};
+
 // ---------------------------------------------------------------- stages ----
 function storyInit(g) {
   const S = g.story;
   g.storyIdx = S.idx; g.scnDone = false; g.stageDone = false; g.credFound = 0; g.decoy = null;
   placeCredChests(g);
-  const id = pick(S.scenarios);
+  const sd = Seed.stage(S.idx), id = sd ? sd.scn : pick(S.scenarios);
   if (typeof scnStart === 'function') scnStart(g, id);
   const st = g.stage;
   g.stageIntroT = 0.3; g.hintT = CONFIG.story.hintEvery;
@@ -169,7 +226,7 @@ function scnHint(g, dt) {
 
 // Isaac-style: the boss is drawn from the stage's pool, never announced in advance.
 function spawnStageBoss(g) {
-  const id = g.devBoss || pick(g.story.bosses);
+  const sd = Seed.stage(g.story.idx), id = g.devBoss || (sd ? sd.boss : pick(g.story.bosses));
   g.stageBossId = id; g.stageBossOn = true;
   if (id === 'zanta') spawnZanta(g);
   else if (id === 'oz') spawnOZ(g, { stageBoss: true });

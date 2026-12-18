@@ -146,7 +146,8 @@ function drawBoard(ctx, displayMode, mode) {
   button(ctx, 'bm:run', 'CAMPAIGN', cx - 150 * s, UI.h * 0.09 + 62 * s, 130, 34, isRun ? '#a30f27' : '#33506b', 16);
   button(ctx, 'bm:up', 'CLASSIC', cx, UI.h * 0.09 + 62 * s, 130, 34, mode === 'upgrades' ? '#2c6e49' : '#33506b');
   button(ctx, 'bm:hc', 'HARDCORE', cx + 150 * s, UI.h * 0.09 + 62 * s, 130, 34, mode === 'hardcore' ? '#7a1a1a' : '#33506b');
-  const rowH = Math.min(46 * s, (UI.h * 0.66) / CONFIG.leaderboard.maxEntries), y0 = UI.h * 0.09 + 112 * s;
+  if (isRun) button(ctx, 'bm:seed', 'SEED: ' + (Seed.filter === null ? 'ALL' : Seed.filter === '' ? 'NO SEED' : Seed.filter), cx, UI.h * 0.09 + 100 * s, 300, 24, '#6b4a9a', 11);
+  const rowH = Math.min(46 * s, (UI.h * 0.62) / CONFIG.leaderboard.maxEntries), y0 = UI.h * 0.09 + (isRun ? 126 : 112) * s;
   const colW = Math.min(620 * s, UI.w - 30), x0 = cx - colW / 2;
   if (!B.entries.length) text(ctx, 'No scores yet. Be the first!', cx, y0 + 40, 22, '#fff', 'center');
   B.entries.forEach((e, i) => {

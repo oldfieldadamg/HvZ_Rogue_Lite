@@ -3,7 +3,7 @@
 (function () {
   const canvas = document.getElementById('c');
   const ctx = canvas.getContext('2d');
-  const nameEl = document.getElementById('name');
+  const nameEl = document.getElementById('name'), seedEl = document.getElementById('seed');
   document.title = CONFIG.title;
   Input.init(canvas);
   Settings.init();
@@ -33,7 +33,7 @@
   // V10 run: ZTDM, then three stages
   function startStory() {
     Store.setName(nameEl.value); Meta.use(nameEl.value); lastKind = 'story';
-    begin(Run.start(Meta.runConfig()));
+    begin(Run.start(Seed.runConfig()));   // the seed (if any) fixes missions, bosses, mode and characters
   }
   // standalone ZTDM: best of 3 / 5 / 7 over the ZTDM maps
   function startZdtm(bestOf) {
@@ -51,7 +51,26 @@
   function act(id) {
     if (id === 'start') startRun();
     else if (id === 'again' || id === 'restart') again();
-    else if (id === 'story') startStory();
+    else if (id === 'story') { screen = 'seed'; seedEl.value = Seed.code; }   // V14: seed screen first
+    else if (id === 'seedgo') { Seed.set(seedEl.value); seedEl.blur(); startStory(); }
+    else if (id === 'seednone') { Seed.set(''); seedEl.value = ''; seedEl.blur(); startStory(); }
+    else if (id === 'seedback') screen = 'title';
+    else if (id === 'seededit') { Seed.set(seedEl.value); const P = Seed.plan; Seed.edit = { stages: (P ? P.stages : Seed.stageDefs().map((d) => ({ scn: d.scenarios[0], boss: d.bosses[0] }))).map((x) => Object.assign({}, x)), chars: P && P.chars ? P.chars.slice() : [], mode: P ? P.mode : null }; screen = 'seededit'; }
+    else if (id.startsWith('se:')) {
+      const [, k, a] = id.split(':'), E = Seed.edit, cyc = (list, v) => list[(list.indexOf(v) + 1) % list.length];
+      if (k === 'scn') E.stages[+a].scn = cyc(Object.keys(CONFIG.scenarios), E.stages[+a].scn);
+      else if (k === 'boss') E.stages[+a].boss = cyc(Seed.bossIds(), E.stages[+a].boss);
+      else if (k === 'char') { const i = E.chars.indexOf(a); if (i >= 0) E.chars.splice(i, 1); else E.chars.push(a); }
+      else if (k === 'mode') E.mode = cyc([null, 'upgrades', 'hardcore'], E.mode);
+      else if (k === 'use') { seedEl.value = Seed.encode(E); Seed.set(seedEl.value); screen = 'seed'; }
+      else if (k === 'copy') { try { navigator.clipboard.writeText(Seed.encode(E)); Seed.copied = performance.now(); } catch (e) { /* no clipboard */ } }
+      else if (k === 'back') screen = 'seed';
+    }
+    else if (id === 'bm:seed') {                   // leaderboard: all seeds / no seed / each seed in turn
+      const B = Store.hasRemote() && Store.remote.entries ? Store.remote.entries : Store.getLocal();
+      const seeds = [...new Set(B.filter((e) => Store.isRun(e) && e.seed).map((e) => e.seed))], list = [null, ''].concat(seeds);
+      Seed.filter = list[(list.indexOf(Seed.filter) + 1) % list.length];
+    }
     else if (id === 'news') { screen = 'news'; Settings.scroll = 0; }
     else if (id === 'newsok') { Changelog.markSeen(); screen = 'title'; }
     else if (id === 'zdtm') { screen = 'zsetup'; }
@@ -150,6 +169,8 @@
 
     if (screen === 'workshop') drawWorkshop(ctx);
     if (screen === 'homeapp') drawHomeApp(ctx);
+    if (screen === 'seed') { drawSeed(ctx, seedEl); if (Input.pressed.includes('enter')) act('seedgo'); } else seedEl.style.display = 'none';
+    if (screen === 'seededit') drawSeedEdit(ctx);
     if (screen === 'chars') drawChars(ctx);
     if (screen === 'stages') drawStages(ctx);
 
@@ -190,7 +211,7 @@
         game.result.saved = true;
         const R = game.result, kind = R.story ? 'run' : R.zdtm ? 'zdtm' : null;
         Store.addScore({ name: nameEl.value.trim() || 'Anonymous', sec: R.humanSec, win: R.win, tagged: R.tally, mode: game.run.mode, char: game.run.char, stage: game.stage.id,
-          kind, score: R.score, reached: R.story ? R.story.reached : 0, hard: R.story ? R.story.hard : false });
+          kind, seed: kind === 'run' ? Seed.code : '', score: R.score, reached: R.story ? R.story.reached : 0, hard: R.story ? R.story.hard : false });
         game.result.brains = Meta.award(game);
         const st = runStats(game); st.touch = !!Input.isTouch; st.fps = Math.round(UI.fps || 0); st.low = CONFIG.visual.low ? 1 : 0; Store.postStats(st);
       }

@@ -15,7 +15,7 @@ version; the **V14 - WHAT'S NEW** button (top right of the title screen) shows i
 
 | Version | Date | Highlights | Details |
 |---|---|---|---|
-| **V14** | 2026-12-18 | KrampuZ + sock-bomb rescue, Hold the Line 3 zones, Super BCAR / Double Tap / Extendos, escort ring, ZTDM countdown lock + chatter, boomers leave, player name, Settings dev-only, dev gear tab | [V14](#v14-krampuz-hold-the-line-zones-new-blaster-mods) |
+| **V14** | 2026-12-18 | Event seeds + dev seed editor, KrampuZ + sock-bomb rescue, Hold the Line 3 zones, Super BCAR / Double Tap / Extendos, escort ring, ZTDM countdown lock + chatter, boomers leave, player name, Settings dev-only, dev gear tab | [V14](#v14-krampuz-hold-the-line-zones-new-blaster-mods) |
 | V13 | 2026-12-18 | Music decoupled from the game, Proton Pack + MOAB auto-aim, CAMPAIGN leaderboard tab with the current version, Campaign wording, dev: spawn every unit + SANDBOX | [V13](#v13-music-on-its-own-auto-aim-big-guns) |
 | V12 | 2026-12-18 | Z13 Campaign rename, Classic map picker, Upgrades rename, music fixes, per-version leaderboard, character unlock fix, 3 s invulnerability after a save, stunned zombies ignored, tank shout/timer/lunge, ZTDM late boomer + tanks, boomers clear of objectives, squad blaster upgrades, OFD 6 s, Paula Zean double blast, closer sock bombs, super sweep popup, Add to Home Screen | [V12](#v12-z13-campaign-steadier-music-tougher-tanks) |
 | V11 | 2026-12-17 | Stage briefing and STAGE CLEAR cards, objective bar and squad tips, boss at the objective + 4 minutes, CONTINUE AS ZOMBIE / RAGE QUIT, SUPER DART SWEEEEEEP, blaster-free sweeps, zombie OUT state, ZTDM last-human-standing rounds and team vests, exclusive specials, Invictus FORM VOLTRON, phone character cards, mute switch, `?dev` mode | [V11](#v11-clearer-stages-play-on-as-a-zombie-super-dart-sweep) |
@@ -226,6 +226,12 @@ Push to GitHub, then Settings -> Pages -> "Deploy from a branch" -> `main` / roo
   Open **`stats.html`** to see what is killing people and which picks work. Needs the `runs` rule (EVENT.md).
 
 ## V14: KrampuZ, Hold the Line zones, new blaster mods
+
+**Event seeds**
+- Z13 CAMPAIGN opens a seed screen. Type a seed, or play with no seed (random).
+- Any word (say SNOWDAY) gives everyone who types it the same mission and boss on every stage.
+- Scores remember their seed. The CAMPAIGN leaderboard has a SEED button that cycles ALL / NO SEED / each seed.
+- Dev SEED EDITOR (on the seed screen in `?dev`): pick each stage's mission and boss, which characters are allowed, and the mode (player picks / upgrades / hardcore). It makes a code like `Z13-HOLD.ZENA-ESCORT.MOD-FIRES.BFZ-C013-H` to hand out. COPY CODE copies it.
 
 **KrampuZ** (renamed from Krampus everywhere on screen)
 - While he carries a squad-mate off, chase him down and land a sock bomb on him.
