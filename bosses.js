@@ -10,24 +10,50 @@
 
 function bossesInit(g) {
   g.bosses = []; g.bossKills = 0;
-  g.bossPlan = ((CONFIG.bosses && CONFIG.bosses.schedule) || []).map((s) => ({ at: s.at, id: pick(s.pool), done: false }));
+  g.bossPlan = (g.story || g.zdtm ? [] : (CONFIG.bosses && CONFIG.bosses.schedule) || []).map((s) => ({ at: s.at, id: pick(s.pool), done: false }));
 }
 
-function spawnBoss(g, id) {
-  const B = CONFIG.bosses[id], p = g.p;
-  const pos = freeSpot(g, p.x, p.y, 650, 1100, B.radius);        // arrives from out of sight
+function spawnBoss(g, id, opts) {
+  const B = CONFIG.bosses[id], p = g.p; opts = opts || {};
+  const pos = opts.at || freeSpot(g, p.x, p.y, 650, 1100, B.radius);        // arrives from out of sight
   const b = { big: true, boss: id, name: B.name, x: pos.x, y: pos.y, r: B.radius, hp: B.hp, maxHp: B.hp, speed: B.speed,
-    stun: 0, stunImm: 0, flash: 0, face: Math.PI / 2, act: null, actT: 0, cd: rand(2.5, 4), cd2: B.summonEvery || 0, wa: 0, wt: 1, lift: 0 };
+    stun: 0, stunImm: 0, flash: 0, face: Math.PI / 2, act: null, actT: 0, cd: rand(2.5, 4), cd2: B.summonEvery || 0, wa: 0, wt: 1, lift: 0, stageBoss: !!opts.stageBoss };
+  if (id === 'mallsanta') { b.shield = true; b.shieldArc = B.arc; b.cd2 = rand(B.bellEvery[0], B.bellEvery[1]); }
+  if (id === 'mod') { b.cd = rand(B.checkEvery[0], B.checkEvery[1]); b.cd2 = rand(B.callEvery[0], B.callEvery[1]); }
+  if (id === 'gingerbread') b.gen = 0;
   g.bosses.push(b);
-  if (g.phase === 1) { banner(g, B.announce, '#ff4d4d', 4); introduce(g, id); }
-  sfx(g, 'zanta');
+  if (g.phase === 1 && !opts.quiet) { banner(g, B.announce, '#ff4d4d', 4); introduce(g, id); }
+  if (!opts.quiet) sfx(g, 'zanta');
+  return b;
+}
+// The OZ: one of your real squad-mates flips their bandana from the arm to the head.
+function spawnOZ(g, opts) {
+  const mates = g.humans.filter((h) => !h.dead && h.state === 'active' && h.name && !h.vip && !h.trapped);
+  const h = mates.length ? mates.reduce((a, o) => ((o.x - g.p.x) ** 2 + (o.y - g.p.y) ** 2 < (a.x - g.p.x) ** 2 + (a.y - g.p.y) ** 2 ? o : a)) : null;
+  const b = spawnBoss(g, 'oz', Object.assign({}, opts, h ? { at: { x: h.x, y: h.y } } : {}));
+  if (h) { h.dead = true; b.name = h.name + ' (OZ)'; b.look = h.look; say(g, h.x, h.y - 30, h.name + ': Surprise!', '#9be37b'); }
+  else b.name = 'The OZ';
+  b.dodgeT = 0;
   return b;
 }
 
 function bossDown(g, b, byPlayer) {
   const B = CONFIG.bosses[b.boss];
+  if (b.boss === 'gingerbread' && b.gen < 2) {         // crumbles into 3 fast minis; each splits once more
+    const k = b.gen;   // 0 -> kids, 1 -> crumbs
+    for (let i = 0; i < B.split; i++) {
+      const a = i / B.split * 6.283 + rand(-0.3, 0.3), pos = freeSpot(g, b.x + Math.cos(a) * 30, b.y + Math.sin(a) * 30, 0, 50, B.kidR[k]);
+      const c = spawnBoss(g, 'gingerbread', { at: pos, quiet: true, stageBoss: b.stageBoss });
+      c.gen = k + 1; c.hp = c.maxHp = B.kidHp[k]; c.r = B.kidR[k]; c.speed = B.kidSpeed[k]; c.name = k === 0 ? 'Gingerbread Kid' : 'Crumb';
+    }
+    confetti(g, b.x, b.y, 30, 240, 0.7, undefined, 0, ['#b8742a', '#ffffff', '#ff3b3b']); sfx(g, 'out');
+    say(g, b.x, b.y - b.r - 20, k === 0 ? "You can't catch ALL of me!" : 'Crumbs!', '#ffd9a0');
+    if (byPlayer) g.kills++;
+    return;
+  }
   g.bossKills = (g.bossKills || 0) + 1; b.hidden = false; b.air = false;
-  banner(g, B.name.toUpperCase() + ' IS DOWN!', '#ffd166', 3.5); sfx(g, 'out'); buzz(g, 60);
+  if (b.boss !== 'gingerbread') banner(g, b.name.toUpperCase() + ' IS DOWN!', '#ffd166', 3.5);
+  sfx(g, 'out'); buzz(g, 60);
   confetti(g, b.x, b.y, 60, 320, 1.0); shake(g, 6);
   for (let i = 0; i < 8; i++) g.gems.push({ x: b.x + rand(-40, 40), y: b.y + rand(-40, 40), xp: Math.max(1, Math.round(B.xp / 8)) });
   if (g.chests) { g.chests.push({ x: b.x, y: b.y, bob: 0 }); say(g, b.x, b.y - b.r - 20, 'TREASURE CHEST!', '#ffd166'); }
@@ -79,6 +105,54 @@ function updateBosses(g, dt) {
         }
       }
       b.reach = b.act === 'charge' ? 8 : 0;
+    } else if (b.boss === 'gingerbread') {             // runs at you; the little ones are quicker
+      chase(1);
+      if (prey && b.gen === 0 && Math.random() < dt * 0.25) bossSay(g, b, pick(CONFIG.chatter.gingerbread), '#ffd9a0');
+    } else if (b.boss === 'mod') {                     // the referee: RULE CHECK! and "That's a tag!"
+      b.cd2 -= dt;
+      if (b.act === 'warn') {
+        b.actT -= dt;
+        if (b.actT <= 0) {                               // whistle: everyone in his sight freezes
+          b.act = null; sfx(g, 'whistle'); shake(g, 3); b.cd = rand(B.checkEvery[0], B.checkEvery[1]);
+          const near = (h) => Math.hypot(h.x - b.x, h.y - b.y) < 720 && segClear(g, b.x, b.y, h.x, h.y, 2);
+          if (g.phase === 1 && near(g.p) && !DEBUG.god) { g.p.stunT = Math.max(g.p.stunT, B.freezeSec); say(g, g.p.x, g.p.y - 30, 'FROZEN! (rule check)', '#9bd1ff'); }
+          else if (g.phase === 1) say(g, g.p.x, g.p.y - 30, 'Safe behind cover!', '#9be37b');
+          for (const h of g.humans) if (!h.dead && h.state === 'active' && near(h)) h.stunT = Math.max(h.stunT || 0, B.freezeSec);
+        }
+      } else {
+        chase(0.9);
+        if (b.cd <= 0 && prey && d < 800) { b.act = 'warn'; b.actT = B.warnSec; bossSay(g, b, 'RULE CHECK!', '#ffffff'); sfx(g, 'alarm'); }
+        if (b.cd2 <= 0) {                                // "That's a tag!" on a squad-mate near him
+          b.cd2 = rand(B.callEvery[0], B.callEvery[1]);
+          const v = g.humans.filter((h) => !h.dead && h.state === 'active' && !h.vip && !h.trapped && Math.hypot(h.x - b.x, h.y - b.y) < B.callRange && segClear(g, b.x, b.y, h.x, h.y, 2));
+          if (v.length) { const h = pick(v); bossSay(g, b, "That's a tag" + (h.name ? ', ' + h.name : '') + '!', '#ffffff'); tagHuman(g, h, false); }
+        }
+      }
+    } else if (b.boss === 'oz') {                      // fast, and dodges darts
+      b.dodgeT -= dt;
+      if (b.dodgeT <= 0) for (const bl of g.bullets) {
+        if (bl.dead || bl.owner === 'c') continue;
+        const dx = b.x - bl.x, dy = b.y - bl.y, dd = Math.hypot(dx, dy);
+        if (dd > 90 || dx * bl.vx + dy * bl.vy <= 0) continue;   // only darts coming at him
+        b.dodgeT = B.dodgeCd;
+        if (Math.random() < B.dodgeChance) {
+          const v = Math.hypot(bl.vx, bl.vy) || 1, side = Math.random() < 0.5 ? 1 : -1;
+          b.x += -bl.vy / v * side * 38; b.y += bl.vx / v * side * 38; resolve(g, b);
+          if (Math.random() < 0.3) bossSay(g, b, pick(['Missed!', 'Too slow!', 'Nope!']), '#9be37b');
+        }
+        break;
+      }
+      chase(1);
+      if (Math.random() < dt * 0.15) bossSay(g, b, pick(CONFIG.chatter.oz), '#9be37b');
+    } else if (b.boss === 'mallsanta') {               // the belly blocks darts from the front; the bell calls waves
+      b.cd2 -= dt;
+      if (b.cd2 <= 0) {
+        b.cd2 = rand(B.bellEvery[0], B.bellEvery[1]); sfx(g, 'bell');
+        for (let i = 0; i < B.bellN; i++) { const z = spawnZombie(g, 0, 0); const pos = freeSpot(g, b.x, b.y, 80, 220, z.r); z.x = pos.x; z.y = pos.y; z.debug = true; z.mode = 'hunt'; z.target = prey || null; }
+        bossSay(g, b, '*RING RING* ' + pick(CONFIG.chatter.mallsanta), '#ffd166');
+      }
+      chase(1);
+      if (Math.random() < dt * 0.12) bossSay(g, b, pick(CONFIG.chatter.mallsanta), '#ffd166');
     } else if (b.boss === 'bfz') {
       b.cd2 -= dt;
       if (b.cd2 <= 0) {                                // calls for backup
@@ -110,7 +184,7 @@ function updateBosses(g, dt) {
 // ---- Krampus: the unstoppable snatcher (late game) ----
 // Walks in from off-screen, grabs a squad-mate (never you), and carries them off into the dark - they come
 // back as a zombie. Nothing stops him; darts pass through. Stand in his way and he flattens (stuns) you.
-function krampusInit(g) { const K = CONFIG.krampus; g.krampus = null; g.krampusAt = K ? rand(K.at[0], K.at[1]) : Infinity; }
+function krampusInit(g) { const K = CONFIG.krampus; g.krampus = null; g.krampusN = 0; g.krampusAt = !K || g.zdtm ? Infinity : g.story ? rand(55, 100) : rand(K.at[0], K.at[1]); }
 function summonKrampus(g) {
   const K = CONFIG.krampus, p = g.p;
   const victims = g.humans.filter((h) => !h.dead && h.state === 'active');
@@ -119,7 +193,8 @@ function summonKrampus(g) {
   const a = rand(0, 6.283), A = CONFIG.arena;
   const k = { big: true, boss: 'krampus', name: 'KRAMPUS', x: clamp(v.x + Math.cos(a) * 900, 30, A.width - 30), y: clamp(v.y + Math.sin(a) * 900, 30, A.height - 30),
     r: K.radius, hp: 1, maxHp: 1, stun: 0, flash: 0, face: 0, lift: 0, act: 'hunt', victim: v, sayT: 0 };
-  g.krampus = k; v.krampused = true;
+  g.krampus = k; v.krampused = true; g.krampusN = (g.krampusN || 0) + 1;
+  if (typeof cutKrampus === 'function' && cutKrampus(g, k, v)) return k;   // the first one in a run gets a cutscene
   if (g.phase === 1) { banner(g, 'KRAMPUS IS COMING FOR ' + (v.name || 'SOMEONE').toUpperCase() + '!', '#ff3b3b', 4); introduce(g, 'krampus'); }
   sfx(g, 'zanta'); shake(g, 4);
   return k;
@@ -127,7 +202,10 @@ function summonKrampus(g) {
 function updateKrampus(g, dt) {
   if (g.krampus === undefined) krampusInit(g);
   const K = CONFIG.krampus; if (!K) return;
-  if (!g.krampus) { if (g.t >= g.krampusAt) { g.krampusAt = g.t + rand(150, 220); summonKrampus(g); } return; }
+  if (!g.krampus) {
+    if (g.t >= g.krampusAt && !(g.story && (g.krampusN >= CONFIG.story.krampusPerStage || g.sweep || g.stageDone))) { g.krampusAt = g.t + (g.story ? rand(110, 160) : rand(150, 220)); summonKrampus(g); }
+    return;
+  }
   const k = g.krampus, v = k.victim, p = g.p;
   k.sayT -= dt;
   if (k.act === 'hunt') {
@@ -164,7 +242,7 @@ function updateKrampus(g, dt) {
     }
   }
   // he walks THROUGH obstacles and over anyone in his way (stun, not a tag)
-  if (g.phase === 1 && !DEBUG.god && p.invuln <= 0 && !(p.stunT > 0) && (p.x - k.x) ** 2 + (p.y - k.y) ** 2 < (k.r + p.r) ** 2) {
+  if (g.phase === 1 && !g.cut && !DEBUG.god && p.invuln <= 0 && !(p.stunT > 0) && (p.x - k.x) ** 2 + (p.y - k.y) ** 2 < (k.r + p.r) ** 2) {
     p.stunT = 1.2; p.invuln = 1.6; sfx(g, 'stun'); buzz(g, 150); shake(g, 5); say(g, p.x, p.y - 30, 'FLATTENED!', '#ffb36b');
     const d = Math.hypot(p.x - k.x, p.y - k.y) || 1; p.x += (p.x - k.x) / d * 60; p.y += (p.y - k.y) / d * 60; resolve(g, p);
   }

@@ -34,6 +34,10 @@ const ICONS = {
     '..s.s.s...', '..s.s.s...', '..sssss.s.', '..ssssss..', '..sssss...', '...sss....', '..ggggg...', '..rrrrr...', '..ggggg...', '..........'] },
   coin: { pal: { y: '#ffd166', o: '#d18f00', w: '#fff3a0', r: '#c8102e' }, rows: [
     '..........', '...oooo...', '..oyyyyo..', '.oywrrwyo.', '.oyrwwryo.', '.oyrwwryo.', '.oywrrwyo.', '..oyyyyo..', '...oooo...', '..........'] },
+  brain: { pal: { p: '#ff9ecb', d: '#d1608f', w: '#ffd6ea' }, rows: [
+    '..........', '...pppp...', '.ppwpdpp..', 'pwppdpwpp.', 'ppdpdppdp.', 'pdppdpwpp.', 'ppwpdpdpp.', '.ppdpdpp..', '...pppp...', '..........'] },
+  zcred: { pal: { y: '#b8742a', o: '#7a4a1a', w: '#ffd166', k: '#3a2410' }, rows: [
+    '..........', '.oooooooo.', '.oyyyyyyo.', '.oywwwwyo.', '.oyyywyyo.', '.oyywyyyo.', '.oywwwwyo.', '.oyyyyyyo.', '.oooooooo.', '..........'] },
   magnet: { pal: { r: '#c8102e', w: '#ffffff', s: '#c0c8d8' }, rows: [
     '..........', '.rrr..rrr.', '.rrr..rrr.', '.rrr..rrr.', '.rrr..rrr.', '.rrrrrrrr.', '..rrrrrr..', '.ss....ss.', '.ww....ww.', '..........'] },
   freeze: { pal: { b: '#9bd1ff', w: '#ffffff', k: '#2b5fa8' }, rows: [
@@ -57,6 +61,7 @@ function drawIcon(ctx, id, x, y, size) {     // centred
   ctx.imageSmoothingEnabled = prev;
 }
 const PICKUP_ICON = { cocoa: 'cocoa', magnet: 'magnet', freeze: 'freeze', miracle: 'miracle', coins: 'coin', coin1: 'coin' };
+const coinIcon = () => (UI.brains ? 'brain' : 'coin');   // a V10 run collects brains instead of candy coins
 
 // ------------------------------------------------------------------ world ----
 function drawVsGround(ctx, g, vis, t) {
@@ -81,7 +86,8 @@ function drawVsGround(ctx, g, vis, t) {
     const by = Math.sin(u.bob) * 3, blink = u.life < 6 && Math.floor(u.life * 6) % 2;
     if (blink) continue;
     shadow(ctx, u.x, u.y + 6, u.kind === 'coin1' ? 4 : 8);
-    drawIcon(ctx, PICKUP_ICON[u.kind] || 'star', u.x, u.y - 4 + by, u.kind === 'coin1' ? 12 : 22);
+    const pid = PICKUP_ICON[u.kind] || 'star';
+    drawIcon(ctx, pid === 'coin' ? coinIcon() : pid, u.x, u.y - 4 + by, u.kind === 'coin1' ? 12 : 22);
   }
   for (const c of g.chests) if (vis(c.x, c.y, 40)) {
     shadow(ctx, c.x, c.y + 10, 16);
@@ -168,8 +174,8 @@ function drawInventory(ctx, g, x, y) {
   row(items, y); if (pas.length) row(pas, y + sz + gap);
   // coins
   const cy = y + (pas.length ? 2 : 1) * (sz + gap) + 9 * s;
-  drawIcon(ctx, 'coin', x + 8 * s, cy, 14 * s);
-  text(ctx, '' + g.coins, x + 19 * s, cy, 12, '#ffd166', 'left');
+  drawIcon(ctx, coinIcon(), x + 8 * s, cy, 14 * s);
+  text(ctx, '' + g.coins, x + 19 * s, cy, 12, UI.brains ? '#ff9ecb' : '#ffd166', 'left');
   return cy + 12 * s;
 }
 // arrows to off-screen chests (and the elite carrying one)
@@ -222,13 +228,16 @@ function drawIntro(ctx, g) {
   ctx.globalAlpha = pop;
   ctx.fillStyle = '#0b2a45'; rrect(ctx, cx - pw / 2, py, pw, ph, 14 * s); ctx.fill();
   ctx.lineWidth = 3; ctx.strokeStyle = I.kind === 'special' ? '#7bdc7b' : I.kind === 'zanta' || isBoss ? '#ff4d4d' : I.kind === 'ammo' ? '#9bd1ff' : '#ffb36b'; ctx.stroke();
-  text(ctx, I.kind === 'special' ? 'NEW MOVE' : isBoss || I.kind === 'zanta' ? 'BOSS' : I.kind === 'ammo' ? 'HARDCORE RULES' : 'NEW SPECIAL', cx, py + 16 * s, 12, '#9fc4e8', 'center');
+  text(ctx, I.kind === 'special' ? 'NEW MOVE' : isBoss || I.kind === 'zanta' ? 'BOSS' : I.kind === 'ammo' ? 'HARDCORE RULES' : I.kind === 'zdtm' || I.kind === 'sweep' ? 'HOW IT WORKS' : 'NEW SPECIAL', cx, py + 16 * s, 12, '#9fc4e8', 'center');
   text(ctx, I.title, cx, py + 38 * s, short ? 22 : 26, I.kind === 'zanta' || isBoss ? '#ff6b6b' : '#ffd166', 'center');
   // the real sprite, big
   const sy = py + 60 * s + spriteH / 2;
   ctx.save(); ctx.beginPath(); ctx.rect(cx - pw / 2, py + 52 * s, pw, spriteH + 12 * s); ctx.clip();
   if (I.kind === 'special') drawIcon(ctx, 'star', cx, sy, spriteH * 0.7);
-  else if (I.kind === 'ammo') {                       // a fan of darts
+  else if (I.kind === 'zdtm') {                       // red vs blue
+    const k = spriteH / (120 * s) * s * 2.6; ctx.translate(cx, sy); ctx.scale(k, k);
+    Sprites.human(ctx, { x: -14, y: 8, r: 10 }, 'ally0', 0, { band: 'red', scale: 2 }); Sprites.human(ctx, { x: 14, y: 8, r: 10 }, 'ally1', Math.PI, { band: 'blue', scale: 2 });
+  } else if (I.kind === 'ammo' || I.kind === 'sweep') {                       // a fan of darts
     const k = spriteH / (120 * s) * s * 4.2;
     ctx.translate(cx, sy); ctx.scale(k, k);
     for (let i = -3; i <= 3; i++) dartShape(ctx, i * 4.2, Math.abs(i) * 1.2, -Math.PI / 2 + i * 0.12);
@@ -286,7 +295,7 @@ function drawChestOverlay(ctx, g) {
     text(ctx, it.desc, x, titleY + 18 * s, 11, '#cfe6ff', 'center', false);
   });
   const done = t > 0.55 + n * 0.35;
-  text(ctx, '+' + C.coins + ' candy coins', cx, UI.h * 0.86, 16, '#ffd166', 'center');
+  text(ctx, '+' + C.coins + (UI.brains ? ' brains' : ' candy coins'), cx, UI.h * 0.86, 16, UI.brains ? '#ff9ecb' : '#ffd166', 'center');
   if (done) {
     text(ctx, 'Tap or press any key to continue', cx, UI.h * 0.92, 14, 'rgba(255,255,255,' + (0.6 + 0.4 * Math.sin(t * 5)) + ')', 'center', false);
     UI.buttons.push({ id: 'chestok', x: 0, y: 0, w: UI.w, h: UI.h });

@@ -33,7 +33,29 @@ const STAGES = [
     typeMult: { spitter: 2.2, noodle: 1.4 }, music: ['godrest', 'carol', 'silent'], icon: 'cane',
     unlock: { stage: 'lot', sec: 240 } },
 ];
-const stageById = (id) => STAGES.find((s) => s.id === id) || STAGES[0];
+// Maps used only by a run (Park War) and by ZDTM matches. Not in the Classic stage picker.
+const EXTRA_STAGES = [
+  { id: 'park', name: 'Park War', blurb: 'A city park after dark: the gazebo, the playground and a lot of picnic tables.',
+    seed: 1987, obstacleCount: 60, mix: { tree: 26, picnic: 22, gazebo: 4, slide: 6, swing: 6, pbench: 8, snowman: 6 },
+    ground: { kind: 'snow', base: '#e9f1f7', dark: '#cddcea', light: '#ffffff' }, outside: '#16243a', dark: 1.08,
+    lamps: 14, music: ['jingle', 'deck', 'housetop'], icon: 'star', story: true },
+  { id: 'warehouse', name: 'The Warehouse', blurb: 'Crates, stacks of old tires and a couple of dead cars.', zdtm: true,
+    seed: 4401, obstacleCount: 62, mix: { crate: 40, tires: 22, oldcar: 8, cpillar: 14 },
+    ground: { kind: 'concrete', base: '#6b6f74', dark: '#5a5e63', light: '#7d8187' }, outside: '#15171a', dark: 0.95, indoor: true, music: ['doom'], icon: 'sentry' },
+  { id: 'garage', name: 'Parking Garage', blurb: 'Concrete pillars in rows and whatever cars got left overnight.', zdtm: true,
+    seed: 4402, obstacleCount: 64, mix: { cpillar: 44, car: 30, barrier: 14 },
+    ground: { kind: 'concrete', base: '#56595e', dark: '#474a4f', light: '#686c71' }, outside: '#0f1013', dark: 1.1, indoor: true, music: ['doom'], icon: 'sentry' },
+  { id: 'gym', name: 'School Gym', blurb: 'Bleachers, crash mats and ball carts on the hardwood.', zdtm: true,
+    seed: 4403, obstacleCount: 40, mix: { bleacher: 16, mat: 26, ballcart: 18 },
+    ground: { kind: 'planks', base: '#b98a50', dark: '#a0753f', light: '#cc9d62' }, outside: '#2a1a0e', dark: 0.6, indoor: true, music: ['doom'], icon: 'sentry' },
+  { id: 'playground', name: 'Park Playground', blurb: 'Slides, swings and a climbing frame. Cover everywhere, none of it great.', zdtm: true,
+    seed: 4404, obstacleCount: 58, mix: { slide: 18, swing: 16, climber: 10, tree: 14, pbench: 8 },
+    ground: { kind: 'snow', base: '#e6eef6', dark: '#cbd9e6', light: '#ffffff' }, outside: '#16243a', dark: 1, lamps: 12, music: ['doom'], icon: 'star' },
+  { id: 'quad', name: 'Campus Quad', blurb: 'Classic HvZ ground: open lawns, trees, planters and benches.', zdtm: true,
+    seed: 4405, obstacleCount: 54, mix: { tree: 36, planter: 18, pbench: 18, statue: 4 },
+    ground: { kind: 'snow', base: '#e3ecf3', dark: '#c8d6e3', light: '#fbfdff' }, outside: '#141f30', dark: 1.05, lamps: 18, music: ['doom'], icon: 'star' },
+];
+const stageById = (id) => STAGES.find((s) => s.id === id) || EXTRA_STAGES.find((s) => s.id === id) || STAGES[0];
 
 function stageUnlocked(id, best) {
   const st = stageById(id);
@@ -58,6 +80,23 @@ const OB_KINDS = {
   car:       (r) => { const h = r() < 0.5; return { shape: 'rect', w: h ? 92 : 46, h: h ? 46 : 92, color: ['#c8102e', '#2b5fa8', '#e8e8ea', '#2a2a30', '#6a7480', '#0b6e4f', '#d9a21b'][Math.floor(r() * 7)] }; },
   snowbank:  (r) => { const h = r() < 0.5, len = 120 + r() * 120; return { shape: 'rect', w: h ? len : 40, h: h ? 40 : len }; },
   cartcorral:(r) => { const h = r() < 0.5; return { shape: 'rect', w: h ? 110 : 30, h: h ? 30 : 110 }; },
+  // V10: park and ZDTM maps
+  picnic:    (r) => { const h = r() < 0.6; return { shape: 'rect', w: h ? 110 : 50, h: h ? 50 : 110 }; },
+  gazebo:    (r) => ({ shape: 'circle', r: 62 + r() * 12 }),
+  slide:     (r) => { const h = r() < 0.5; return { shape: 'rect', w: h ? 120 : 36, h: h ? 36 : 120 }; },
+  swing:     (r) => { const h = r() < 0.5; return { shape: 'rect', w: h ? 150 : 22, h: h ? 22 : 150 }; },
+  climber:   (r) => ({ shape: 'rect', w: 90 + r() * 40, h: 90 + r() * 40 }),
+  crate:     (r) => { const k = r() < 0.5 ? 1 : 2, w = 56 + r() * 20; return { shape: 'rect', w: w * k, h: 56 + r() * 30 }; },
+  tires:     (r) => ({ shape: 'circle', r: 24 + r() * 14 }),
+  oldcar:    (r) => { const h = r() < 0.5; return { shape: 'rect', w: h ? 96 : 48, h: h ? 48 : 96, kind: 'car', color: ['#7a4a2a', '#4d5b4a', '#6b6f7a', '#8a6a2a'][Math.floor(r() * 4)], old: true }; },
+  barrier:   (r) => { const h = r() < 0.5, len = 100 + r() * 80; return { shape: 'rect', w: h ? len : 22, h: h ? 22 : len }; },
+  bleacher:  (r) => { const h = r() < 0.7, len = 220 + r() * 140; return { shape: 'rect', w: h ? len : 70, h: h ? 70 : len }; },
+  mat:       (r) => ({ shape: 'rect', w: 70 + r() * 50, h: 60 + r() * 40 }),
+  ballcart:  (r) => ({ shape: 'rect', w: 46, h: 34 }),
+  planter:   (r) => ({ shape: 'rect', w: 70 + r() * 60, h: 50 + r() * 20 }),
+  statue:    (r) => ({ shape: 'circle', r: 40 + r() * 10 }),
+  pbench:    (r) => { const h = r() < 0.5; return { shape: 'rect', w: h ? 90 : 26, h: h ? 26 : 90 }; },
+  cpillar:   (r) => ({ shape: 'rect', w: 40, h: 40 }),
 };
 
 function buildZones(st, rng) {
@@ -116,7 +155,8 @@ function buildStageObstacles(st) {
     if (st.id === 'lot' && o.kind === 'car') { px = Math.round(px / 50) * 50; py = Math.round(py / 50) * 50; }   // cars line up in rows
     if (o.shape === 'circle') { o.x = px + o.r; o.y = py + o.r; } else { o.x = px; o.y = py; }
     const ox = px + bw / 2, oy = py + bh / 2;
-    if (Math.hypot(ox - cx, oy - cy) < 260) continue;   // keep the start clear
+    if (!st.zdtm && Math.hypot(ox - cx, oy - cy) < 260) continue;   // keep the start clear
+    if (st.zdtm && (ox < 330 || ox > A.width - 330) && Math.abs(oy - cy) < 260) continue;   // ZDTM: keep both team spawns clear
     // keep ice clear except huts (ice fishing!) and keep belts clear entirely
     const onZone = zones.some((z) => inZone(z, ox, oy) || inZone(z, px, py) || inZone(z, px + bw, py + bh) || inZone(z, px + bw, py) || inZone(z, px, py + bh));
     if (onZone && !(o.kind === 'hut')) continue;

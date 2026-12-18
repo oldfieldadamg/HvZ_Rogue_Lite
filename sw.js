@@ -3,9 +3,9 @@
 // Network first (so a new version shows up as soon as there is signal), falling back to the cached copy
 // when the network is down or too slow. The shared leaderboard (Firebase, another site) is not touched here:
 // storage.js keeps unsent scores in an outbox and sends them later.
-const CACHE = 'hvz-z13-v9';
+const CACHE = 'hvz-z13-v10';
 const FILES = ['./', 'index.html', 'manifest.json', 'config.js', 'storage.js', 'meta.js', 'settings.js', 'audio.js', 'input.js',
-  'game.js', 'ai.js', 'stages.js', 'vs.js', 'bosses.js', 'sprites.js', 'blasters.js', 'vsdraw.js', 'bossdraw.js',
+  'game.js', 'ai.js', 'stages.js', 'vs.js', 'bosses.js', 'scenarios.js', 'run.js', 'cutscene.js', 'zdtm.js', 'rundraw.js', 'sprites.js', 'blasters.js', 'vsdraw.js', 'bossdraw.js',
   'stagedraw.js', 'render.js', 'menus.js', 'main.js', 'assets/z13-logo.jpg', 'assets/icon-192.png', 'assets/icon-512.png'];
 
 self.addEventListener('install', (e) => {

@@ -68,6 +68,16 @@ const Music = {
       'C5:.5 C5:.5 B4:.5 A4:.5 G4:.5 G4:.75 F4:.25 E4:.5 C5:.5 C5:.5 B4:.5 A4:.5 G4:.5 G4:.75 F4:.25 E4:.5 ' +
       'E4:.5 E4:.5 E4:.5 E4:.5 E4:.25 F4:.25 G4:1.5 F4:.25 E4:.25 D4:.5 D4:.5 D4:.5 D4:.25 E4:.25 F4:1.5 E4:.25 D4:.25 ' +
       'C4:.5 C5:1 A4:.5 G4:.75 F4:.25 E4:.5 F4:.5 E4:1 D4:1 C4:4' },
+    // ZDTM: an original heavy track - chugging E minor riff, double-kick drums, a distorted lead
+    doom: { name: 'Bandana Rip (ZDTM)', bpm: 172, key: 'Em', bar: 4, lead: 'guitar', drums: true, heavy: true, notes:
+      'E3:.5 E3:.5 G3:.5 E3:.5 A3:.5 E3:.5 Bb3:.5 A3:.5 E3:.5 E3:.5 G3:.5 E3:.5 D4:.5 C4:.5 B3:1 ' +
+      'E3:.5 E3:.5 G3:.5 E3:.5 A3:.5 E3:.5 Bb3:.5 A3:.5 G3:.5 G3:.5 F#3:.5 F#3:.5 E3:2 ' +
+      'E4:.5 G4:.5 A4:.5 B4:1 A4:.5 G4:.5 E4:.5 D4:.5 E4:1 B3:.5 D4:1.5 ' +
+      'C4:.5 C4:.5 D4:.5 E4:1 D4:.5 C4:.5 B3:.5 A3:.5 B3:1 F#3:.5 B3:1.5 ' +
+      'E4:.5 G4:.5 A4:.5 B4:1 A4:.5 G4:.5 E4:.5 D4:.5 E4:1 G4:.5 A4:1.5 ' +
+      'Bb4:.5 A4:.5 G4:.5 F#4:.5 G4:.5 F#4:.5 E4:.5 D4:.5 E4:3 R:1 ' +
+      'B3:.5 B3:.5 B3:.5 C4:.5 B3:.5 A3:.5 G3:.5 A3:.5 B3:.5 B3:.5 D4:.5 C4:.5 B3:2 ' +
+      'E3:.5 E3:.5 E3:.5 G3:.5 E3:.5 E3:.5 A3:.5 G3:.5 Bb3:.5 A3:.5 G3:.5 F#3:.5 E3:2' },
   },
 
   KEYS: {   // chord candidates: [root semitone, major/minor, prior]
@@ -115,14 +125,33 @@ const Music = {
     for (const id in this.SONGS) { const s = this.SONGS[id]; s.id = id; s.seq = this.parse(s.notes); s.chords = this.harmonize(s); this.songs[id] = s; }
     this.song = this.songs[this.playlist[0]];
     this.off = !!Store.load().musicOff;
-    const unlock = () => { this.start(); };
+    const unlock = () => { this.start(); this.iosUnlock(); };
     window.addEventListener('pointerdown', unlock);
     window.addEventListener('touchend', unlock);     // iOS Safari unlocks audio on touchend
     window.addEventListener('keydown', unlock);
     document.addEventListener('visibilitychange', () => {
       if (!this.ctx) return;
-      if (document.hidden) this.ctx.suspend(); else this.ctx.resume();
+      if (document.hidden) this.ctx.suspend(); else if (this.ctx.state !== 'running') this.ctx.resume();
     });
+  },
+  // iOS: Web Audio plays on the "ringer" channel, so the silent switch mutes it. Telling Safari this is
+  // playback (iOS 17+), and looping a silent <audio> element started from a tap, moves it to the media
+  // channel. The context can also be 'interrupted' (calls, Siri): resume it on every tap.
+  iosUnlock() {
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { /* not supported */ }
+    if (!this.silentEl) {
+      try {
+        const n = 4000, b = new Uint8Array(44 + n), v = new DataView(b.buffer), w = (o, str) => { for (let i = 0; i < str.length; i++) b[o + i] = str.charCodeAt(i); };
+        w(0, 'RIFF'); v.setUint32(4, 36 + n, true); w(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+        v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); w(36, 'data'); v.setUint32(40, n, true);
+        for (let i = 0; i < n; i++) b[44 + i] = 128;
+        let bin = ''; for (let i = 0; i < b.length; i++) bin += String.fromCharCode(b[i]);
+        const el = document.createElement('audio'); el.src = 'data:audio/wav;base64,' + btoa(bin); el.loop = true; el.setAttribute('playsinline', ''); el.volume = 0.01;
+        this.silentEl = el;
+      } catch (e) { this.silentEl = null; }
+    }
+    if (this.silentEl && this.silentEl.paused) { const pr = this.silentEl.play(); if (pr && pr.catch) pr.catch(() => {}); }
+    if (this.ctx && this.ctx.state !== 'running' && !document.hidden) { const pr = this.ctx.resume(); if (pr && pr.catch) pr.catch(() => {}); }
   },
 
   isOn() { return !this.off && CONFIG.audio.volume > 0; },
@@ -157,11 +186,12 @@ const Music = {
   },
 
   start() {
-    if (this.started) { if (this.ctx && this.ctx.state === 'suspended' && !document.hidden) this.ctx.resume(); return; }
+    if (this.started) { if (this.ctx && this.ctx.state !== 'running' && !document.hidden) this.ctx.resume(); return; }
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
-    try { this.ctx = new AC(); } catch (e) { return; }
+    try { this.ctx = new AC({ latencyHint: 'playback' }); } catch (e) { try { this.ctx = new AC(); } catch (e2) { return; } }
     this.started = true;
+    if (this.ctx.state !== 'running') this.ctx.resume();
     const c = this.ctx;
     // gentle compression so drums + effects never clip on phone speakers
     const comp = c.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4; comp.connect(c.destination);
@@ -181,7 +211,8 @@ const Music = {
   },
 
   tick() {
-    if (!this.ctx || this.ctx.state !== 'running') return;
+    if (!this.ctx) return;
+    if (this.ctx.state !== 'running') { if (!document.hidden && this.ctx.state !== 'closed' && Math.random() < 0.05) this.ctx.resume(); return; }
     this.applyVolume();
     let guard = 0;
     if (this.nextT < this.ctx.currentTime - 1) this.nextT = this.ctx.currentTime + 0.05;   // came back from a pause
@@ -217,6 +248,10 @@ const Music = {
       if (I > 0.45 || this.boss) {                     // 16-bit arpeggio
         const arp = [0, third, 7, 12][Math.round(beat * 2) % 4];
         this.voice('arp', root + 12 + arp, tt, spb * 0.45, 0.06 + 0.05 * I);
+      }
+      if (song.heavy && !this.boss) {                 // ZDTM: palm-muted chugs on every half-beat, double kicks
+        this.voice('chug', root - 12, tt, spb * 0.42, 0.32 + 0.1 * I);
+        this.kick(tt, onBeat ? 0.45 : 0.3);
       }
       if (drums) {
         if (onBeat && (at(0) || (song.bar === 4 && at(2)))) this.kick(tt, 0.5);
@@ -261,6 +296,15 @@ const Music = {
       g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vel * 0.28, t + 0.03); g.gain.setValueAtTime(vel * 0.22, t + len * 0.8); g.gain.exponentialRampToValueAtTime(0.0001, t + len + 0.05);
       lp.connect(g); this.out(g, true);
       for (const det of [-6, 6]) { const o = c.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; o.detune.value = det; o.connect(lp); o.start(t); o.stop(t + len + 0.08); }
+    } else if (kind === 'guitar' || kind === 'chug') {   // distorted saw through a waveshaper
+      const len = kind === 'chug' ? dur : Math.max(0.1, dur * 0.95);
+      if (!this.curve) { const n = 1024, cv = new Float32Array(n); for (let i = 0; i < n; i++) { const x = i / (n - 1) * 2 - 1; cv[i] = Math.tanh(x * 6); } this.curve = cv; }
+      const ws = c.createWaveShaper(); ws.curve = this.curve; ws.oversample = '2x';
+      const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = kind === 'chug' ? 900 : 2800; lp.Q.value = 1.2;
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vel * (kind === 'chug' ? 0.2 : 0.16), t + 0.006);
+      g.gain.setValueAtTime(vel * (kind === 'chug' ? 0.12 : 0.14), t + len * 0.7); g.gain.exponentialRampToValueAtTime(0.0001, t + len + 0.03);
+      const pre = c.createGain(); pre.gain.value = 0.6; pre.connect(ws); ws.connect(lp); lp.connect(g); this.out(g, kind === 'guitar');
+      for (const det of kind === 'chug' ? [-7, 7] : [-10, 0, 10]) { const o = c.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; o.detune.value = det; o.connect(pre); o.start(t); o.stop(t + len + 0.05); }
     } else if (kind === 'bass') {
       g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vel * 0.55, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
       this.out(g, false);
@@ -348,6 +392,10 @@ const Sfx = {
       case 'zanta': tone('sawtooth', 110, 55, 1.0, 0.2); tone('square', 82, 41, 1.0, 0.12); break;
       case 'win': [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone('square', f, 0, 0.2, 0.1, i * 0.12)); break;
       case 'lose': [392, 370, 349, 330].forEach((f, i) => tone('sawtooth', f, 0, 0.3, 0.08, i * 0.25)); break;
+      case 'fart': noise('lowpass', 180, 0.7, 0.5); tone('sawtooth', 70, 45, 0.7, 0.18); tone('square', 55, 38, 0.6, 0.08, 0.1); break;
+      case 'pop': noise('bandpass', 1200, 0.1, 0.3); tone('sine', 400, 120, 0.12, 0.15); break;
+      case 'bell': [0, 0.18, 0.36].forEach((d) => { tone('triangle', 1568, 0, 0.5, 0.1, d); tone('sine', 3136, 0, 0.3, 0.04, d); }); break;
+      case 'whistle': tone('sine', 2600, 2400, 0.25, 0.12); tone('sine', 2600, 2500, 0.35, 0.12, 0.3); break;
       case 'conga': [0, 1, 2, 3, 4, 5, 6].forEach((i) => tone('square', i === 6 ? 784 : 523, 0, 0.09, 0.06, i * 0.13)); break;
     }
   },

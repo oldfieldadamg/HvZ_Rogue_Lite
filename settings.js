@@ -46,7 +46,6 @@ const Settings = {
     { path: 'humans.count', label: 'Starting AI humans', step: 1, min: 0, max: 40 },
     { path: 'humans.speed', label: 'AI human speed', step: 5, min: 20, max: 300 },
     { path: 'humans.convertSec', label: 'Tagged human becomes zombie after (s)', step: 1, min: 1, max: 60 },
-    { path: 'stages.unlockAll', label: 'Unlock all stages (event mode: 1)', step: 1, min: 0, max: 1 },
     { path: 'intros.on', label: 'Explain new specials the first time (1 = on)', step: 1, min: 0, max: 1 },
     { action: 'intros', label: 'Show the special explainers again' },
     { path: 'player.stamina.max', label: 'Stamina (sprint)', step: 10, min: 20, max: 400 },
@@ -81,7 +80,15 @@ const Settings = {
     { path: 'visual.snowfall', label: 'Snowflakes (0 = off)', step: 20, min: 0, max: 400 },
     { path: 'visual.low', label: 'Low effects for slow phones (1 = on)', step: 1, min: 0, max: 1 },
     { path: 'haptics.on', label: 'Vibration (1 = on, Android)', step: 1, min: 0, max: 1 },
+    { group: 'Run (V10)' },
+    { path: 'story.squad.0', label: 'Squad size, stage 2', step: 1, min: 0, max: 20 },
+    { path: 'story.squad.1', label: 'Squad size, stage 3', step: 1, min: 0, max: 20 },
+    { path: 'story.squad.2', label: 'Squad size, stage 4', step: 1, min: 0, max: 20 },
+    { path: 'story.xpMult', label: 'XP needed per level (x)', step: 0.2, min: 0.4, max: 5 },
+    { path: 'zdtm.roundSec', label: 'ZDTM round length (s)', step: 30, min: 60, max: 600 },
     { group: 'Debug' },
+    { path: 'stages.unlockAll', label: 'Unlock all classic stages (1 = on)', step: 1, min: 0, max: 1 },
+    { path: 'meta.allChars', label: 'All characters unlocked (1 = on)', step: 1, min: 0, max: 1 },
     { toggle: 'god', label: 'God mode (cannot be tagged)' },
     { toggle: 'hitboxes', label: 'Show hitboxes and states' },
     { toggle: 'stats', label: 'Show FPS and counts' },
@@ -97,6 +104,9 @@ const Settings = {
     { action: 'gear', label: 'Give antidote + body armor', needsGame: true },
     { action: 'cloak', label: 'Give cloak', needsGame: true },
     { action: 'moab', label: 'Give MOAB', needsGame: true },
+    { action: 'stageboss', label: 'Run: finish the objective (boss comes)', needsGame: true },
+    { action: 'krampus', label: 'Summon Krampus', needsGame: true },
+    { action: 'creds', label: 'Run: +5 Z Creds', needsGame: true },
   ],
 
   getPath(path) {
@@ -147,7 +157,10 @@ const Settings = {
     else if (kind === 'zanta') g.t = Math.max(g.t, CONFIG.run.zantaSpawnSec - 1);
     else if (kind === 'level') debugLevelUp(g);
     else if (kind === 'gear' && g.phase === 1) { g.p.antidote = true; g.p.armor = true; }
-    else if (kind === 'moab' && g.phase === 1) { g.p.blaster = CONFIG.blasters.length - 1; g.p.ammo = CONFIG.blasters[g.p.blaster].mag; g.p.reloadT = 0; }
+    else if (kind === 'stageboss' && g.story && !g.scnDone) { g.scnDone = true; g.bossDelay = 0.5; }
+    else if (kind === 'krampus' && g.phase === 1 && !g.krampus) summonKrampus(g);
+    else if (kind === 'creds' && typeof Run !== 'undefined' && Run.s) Run.s.creds += 5;
+    else if (kind === 'moab' && g.phase === 1) { g.p.blaster = CONFIG.blasters.findIndex((b) => b.id === 'moab'); g.p.ammo = CONFIG.blasters[g.p.blaster].mag; g.p.reloadT = 0; }
     else if (kind === 'cloak' && g.phase === 1) g.p.eff.cloak = CONFIG.powerups.cloak.sec;
   },
 };

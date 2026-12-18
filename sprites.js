@@ -66,7 +66,12 @@ const Sprites = (function () {
     ninja: { h: '#2a2a38', H: '#15151f', w: '#c8102e', c: '#33384a', C: '#222634', a: '#2a2e3d', p: '#20222e', o: '#111', q: '#222' },
     sniper: { h: '#4f6b3a', H: '#34492a', w: '#7e9a5d', c: '#55703f', C: '#3c5230', a: '#4a6436', p: '#3a4a2c', o: '#2a2a1c', q: '#3a2c1c' },
     engineer: { h: '#f2c230', H: '#c4981f', w: '#ffe58a', c: '#ff8a1c', C: '#c96a10', a: '#4a5a73', p: '#3b4a63', o: '#5a3a22', q: '#4a3018' },
+    // V10 characters
+    invictus: { h: '#c9a227', H: '#8a6d12', w: '#e8e8f0', c: '#2a2f3a', C: '#1a1e26', a: '#5a6474', p: '#22262e', o: '#111', q: '#3a2a1a' },        // gold helmet, black tactical
+    ddw: { h: '#7a2a2a', H: '#4a1818', w: '#d9b13b', c: '#6b4a2a', C: '#4a321c', a: '#8a6a3a', s: '#f0c49a', p: '#3a3a2a', o: '#2a1a0e', q: '#c97a2a' },   // leather and mead
+    ofd: { h: '#ff7a1a', H: '#c75a0c', w: '#1c1c22', c: '#1c1c22', C: '#0e0e12', a: '#ff7a1a', p: '#2a2a32', o: '#111', q: '#ff7a1a' },               // the OFD colors
   };
+  const TEAMBAND = { red: { n: '#e0393b', N: '#ff7a7a', b: '#e0393b' }, blue: { n: '#3b7bff', N: '#8ab0ff', b: '#3b7bff' } };
   const ZOMBIE = { k: '#13201a', z: '#6fbf4f', s: '#6fbf4f', e: '#ff3030', d: '#2a0c0c', c: '#6b5b4a', C: '#4d4035', a: '#566b3d', n: '#566b3d', u: '#2a2018', p: '#3d3a4a', o: '#222', q: '#2a2018', b: '#ff8a00' };
   const ZTYPE = {
     basic: {}, fast: { c: '#8a8a3a', C: '#6a6a2a', a: '#7e9a3d', n: '#7e9a3d' }, noodle: { c: '#c95a9a', C: '#a03c78' },
@@ -82,6 +87,10 @@ const Sprites = (function () {
   const BOSS = {
     zena: { kind: 'h', scale: 3, pal: Object.assign({}, HUMAN, { h: '#2a7de1', H: '#1d5fae', w: '#f4f4f4', s: '#8fcf6a', e: '#ff2b2b', d: '#2a0c0c', c: '#8a3cff', C: '#6424c4', a: '#8fcf6a', n: '#f4f4f4', N: '', u: '#2a2a2a', p: '#4f7fbf', o: '#f4f4f4' }) },
     bfz: { kind: 'z', scale: 5, pal: Object.assign({}, ZOMBIE, { z: '#4f8a3a', s: '#4f8a3a', c: '#6a4630', C: '#4a2f1f', a: '#4f8a3a', n: '#4f8a3a', p: '#2d3350', e: '#ffdd33' }) },
+    gingerbread: { kind: 'h', scale: 3, pal: Object.assign({}, HUMAN, { h: '#b8742a', H: '#8a521a', w: '#ffffff', s: '#c98a3a', e: '#1c1c2e', d: '#ffffff', c: '#b8742a', C: '#8a521a', a: '#c98a3a', n: '#ffffff', N: '', u: '#ff3b3b', p: '#b8742a', o: '#8a521a' }) },
+    mod: { kind: 'h', scale: 3, pal: Object.assign({}, HUMAN, { h: '#1c1c22', H: '#0e0e12', w: '#1c1c22', s: '#8fcf6a', e: '#ff2b2b', c: '#f4f4f4', C: '#1c1c22', a: '#f4f4f4', n: '#ff8a00', u: '#1c1c22', p: '#1c1c22', o: '#111' }) },   // referee stripes
+    oz: { kind: 'z', scale: 2, pal: Object.assign({}, ZOMBIE, { z: '#7fd45a', s: '#7fd45a', c: '#3b7be0', C: '#2b58a6', a: '#2f63bf', n: '#2f63bf', e: '#ffdd33' }) },
+    mallsanta: { kind: 'h', scale: 5, pal: Object.assign({}, HUMAN, { h: '#c8102e', H: '#8a0f20', w: '#ffffff', s: '#8fcf6a', e: '#ff2b2b', d: '#ffffff', c: '#c8102e', C: '#8a0f20', a: '#c8102e', n: '#ffffff', N: '', u: '#1c1c22', p: '#c8102e', o: '#1c1c22' }) },
     krampus: { kind: 'z', scale: 3, pal: Object.assign({}, ZOMBIE, { q: '#e6d6a8', z: '#5a3434', s: '#5a3434', e: '#ffdd00', d: '#ff3b5c', c: '#2a1e1e', C: '#1a1212', a: '#2a1e1e', n: '#9aa3ad', u: '#9aa3ad', p: '#2a1e1e', o: '#0d0d0d' }) },
   };
   const FLASH = {}; for (const k of Object.keys(HUMAN).concat(Object.keys(ZOMBIE))) FLASH[k] = k === 'k' ? '#555' : '#ffffff';
@@ -118,17 +127,17 @@ const Sprites = (function () {
     human(ctx, e, charId, angle, opts) {
       opts = opts || {};
       const dir = dirOf(angle), fr = walkFrame(e);
-      const name = 'h:' + charId + (opts.flash ? ':f' : '');
-      const p = opts.flash ? FLASH : pal(name, HUMAN, CHARS[charId] || {});
+      const name = 'h:' + charId + (opts.band ? ':' + opts.band : '') + (opts.flash ? ':f' : '');
+      const p = opts.flash ? FLASH : pal(name, HUMAN, Object.assign({}, CHARS[charId] || {}, TEAMBAND[opts.band] || {}));
       blit(ctx, get('h', name, p, dir.d, fr), e.x, e.y + (fr ? -1 : 0), opts.scale || scaleFor(e.r), dir.flip, e.r * 1.0);
     },
     zombie(ctx, z, typeName, angle, o) {
       o = o || {};
       const def = CONFIG.zombies.types[typeName];
       const dir = dirOf(angle), fr = walkFrame(z);
-      const name = 'z:' + typeName + (o.out ? ':o' : '') + (o.skin || '') + (o.flash ? ':f' : '');
+      const name = 'z:' + typeName + (o.out ? ':o' : '') + (o.skin || '') + (o.band ? ':' + o.band : '') + (o.flash ? ':f' : '');
       const base = Object.assign({}, ZOMBIE, { z: o.skin || (def && def.color) || '#6fbf4f', s: o.skin || (def && def.color) || '#6fbf4f' });
-      const p = o.flash ? FLASH : pal(name, base, Object.assign({}, ZTYPE[typeName] || {}, o.out ? OUT : {}));
+      const p = o.flash ? FLASH : pal(name, base, Object.assign({}, ZTYPE[typeName] || {}, o.out ? OUT : {}, o.band && !o.out ? { b: TEAMBAND[o.band].b } : {}));
       blit(ctx, get('z', name, p, dir.d, fr), z.x, z.y + (fr ? -1 : 0), o.scale || scaleFor(z.r), dir.flip, z.r * 1.0);
     },
     zanta(ctx, z, angle, flash) {
@@ -138,7 +147,8 @@ const Sprites = (function () {
     boss(ctx, b, angle, flash, scale) {
       const B = BOSS[b.boss]; if (!B) return;
       const fr = walkFrame(b), dir = dirOf(angle), name = 'boss:' + b.boss + (flash ? ':f' : '');
-      blit(ctx, get(B.kind, name, flash ? FLASH : B.pal, dir.d, fr), b.x, b.y + (fr ? -2 : 0) - (b.lift || 0), scale || B.scale, dir.flip, b.r * 1.0);
+      const sc = scale || (b.boss === 'gingerbread' && b.gen ? (b.gen === 1 ? 2 : 1.5) : B.scale);
+      blit(ctx, get(B.kind, name, flash ? FLASH : B.pal, dir.d, fr), b.x, b.y + (fr ? -2 : 0) - (b.lift || 0), sc, dir.flip, b.r * 1.0);
     },
     // standalone icon for menus
     icon(ctx, charId, x, y, scale) {

@@ -17,19 +17,47 @@
   if (params.has('event')) CONFIG.stages.unlockAll = 1;   // ?event = every stage open (club night)
   let screen = params.has('board') ? 'board' : 'title';
   const displayMode = params.has('board');   // ?board = projector / shared-screen mode
-  let game = null, paused = false, settingsReturn = 'title', boardMode = Meta.mode;
+  let game = null, paused = false, settingsReturn = 'title', boardMode = 'run', lastKind = 'story', zBestOf = 3;
   let last = performance.now(), boardTimer = 0;
 
-  function startRun() {
-    Store.setName(nameEl.value); Meta.use(nameEl.value);
-    game = newGame(); game.playerName = nameEl.value.trim(); paused = false; screen = 'game';
-    Music.setPlaylist(game.stage.music);
+  function begin(g) {
+    game = g; game.playerName = nameEl.value.trim(); paused = false; screen = 'game';
+    Music.setBoss(false); Music.setPlaylist(game.stage.music);
     nameEl.style.display = 'none';
   }
+  // Classic: the endless single-map game
+  function startRun() {
+    Store.setName(nameEl.value); Meta.use(nameEl.value); Run.end(); lastKind = 'classic';
+    begin(newGame());
+  }
+  // V10 run: ZDTM, then three stages
+  function startStory() {
+    Store.setName(nameEl.value); Meta.use(nameEl.value); lastKind = 'story';
+    begin(Run.start(Meta.runConfig()));
+  }
+  // standalone ZDTM: best of 3 / 5 / 7 over the ZDTM maps
+  function startZdtm(bestOf) {
+    Store.setName(nameEl.value); Meta.use(nameEl.value); Run.end(); lastKind = 'zdtm'; zBestOf = bestOf;
+    const maps = CONFIG.zdtm.maps.slice().sort(() => Math.random() - 0.5), r = Meta.runConfig();
+    r.zdtm = newZdtmMatch({ bestOf, map: maps[0], maps }); r.stage = maps[0];
+    begin(newGame(r));
+  }
+  function again() { if (lastKind === 'story') startStory(); else if (lastKind === 'zdtm') startZdtm(zBestOf); else startRun(); }
   function openBoard() { screen = 'board'; boardTimer = 0; boardMode = Meta.mode; Store.fetchRemote(); }
 
   function act(id) {
-    if (id === 'start' || id === 'again' || id === 'restart') startRun();
+    if (id === 'start') startRun();
+    else if (id === 'again' || id === 'restart') again();
+    else if (id === 'story') startStory();
+    else if (id === 'zdtm') { screen = 'zsetup'; }
+    else if (id.indexOf('zbo:') === 0) startZdtm(+id.slice(4));
+    else if (id.indexOf('zteam:') === 0 && game && game.zpick) game.zpick.team = id.slice(6);
+    else if (id.indexOf('zcls:') === 0 && game && game.zpick) game.zpick.cls = id.slice(5);
+    else if (id === 'zgo' && game && game.zpick) zdtmPick(game, game.zpick.team, game.zpick.cls);
+    else if (id.indexOf('shop:') === 0 && game) buyItem(game, id.slice(5));
+    else if (id === 'shopdone' && game) leaveShop(game);
+    else if (id.indexOf('item:') === 0 && game) useItem(game, +id.slice(5));
+    else if (id === 'bm:run') boardMode = 'run';
     else if (id === 'board') openBoard();
     else if (id === 'mode') Meta.toggleMode();
     else if (id === 'workshop' || id === 'chars') { Meta.use(nameEl.value); screen = id; Settings.scroll = 0; }
@@ -86,7 +114,7 @@
     // taps -> buttons. While playing only the pause button counts.
     for (const tap of Input.taps) {
       const id = hit(tap);
-      if (playing) { if (id === 'pause' || id === 'music') act(id); continue; }
+      if (playing) { if (id && (id === 'pause' || id === 'music' || id.indexOf('item:') === 0)) act(id); continue; }
       if (id) { act(id); break; }
       if (screen === 'board' && displayMode) { act('title'); break; }
     }
@@ -111,12 +139,16 @@
     if (screen === 'stages') drawStages(ctx);
 
     if (screen === 'settings') drawSettings(ctx, !!game);
+    if (screen === 'zsetup') drawZSetup(ctx);
 
     if (screen === 'game' && game) {
       for (const k of Input.pressed) {
         if (k === 'm') Music.toggle();
         if ((k === 'escape' || k === 'p') && (game.mode === 'playing')) paused = !paused;
         if (paused) continue;
+        if (game.mode === 'playing' && '12345'.includes(k) && k.length === 1 && typeof useItem === 'function') useItem(game, +k - 1);
+        if (game.mode === 'shop' && (k === 'enter' || k === ' ')) leaveShop(game);
+        if (game.mode === 'zpick' && (k === 'enter' || k === ' ')) zdtmPick(game, game.zpick.team, game.zpick.cls);
         if (game.mode === 'levelup' && '123'.includes(k)) chooseUpgrade(game, +k - 1);
         else if (game.mode === 'levelup' && k === 'r') rerollChoices(game);
         else if (game.mode === 'levelup' && k === 'x') skipLevel(game);
@@ -126,17 +158,21 @@
         if (k === ']') skipTime(game, CONFIG.run.debugSkipSec);
         if (k === 'l') debugLevelUp(game);
         if (k === 'b' && DEBUG.stats) { if (Math.random() < 0.34) summonKrampus(game); else debugBoss(game, pick(['zena', 'bfz'])); }
-        if (game.mode === 'end' && (k === 'enter' || k === 'r')) { startRun(); break; }
+        if (game.mode === 'end' && (k === 'enter' || k === 'r')) { again(); break; }
       }
       if (!paused) {
         const mv = Input.move();
         let aim = null;
         if (!Input.isTouch && Input.mouse.seen) aim = { x: UI.camX + Input.mouse.x / UI.z, y: UI.camY + Input.mouse.y / UI.z };
         updateGame(game, dt, { mx: mv.x, my: mv.y, firing: Input.firing(), aim, aimDown: Input.mouse.down, special: Input.pressed.includes('e'), reload: Input.pressed.includes('r'), sock: Input.pressed.includes('q'), sprint: Input.sprinting() });
+        if (game.mode === 'next') { const n = Run.advance(game); if (n) begin(n); }          // shop done: the next stage
+        else if (game.mode === 'znext') begin(zdtmNext(game));                              // the next ZDTM round
       }
       if (game.mode === 'end' && game.result && !game.result.saved) {
         game.result.saved = true;
-        Store.addScore({ name: nameEl.value.trim() || 'Anonymous', sec: game.result.humanSec, win: game.result.win, tagged: game.result.tally, mode: game.run.mode, char: game.run.char, stage: game.stage.id });
+        const R = game.result, kind = R.story ? 'run' : R.zdtm ? 'zdtm' : null;
+        Store.addScore({ name: nameEl.value.trim() || 'Anonymous', sec: R.humanSec, win: R.win, tagged: R.tally, mode: game.run.mode, char: game.run.char, stage: game.stage.id,
+          kind, score: R.score, reached: R.story ? R.story.reached : 0, hard: R.story ? R.story.hard : false });
         game.result.brains = Meta.award(game);
         const st = runStats(game); st.touch = !!Input.isTouch; st.fps = Math.round(UI.fps || 0); st.low = CONFIG.visual.low ? 1 : 0; Store.postStats(st);
       }
@@ -149,7 +185,7 @@
       if (game.mode === 'playing') {
         let near = 0; for (const z of game.zombies) if (z.state === 'active' && (z.x - game.p.x) ** 2 + (z.y - game.p.y) ** 2 < 300 * 300) near++;
         Music.setIntensity(Math.max(game.J || 0, Math.min(1, near / 14), game.t / 600 * 0.6));
-        Music.setBoss(!!game.zanta && game.phase === 1);
+        Music.setBoss(!!(game.zanta || game.bossMusic || (game.story && game.bosses && game.bosses.some((b) => b.stageBoss && !b.dead))) && game.phase === 1);
       }
       drawWorldPixel(ctx, game);
       drawLabels(ctx, game);             // names + speech, sharp, on top of the night lighting
@@ -158,6 +194,9 @@
       if (game.mode === 'chest') drawChestOverlay(ctx, game);
       if (game.mode === 'intro') drawIntro(ctx, game);
       if (game.mode === 'end') drawEnd(ctx, game);
+      if (game.mode === 'bag') drawBag(ctx, game);
+      if (game.mode === 'shop') drawShop(ctx, game);
+      if (game.mode === 'zpick') drawZPick(ctx, game);
       if (paused && game.mode === 'playing') drawPause(ctx);
     }
 
@@ -166,5 +205,5 @@
   requestAnimationFrame(frame);
 
   // expose for debugging / automated checks
-  window.__hvz = { get game() { return game; }, startRun, tick: (n) => { for (let i = 0; i < (n || 1); i++) { const t = performance.now(); last = t - 1000 / 60; tick(t); } }, get paused() { return paused; }, set paused(v) { paused = v; } };
+  window.__hvz = { get game() { return game; }, startRun, startStory, startZdtm, act, begin, tick: (n) => { for (let i = 0; i < (n || 1); i++) { const t = performance.now(); last = t - 1000 / 60; tick(t); } }, get paused() { return paused; }, set paused(v) { paused = v; } };
 })();

@@ -25,6 +25,11 @@ function groundPattern(ctx, st) {
     for (let k = 0; k < 256; k += 64) x.fillRect(k, 0, 4, 100);
     x.fillStyle = 'rgba(255,209,102,0.6)'; for (let k = 0; k < 256; k += 40) x.fillRect(k, 178, 22, 4); // centre dashes
     x.fillStyle = 'rgba(255,255,255,0.22)'; for (let i = 0; i < 10; i++) { x.beginPath(); x.ellipse(rng() * 256, rng() * 256, 6 + rng() * 14, 3 + rng() * 5, rng() * 3, 0, 6.3); x.fill(); }   // slush
+  } else if (G.kind === 'concrete') {
+    for (let i = 0; i < 700; i++) { x.fillStyle = rng() < 0.5 ? G.dark : G.light; x.fillRect(rng() * 256, rng() * 256, 2, 2); }
+    x.fillStyle = 'rgba(0,0,0,0.25)'; x.fillRect(0, 127, 256, 2); x.fillRect(127, 0, 2, 256);   // slab joints
+    x.fillStyle = 'rgba(230,200,60,0.5)'; for (let k = 0; k < 256; k += 32) x.fillRect(k, 250, 18, 4);
+    x.fillStyle = 'rgba(20,20,25,0.35)'; for (let i = 0; i < 5; i++) { x.beginPath(); x.ellipse(rng() * 256, rng() * 256, 8 + rng() * 16, 5 + rng() * 8, rng() * 3, 0, 6.3); x.fill(); }   // oil stains
   }
   return (_ground[st.id] = ctx.createPattern(c, 'repeat'));
 }
@@ -183,6 +188,83 @@ function drawStageObstacle(ctx, o, t) {
       ctx.strokeStyle = '#8a929a'; ctx.lineWidth = 1.5; ctx.strokeRect(cx, cy, horiz ? 18 : o.w - 8, horiz ? o.h - 8 : 18);
     }
     ctx.fillStyle = '#c8102e'; ctx.fillRect(o.x - 2, o.y - 2, 8, 8);
+    return true;
+  }
+  return drawV10Obstacle(ctx, o, t);
+}
+
+// V10 park and ZDTM map pieces
+function drawV10Obstacle(ctx, o, t) {
+  const k = o.kind, sh = (dx, dy) => { ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.fillRect(o.x + dx, o.y + dy, o.w, o.h); };
+  const horiz = o.w > o.h;
+  if (k === 'picnic' || k === 'pbench') {
+    sh(5, 7);
+    ctx.fillStyle = '#7a4a24'; ctx.fillRect(o.x, o.y, o.w, o.h);
+    ctx.fillStyle = '#9a6234';
+    const n = k === 'picnic' ? 5 : 3;
+    for (let i = 0; i < n; i++) { if (horiz) ctx.fillRect(o.x + 2, o.y + 2 + i * (o.h - 4) / n, o.w - 4, (o.h - 4) / n - 3); else ctx.fillRect(o.x + 2 + i * (o.w - 4) / n, o.y + 2, (o.w - 4) / n - 3, o.h - 4); }
+    ctx.fillStyle = 'rgba(255,255,255,0.85)'; if (horiz) ctx.fillRect(o.x + o.w * 0.15, o.y + 2, o.w * 0.4, 5); else ctx.fillRect(o.x + 2, o.y + o.h * 0.15, 5, o.h * 0.4);
+    return true;
+  }
+  if (k === 'gazebo') {
+    shadow(ctx, o.x + 8, o.y + 10, o.r * 1.1, 1);
+    ctx.fillStyle = '#e8e2d6'; ctx.beginPath(); for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283; ctx.lineTo(o.x + Math.cos(a) * o.r, o.y + Math.sin(a) * o.r); } ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#b03a2e'; ctx.beginPath(); for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283; ctx.lineTo(o.x + Math.cos(a) * o.r * 0.92, o.y + Math.sin(a) * o.r * 0.92); } ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#7a2218'; ctx.lineWidth = 2; for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283; ctx.beginPath(); ctx.moveTo(o.x, o.y); ctx.lineTo(o.x + Math.cos(a) * o.r * 0.92, o.y + Math.sin(a) * o.r * 0.92); ctx.stroke(); }
+    ctx.fillStyle = 'rgba(255,255,255,0.8)'; ctx.beginPath(); ctx.ellipse(o.x - o.r * 0.2, o.y - o.r * 0.3, o.r * 0.5, o.r * 0.25, -0.4, 0, 6.3); ctx.fill();
+    disc(ctx, o.x, o.y, 6, '#ffd166');
+    return true;
+  }
+  if (k === 'slide') {
+    sh(5, 7);
+    ctx.fillStyle = '#2b6fd8'; ctx.fillRect(o.x, o.y, o.w, o.h);
+    ctx.fillStyle = '#ffd166'; if (horiz) ctx.fillRect(o.x + 6, o.y + 8, o.w - 12, o.h - 16); else ctx.fillRect(o.x + 8, o.y + 6, o.w - 16, o.h - 12);
+    ctx.fillStyle = '#c8102e'; if (horiz) ctx.fillRect(o.x, o.y, 22, o.h); else ctx.fillRect(o.x, o.y, o.w, 22);   // ladder platform
+    return true;
+  }
+  if (k === 'swing') {
+    ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.fillRect(o.x + 4, o.y + 6, o.w, o.h);
+    ctx.fillStyle = '#c8102e'; if (horiz) { ctx.fillRect(o.x, o.y, 8, o.h); ctx.fillRect(o.x + o.w - 8, o.y, 8, o.h); } else { ctx.fillRect(o.x, o.y, o.w, 8); ctx.fillRect(o.x, o.y + o.h - 8, o.w, 8); }
+    ctx.fillStyle = '#8a929a'; if (horiz) ctx.fillRect(o.x, o.y + o.h / 2 - 2, o.w, 4); else ctx.fillRect(o.x + o.w / 2 - 2, o.y, 4, o.h);
+    ctx.fillStyle = '#222'; for (let i = 1; i < 4; i++) { const sw = Math.sin(t * 1.3 + i) * 3; if (horiz) ctx.fillRect(o.x + i * o.w / 4 - 8, o.y + o.h / 2 - 4 + sw, 16, 8); else ctx.fillRect(o.x + o.w / 2 - 4 + sw, o.y + i * o.h / 4 - 8, 8, 16); }
+    return true;
+  }
+  if (k === 'climber') {
+    sh(5, 7);
+    ctx.strokeStyle = '#1e8f4e'; ctx.lineWidth = 4;
+    for (let i = 0; i <= 4; i++) { ctx.beginPath(); ctx.moveTo(o.x + i * o.w / 4, o.y); ctx.lineTo(o.x + i * o.w / 4, o.y + o.h); ctx.stroke(); ctx.beginPath(); ctx.moveTo(o.x, o.y + i * o.h / 4); ctx.lineTo(o.x + o.w, o.y + i * o.h / 4); ctx.stroke(); }
+    ctx.fillStyle = 'rgba(255,255,255,0.7)'; ctx.fillRect(o.x, o.y, o.w, 4);
+    return true;
+  }
+  if (k === 'crate' || k === 'ballcart' || k === 'mat') {
+    sh(5, 7);
+    const col = k === 'crate' ? ['#9a6a3a', '#7a4f26'] : k === 'mat' ? ['#2b5fa8', '#1d4380'] : ['#6a7480', '#4a525c'];
+    ctx.fillStyle = col[0]; ctx.fillRect(o.x, o.y, o.w, o.h);
+    ctx.strokeStyle = col[1]; ctx.lineWidth = 3; ctx.strokeRect(o.x + 1.5, o.y + 1.5, o.w - 3, o.h - 3);
+    if (k === 'crate') { ctx.beginPath(); ctx.moveTo(o.x, o.y); ctx.lineTo(o.x + o.w, o.y + o.h); ctx.moveTo(o.x + o.w, o.y); ctx.lineTo(o.x, o.y + o.h); ctx.stroke(); }
+    else if (k === 'ballcart') { for (let i = 0; i < 6; i++) disc(ctx, o.x + 8 + (i % 3) * 15, o.y + 10 + Math.floor(i / 3) * 14, 6, ['#ff8a3c', '#c8102e', '#ffffff'][i % 3]); }
+    else { ctx.fillStyle = 'rgba(255,255,255,0.15)'; ctx.fillRect(o.x + 3, o.y + 3, o.w - 6, o.h * 0.3); }
+    return true;
+  }
+  if (k === 'tires') {
+    shadow(ctx, o.x + 5, o.y + 6, o.r * 1.05, 1);
+    for (let i = 0; i < 3; i++) { disc(ctx, o.x, o.y - i * 5, o.r, '#1c1c20', '#333'); }
+    disc(ctx, o.x, o.y - 10, o.r * 0.45, '#0c0c0e');
+    return true;
+  }
+  if (k === 'cpillar' || k === 'barrier' || k === 'planter' || k === 'bleacher') {
+    sh(5, 7);
+    if (k === 'cpillar') { ctx.fillStyle = '#9a9ea4'; ctx.fillRect(o.x, o.y, o.w, o.h); ctx.fillStyle = '#e8b70a'; ctx.fillRect(o.x, o.y + o.h - 10, o.w, 10); ctx.fillStyle = '#1a1a1a'; for (let i = 0; i < o.w; i += 10) ctx.fillRect(o.x + i, o.y + o.h - 10, 5, 10); return true; }
+    if (k === 'barrier') { ctx.fillStyle = '#c9c9c4'; ctx.fillRect(o.x, o.y, o.w, o.h); ctx.fillStyle = '#ff8a3c'; for (let i = 0; i < (horiz ? o.w : o.h); i += 24) horiz ? ctx.fillRect(o.x + i, o.y + 3, 10, o.h - 6) : ctx.fillRect(o.x + 3, o.y + i, o.w - 6, 10); return true; }
+    if (k === 'planter') { ctx.fillStyle = '#8a8478'; ctx.fillRect(o.x, o.y, o.w, o.h); ctx.fillStyle = '#2a4a22'; ctx.fillRect(o.x + 5, o.y + 5, o.w - 10, o.h - 10); ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.fillRect(o.x + 5, o.y + 5, o.w - 10, (o.h - 10) * 0.5); return true; }
+    ctx.fillStyle = '#5c6670'; ctx.fillRect(o.x, o.y, o.w, o.h);     // bleachers: stepped rows
+    ctx.fillStyle = '#7a8692'; const n = 5; for (let i = 0; i < n; i++) horiz ? ctx.fillRect(o.x, o.y + i * o.h / n, o.w, o.h / n - 3) : ctx.fillRect(o.x + i * o.w / n, o.y, o.w / n - 3, o.h);
+    return true;
+  }
+  if (k === 'statue') {
+    shadow(ctx, o.x + 6, o.y + 8, o.r * 1.1, 1);
+    disc(ctx, o.x, o.y, o.r, '#7d8690', '#5a626c'); disc(ctx, o.x, o.y, o.r * 0.55, '#4f6f62', '#3a5248');
+    ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.beginPath(); ctx.ellipse(o.x - 4, o.y - o.r * 0.3, o.r * 0.4, o.r * 0.18, 0, 0, 6.3); ctx.fill();
     return true;
   }
   return false;

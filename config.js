@@ -55,6 +55,11 @@ const CONFIG = {
     { id: 'proton', jam: 0.0008, manual: true,  name: 'Proton Pack',      damage: 2.5, cooldown: 0.10, mag: 500, reload: 5.5, count: 2, spread: 0.10, jitter: 0.05, speed: 660, range: 560, pierce: 3, color: '#ffe600', ball: true },  // yellow Rival balls
     // MOAB (Mother Of All Blasters): 1000-round minigun, 50 darts per second. Offered from level 'minLevel'.
     { id: 'moab', jam: 0.0003, manual: true,    name: 'MOAB',             damage: 1.5, cooldown: 0.02, mag: 1000, reload: 8.0, count: 1, spread: 0, jitter: 0.12, speed: 700, range: 520, pierce: 1, color: '#d62828', minLevel: 10 },
+    // ZDTM classes only (never offered as upgrades). Same reload, same 22-round mag.
+    // OFD Meowser: small Mauser-shaped flywheel pistol - fast, sprays, short range.
+    { id: 'meowser', zdtm: true, jam: 0.008, name: 'OFD Meowser',     damage: 1.5, cooldown: 0.17, mag: 22, reload: 2.2, count: 1, spread: 0, jitter: 0.13, speed: 560, range: 330, pierce: 0, color: '#ff7a1a' },
+    // Worker Seagull: purple mid-length springer carbine - slow, accurate, long range.
+    { id: 'seagull', zdtm: true, jam: 0.006, name: 'Worker Seagull',  damage: 1.5, cooldown: 0.42, mag: 22, reload: 2.2, count: 1, spread: 0, jitter: 0.015, speed: 660, range: 540, pierce: 0, color: '#9a5bd6' },
   ],
 
   sock: {                  // sock grenade: lobbed at nearest zombie, AoE + stun
@@ -234,7 +239,16 @@ const CONFIG = {
     freed: ["I'm free! Sorry!!", 'Phew. That was weird.', 'I owe you one'],
     mercy: ['Thank... you...', 'Tell my blaster I loved it', 'Worth it'],
     sapper: ["Can't stop me!", 'Darts tickle', 'Just doing my job', 'Nice tree. Shame if...'],
-    jack: ['Why is the rum gone?', 'But WHY is the rum always gone?', 'Savvy?', '*hic*', 'This is the day you will always remember...', 'Not all treasure is silver and gold, mate'],
+    jack: ['Where is the rum?', 'Have any rum?', 'Anyone got rum?', 'Why is the rum gone?', 'But WHY is the rum always gone?', 'Rum? Anyone? Rum?', 'Savvy?', '*hic*', 'This is the day you will always remember...', 'Not all treasure is silver and gold, mate'],
+    // the Survivor's Second Wind is a fart: zombies nearby gag and walk away
+    fart: ['who cut the cheese?', "that's disgusting", 'MY EYES', 'ew ew EW', 'I can TASTE it', 'nope nope nope', 'what did you EAT?', "I'm out"],
+    rally: ['On you!', 'Coming!', 'Form up!', 'VOLTRON!', 'Right behind you!'],
+    finalStand: ['FINAL STAND!!', 'COME AND GET ME!', 'TELL THEM I WENT DOWN SWINGING!', 'NOT LIKE THIS!'],
+    oneOfUs: ['One of Us!', 'ONE OF US! ONE OF US!', 'One of us...', 'Welcome to the horde!'],
+    mod: ['RULE CHECK!', "That's a tag!", 'Bandana on properly!', 'Dart was a hit, I saw it', 'Eyes on me, people'],
+    mallsanta: ["Ho ho ho, who's been naughty?", 'HO HO HO!', 'Have you been GOOD this year?', 'Santa sees EVERYTHING', 'Line starts HERE'],
+    oz: ['Surprise!', 'Nothing personal!', 'I was never on your side!', 'Bet you didn\'t see THAT coming', 'Catch me if you can!'],
+    gingerbread: ["Run, run, as fast as you can!", "You can't catch me!", "I'm the Gingerbread Man!", '*crumbles menacingly*'],
     turned: ["I'm coming for you, {n}!", 'This is what you get for not protecting me!', 'You LEFT me, {n}!', "Remember me, {n}? I remember YOU.", 'Brains... starting with yours, {n}', "Nothing personal, {n}. Okay it's personal.", 'You had ONE job, {n}', 'Cover fire would have been nice, {n}!'],
     turnedTeam: ['Welcome to the team, {n}!', 'Told you it was nice over here', 'Took you long enough, {n}', "Let's get 'em, {n}!"],
     goneTagged: ['Called it.', 'Yep. {n} is gone.', 'RIP {n}', 'We warned you, {n}!'],
@@ -268,16 +282,87 @@ const CONFIG = {
       { id: 'brains', name: 'Brain Trust', desc: '+10% Brains earned per level', max: 5, cost: [60, 100, 160, 240, 340] },
     ],
     // mods multiply: dmg, range, fire (rate), speed, mag, reload (time), jam, xp, magnet
+    // 'shout' is yelled every time the special is used.
     characters: [
       { id: 'survivor', name: 'Survivor', cost: 0, desc: 'Plain old human with a plain old blaster.',
-        mods: {}, special: { id: 'secondwind', name: 'Second Wind', cd: 12, desc: 'Full stamina, 3s of free sprinting, and shove nearby zombies back.' } },
-      { id: 'ninja', name: 'Sock Ninja', cost: 250, desc: 'Quick and sneaky. Starts with sock bombs.',
-        mods: { speed: 1.1 }, start: { sock: 1 }, special: { id: 'sockstorm', name: 'Sock Storm', cd: 14, desc: 'Throw a ring of 8 stunning socks around you.' } },
+        mods: {}, special: { id: 'secondwind', name: 'Second Wind', cd: 12, shout: '*PFFFRRRT*', desc: 'A mighty fart: full stamina, and nearby zombies are stunned, gag and walk away.' } },
+      { id: 'ninja', name: 'Sock Ninja', cost: 250, desc: 'Socks only - no blasters. Throws his 10 socks by himself. Go pick them back up!',
+        ninja: true, mods: { speed: 1.1 }, start: { sock: 1 }, special: { id: 'sockstorm', name: 'Sock Storm', cd: 14, shout: 'SOCK STORM!', desc: 'Throw a ring of 8 stunning socks around you (they vanish - your 10 are safe).' } },
       { id: 'sniper', name: 'Sniper', cost: 400, desc: 'Hits hard from far away, but fires slowly.',
-        mods: { dmg: 1.4, range: 1.5, fire: 0.75 }, special: { id: 'snipe', name: 'Overwatch Shot', cd: 10, desc: 'A piercing beam that hits everything in a long line.' } },
-      { id: 'engineer', name: 'Engineer', cost: 400, desc: 'Big mags, fast hands, starts with Body Armor.',
-        mods: { mag: 1.25, reload: 0.75 }, start: { armor: true }, special: { id: 'barricade', name: 'Gift Barricade', cd: 12, desc: 'Drop a wall of gift boxes that blocks zombies and darts.' } },
+        mods: { dmg: 1.4, range: 1.5, fire: 0.75 }, special: { id: 'snipe', name: 'Overwatch Shot', cd: 10, shout: 'OVERWATCH!', desc: 'A piercing beam that hits everything in a long line.' } },
+      { id: 'engineer', name: 'Engineer', cost: 400, desc: 'Big mags and fast hands.',
+        mods: { mag: 1.25, reload: 0.75 }, special: { id: 'barricade', name: 'Gift Barricade', cd: 12, shout: 'BARRICADE UP!', desc: 'Drop a wall of gift boxes that blocks zombies and darts.' } },
+      // club specials
+      { id: 'invictus', name: 'Invictus', cost: 1000, desc: 'Body armor that regrows every minute, +50% magazine (the Jolt holds 2), +2 squad-mates.',
+        armorRegen: 60, mods: { mag: 1.5 }, start: { armor: true, allies: 2 },
+        special: { id: 'rally', name: 'Rally', cd: 18, shout: 'READY TO FORM VOLTRON!', desc: 'Your squad sprints to you and fires faster for 6 seconds.' } },
+      { id: 'ddw', name: 'DDW', cost: 1000, desc: 'Heavy: slower, but starts every stage in body armor. Short, slow sprints. Butter, not socks.',
+        stageArmor: true, butter: true, sprintShout: 'Mead Squad!', mods: { speed: 0.9, stamina: 0.7, sprint: 0.88 }, start: { armor: true },
+        special: { id: 'butter', name: 'Paula Zean', cd: 14, shout: 'PAULA ZEAN!', desc: 'Eight sticks of butter fly out all around you and stun like sock bombs.' } },
+      { id: 'ofd', name: 'OFD', cost: 1000, desc: 'Fast feet, and sees the special zombies on the minimap.',
+        seeSpecials: true, mods: { speed: 1.12 },
+        special: { id: 'dual', name: 'OFDeez Nuts', cd: 16, shout: 'OFDeez NUTS!', desc: 'Dual-wield two high-rate blasters for 3 seconds, unlimited ammo.' } },
     ],
+    allChars: 1,            // DEBUG (Settings): every character playable without unlocking (on for V10 testing)
+    runBrainsPerPoint: 0.1, // a story run's score turns into banked Brains at this rate
+  },
+
+  // ---- V10 story run: ZDTM, then 3 stages. Death (turning) ends the run. ----
+  story: {
+    squad: [12, 8, 5],     // squad-mates at the start of stages 2 / 3 / 4 (refilled to this: attrition)
+    xpMult: 2.4,           // level-ups need this many times more XP than Classic (far fewer)
+    stageSec: 300,         // target pace per stage (scenario + boss)
+    sweepSec: 10,
+    // Darts picked up in the sweep -> Z Creds: 1 at per[0], 2 at per[1], 3 at per[2]. Never more than max.
+    creds: { per: [15, 45, 90], max: 3, hardcoreMax: 1, hardcoreAt: 20 },
+    credChests: [1, 2],    // hidden brown treasure chests per map, 1 Cred each
+    krampusPerStage: 2,
+    score: { stage: 250, boss: 150, brain: 2, zdtmRound: 150, zdtmTag: 20 },
+    stages: [
+      { kind: 'zdtm', map: 'warehouse', name: 'ZDTM' },
+      { stage: 'park', tOff: 0, zcount: 24, scenarios: ['supply', 'rescue'], bosses: ['zena', 'gingerbread'],
+        types: { basic: 0, fast: 15, noodle: 50, spitter: 100 } },
+      { stage: 'lot', tOff: 220, zcount: 30, scenarios: ['escort', 'hold'], bosses: ['mod', 'oz'],
+        types: { basic: 0, fast: 0, noodle: 0, spitter: 30, shield: 0, sapper: 60, boomer: 90, tank: 120 } },
+      { stage: 'forest', tOff: 420, zcount: 38, scenarios: ['extract', 'fires'], bosses: ['zanta', 'bfz', 'mallsanta'], sink: true,
+        types: { basic: 0, fast: 0, noodle: 0, spitter: 0, shield: 0, sapper: 30, boomer: 45, tank: 60, demon: 100, jack: 140 } },
+    ],
+  },
+  scenarios: {
+    supply:  { name: 'Supply Run', crates: 4, slow: 0.75, goal: 'Carry 4 supply crates back to base' },
+    rescue:  { name: 'Rescue', breakSec: 6, goal: 'Break the barricade around your trapped squad-mate' },
+    escort:  { name: 'Escort', followR: 230, speed: 46, dist: 1700, goal: 'Walk the VIP to safety - they only move while you are close' },
+    hold:    { name: 'Hold the Line', needSec: 180, ringR: 170, waveEvery: 14, waveN: 6, goal: 'Stay inside the ring' },
+    extract: { name: 'Extraction', sec: 240, goal: 'Reach the van before time runs out' },
+    fires:   { name: 'Signal Fires', n: 3, holdSec: 5, waveN: 10, goal: 'Light 3 flares - stand still next to each one' },
+  },
+  // Between stages: one-use power-ups bought with Z Creds. 1 item = 1, 2 = 3, 3 = 6 (each extra costs one more).
+  shop: {
+    motto: "Pick up your darts, get a cred! Useful if you're alive or dead!",
+    offer: 6,              // items shown per visit
+    items: [
+      { id: 'antidote', name: 'Antidote',     passive: true, desc: 'One tag does not turn you.' },
+      { id: 'cloak',    name: 'Cloak',        desc: 'Zombies ignore you. Auto-fire pauses; firing, a sock or a special breaks it (30s max).' },
+      { id: 'decoy',    name: 'Decoy',        desc: 'A cardboard cutout of you. Zombies chase it for 10 seconds.' },
+      { id: 'barricade',name: 'Barricade',    desc: 'A wall of crates that blocks zombies for 20 seconds.' },
+      { id: 'rapid',    name: 'Rapid Fire',   desc: 'Double fire rate for 10 seconds.', noNinja: true },
+      { id: 'socks',    name: 'Sock Bundle',  passive: true, desc: '+2 socks on top of your normal ones, until thrown.' },
+      { id: 'magnet',   name: 'Dart Magnet',  desc: 'Pulls in every dart on the map.', noNinja: true },
+      { id: 'riot',     name: 'Riot Armor',   passive: true, desc: 'Blocks one hit from a special: Tank swipe, Boomer, Noodle.' },
+      { id: 'reroll',   name: 'Reroll Token', passive: true, desc: '+1 reroll on the level-up screen.' },
+      { id: 'martyr',   name: 'Martyr',       passive: true, desc: 'The tag that would turn you: yell MARTYR! and rampage for 15s, untaggable, tagging zombies by touch. Then you turn.' },
+    ],
+    cloakSec: 30, decoySec: 10, barricadeSec: 20, rapidSec: 10, martyrSec: 15,
+  },
+  // ---- ZDTM: Red vs Blue, 10 v 10, plus a horde made of whoever gets tagged ----
+  zdtm: {
+    roundSec: 300, perTeam: 10, convertSec: 2.5, zombieStunSec: 2.5,
+    extrasFromSec: 180, extraChance: 0.35,   // turned zombies sometimes come back with a noodle or shield
+    tankAt: 210,                             // and a tank + a boomer join at 3:30
+    npcSockEvery: [24, 38],                  // NPC humans throw socks, but fewer and slower than you
+    npcAim: 0.28, npcReact: [0.5, 1], npcRange: 0.6, npcRate: [2.6, 3.8],
+    maps: ['warehouse', 'garage', 'gym', 'playground', 'quad'],
+    bestOf: [3, 5, 7],
   },
 
   // "Pixel vomit": the more powered-up you are, the more the screen erupts with silly effects.
@@ -337,6 +422,14 @@ const CONFIG = {
     // 3 seconds without being hit - and his tags while staggered only STUN a human instead of turning them.
     bfz: { name: 'The BFZ', hp: 220, speed: 52, radius: 34, xp: 50, announce: 'THE BFZ! Two pool noodles. RUN.',
            noodleReach: 46, staggerSec: 3, staggerSlow: 0.4, stunHumanSec: 2.5, summonEvery: 18, summonN: 4 },
+    // V10 run bosses
+    gingerbread: { name: 'Gingerbread Man', hp: 26, speed: 112, radius: 18, xp: 20, announce: "Run, run, as fast as you can... it's the GINGERBREAD MAN!",
+                   split: 3, kidHp: [8, 3], kidSpeed: [150, 178], kidR: [12, 9] },   // crumbles into 3 fast minis, each splits once more
+    mod: { name: 'The Mod', hp: 150, speed: 84, radius: 16, xp: 40, announce: 'THE MOD is reffing tonight. Get to cover on a RULE CHECK!',
+           checkEvery: [9, 13], warnSec: 1, freezeSec: 2, callEvery: [14, 19], callRange: 420 },
+    oz: { name: 'The OZ', hp: 70, speed: 150, radius: 13, xp: 40, announce: 'SURPRISE! One of your own was the OZ all along!', dodgeCd: 0.7, dodgeChance: 0.55 },
+    mallsanta: { name: 'Mall Santa', hp: 380, speed: 55, radius: 34, xp: 60, announce: 'MALL SANTA! Darts bounce off his belly - get round the back!',
+                 bellEvery: [14, 18], bellN: 7, arc: 1.1 },
   },
 
   // Late game: Krampus walks in, grabs a squad-mate (never you), and carries them off to join the horde.
@@ -376,6 +469,12 @@ const CONFIG = {
     special: { title: 'SPECIAL MOVES', lines: ['A gold star gift just appeared (gold star on the minimap).', 'Grab it to unlock your special move. Later stars level it up or swap it for another one.'] },
     ammo:    { title: 'HARDCORE: LIMITED DARTS', lines: ['You start with 50 darts. Every shot is a dart you have to pick back up.', 'Walk over your spent darts (they glint) to grab them. Gift boxes can hold dart resupplies.', 'MOAB uses darts too (carry up to 500). The Proton Pack has its own 200 balls.'] },
     zanta:   { title: 'ZANTA', lines: ['The boss: zombie Santa with 400 HP.', 'His tag ALWAYS turns you, even with Antidote or Body Armor.', 'Sock grenades stun him. Take him down for bonus Brains!'] },
+    gingerbread: { title: 'GINGERBREAD MAN', lines: ['Not much health - but take him down and he CRUMBLES into 3 fast minis.', 'Each mini splits once more. Keep the darts coming until every crumb is gone.'] },
+    mod:     { title: 'THE MOD', lines: ['A referee who is NOT on your side.', '"RULE CHECK!" - a whistle, then every human in his sight freezes for 2 seconds. Get behind cover when he winds up!', 'He also calls "That\'s a tag!" on squad-mates near him.'] },
+    oz:      { title: 'THE OZ', lines: ['One of your squad-mates was the Original Zombie all along.', 'Fast, and dodges darts. Keep shooting - every dodge has a cooldown.'] },
+    mallsanta: { title: 'MALL SANTA', lines: ['Darts bounce off his big belly from the front. Flank him!', 'He rings his bell to call in waves of zombies.'] },
+    zdtm:    { title: 'ZDTM: RED vs BLUE', lines: ['Two human teams and one horde. A dart (or sock) from the OTHER team turns you.', 'No friendly fire. Human darts only STUN zombies.', 'A team wins the round when the other team is all zombies, or has fewer humans when time runs out.'] },
+    sweep:   { title: 'DART SWEEP!', lines: ['10 seconds: grab as many darts off the floor as you can. Your squad is grabbing them too!', 'Darts turn into Z Creds for the shop. Hidden brown treasure chests hold a Cred each.'] },
   },
 
   // Computer-controlled human survivors (phase 2)
@@ -422,7 +521,7 @@ const CONFIG = {
     joinUrl: 'oldfieldadamg.github.io/HvZ_Rogue_Lite',           // e.g. 'yourname.github.io/hvz' (blank = this page's address)
   },
 
-  version: 'V9',
+  version: 'V10',
 
   leaderboard: {
     stats: 1,               // also send anonymous run stats (no name) to <remoteUrl>/runs, for balancing: see ?stats

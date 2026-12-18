@@ -10,9 +10,34 @@ const BLASTERS = (function () {
     k: '#14121c', K: '#2a2838', b: '#2e6fd8', B: '#1f4e9e', w: '#eef2f7', W: '#c9d2de', o: '#ff7a1a', O: '#c75a0c',
     g: '#3a9a4a', G: '#2a6e35', s: '#b8c0cc', S: '#7d8794', y: '#ffd21a', Y: '#e8f23a', p: '#2a2340', P: '#45386a',
     c: '#5cf2ff', r: '#c8102e', R: '#8a0a1e', d: '#3b3f46', D: '#2a2d33', h: '#6b4a2a', e: '#d62828', t: '#ffffff',
+    v: '#9a5bd6', V: '#6e3ba3', m: '#1c1c22',
   };
   // gx, gy = where the hand holds it (grip)
   const MAPS = {
+    // OFD Meowser (ZDTM): little flywheel "broomhandle" pistol - box mag in front of the trigger,
+    // black body, orange top rail and muzzle, round grip raked back.
+    meowser: { gx: 3, gy: 5, rows: [
+      '...kkkkkkkkkkk.....',
+      '..koooooooooooookoo',
+      '..kmmmmmmmmmmmmmkoo',
+      '..kmmkyykmmmmmmk...',
+      '..kmmkyyk.kkkkk....',
+      '.kmmk.kkSk.........',
+      'kmmmk..Sk..........',
+      'kmmk...............',
+      'kkk................'] },
+    // Worker Seagull (ZDTM): purple springer carbine - long body, priming handle on top, stock, orange tip.
+    seagull: { gx: 9, gy: 5, rows: [
+      '.........kkkkkk..............',
+      '........kSSSSSSk.............',
+      'kkkk...kkkkkkkkkkkkkkkkkkkkoo',
+      'kVVvkkkvvvvvvvvvvvvvvvvvvvvoo',
+      'kVvvvvvvvvvVVVVVVVVVVvvvvvkoo',
+      '.kkkvvvkkvvvkkkkkkkkkkkkkkk..',
+      '....kkkkSkvvk................',
+      '.......kSkVVk................',
+      '..........kVVk...............',
+      '..........kkkk...............'] },
     // Jolt: stubby blue body, white top stripe, orange priming handle out the back,
     // grey trigger, dark grip with the orange tab, orange barrel ring.
     jolt: { gx: 4, gy: 5, rows: [

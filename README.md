@@ -74,7 +74,12 @@ Everything lives in [`config.js`](config.js), and the most useful values can als
 | `blasters.js` | Pixel-art foam blasters |
 | `sprites.js` | 16-bit character sprites |
 | `meta.js` / `menus.js` | Brains, Workshop, characters, stage unlocks / their screens |
-| `tests/sim.js` | Headless checks: `node tests/sim.js` |
+| `run.js` | V10 run: stages, carry-over, dart sweep, Z Creds, shop, items, FINAL STAND, scoring |
+| `scenarios.js` | V10 stage objectives: Supply Run, Rescue, Escort, Hold the Line, Extraction, Signal Fires |
+| `zdtm.js` | ZDTM (Red vs Blue team death match): rounds, teams, NPC AI |
+| `cutscene.js` | First-time cinematics (Krampus, FINAL STAND) |
+| `rundraw.js` | V10 HUD, sweep / bag / shop / team pick / end tally screens, scenario markers |
+| `tests/sim.js`, `tests/v10.js` | Headless checks: `node tests/sim.js` and `node tests/v10.js` |
 | `EVENT.md` | Club night runbook (hosting, shared leaderboard, projector, QR) |
 | `storage.js` | localStorage saves + optional shared leaderboard |
 | `settings.js` | Settings/debug screen definitions and saving |
@@ -185,6 +190,39 @@ Push to GitHub, then Settings -> Pages -> "Deploy from a branch" -> `main` / roo
 - **Run stats**: every finished run sends anonymous numbers (no name) to the database's `runs` list:
   stage, mode, character, survival time, what turned you, level-up picks, special, phone or not, FPS.
   Open **`stats.html`** to see what is killing people and which picks work. Needs the `runs` rule (EVENT.md).
+
+## V10: the run, ZDTM, scenarios, the shop, new characters and bosses
+
+Full design notes: `docs/V10-design.md`.
+
+- **PLAY RUN** (title screen): one run is
+  1. **ZDTM** (warehouse): Red vs Blue, 10 v 10, no upgrades. Everyone goes on to stage 2; round wins and tags score points.
+  2. **Park War** - Supply Run or Rescue, then a boss (John Zena or the Gingerbread Man).
+  3. **Mall Parking Lot** - Escort or Hold the Line, then a boss (The Mod or the OZ).
+  4. **Candy Cane Forest** - Extraction or Signal Fires, then a big boss (Zanta, The BFZ or Mall Santa). Late on it's the kitchen sink.
+  A stage is cleared by beating its boss (never announced in advance). Getting tagged, or failing the objective
+  ("ONE OF US! ONE OF US!"), ends the run. Level, weapons, passives, special and surviving squad carry over.
+  Squads: 12, then 8, then 5. Krampus comes at most twice a stage.
+- **DART SWEEP** after every stage: 10 seconds to grab darts (your squad scrambles for them too), then you empty the
+  bag into the bin: 1-3 **Z Creds** (hardcore: at most 1). Each map also hides 1-2 brown chests worth 1 Cred.
+- **The shop** (between stages): Antidote, Cloak, Decoy, Barricade, Rapid Fire, Sock Bundle, Dart Magnet, Riot Armor,
+  Reroll Token, Martyr. 1 Cred for the first item, 2 for the second, 3 for the third. One of each. Use items with
+  keys 1-5 or the slots bottom-left.
+- **Score** = ZDTM round wins + tags, stages, bosses, brains. At the end it turns into banked brains. New **RUN**
+  leaderboard tab (the classic boards are unchanged).
+- **CLASSIC** is the old 10-minute endless game. **ZDTM** on its own: best of 3 / 5 / 7 over five maps
+  (warehouse, garage, gym, playground, quad), pick a team and the OFD Meowser or Worker Seagull.
+- **Characters** (playable in hardcore too, without workshop upgrades): Survivor (Second Wind = a fart that gags
+  zombies), Sock Ninja (socks only, 10 of them, sock upgrades incl. Sockbreaker), Sniper, Engineer, Invictus
+  (armor regrows every minute, +2 squad, RALLY), DDW (armored each stage, "Mead Squad!", Paula Zean butter bombs),
+  OFD (sees specials coming, OFDeez Nuts dual blasters).
+- **New bosses**: Gingerbread Man (splits 3 ways, twice), The Mod (RULE CHECK freezes anyone in his sight; "That's a
+  tag!"), The OZ (one of your own squad flips their bandana; dodges darts), Mall Santa (darts bounce off his belly;
+  his bell calls waves).
+- Demon: one possession and it's gone, never with fewer than 2 humans. Jack asks for rum.
+- **Cinematics** the first time Krampus comes and the first FINAL STAND.
+- **Music**: an original heavy track for ZDTM. iPhone: sound now plays with the silent switch on (media channel).
+- Settings > Run (V10): squad sizes, XP pace, ZDTM round length. Debug: unlock all stages / all characters.
 
 ## Leaderboard
 

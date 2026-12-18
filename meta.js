@@ -63,7 +63,6 @@ const Meta = {
   // ---- characters ----
   chars() { return CONFIG.meta.characters; },
   charDef(id) { return this.chars().find((c) => c.id === id) || this.chars()[0]; },
-  owns(id) { return !!(this.p && this.p.chars[id]); },
   unlock(id) {
     const c = this.charDef(id);
     if (this.owns(id) || this.p.brains < c.cost) return false;
@@ -73,11 +72,12 @@ const Meta = {
   // ---- stages ----
   stage() { const s = (this.p && this.p.stage) || 'yard'; return stageUnlocked(s, this.p && this.p.best) ? s : 'yard'; },
   selectStage(id) { if (stageUnlocked(id, this.p.best)) { this.p.stage = id; this.save(); } },
-  selected() { return this.mode === 'hardcore' ? 'survivor' : (this.owns(this.p.sel) ? this.p.sel : 'survivor'); },
+  selected() { return this.owns(this.p.sel) || (CONFIG.meta.allChars && this.charDef(this.p.sel).id === this.p.sel) ? this.p.sel : 'survivor'; },   // V10: characters play in hardcore too
+  owns(id) { return !!(this.p && (this.p.chars[id] || CONFIG.meta.allChars)); },
 
   // Everything newGame() needs: character, stat multipliers, starting kit.
   runConfig() {
-    const hard = this.mode === 'hardcore', ch = this.charDef(hard ? 'survivor' : this.selected());
+    const hard = this.mode === 'hardcore', ch = this.charDef(this.selected());
     const mods = { dmg: 1, range: 1, fire: 1, speed: 1, mag: 1, reload: 1, jam: 1, xp: 1, magnet: 1 };
     const start = { blaster: 0, antidote: false, armor: false, sock: 0, allies: 0 };
     if (!hard) {
@@ -87,13 +87,18 @@ const Meta = {
       start.allies = L('allies'); start.blaster = L('startblaster'); start.antidote = L('antidote') > 0;
     }
     for (const k in ch.mods) mods[k] *= ch.mods[k];
-    if (ch.start) Object.assign(start, ch.start, { blaster: start.blaster, allies: start.allies, antidote: start.antidote || !!ch.start.antidote });
+    if (ch.start) Object.assign(start, ch.start, { blaster: start.blaster, allies: start.allies + (ch.start.allies || 0), antidote: start.antidote || !!ch.start.antidote });
     return { mode: this.mode, char: ch.id, special: ch.special, mods, start, stage: this.stage() };
   },
 
   // Brains for a finished run. Returns {earned, total}.
   award(g) {
     const M = CONFIG.meta, r = g.result, hard = g.run && g.run.mode === 'hardcore';
+    if (r.story || r.zdtm) {                           // V10 run: the score turns into banked brains
+      const earned = Math.max(1, Math.round((r.score || 0) * M.runBrainsPerPoint * (hard ? M.hardcoreMult : 1 + 0.1 * this.level('brains'))));
+      this.p.brains += earned; this.p.runs++; this.save();
+      return { earned, total: this.p.brains };
+    }
     let b = r.humanSec * M.brainsPerSec + g.kills * M.brainsPerShot + r.tally * M.brainsPerTag + (r.win ? M.winBonus : 0) + (g.zantaDead ? M.zantaBonus : 0) + (g.bossKills || 0) * (M.bossBonus || 0) + (g.bootyBrains || 0);
     b += (g.coins || 0) * CONFIG.vs.coins.brainsEach;
     b *= hard ? M.hardcoreMult : 1 + 0.1 * this.level('brains');

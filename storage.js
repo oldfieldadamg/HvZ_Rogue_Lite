@@ -23,6 +23,8 @@ const Store = {
   sortScores(list) {
     return list.slice().sort((a, b) => (b.sec - a.sec) || ((b.tagged || 0) - (a.tagged || 0)));
   },
+  // V10 run entries keep their score in `sec` (the only indexed field), so the shared top list carries them
+  isRun(e) { return e && e.kind === 'run' && e.v === 'V10'; },
 
   // entry: {name, sec, win, tagged}
   addScore(entry) {
@@ -36,11 +38,15 @@ const Store = {
       stage: String(entry.stage || 'yard').slice(0, 12),
       date: Date.now(),
     };
+    if (entry.kind === 'run' || entry.kind === 'zdtm') {   // V10: runs rank by score
+      e.kind = entry.kind === 'zdtm' ? 'zdtm' : 'run'; e.v = 'V10'; e.sec = Math.round(entry.score || 0); e.hs = Math.round((entry.sec || 0) * 10) / 10;
+      e.reached = entry.reached | 0; e.hard = !!entry.hard;
+    }
     const d = this.load();
     d.scores = this.sortScores((d.scores || []).concat(e)).slice(0, CONFIG.leaderboard.maxEntries * 3);
-    if (!d.best || e.sec > d.best.sec) d.best = e;
+    if (!e.kind && (!d.best || e.sec > d.best.sec)) d.best = e;
     this.save(d);
-    this.postRemote(e);
+    if (!(e.kind && e.sec <= 0)) this.postRemote(e);   // a 0-point run stays local
     return e;
   },
 
@@ -50,8 +56,10 @@ const Store = {
   // signal (or it drops), it is sent the next time the game is opened or the phone comes back online.
   postRemote(e) { this.send('scores', e); },
   postStats(s) { if (CONFIG.leaderboard.stats) this.send('runs', s); },
+  // a copy running on this computer (localhost) is a test: it reads the shared board but never writes to it
+  isLocalTest() { return typeof location !== 'undefined' && /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) && !/[?&]remote/.test(location.search); },
   send(path, body) {
-    if (!this.hasRemote()) return;
+    if (!this.hasRemote() || this.isLocalTest()) return;
     const d = this.load(); d.outbox = (d.outbox || []).concat([{ path, body }]).slice(-60); this.save(d);
     this.flush();
   },
@@ -77,7 +85,7 @@ const Store = {
     this.remote.status = 'loading';
     const base = CONFIG.leaderboard.remoteUrl.replace(/\/$/, '') + '/scores.json';
     // with the ".indexOn": ["sec"] rule only the top 300 come down; without it, fall back to everything
-    return fetch(base + '?orderBy=%22sec%22&limitToLast=300')
+    return fetch(base + '?orderBy=%22sec%22&limitToLast=600')
       .then((r) => (r.ok ? r : fetch(base)))
       .then((r) => r.json())
       .then((obj) => {
@@ -92,7 +100,7 @@ const Store = {
 
   // Entries to show for one board ('upgrades' | 'hardcore'): shared if configured and loaded, else local.
   board(mode) {
-    const pick = (list) => list.filter((e) => (e.mode || 'hardcore') === mode).slice(0, CONFIG.leaderboard.maxEntries);
+    const pick = (list) => list.filter((e) => (mode === 'run' ? this.isRun(e) : !e.kind && (e.mode || 'hardcore') === mode)).slice(0, CONFIG.leaderboard.maxEntries);
     if (this.hasRemote() && this.remote.entries) return { entries: pick(this.remote.entries), source: 'Shared leaderboard' };
     return { entries: pick(this.getLocal()), source: this.hasRemote() ? 'This device (shared board unavailable)' : 'This device' };
   },

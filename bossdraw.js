@@ -69,7 +69,7 @@ function drawBossBars(ctx, g) {
 }
 
 // ---- screen-space labels ----
-function worldToScreen(x, y) { return [(x - UI.camX) * UI.z, (y - UI.camY) * UI.z]; }
+function worldToScreen(x, y) { const z = UI.zw || UI.z; return [(x - UI.camX) * z, (y - UI.camY) * z]; }
 function pillLabel(ctx, str, x, y, size, color, bg) {
   ctx.font = 'bold ' + size + 'px system-ui, sans-serif';
   const w = ctx.measureText(str).width + size * 0.9, h = size * 1.45;

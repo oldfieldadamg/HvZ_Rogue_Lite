@@ -87,12 +87,12 @@ function zombieBrain(g, z, def, dt, scale) {
     const t = z.target, dx = t.x - z.x, dy = t.y - z.y, d = Math.hypot(dx, dy) || 1;
     z.last.x = t.x; z.last.y = t.y;
     const SN = AI.sneak;
-    if (SN && g.t >= SN.burstFromSec && d < 340 && !def.immortal && !def.shield) {   // short little bursts of speed as they close in
+    if (SN && ageOf(g) >= SN.burstFromSec && d < 340 && !def.immortal && !def.shield) {   // short little bursts of speed as they close in
       z.bcd = (z.bcd === undefined ? rand(0.5, 2) : z.bcd) - dt;
       if (z.bcd <= 0) { z.burstT = SN.burstSec * rand(0.8, 1.2); z.bcd = rand(SN.burstCd[0], SN.burstCd[1]); }
     }
     if (z.burstT > 0) { z.burstT -= dt; sp *= SN ? SN.burstMult : 1.3; }
-    if (SN && g.t >= SN.fromSec && d > 260 && d < 650 && !z.elite && !def.immortal && !def.plants && !def.spit) {
+    if (SN && ageOf(g) >= SN.fromSec && d > 260 && d < 650 && !z.elite && !def.immortal && !def.plants && !def.spit) {
       z.lurkCd = (z.lurkCd === undefined ? rand(1, 4) : z.lurkCd) - dt;
       if (z.lurkCd <= 0) { z.lurkCd = rand(3, 6); if (Math.random() < SN.chance && lurkers(g) < SN.maxHiders) findCover(g, z, t); }
     }
@@ -282,7 +282,7 @@ function initAlly(g, h) {
   const used = new Set(g.humans.map((o) => o.name));
   const me = String(g.playerName || '').trim().toLowerCase();   // never give a squad-mate the player's own name
   const free = allyNames().filter((n) => !used.has(n) && n.toLowerCase() !== me);
-  h.name = free.length ? pick(free) : pick(allyNames()) + ' ' + (used.size + 1);
+  h.name = h.wantName || (free.length ? pick(free) : pick(allyNames()) + ' ' + (used.size + 1));
   h.pers = pick(Object.keys(ALLY_PERS));
   h.slotA = rand(0, 6.283); h.slotR = ALLY_PERS[h.pers].slotR * rand(0.85, 1.15);
   h.gun = pick(ALLY_GUNS[h.pers]);
@@ -372,6 +372,7 @@ function updateHumans(g, dt) {
     const PS = ALLY_PERS[h.pers];
     if (h.stunT > 0) { h.stunT -= dt; continue; }
     if (h.possessed) { updatePossessed(g, h, dt); continue; }
+    if (h.vip && typeof scnVip === 'function') { scnVip(g, h, dt); continue; }   // Escort: the VIP walks only while you're close
     h.shootT -= dt; h.sockT -= dt; h.noiseT -= dt; h.kick = Math.max(0, (h.kick || 0) - dt * 7);
     if (h.reloadT > 0) { h.reloadT -= dt; if (h.reloadT <= 0) h.ammo = h.mag; }
 
@@ -388,7 +389,10 @@ function updateHumans(g, dt) {
     const d = Math.sqrt(bd), base = H.speed * PS.speed;
     let vx = 0, vy = 0, sprint = false;
     const needT = need && g.helper === h ? need : null;
-    if (needT && !(best && d < 70)) {                  // protect the stunned: run over and touch them
+    if (g.rallyT > 0 && g.phase === 1 && !h.trapped) {   // Invictus RALLY: everyone sprints to you
+      const sx = p.x + Math.cos(h.slotA) * 70, sy = p.y + Math.sin(h.slotA) * 70, sd = Math.hypot(sx - h.x, sy - h.y);
+      if (sd > 16) { vx = (sx - h.x) / sd; vy = (sy - h.y) / sd; sprint = true; }
+    } else if (needT && !(best && d < 70)) {                  // protect the stunned: run over and touch them
       const nd = Math.hypot(needT.x - h.x, needT.y - h.y) || 1;
       vx = (needT.x - h.x) / nd; vy = (needT.y - h.y) / nd; sprint = true;
     } else if (h.rogue && !(best && d < 100)) {        // wandered off on their own
@@ -456,7 +460,7 @@ function updateHumans(g, dt) {
     if (inRange && h.shootT <= 0 && h.reloadT <= 0 && h.ammo > 0 && Math.abs(angDiff(Math.atan2(tgt.y - h.y, tgt.x - h.x), h.face)) < 0.5 && segClear(g, h.x, h.y, tgt.x, tgt.y, 2)) {
       const a = Math.atan2(tgt.y - h.y, tgt.x - h.x) + rand(-0.14, 0.14);   // not perfectly accurate
       g.bullets.push({ x: h.x, y: h.y, vx: Math.cos(a) * H.bulletSpeed, vy: Math.sin(a) * H.bulletSpeed, life: 0.9, dmg: H.bulletDamage, pierce: 0, owner: 'h', src: h, hit: [], color: '#9bd1ff' });
-      h.shootT = (H.shootCooldown + rand(0, 0.3)) * PS.shoot * ALLY_GUN[h.gun].rate; h.kick = 1;
+      h.shootT = (H.shootCooldown + rand(0, 0.3)) * PS.shoot * ALLY_GUN[h.gun].rate * (g.rallyT > 0 ? 0.45 : 1); h.kick = 1;
       if (h.noiseT <= 0) { emitNoise(g, h.x, h.y, 300); h.noiseT = 0.6; }
       if (--h.ammo <= 0) { h.reloadT = ALLY_GUN[h.gun].reload * rand(0.9, 1.3); if (Math.random() < 0.35) say(g, h.x, h.y - 22, pick(['Reloading!', 'Mag out!', 'Cover me!']), '#cfe6ff'); }
     }
@@ -483,14 +487,16 @@ function updateHumans(g, dt) {
     h.x += vx * dt; h.y += vy * dt;
     resolve(g, h);
     if (Math.abs(h.x - prevX - vx * dt) + Math.abs(h.y - prevY - vy * dt) > 0.5) h.side = -h.side; // bumped into something: try the other way round
+    if (h.pin) { h.x = h.pin.x; h.y = h.pin.y; }      // Rescue: stuck behind the barricade
   }
+  if (g.rallyT > 0) g.rallyT -= dt;
   // zombies (and Zanta) tag humans
   for (const h of g.humans) {
     if (h.dead || h.state !== 'active') continue;
     for (const z of enemies(g)) {
       if (!canTag(z)) continue;
       if ((z.x - h.x) ** 2 + (z.y - h.y) ** 2 < (z.r + h.r + (z.reach || 0)) ** 2) {
-        if (z.type === 'demon') { if (!h.possessed) possess(g, h, z); break; }
+        if (z.type === 'demon') { if (!h.possessed) { possess(g, h, z); g.demonDone = true; } break; }   // one possession and the Demon is gone
         if (z.boss === 'bfz' && z.stag > 0) { stunByNoodle(g, h); break; }   // staggered BFZ: stun, not tag
         tagHuman(g, h, false);
         if ((h.rogue || h.away) && g.phase === 1) squadSays(g, h, CONFIG.chatter.goneTagged, 0.6);

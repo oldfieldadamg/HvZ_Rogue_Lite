@@ -3,7 +3,7 @@
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const root = path.join(__dirname, '..');
-const files = ['config.js', 'game.js', 'ai.js', 'stages.js', 'vs.js', 'bosses.js'].filter((f) => fs.existsSync(path.join(root, f)));
+const files = ['config.js', 'game.js', 'ai.js', 'stages.js', 'vs.js', 'bosses.js', 'run.js', 'scenarios.js', 'cutscene.js', 'zdtm.js'].filter((f) => fs.existsSync(path.join(root, f)));
 const ctx = { console, Math, performance: { now: () => Date.now() } };
 vm.createContext(ctx);
 vm.runInContext(files.map((f) => fs.readFileSync(path.join(root, f), 'utf8')).join('\n;\n') + '\n;this.__x = { CONFIG, newGame, updateGame };', ctx);
@@ -376,9 +376,10 @@ const ZCOUNT = 34; run('CONFIG').zombies.count = ZCOUNT;
 // ---- special infected from the club list + Krampus ----
 {
   const C = run('CONFIG'), g = run('newGame()'); g.p.invuln = 999; g.zombies.length = 0; C.zombies.count = 0; g.t = 500;
+  g.krampusAt = Infinity; g.cut = null;   // no surprise Krampus visit (and its cutscene) during these checks
   // tank: one step and a swipe after every stun
   const tk = mkZ(g, g.p.x + 300, g.p.y, 'tank'); tk.state = 'active'; tk.stun = 0.02; step(g, 2 / 60);
-  check('a Tank always gets a swipe when its stun ends', tk.swipeT > 0, tk.swipeT);
+  check('a Tank always gets a swipe when its stun ends', tk.swipeT > 0, [tk.swipeT, tk.state, tk.stun, g.mode, !!g.cut, !!g.story, g.phase, typeof Run !== 'undefined' && !!Run.s].join(' '));
   g.zombies.length = 0;
   // sapper: darts do nothing, it cannot tag, it removes a piece of cover
   const sp = mkZ(g, g.p.x + 200, g.p.y, 'sapper'); sp.state = 'active'; sp.mode = 'hunt';
@@ -409,7 +410,7 @@ const ZCOUNT = 34; run('CONFIG').zombies.count = ZCOUNT;
   check('darts cannot touch Krampus', !run('enemies')(g).includes(k));
   const v = k.victim; let said = new Set(), carried = false;
   for (let i = 0; i < 60 * 30 && g.krampus; i++) { step(g, 1 / 60); if (v.state === 'snatched') carried = true; for (const f of g.floaters) said.add(f.text); }
-  check('Krampus grabs them and carries them off', carried && !g.krampus && v.state !== 'active', v.state);
+  check('Krampus grabs them and carries them off', carried && !g.krampus && v.state !== 'active', [v.state, carried, !!g.krampus, g.krampus && g.krampus.act, g.mode, !!g.cut].join(' '));
   check('...yelling about the naughty list, and they yell back', [...said].some((t) => /NAUGHTY|HORDE|SACK|NAUGHTY LIST|PRESENTS|HO HO/.test(t)) && [...said].some((t) => C.krampus.victim.includes(t)), [...said].filter((t) => /[A-Z]{4}/.test(t)).slice(0, 5).join(' / '));
   check('you are never the one taken', g.phase === 1);
   C.zombies.count = 120;
