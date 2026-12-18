@@ -1101,9 +1101,9 @@ function updateBullets(g, dt) {
             b.dead = true; break;
           }
         }
-        if (!b.dead && !b.deflected && g.phase === 2 && p.downed <= 0 && p.invuln <= 0 && (p.x - b.x) ** 2 + (p.y - b.y) ** 2 < (p.r + 4) ** 2) {
+        if (!b.dead && !b.deflected && g.phase === 2 && !p.needBase && p.invuln <= 0 && (p.x - b.x) ** 2 + (p.y - b.y) ** 2 < (p.r + 4) ** 2) {
           b.dead = true; p.hp -= H.bulletDamage;
-          if (p.hp <= 0) { p.downed = CONFIG.player.zombieDownedSec; say(g, p.x, p.y - 20, 'Shot down! Back in ' + p.downed + 's', '#ff8888'); }
+          if (p.hp <= 0) zombieOut(g, 'Shot!');
         }
       }
     }
@@ -1191,15 +1191,22 @@ function tagPlayer(g, byZanta) {
   }
 }
 
+// The zombie player is OUT (just turned, or shot): free to move, greyed out, can't tag, until they respawn
+function zombieOut(g, why) {
+  const p = g.p; p.needBase = true; p.hideT = 0; p.respT = 0; p.baseT = 0; p.hp = CONFIG.player.zombieHp; p.downed = 0;
+  say(g, p.x, p.y - 20, why + ' OUT - hide to respawn', '#ff8888'); sfx(g, 'stun');
+}
 function becomeZombie(g, byZanta) {
   const p = g.p, P = CONFIG.player;
   g.phase = 2; g.humanSec = g.t; g.turnedBy = byZanta ? 'zanta' : g.tagBy || 'unknown';
   p.antidote = false; p.armor = false;
   for (const k in p.eff) p.eff[k] = 0;
-  p.hp = P.zombieHp; p.downed = 1.5; p.invuln = 3; p.needBase = true; p.respT = 0; p.stunT = 0; sfx(g, 'tag'); buzz(g, 350);
+  p.hp = P.zombieHp; p.downed = 0; p.invuln = 0; p.needBase = true; p.hideT = 0; p.respT = 0; p.stunT = 0; p.carrying = null; sfx(g, 'tag'); buzz(g, 350);
   g.gems = []; g.presents = []; g.grenades = []; g.bullets = [];
-  if (g.story) {                                     // a run: turning ends it (after a beat, so you see it happen)
-    banner(g, 'TAGGED!  Your run is over...', '#7bdc7b', 3); g.storyEndT = 2.2; g.storyEndWhy = (byZanta ? 'Zanta' : nameTag(g.turnedBy)) + ' tagged you';
+  if (g.story) {                                     // a run: keep going as a zombie for points, or rage quit
+    g.storyEndWhy = (byZanta ? 'Zanta' : nameTag(g.turnedBy)) + ' tagged you';
+    if (g.scn && g.scn.carrying) { g.scn.carrying.state = 'ground'; g.scn.carrying = null; }
+    g.mode = 'turnpick'; g.turnpick = { t: 0 };
     return;
   }
   banner(g, (byZanta ? 'ZANTA TAGGED YOU! ' : 'TAGGED! ') + 'Get out of sight and far away, or hit RESPAWN AT BASE.', '#7bdc7b', 4);
@@ -1325,7 +1332,10 @@ function useSpecial(g, inp) {
     for (let i = 0; i < n; i++) { const a = i / n * 6.283; g.grenades.push({ x: p.x, y: p.y, tx: p.x + Math.cos(a) * 190 * Math.sqrt(pw), ty: p.y + Math.sin(a) * 190 * Math.sqrt(pw), life: 1.2, butter: sp.id === 'butter' || !!(g.char && g.char.butter) }); }
     confetti(g, p.x, p.y, 30, 240, 0.6, undefined, 0, sp.id === 'butter' ? ['#ffe680', '#fff4c0', '#f2c230'] : ['#ffffff', '#c8102e', '#9bd1ff']);
   } else if (sp.id === 'rally') {                    // Invictus: the squad forms up on you and lights them up
-    g.rallyT = 6 * Math.sqrt(pw);
+    g.rallyT = 6 * Math.sqrt(pw); g.rallyMax = g.rallyT;   // FORM VOLTRON: the squad is pulled into a tight ring on you
+    const ring = g.humans.filter((h) => !h.dead && h.state === 'active' && !h.trapped && !h.vip);
+    ring.forEach((h, i) => { h.rallySlot = i / Math.max(1, ring.length) * 6.283; });
+    g.rallyR = Math.max(54, ring.length * 34 / 6.283);   // shoulder to shoulder, however many there are
     for (const h of g.humans) if (!h.dead && h.state === 'active' && h.name && Math.random() < 0.5) say(g, h.x, h.y - 22, pick(CONFIG.chatter.rally), '#cfe6ff');
     confetti(g, p.x, p.y, 40, 260, 0.8, undefined, 0, ['#ffd166', '#3b9bff', '#ff3b3b', '#3dd9a0', '#ffffff']); shake(g, 4);
   } else if (sp.id === 'dual') {                     // OFD: two high-rate blasters, unlimited ammo
@@ -1389,7 +1399,7 @@ function grantSpecial(g) {
   }
   const choices = [];
   if (g.spLvl < SP.maxLevel) choices.push({ id: 'sp:up', title: g.special.name + ' Lv ' + (g.spLvl + 1), desc: 'Recharges ' + Math.round((1 - SP.cdPerLevel) * 100) + '% faster and hits ' + Math.round(SP.powerPerLevel * 100) + '% harder' });
-  const others = allSpecials().filter((s) => s.id !== g.special.id).sort(() => Math.random() - 0.5).slice(0, 3 - choices.length);
+  const others = allSpecials().filter((s) => s.id !== g.special.id && !CONFIG.specials.exclusive.includes(s.id)).sort(() => Math.random() - 0.5).slice(0, 3 - choices.length);
   for (const o of others) choices.push({ id: 'sp:' + o.id, title: 'Swap: ' + o.name, desc: o.desc + ' (keeps your level)' });
   if (!choices.length) { g.coins = (g.coins || 0) + 15; say(g, p.x, p.y - 30, 'Special maxed! +15 coins', '#ffd166'); return; }
   g.choices = choices; g.spChoice = true; g.mode = 'levelup'; sfx(g, 'level');
@@ -1478,7 +1488,7 @@ function updateHumanPlayer(g, dt, inp) {
   const [mvx, mvy] = groundMove(g, p, stunned ? 0 : inp.mx * sp, stunned ? 0 : inp.my * sp, dt);
   p.x += mvx * dt; p.y += mvy * dt;
   resolve(g, p);
-  if (inp.special && !stunned) useSpecial(g, inp);
+  if (inp.special && !stunned && !g.sweep) useSpecial(g, inp);
   if (g.char && g.char.armorRegen && !p.armor) {      // Invictus: the body armor grows back every minute
     p.armorT = (p.armorT || 0) + dt;
     if (p.armorT >= g.char.armorRegen) { p.armorT = 0; p.armor = true; say(g, p.x, p.y - 30, 'Armor back up!', '#9bb7ff'); sfx(g, 'pickup'); }
@@ -1498,7 +1508,7 @@ function updateHumanPlayer(g, dt, inp) {
   if (g.ammoLim) pickUpDarts(g, dt);
   pickUpSocks(g, dt);
   updatePresents(g, dt);
-  updateWeapons(g, dt, inp);
+  if (!g.sweep) updateWeapons(g, dt, inp);
 
   // contact with zombies / Zanta
   if (g.phase === 1) {
@@ -1518,12 +1528,7 @@ function updateHumanPlayer(g, dt, inp) {
 // ------------------------------------------------- player: phase 2 (zombie)
 function updateZombiePlayer(g, dt, inp) {
   const p = g.p, P = CONFIG.player;
-  p.invuln = Math.max(0, p.invuln - dt);
-  if (p.downed > 0) {
-    p.downed -= dt;
-    if (p.downed <= 0 && p.hp <= 0) { const pos = freeSpot(g, p.x, p.y, 500, 1400, p.r); p.x = pos.x; p.y = pos.y; p.hp = P.zombieHp; p.invuln = P.zombieInvulnSec; }
-    return;
-  }
+  p.invuln = Math.max(0, p.invuln - dt); p.downed = 0;
   const m = Math.hypot(inp.mx, inp.my);
   if (m > 0.05) { p.dx = inp.mx / m; p.dy = inp.my / m; }
   const [mvx, mvy] = groundMove(g, p, inp.mx * P.zombieSpeed, inp.my * P.zombieSpeed, dt);
@@ -1536,14 +1541,19 @@ function updateZombiePlayer(g, dt, inp) {
       if (p.baseT <= 0) { p.x = g.base.x; p.y = g.base.y; resolve(g, p); puff(g, p.x, p.y, '#6edc5a', 18, 160, 0.5); }
     }
     p.respT -= dt;
-    if (p.respT <= 0) {
-      p.respT = 0.2;
-      if (Math.hypot(p.x - g.base.x, p.y - g.base.y) < P.baseRadius || (!seenByHumans(g, p) && nearestHumanDist(g, p) >= P.respawnBodies * p.r * 2)) {
-        p.needBase = false; p.baseT = 0; p.invuln = Math.max(p.invuln, 1); say(g, p.x, p.y - 24, 'Respawned!', '#9be37b'); banner(g, 'RESPAWNED! Hunt the humans.', '#7bdc7b', 2.5); buzz(g, 60);
+    if (p.respT <= 0) {                              // OUT: hidden + far enough for a short countdown, or at the base
+      p.respT = 0.1;
+      p.seen = seenByHumans(g, p); p.farOk = nearestHumanDist(g, p) >= P.respawnBodies * p.r * 2;
+      const atBase = Math.hypot(p.x - g.base.x, p.y - g.base.y) < P.baseRadius;
+      p.hideT = atBase || (!p.seen && p.farOk) ? (p.hideT || 0) + 0.1 : 0;
+      if (p.hideT >= (atBase ? 0.1 : P.respawnHideSec || 1.5)) {
+        p.needBase = false; p.baseT = 0; p.hideT = 0; p.hp = P.zombieHp; p.invuln = Math.max(p.invuln, 1);
+        say(g, p.x, p.y - 24, 'BACK IN!', '#9be37b'); banner(g, 'BACK IN!  Hunt the humans.', '#7bdc7b', 2); buzz(g, 60); puff(g, p.x, p.y, '#6edc5a', 14, 140, 0.5);
       }
     }
     if (p.needBase) return;
   }
+  if (g.sweep) return;
   for (const h of g.humans) {
     if (h.dead || h.state !== 'active') continue;
     if ((h.x - p.x) ** 2 + (h.y - p.y) ** 2 < (h.r + p.r + P.zombieReach) ** 2) tagHuman(g, h, true);
@@ -1554,7 +1564,11 @@ function updateZombiePlayer(g, dt, inp) {
 function tagHuman(g, h, byPlayer) {
   h.state = 'tagged'; h.outT = CONFIG.humans.convertSec;
   const a = rand(0, 6.28); h.ox = Math.cos(a); h.oy = Math.sin(a);
-  if (byPlayer) { g.tally++; say(g, h.x, h.y - 16, 'TAGGED! +1', '#7bdc7b'); }
+  if (byPlayer) {
+    g.tally++;
+    if (g.story && typeof Run !== 'undefined' && Run.s) { const pts = CONFIG.story.score.zombieTag; Run.s.zTags = (Run.s.zTags || 0) + 1; Run.s.score += pts; say(g, h.x, h.y - 16, 'TAGGED! +' + pts, '#7bdc7b'); }
+    else say(g, h.x, h.y - 16, 'TAGGED! +1', '#7bdc7b');
+  }
   else say(g, h.x, h.y - 16, (h.name ? h.name + ': ' : '') + pick(['NOOO!', 'Avenge me!', 'Tell my mom I tried!', 'I had one dart left!', 'Ugh, fine.', 'Brainsss... wait, no']), '#ff9a9a');
 }
 
@@ -1709,6 +1723,11 @@ function updateGame(g, dt, inp) {
   if (g.mode === 'end') return;
   if (g.story && typeof storyUpdate === 'function') { storyUpdate(g, dt, inp); if (g.mode !== 'playing' || g.cut) return; }
   if (g.zdtm && typeof zdtmUpdate === 'function') { zdtmUpdate(g, dt, inp); if (g.mode !== 'playing') return; }
+  if (g.sweep) {                                     // dart sweep: blasters away, no fighting, just the scramble
+    updateZombies(g, dt); updateChatter(g, dt); updateFx(g, dt);
+    g.shake = Math.max(0, g.shake - dt * 22); g.zombies = g.zombies.filter((z) => !z.dead);
+    return;
+  }
   updateZombies(g, dt);
   updateZanta(g, dt);
   updateTurned(g, dt);

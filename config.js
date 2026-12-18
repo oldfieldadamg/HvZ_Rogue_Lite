@@ -38,6 +38,7 @@ const CONFIG = {
     },
     respawnBodies: 10,     // turned: respawn once out of every human's sight AND this many body lengths from the nearest one
     baseCallSec: 2,        // ...or press RESPAWN AT BASE (R) and you're back at the Zombie Base after this countdown
+    respawnHideSec: 1.5,   // OUT zombie player: this long hidden (out of sight + far away) to respawn
     baseRadius: 110,       // 'Zombie Base': a freshly turned player must reach it, or break line of sight from every human, before they can tag       // extra tag reach when you are the zombie
     zombieHp: 6,           // dart hits before being downed
     zombieDownedSec: 5,    // respawn delay when shot down by humans
@@ -258,6 +259,7 @@ const CONFIG = {
   // (first at 'firstSec'); the first one gives your character's signature move, later ones let you level it
   // up or swap it for another character's move.
   specials: {
+    exclusive: ['rally', 'butter', 'dual'],   // Invictus, DDW and OFD only: never offered to anyone else as a swap
     firstSec: 40, everySec: [75, 110], lifeSec: 120,
     maxLevel: 5,
     cdPerLevel: 0.85,      // each level: cooldown x0.85
@@ -295,7 +297,7 @@ const CONFIG = {
       // club specials
       { id: 'invictus', name: 'Invictus', cost: 1000, desc: 'Body armor that regrows every minute, +50% magazine (the Jolt holds 2), +2 squad-mates.',
         armorRegen: 60, mods: { mag: 1.5 }, start: { armor: true, allies: 2 },
-        special: { id: 'rally', name: 'Rally', cd: 18, shout: 'READY TO FORM VOLTRON!', desc: 'Your squad sprints to you and fires faster for 6 seconds.' } },
+        special: { id: 'rally', name: 'Rally', cd: 18, shout: 'READY TO FORM VOLTRON!', desc: 'FORM VOLTRON: your squad is pulled into a tight ring around you and fires faster for 6 seconds.' } },
       { id: 'ddw', name: 'DDW', cost: 1000, desc: 'Heavy: slower, but starts every stage in body armor. Short, slow sprints. Butter, not socks.',
         stageArmor: true, butter: true, sprintShout: 'Mead Squad!', mods: { speed: 0.9, stamina: 0.7, sprint: 0.88 }, start: { armor: true },
         special: { id: 'butter', name: 'Paula Zean', cd: 14, shout: 'PAULA ZEAN!', desc: 'Eight sticks of butter fly out all around you and stun like sock bombs.' } },
@@ -317,7 +319,13 @@ const CONFIG = {
     creds: { per: [15, 45, 90], max: 3, hardcoreMax: 1, hardcoreAt: 20 },
     credChests: [1, 2],    // hidden brown treasure chests per map, 1 Cred each
     krampusPerStage: 2,
-    score: { stage: 250, boss: 150, brain: 2, zdtmRound: 150, zdtmTag: 20 },
+    score: { stage: 250, boss: 150, brain: 2, zdtmRound: 150, zdtmTag: 20, zombieTag: 100 },   // zombieTag: each human you tag after you turned
+    bossMinSec: 240,       // the stage boss comes at the LATER of: objective done, and this many seconds into the stage
+    holdoutEvery: 18,      // objective done early: a wave this often until the boss arrives
+    holdoutN: 5,
+    hintEvery: 22,         // a squad-mate shouts what to do this often while the objective isn't moving
+    // the run's last act: SUPER DART SWEEEEEEP. Bonus = % of the map's darts you grab, capped.
+    superSweep: { sec: 10, magnetMult: 2.5, capPct: 15 },
     stages: [
       { kind: 'zdtm', map: 'warehouse', name: 'ZDTM' },
       { stage: 'park', tOff: 0, zcount: 24, scenarios: ['supply', 'rescue'], bosses: ['zena', 'gingerbread'],
@@ -521,7 +529,7 @@ const CONFIG = {
     joinUrl: 'oldfieldadamg.github.io/HvZ_Rogue_Lite',           // e.g. 'yourname.github.io/hvz' (blank = this page's address)
   },
 
-  version: 'V10',
+  version: 'V11',
 
   leaderboard: {
     stats: 1,               // also send anonymous run stats (no name) to <remoteUrl>/runs, for balancing: see ?stats

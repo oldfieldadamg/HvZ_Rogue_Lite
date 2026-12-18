@@ -80,11 +80,19 @@ function drawRunTop(ctx, g) {
     if (R.phase === 'pre') text(ctx, '' + Math.ceil(R.t), cx, UI.h * 0.42, 80, '#ffd166', 'center');
     return;
   }
-  const st = g.stage, S = Run.s;
-  text(ctx, 'STAGE ' + ((g.storyIdx || 0) + 1) + (narrow ? '' : ': ' + st.name.toUpperCase()), cx, 22 * s, narrow ? 16 : 20, '#ffd166', 'center');
-  const goal = typeof scnGoal === 'function' ? scnGoal(g) : '';
-  text(ctx, goal, cx, 46 * s, narrow ? 12 : 15, g.scnDone ? '#ff9a9a' : '#cfe6ff', 'center');
-  if (S) text(ctx, 'Score ' + S.score, cx, 66 * s, 11, 'rgba(255,209,102,0.85)', 'center', false);
+  const st = g.stage, S = Run.s, n = CONFIG.story.stages.length;
+  text(ctx, (narrow ? '' : 'STAGE ' + ((g.storyIdx || 0) + 1) + '/' + n + ': ') + st.name.toUpperCase(), cx, 20 * s, narrow ? 15 : 19, '#ffd166', 'center');
+  if (g.sweep) return;
+  const goal = typeof scnGoal === 'function' ? scnGoal(g) : '', prog = typeof scnProgress === 'function' ? scnProgress(g) : null;
+  // phones: the panel goes full width under the minimap and its buttons; wider screens: under the map name
+  const A = CONFIG.arena, oy = narrow ? 10 + 140 * s * A.height / A.width + 52 * s : 32 * s;
+  const pw = narrow ? UI.w - 24 : Math.min(460 * s, UI.w - 24), px = cx - pw / 2;
+  ctx.fillStyle = 'rgba(10,25,40,0.72)'; rrect(ctx, px, oy, pw, prog === null ? 26 * s : 34 * s, 8 * s); ctx.fill();
+  ctx.lineWidth = 2; ctx.strokeStyle = g.scnDone ? '#ff9a9a' : '#ffd166'; ctx.stroke();
+  text(ctx, (g.scnDone || narrow ? '' : 'OBJECTIVE: ') + goal, cx, oy + 13 * s, narrow ? 12 : 14, g.scnDone ? '#ff9a9a' : '#fff', 'center');
+  if (prog !== null) { ctx.fillStyle = 'rgba(255,255,255,0.15)'; ctx.fillRect(px + 8 * s, oy + 25 * s, pw - 16 * s, 5 * s); ctx.fillStyle = g.scnDone ? '#ff8a8a' : '#7bf0a0'; ctx.fillRect(px + 8 * s, oy + 25 * s, (pw - 16 * s) * clamp(prog, 0, 1), 5 * s); }
+  if (S) text(ctx, 'Score ' + S.score, cx, narrow ? oy + (prog === null ? 36 : 44) * s : 78 * s, 11, 'rgba(255,209,102,0.85)', 'center', false);
+  UI.runTopBottom = oy + 50 * s;
 }
 
 function drawRunHUD(ctx, g) {
@@ -124,9 +132,11 @@ function drawRunHUD(ctx, g) {
   }
   // dart sweep: big timer
   if (g.sweep) {
-    text(ctx, 'DART SWEEP!', UI.w / 2, UI.h * 0.2, 40, '#ffd166', 'center');
-    text(ctx, Math.ceil(g.sweep.t) + '', UI.w / 2, UI.h * 0.2 + 56 * s, 64, g.sweep.t < 3 ? '#ff6b6b' : '#fff', 'center');
-    text(ctx, g.sweep.got + ' darts', UI.w / 2, UI.h * 0.2 + 104 * s, 22, '#9bd1ff', 'center');
+    const W = g.sweep, sup = W.super, pct = W.total ? W.got / W.total * 100 : 0;
+    text(ctx, sup ? 'SUPER DART SWEEEEEEP!' : 'DART SWEEP!', UI.w / 2, UI.h * 0.2, sup ? 32 : 40, sup ? '#ff9ecb' : '#ffd166', 'center');
+    text(ctx, Math.ceil(W.t) + '', UI.w / 2, UI.h * 0.2 + 56 * s, 64, W.t < 3 ? '#ff6b6b' : '#fff', 'center');
+    text(ctx, W.got + ' darts' + (sup ? '  -  ' + Math.round(pct) + '% of the map  ->  +' + Math.round(Math.min(CONFIG.story.superSweep.capPct, pct)) + '% score' : ''), UI.w / 2, UI.h * 0.2 + 104 * s, sup ? 18 : 22, '#9bd1ff', 'center');
+    if (W.t > W.max - 4) text(ctx, sup ? 'Grab as many as you can - every one counts!' : 'Grab them before your squad does!', UI.w / 2, UI.h * 0.2 + 132 * s, 15, '#fff', 'center', false);
   }
   if (g.oneOfUsT !== undefined) text(ctx, 'ONE OF US!', UI.w / 2, UI.h * 0.42, 54, '#9be37b', 'center');
   // cutscene letterbox
@@ -227,11 +237,14 @@ function drawRunEnd(ctx, g) {
     rows.push(['Stages cleared', st.stages + '  x ' + CONFIG.story.score.stage]);
     rows.push(['Bosses beaten', st.bosses + '  x ' + CONFIG.story.score.boss]);
     rows.push(['Brains', st.brains + '  x ' + CONFIG.story.score.brain]);
+    if (st.zTags) rows.push(['Tags as a zombie', st.zTags + '  x ' + CONFIG.story.score.zombieTag]);
+    if (st.superSweep) rows.push(['Super sweep', st.superSweep.pct + '% of darts -> +' + st.superSweep.bonusPct + '%' + (st.superSweep.pct > CONFIG.story.superSweep.capPct ? ' (max)' : '') + ' = +' + st.superSweep.pts]);
     rows.push(['Time as a human', fmtTime(r.humanSec)]);
   } else if (zd) {
     rows.push(['Final score', TEAM.red.name + ' ' + zd.wins.red + ' - ' + zd.wins.blue + ' ' + TEAM.blue.name]);
     rows.push(['Your team', TEAM[zd.team].name]);
     rows.push(['Your tags', '' + zd.tags]);
+    if (zd.swept) rows.push(['Darts swept', zd.swept + '  (+1 each)']);
   }
   const lw = Math.min(420 * s, UI.w - 40);
   for (const [k, v] of rows) { text(ctx, k, cx - lw / 2, y, 16, '#cfe6ff', 'left', false); text(ctx, v, cx + lw / 2, y, 16, '#fff', 'right'); y += 26 * s; }
@@ -254,4 +267,64 @@ function drawZSetup(ctx) {
   [3, 5, 7].forEach((n, i) => button(ctx, 'zbo:' + n, 'BEST OF ' + n, cx, UI.h * 0.42 + i * 64 * s, 240, 52, i === 0 ? CONFIG.theme.red : '#5a1a6a'));
   text(ctx, 'Maps: ' + CONFIG.zdtm.maps.map((m) => stageById(m).name).join(', '), cx, UI.h * 0.42 + 190 * s, 12, '#9fc4e8', 'center', false);
   button(ctx, 'title', 'BACK', cx, UI.h - 50 * s, 200, 46, '#33506b');
+}
+
+// ZDTM > Park War > Mall Parking Lot > Candy Cane Forest, the current stage lit
+function drawRunStrip(ctx, y, cur) {
+  const s = UI.s, L = CONFIG.story.stages, n = L.length, w = Math.min(UI.w - 30, 560 * s), step = w / n, x0 = UI.w / 2 - w / 2;
+  L.forEach((d, i) => {
+    const x = x0 + step * (i + 0.5), on = i === cur, done = i < cur, name = d.kind === 'zdtm' ? 'ZDTM' : stageById(d.stage).name;
+    if (i < n - 1) { ctx.fillStyle = done ? '#7bf0a0' : 'rgba(255,255,255,0.25)'; ctx.fillRect(x + 12 * s, y - 2 * s, step - 24 * s, 4 * s); }
+    ctx.beginPath(); ctx.arc(x, y, (on ? 11 : 8) * s, 0, 6.3); ctx.fillStyle = on ? '#ffd166' : done ? '#7bf0a0' : '#3a4656'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; ctx.stroke();
+    text(ctx, '' + (i + 1), x, y + 1, on ? 12 : 10, on || done ? '#10202e' : '#cfe6ff', 'center');
+    wrapText(ctx, name, x, y + 22 * s, step - 6 * s, 11 * s, on ? '#ffd166' : '#9fc4e8');
+  });
+}
+// Stage start: the map, the objective, the run so far
+function drawBrief(ctx, g) {
+  const s = UI.s, cx = UI.w / 2, S = g.scn, C = S ? CONFIG.scenarios[S.id] : null, pw = Math.min(UI.w - 24, 520 * s);
+  ctx.fillStyle = 'rgba(8,20,35,0.9)'; ctx.fillRect(0, 0, UI.w, UI.h);
+  drawRunStrip(ctx, 46 * s, g.storyIdx || 0);
+  let y = 120 * s;
+  text(ctx, 'STAGE ' + ((g.storyIdx || 0) + 1), cx, y, 18, '#9fc4e8', 'center'); y += 34 * s;
+  text(ctx, g.stage.name.toUpperCase(), cx, y, 34, '#ffd166', 'center'); y += 50 * s;
+  if (C) {
+    ctx.fillStyle = 'rgba(255,255,255,0.08)'; rrect(ctx, cx - pw / 2, y - 18 * s, pw, 150 * s, 12 * s); ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#ffd166'; ctx.stroke();
+    text(ctx, 'OBJECTIVE: ' + C.name.toUpperCase(), cx, y + 4 * s, 20, '#fff', 'center'); y += 34 * s;
+    wrapText(ctx, C.goal, cx, y, pw - 30 * s, 15 * s, '#cfe6ff'); y += 44 * s;
+    wrapText(ctx, 'Follow the yellow arrow. Finish the objective, survive until the boss shows up (about 4 minutes in), then beat the boss to clear the stage.', cx, y, pw - 30 * s, 12 * s, '#9fc4e8');
+    y += 70 * s;
+  }
+  const sq = g.humans.filter((h) => !h.dead && h.state === 'active' && !h.trapped && !h.vip).length;
+  text(ctx, 'Squad: ' + sq + '   |   Score so far: ' + (Run.s ? Run.s.score : 0) + '   |   Z Creds: ' + (Run.s ? Run.s.creds : 0), cx, y, 13, '#cfe6ff', 'center', false);
+  if (g.brief.t > 0.5) button(ctx, 'briefgo', "LET'S GO!", cx, UI.h - 50 * s, 240, 56, CONFIG.theme.red);
+}
+// The boss is down: STAGE CLEAR
+function drawClear(ctx, g) {
+  const s = UI.s, cx = UI.w / 2, c = g.clear, pop = clamp(c.t / 0.3, 0, 1);
+  ctx.fillStyle = 'rgba(8,20,35,0.85)'; ctx.fillRect(0, 0, UI.w, UI.h);
+  drawRunStrip(ctx, 46 * s, (g.storyIdx || 0) + (c.turned ? 0 : 1));
+  let y = UI.h * 0.24;
+  ctx.globalAlpha = pop; text(ctx, 'STAGE CLEAR!', cx, y, 46 * (0.7 + 0.3 * pop), '#ffd166', 'center'); ctx.globalAlpha = 1; y += 50 * s;
+  text(ctx, g.stage.name, cx, y, 18, '#cfe6ff', 'center'); y += 40 * s;
+  const lw = Math.min(380 * s, UI.w - 40);
+  for (const [k, v] of [['Objective', c.scn + '  done'], ['Boss beaten', c.boss], ['Zombies tagged out', '' + c.kills], ['Hidden chests found', '' + c.chests], ['Stage + boss points', '+' + c.pts]]) {
+    text(ctx, k, cx - lw / 2, y, 15, '#cfe6ff', 'left', false); text(ctx, v, cx + lw / 2, y, 15, '#fff', 'right'); y += 26 * s;
+  }
+  y += 14 * s;
+  const next = c.turned || c.last ? null : CONFIG.story.stages[(g.storyIdx || 0) + 1];
+  text(ctx, next ? 'Next: dart sweep, the shop, then ' + stageById(next.stage).name : c.turned ? 'Your squad did it without you!' : 'That was the last stage!', cx, y, 15, '#7bf0a0', 'center');
+  if (c.t > 0.8) button(ctx, 'clearok', next ? 'DART SWEEP  >' : 'FINISH  >', cx, UI.h - 50 * s, 240, 56, CONFIG.theme.green);
+}
+// Tagged in a run: keep playing as a zombie, or call it
+function drawTurnPick(ctx, g) {
+  const s = UI.s, cx = UI.w / 2, k = g.turnpick ? g.turnpick.t : 1;
+  ctx.fillStyle = 'rgba(20,40,20,' + Math.min(0.85, k * 2) + ')'; ctx.fillRect(0, 0, UI.w, UI.h);
+  text(ctx, 'TAGGED!', cx, UI.h * 0.22, 54, '#7bdc7b', 'center');
+  text(ctx, g.storyEndWhy || 'You were tagged', cx, UI.h * 0.22 + 46 * s, 16, '#eaffea', 'center', false);
+  wrapText(ctx, 'Keep playing as a zombie: +' + CONFIG.story.score.zombieTag + ' for every human you tag. Your squad plays out this stage without you, then the run ends. Either way, a SUPER DART SWEEEEEEP finishes the run.', cx, UI.h * 0.22 + 84 * s, Math.min(UI.w - 40, 460 * s), 13 * s, '#cfe6ff');
+  if (k > 0.6) {
+    button(ctx, 'zcont', 'CONTINUE AS ZOMBIE', cx, UI.h * 0.6, 280, 56, '#2c6e49');
+    button(ctx, 'ragequit', 'RAGE QUIT', cx, UI.h * 0.6 + 70 * s, 200, 46, CONFIG.theme.red);
+  }
 }

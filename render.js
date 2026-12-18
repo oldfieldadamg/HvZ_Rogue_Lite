@@ -197,6 +197,7 @@ function shade(ctx, x, y, r) {
 }
 // Arms holding a foam blaster out front.
 function armsGun(ctx, x, y, r, a, sleeve, moab, band, noArms, gun, kick) {
+  if (UI.noGuns) return;                             // dart sweep: blasters are put away
   const c = Math.cos(a), s = Math.sin(a), px = -s, py = c;
   ctx.lineCap = 'round'; ctx.lineWidth = r * 0.34; ctx.strokeStyle = sleeve;
   if (!noArms) for (const k of [-1, 1]) { ctx.beginPath(); ctx.moveTo(x + px * k * r * 0.8, y + py * k * r * 0.8); ctx.lineTo(x + c * r * 1.15 + px * k * r * 0.2, y + s * r * 1.15 + py * k * r * 0.2); ctx.stroke(); }
@@ -297,6 +298,34 @@ function drawObstacle(ctx, o, t) {
 }
 
 // Foam dart: red body, green tip. len = total length in world px.
+// Invictus FORM VOLTRON: five lions' colours spin around him, with magnet lines to the squad
+const VOLTRON = ['#1a1a1a', '#e0262b', '#2ecc40', '#2b6dff', '#ffd400'];
+function drawVoltronAura(ctx, g, p, t) {
+  const k = clamp(g.rallyT / 0.4, 0, 1) * clamp(((g.rallyMax || 6) - g.rallyT) / 0.25 + 0.3, 0, 1), R = 40 + Math.sin(t * 6) * 3;
+  ctx.save(); ctx.globalAlpha = 0.55 * k;
+  for (const h of g.humans) if (!h.dead && h.state === 'active' && h.rallySlot !== undefined && Math.hypot(h.x - p.x, h.y - p.y) < 500) {
+    const ci = Math.floor(h.rallySlot * 5 / 6.283) % 5; ctx.strokeStyle = ci === 0 ? '#9aa3ad' : VOLTRON[ci];
+    ctx.lineWidth = 2; ctx.setLineDash([4, 6]); ctx.lineDashOffset = -t * 40;
+    ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(h.x, h.y); ctx.stroke();
+  }
+  ctx.setLineDash([]); ctx.lineCap = 'round';
+  for (let i = 0; i < 5; i++) {                       // five spinning arcs: black, red, green, blue, yellow
+    const a0 = t * 2.4 + i * 1.2566;
+    ctx.globalAlpha = 0.85 * k; ctx.lineWidth = 7; ctx.strokeStyle = VOLTRON[i];
+    ctx.beginPath(); ctx.arc(p.x, p.y, R, a0, a0 + 0.95); ctx.stroke();
+    ctx.globalAlpha = 0.35 * k; ctx.lineWidth = 14; ctx.beginPath(); ctx.arc(p.x, p.y, R, a0 + 0.2, a0 + 0.75); ctx.stroke();
+  }
+  ctx.globalAlpha = 0.18 * k; ctx.fillStyle = '#ffd400'; ctx.beginPath(); ctx.arc(p.x, p.y, R - 6, 0, 6.3); ctx.fill();
+  ctx.restore();
+}
+// ZDTM: a coloured ring on the ground under each human (brighter, doubled for your own team)
+function teamRing(ctx, x, y, r, team, mine, t) {
+  const col = TEAM[team].color;
+  ctx.globalAlpha = mine ? 0.9 : 0.6; ctx.strokeStyle = col; ctx.lineWidth = mine ? 3 : 2;
+  ctx.beginPath(); ctx.ellipse(x, y + r * 0.75, r * 1.15, r * 0.5, 0, 0, 6.3); ctx.stroke();
+  if (mine) { ctx.globalAlpha = 0.35 + 0.15 * Math.sin(t * 4); ctx.beginPath(); ctx.ellipse(x, y + r * 0.75, r * 1.45, r * 0.65, 0, 0, 6.3); ctx.stroke(); }
+  ctx.globalAlpha = 1;
+}
 function dartShape(ctx, x, y, a, len) {
   len = len || CONFIG.darts.length;
   const c = Math.cos(a), sn = Math.sin(a), h = len / 2, tip = len * 0.3;
@@ -364,7 +393,7 @@ function applyLighting(ctx, g, t, vis) {
   for (const zb of g.zombies) if (vis(zb.x, zb.y, 40)) hole(zb.x, zb.y, zb.state === 'planted' ? 120 : 36, zb.state === 'planted' ? 0.9 : zb.tucked ? 0.08 : 0.4);
   if (g.zanta) hole(g.zanta.x, g.zanta.y, 190, 0.95);
   if (g.bosses) for (const b of g.bosses) if (!b.hidden && vis(b.x, b.y, 150)) hole(b.x, b.y, 150, 0.9);
-  if (g.ammoLim) for (const d of g.darts) if (d.mine && vis(d.x, d.y, 20)) hole(d.x, d.y, 16, 0.5);   // spent darts glint
+  if (g.ammoLim || g.zdtm || g.sweep) for (const d of g.darts) if ((d.mine || g.zdtm || g.sweep) && vis(d.x, d.y, 20)) hole(d.x, d.y, 16, 0.5);   // spent darts glint (ZDTM and sweeps: every dart)
   for (const bl of g.blasts) hole(bl.x, bl.y, bl.r * 2.2, 0.9 * (bl.t / bl.max));
   lc.globalAlpha = 1; lc.globalCompositeOperation = 'source-over';
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(lightCanvas, 0, 0);
@@ -643,7 +672,13 @@ function drawWorld(ctx, g) {
   }
   for (const d of g.darts) if (vis(d.x, d.y, 10)) {
     if (d.ball) { disc(ctx, d.x, d.y, 3.2, '#ffe600', '#a38900'); }
-    else dartShape(ctx, d.x, d.y, d.a);
+    else {
+      if (g.zdtm) {                                      // ZDTM floors are dark: a pale rim so darts on the ground stand out
+        const L = CONFIG.darts.length / 2 + 1.5; ctx.lineCap = 'round'; ctx.lineWidth = CONFIG.darts.width + 3; ctx.strokeStyle = 'rgba(255,255,230,0.6)';
+        ctx.beginPath(); ctx.moveTo(d.x - Math.cos(d.a) * L, d.y - Math.sin(d.a) * L); ctx.lineTo(d.x + Math.cos(d.a) * L, d.y + Math.sin(d.a) * L); ctx.stroke();
+      }
+      dartShape(ctx, d.x, d.y, d.a);
+    }
   }
   for (const pr of g.presents) if (vis(pr.x, pr.y, 30)) drawPresent(ctx, pr);
   if (g.sockDrops) for (const sd of g.sockDrops) if (vis(sd.x, sd.y, 20)) {      // your thrown socks, waiting to be picked up
@@ -660,6 +695,7 @@ function drawWorld(ctx, g) {
     ctx.globalAlpha = h.state === 'tagged' ? 0.5 : 1;
     if (h.possessed) { ctx.fillStyle = 'rgba(176,77,255,' + (0.35 + 0.2 * Math.sin(t * 12)) + ')'; ctx.beginPath(); ctx.arc(h.x, h.y - 6, h.r + 10, 0, 6.3); ctx.fill(); }
     if (h.state !== 'snatched') shadow(ctx, h.x, h.y, h.r);
+    if (g.zdtm && h.team && h.state === 'active') teamRing(ctx, h.x, h.y, h.r, h.team, h.team === g.p.team && g.phase === 1, t);
     if (CONFIG.visual.sprites) {
       const behind = Math.sin(h.face || 0) < -0.4, gun = h.gun || 'outlaw', kk = Math.max(0, (h.kick || 0));
       if (h.vip) { ctx.strokeStyle = 'rgba(255,209,102,' + (0.6 + 0.3 * Math.sin(t * 5)) + ')'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(h.x, h.y, h.r + 7, 0, 6.3); ctx.stroke(); }
@@ -686,7 +722,9 @@ function drawWorld(ctx, g) {
       gr.addColorStop(0, 'rgba(80,220,255,0.9)'); gr.addColorStop(1, 'rgba(80,220,255,0)');
       ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(p.x, p.y, pulse + 14, 0, 6.3); ctx.fill();
     }
+    if (g.rallyT > 0) drawVoltronAura(ctx, g, p, t);
     shadow(ctx, p.x, p.y, p.r);
+    if (g.zdtm && p.team) teamRing(ctx, p.x, p.y, p.r, p.team, true, t);
     const pa = p.aimT > 0 ? p.aim : Math.atan2(p.dy, p.dx), moab = CONFIG.blasters[p.blaster].id === 'moab';
     if (CONFIG.visual.sprites) {
       const gun = isNinja(g) ? null : CONFIG.blasters[p.blaster].id, behind = Math.sin(pa) < -0.4;
@@ -721,15 +759,19 @@ function drawWorld(ctx, g) {
       }
     }
   } else {
-    if (p.downed > 0 || (p.invuln > 0 && Math.floor(t * 12) % 2)) ctx.globalAlpha = 0.4;
+    const out = p.needBase && !g.sweep;                 // OUT: a grey ghost until you respawn
+    if (out) ctx.globalAlpha = 0.45 + 0.1 * Math.sin(t * 5); else if (p.invuln > 0 && Math.floor(t * 12) % 2) ctx.globalAlpha = 0.4;
     shadow(ctx, p.x, p.y, p.r);
-    zombieArms(ctx, { x: p.x, y: p.y, r: p.r + 2 }, Math.atan2(p.dy, p.dx), '#8fd14f');
-    if (CONFIG.visual.sprites) Sprites.zombie(ctx, p, 'basic', Math.atan2(p.dy, p.dx), { skin: '#8fd14f', band: g.zdtm ? p.team : null });
+    zombieArms(ctx, { x: p.x, y: p.y, r: p.r + 2 }, Math.atan2(p.dy, p.dx), out ? '#9aa3ad' : '#8fd14f');
+    if (CONFIG.visual.sprites) Sprites.zombie(ctx, p, 'basic', Math.atan2(p.dy, p.dx), { skin: '#8fd14f', band: g.zdtm ? p.team : null, out });
+    if (out && p.hideT > 0) {                           // the respawn countdown ring
+      const k = clamp(p.hideT / (CONFIG.player.respawnHideSec || 1.5), 0, 1); ctx.globalAlpha = 1;
+      ctx.strokeStyle = '#7bdc7b'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(p.x, p.y, p.r + 10, -Math.PI / 2, -Math.PI / 2 + 6.283 * k); ctx.stroke();
+    }
     else {
     disc(ctx, p.x, p.y, p.r + 2, '#8fd14f', '#fff'); shade(ctx, p.x, p.y, p.r + 2); hat(ctx, p.x, p.y - p.r * 0.2, p.r * 0.9);
     disc(ctx, p.x - 4, p.y - 1, 2.2, '#111'); disc(ctx, p.x + 4, p.y - 1, 2.2, '#111');
     }
-    if (p.downed > 0 && p.hp <= 0) { ctx.globalAlpha = 1; ctx.fillStyle = '#fff'; ctx.font = 'bold 18px system-ui'; ctx.textAlign = 'center'; ctx.fillText(Math.ceil(p.downed) + '', p.x, p.y - 30); }
   }
   ctx.restore();
   p.x = realPX; p.y = realPY;
@@ -801,10 +843,16 @@ function drawHUD(ctx, g, showDebug) {
   const phaseLabel = narrow ? (g.phase === 1 ? (over ? 'Beat Zanta!' : 'Survive!') + '  Allies ' + alive : 'Tagged ' + g.tally + '  Left ' + alive)
     : g.phase === 1 ? (over ? 'Defeat Zanta to win!' : 'HUMAN - survive!') + '   Allies: ' + alive : 'ZOMBIE - hunt the humans! Tagged: ' + g.tally + '   Left: ' + alive;
   if (!g.story && !g.zdtm) text(ctx, phaseLabel, UI.w / 2, 50 * s, narrow ? 12 : 14, g.phase === 1 ? '#cfe6ff' : '#9be37b', 'center');
-  if (g.phase === 2 && g.p.needBase) {
-    const bx = g.base.x - g.p.x, by = g.base.y - g.p.y, a = Math.atan2(by, bx), pulse = 0.6 + 0.4 * Math.sin(performance.now() / 180);
-    const far = Math.round(nearestHumanDist(g, g.p) / (g.p.r * 2)), needFar = CONFIG.player.respawnBodies;
-    text(ctx, g.p.baseT > 0 ? 'Back to base in ' + g.p.baseT.toFixed(1) + 's' : (narrow ? 'Hide ' + Math.min(far, needFar) + '/' + needFar + ' lengths away, or ' + (Input.isTouch ? 'tap BASE' : 'press R') : 'Get out of sight and ' + needFar + ' body lengths away (' + Math.min(far, needFar) + '/' + needFar + '), or press R to respawn at base'), UI.w / 2, 72 * s, narrow ? 13 : 15, '#ffd166', 'center');
+  if (g.phase === 2 && g.p.needBase && !g.sweep) {
+    const P2 = g.p, bx = g.base.x - P2.x, by = g.base.y - P2.y, a = Math.atan2(by, bx), pulse = 0.6 + 0.4 * Math.sin(performance.now() / 180);
+    const far = Math.round(nearestHumanDist(g, P2) / (P2.r * 2)), needFar = CONFIG.player.respawnBodies;
+    const status = P2.baseT > 0 ? 'Back to base in ' + P2.baseT.toFixed(1) + 's'
+      : P2.hideT > 0 ? 'Respawning ' + Math.max(0, (CONFIG.player.respawnHideSec || 1.5) - P2.hideT).toFixed(1) + '...'
+      : P2.seen ? 'A human can see you - get behind cover'
+      : !P2.farOk ? 'Too close - get ' + needFar + ' body lengths away (' + Math.min(far, needFar) + '/' + needFar + ')' : 'Hold still out of sight...';
+    const oy0 = narrow ? Math.max(UI.runTopBottom || 0, 160 * s) + 14 * s : (g.story || g.zdtm ? 100 : 72) * s;
+    text(ctx, 'OUT', UI.w / 2, oy0, 22, '#ff8888', 'center');
+    text(ctx, status + (P2.baseT > 0 ? '' : narrow ? '' : '   (or ' + (Input.isTouch ? 'tap BASE' : 'press R') + ' for the base)'), UI.w / 2, oy0 + 22 * s, narrow ? 13 : 15, '#ffd166', 'center');
     ctx.save(); ctx.translate(UI.w / 2 + Math.cos(a) * 70 * s, 110 * s + Math.sin(a) * 28 * s); ctx.rotate(a); ctx.globalAlpha = pulse;
     ctx.fillStyle = '#7bdc7b'; ctx.beginPath(); ctx.moveTo(14 * s, 0); ctx.lineTo(-8 * s, -9 * s); ctx.lineTo(-8 * s, 9 * s); ctx.fill(); ctx.restore();
   }
@@ -834,8 +882,6 @@ function drawHUD(ctx, g, showDebug) {
     for (const k in p.eff) if (p.eff[k] > 0) { text(ctx, labels[k] + ' ' + Math.ceil(p.eff[k]) + 's', 12, ey, 14, k === 'cloak' ? '#4dd2ff' : '#ffd166'); ey += 20 * s; }
     if (p.martyrT > 0) { text(ctx, 'MARTYR ' + Math.ceil(p.martyrT) + 's', 12, ey, 16, '#ff6b6b'); ey += 20 * s; }
     if (p.dualT > 0) { text(ctx, 'OFDEEZ NUTS ' + Math.ceil(p.dualT) + 's', 12, ey, 14, '#ff7a1a'); ey += 20 * s; }
-  } else if (p.downed > 0 && p.hp <= 0) {
-    text(ctx, 'Shot down! Respawning in ' + Math.ceil(p.downed) + 's', UI.w / 2, UI.h * 0.78, 20, '#ff8888', 'center');
   } else {
     text(ctx, 'Zombie HP', 12, 20 * s, 14, '#fff');
     for (let i = 0; i < CONFIG.player.zombieHp; i++) { ctx.fillStyle = i < p.hp ? '#8fd14f' : 'rgba(255,255,255,0.2)'; ctx.fillRect(12 + i * 18 * s, 32 * s, 14 * s, 10 * s); }
@@ -917,7 +963,7 @@ function drawHUD(ctx, g, showDebug) {
       drawIcon(ctx, 'sock', kx, ky, kr * 1.05);
       text(ctx, 'SOCK ' + g.p.socks + '/' + sockCarry(g) + (g.p.bonusSocks ? ' +' + g.p.bonusSocks : ''), kx, ky + kr + 9 * s, 12, has ? '#ffffff' : '#ffd166', 'center');
     } else Input.sockBtn.r = 0;
-    if (g.phase === 2 && g.p.needBase && !(g.p.downed > 0)) {     // RESPAWN AT BASE
+    if (g.phase === 2 && g.p.needBase && !g.sweep) {     // RESPAWN AT BASE
       const br = r * 0.85, busy = g.p.baseT > 0;
       Input.baseBtn.x = fx; Input.baseBtn.y = fy; Input.baseBtn.r = br;
       ctx.beginPath(); ctx.arc(fx, fy, br, 0, 6.3); ctx.fillStyle = busy ? 'rgba(110,220,90,0.85)' : 'rgba(46,120,50,0.7)'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#fff'; ctx.stroke();
@@ -1029,7 +1075,7 @@ function drawSettings(ctx, hasGame) {
   const items = [];
   let y = 0;
   Settings.defs.forEach((d, i) => {
-    if (d.needsGame && !hasGame) return;
+    if (d.needsGame) return;                         // the old debug actions live in the ?dev panel now
     const h = d.group ? headH : rowH;
     items.push({ d, i, y, h }); y += h;
   });

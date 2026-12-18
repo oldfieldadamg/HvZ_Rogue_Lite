@@ -3,6 +3,19 @@
 // returning players see a "WHAT'S NEW" popup once per new version (title screen), and can reopen it any time.
 
 const CHANGELOG = [
+  { v: 'V11', date: '2026-12-17', title: 'Clearer stages, play on as a zombie', items: [
+    'Each stage opens with a briefing card. An objective bar with progress sits at the top, and your squad shouts tips.',
+    'The boss comes once the objective is done AND 4 minutes have passed. Finish early and you hold out against waves.',
+    'STAGE CLEAR card after each boss, with a run map: ZDTM > Park War > Mall Parking Lot > Candy Cane Forest.',
+    'Tagged in a run? CONTINUE AS ZOMBIE (+100 a tag) or RAGE QUIT.',
+    'Every run ends with the SUPER DART SWEEEEEEP: up to +15% score.',
+    'Dart sweeps: blasters away, nobody fires, nobody stays stunned.',
+    'Zombie respawn: you are OUT (grey) and can move at once. Hide out of sight to get BACK IN.',
+    'ZDTM: rounds run until everyone turns or time is up; last human standing wins it. Team vests, rings and name tags. Darts on the floor glint.',
+    'Rally, Paula Zean and OFDeez Nuts belong to Invictus, DDW and OFD only. New colours for all three.',
+    'Invictus FORM VOLTRON: the squad snaps into a ring around him inside a five-colour aura.',
+    'Character cards fit on phones. The phone mute switch now mutes the game.',
+  ] },
   { v: 'V10', date: '2026-12-17', title: 'The Run, ZDTM, the shop', items: [
     'PLAY RUN: a ZDTM match, then 3 stages (Park War, Mall Parking Lot, Candy Cane Forest). Each stage has an objective and a hidden boss.',
     'Objectives: Supply Run, Rescue, Escort, Hold the Line, Extraction, Signal Fires. Fail one and it is ONE OF US.',

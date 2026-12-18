@@ -88,8 +88,13 @@ function storyInit(g) {
   const id = pick(S.scenarios);
   if (typeof scnStart === 'function') scnStart(g, id);
   const st = g.stage;
-  g.stageIntroT = 0.3;
-  banner(g, 'STAGE ' + (S.idx + 1) + ': ' + st.name.toUpperCase() + '  -  ' + (g.scn ? CONFIG.scenarios[g.scn.id].name.toUpperCase() : ''), '#ffd166', 4.5);
+  g.stageIntroT = 0.3; g.hintT = CONFIG.story.hintEvery;
+  g.mode = 'brief'; g.brief = { t: 0 };              // the stage briefing card: map, objective, the run so far
+}
+function closeBrief(g) {
+  if (g.mode !== 'brief' || g.brief.t < 0.5) return;
+  g.brief = null; g.mode = 'playing';
+  banner(g, 'STAGE ' + (g.story.idx + 1) + ': ' + g.stage.name.toUpperCase() + '  -  ' + (g.scn ? CONFIG.scenarios[g.scn.id].name.toUpperCase() : ''), '#ffd166', 3.5);
 }
 
 // 1-2 brown treasure chests hidden somewhere on every map: one Z Cred each
@@ -125,22 +130,46 @@ function storyUpdate(g, dt, inp) {
   updateCredChests(g);
   if (g.sweep) { updateSweep(g, dt); return; }
   if (g.sweepDelay !== undefined) { g.sweepDelay -= dt; if (g.sweepDelay <= 0) { g.sweepDelay = undefined; startSweep(g); } return; }
+  const SY = CONFIG.story;
   if (!g.scnDone) {
     const r = typeof scnUpdate === 'function' ? scnUpdate(g, dt, inp) : null;
-    if (r === 'done') {
-      g.scnDone = true; g.bossDelay = 2.5; sfx(g, 'win');
-      banner(g, 'OBJECTIVE COMPLETE!  Something big is coming...', '#7bf0a0', 3);
-    } else if (r && r.fail) scnFail(g, r.why, r.at);
-  } else if (g.bossDelay !== undefined) {
-    g.bossDelay -= dt;
-    if (g.bossDelay <= 0) { g.bossDelay = undefined; spawnStageBoss(g); }
-  } else if (g.stageBossOn && !g.stageDone && stageBossDead(g)) stageClear(g);
+    if (r === 'done') objectiveDone(g);
+    else if (r && r.fail) { scnFail(g, r.why, r.at); return; }
+    else if (g.phase === 2 && g.t >= SY.bossMinSec) objectiveDone(g, true);   // you turned: the squad still gets its boss fight
+    else scnHint(g, dt);
+  } else if (!g.stageBossOn) {
+    if (g.t >= g.bossAt) spawnStageBoss(g);
+    else {                                           // objective done early: hold out until the boss arrives
+      g.holdT = (g.holdT || 0) - dt;
+      if (g.holdT <= 0) { g.holdT = SY.holdoutEvery; scnWave(g, g.p.x, g.p.y, SY.holdoutN, 600, 820); }
+    }
+  } else if (!g.stageDone && stageBossDead(g)) stageClear(g);
+  if (g.phase === 2 && g.mode === 'playing' && !g.stageDone && !g.humans.some((h) => !h.dead && h.state === 'active')) {
+    storyOver(g, false, 'Every human was turned');  // you kept going as a zombie until the end
+    return;
+  }
   finalStandCheck(g, dt);
+}
+// The objective is done: the boss comes at the LATER of now (+ a beat) and minute 4.
+function objectiveDone(g, quiet) {
+  g.scnDone = true; g.bossAt = Math.max(g.t + 2.5, CONFIG.story.bossMinSec); g.holdT = 6;
+  if (quiet) return;
+  sfx(g, 'win');
+  banner(g, g.bossAt - g.t > 5 ? 'OBJECTIVE COMPLETE!  Now hold out - something big is coming...' : 'OBJECTIVE COMPLETE!  Something big is coming...', '#7bf0a0', 3.5);
+}
+// Every so often a squad-mate shouts what to do (only while nothing's moving on the objective)
+function scnHint(g, dt) {
+  g.hintT = (g.hintT || 0) - dt;
+  if (g.hintT > 0 || g.phase !== 1 || typeof scnHintLine !== 'function') return;
+  g.hintT = CONFIG.story.hintEvery;
+  const line = scnHintLine(g); if (!line) return;
+  const h = g.humans.filter((m) => !m.dead && m.state === 'active' && m.name && !m.trapped).sort((a, b) => (a.x - g.p.x) ** 2 + (a.y - g.p.y) ** 2 - (b.x - g.p.x) ** 2 - (b.y - g.p.y) ** 2)[0];
+  if (h) say(g, h.x, h.y - 24, h.name + ': ' + line, '#ffd166');
 }
 
 // Isaac-style: the boss is drawn from the stage's pool, never announced in advance.
 function spawnStageBoss(g) {
-  const id = pick(g.story.bosses);
+  const id = g.devBoss || pick(g.story.bosses);
   g.stageBossId = id; g.stageBossOn = true;
   if (id === 'zanta') spawnZanta(g);
   else if (id === 'oz') spawnOZ(g, { stageBoss: true });
@@ -155,20 +184,32 @@ function stageClear(g) {
   const s = Run.s, SC = CONFIG.story.score;
   g.stageDone = true; g.bossMusic = false;
   if (s) { s.stages++; s.bosses++; s.score += SC.stage + SC.boss; }
-  banner(g, 'STAGE CLEAR!  +' + (SC.stage + SC.boss) + ' points', '#ffd166', 3); sfx(g, 'evolve'); buzz(g, 120);
+  sfx(g, 'evolve'); buzz(g, 120);
   confetti(g, g.p.x, g.p.y, 80, 340, 1.1);
-  g.sweepDelay = 2.4;
+  const last = !s || s.idx >= CONFIG.story.stages.length - 1;
+  g.clear = { t: 0, pts: SC.stage + SC.boss, boss: g.stageBossId === 'zanta' ? 'Zanta' : (CONFIG.bosses[g.stageBossId] || {}).name || g.stageBossId,
+    scn: g.scn ? CONFIG.scenarios[g.scn.id].name : '', kills: g.kills || 0, chests: g.credFound || 0, last, turned: g.phase === 2 };
+  g.mode = 'clear';
+}
+function closeClear(g) {
+  if (g.mode !== 'clear' || g.clear.t < 0.8) return;
+  const c = g.clear; g.clear = null; g.mode = 'playing';
+  if (c.turned) storyOver(g, false, 'Your squad beat the boss without you');
+  else if (c.last) storyOver(g, true, 'You made it through the whole night!');
+  else g.sweepDelay = 0.6;
 }
 
 // ------------------------------------------------------------ dart sweep ----
-function startSweep(g) {
-  const p = g.p;
-  g.sweep = { t: CONFIG.story.sweepSec, got: 0, max: CONFIG.story.sweepSec };
+function startSweep(g, sup) {
+  const p = g.p, SS = CONFIG.story.superSweep;
+  g.sweep = { t: sup ? SS.sec : CONFIG.story.sweepSec, got: 0, max: sup ? SS.sec : CONFIG.story.sweepSec, super: !!sup };
+  g.bullets = []; p.stunT = 0; p.carrying = null; p.needBase = false; p.invuln = 0; g.cut = null;   // nobody has a blaster out, nobody is stunned
+  for (const h of g.humans) { h.stunT = 0; h.possessed = null; if (h.state === 'tagged') h.state = 'active'; }
   g.p.martyrT = 0;
   for (const z of g.zombies) if (!z.dead && z.state !== 'out') { goOut(g, z); z.outT = 999; }   // the game's over: zombies wander off
   for (const z of g.zombies) z.outT = 999;
   g.bosses = []; g.krampus = null; g.zanta = null; g.balls = []; g.grenades = []; g.decoy = null;
-  if (g.phase === 2) { g.phase = 1; p.needBase = false; p.downed = 0; }   // ZDTM: everyone sweeps, zombies too
+  if (g.phase === 2) { g.phase = 1; p.needBase = false; p.downed = 0; }   // everyone sweeps, zombies too
   for (const k in p.eff) p.eff[k] = 0;
   // every spent dart of the night is on the floor: make sure there are plenty to scramble for
   const want = 220 - g.darts.length;
@@ -176,8 +217,9 @@ function startSweep(g) {
     const pos = freeSpot(g, p.x, p.y, 40, 1300, 4);
     g.darts.push({ x: pos.x, y: pos.y, a: rand(0, 6.28), ball: false, color: '#c8102e', vx: 0, vy: 0, spin: 0, mine: false });
   }
-  banner(g, 'DART SWEEP!  Grab them before your squad does!', '#ffd166', 3); sfx(g, 'alarm'); buzz(g, 80);
-  introduce(g, 'sweep');
+  g.sweep.total = g.darts.length;
+  if (sup) sfx(g, 'evolve'); else introduce(g, 'sweep');   // the HUD says it all (a banner would cover the countdown)
+  sfx(g, 'alarm'); buzz(g, 80);
   if (typeof Music !== 'undefined') g.bossMusic = false;
 }
 // Z Creds for a sweep: 1-3 (hardcore: at most 1). Never 10, however many darts you grab.
@@ -188,7 +230,7 @@ function credsFor(n, hard) {
   return Math.min(C.max, c);
 }
 function updateSweep(g, dt) {
-  const W = g.sweep, p = g.p, M = CONFIG.player.magnetRadius * (g.mods.magnet || 1) * 1.2, step = CONFIG.xp.gemMagnetSpeed * 1.4 * dt;
+  const W = g.sweep, p = g.p, M = CONFIG.player.magnetRadius * (g.mods.magnet || 1) * 1.2 * (W.super ? CONFIG.story.superSweep.magnetMult : 1), step = CONFIG.xp.gemMagnetSpeed * (W.super ? 2.6 : 1.4) * dt;
   W.t -= dt;
   let got = 0;
   for (let i = g.darts.length - 1; i >= 0; i--) {     // your darts: vacuumed in from pickup range
@@ -213,6 +255,8 @@ function updateSweep(g, dt) {
     if (q < 10) { const k = g.darts.indexOf(d); if (k >= 0) g.darts.splice(k, 1); d.taken = true; h.sweepT = null; if (Math.random() < 0.04) say(g, h.x, h.y - 22, pick(['Mine!', 'Got one!', 'Dibs!', 'That one was mine anyway']), '#cfe6ff'); }
     else { h.x += dx / q * Math.min(sp, q); h.y += dy / q * Math.min(sp, q); h.face = Math.atan2(dy, dx); resolve(g, h); }
   }
+  if (W.t <= 0 && W.super) { superSweepDone(g); return; }
+  if (W.t <= 0 && g.zdEnd && typeof zdFinish === 'function') { zdFinish(g); return; }   // standalone ZDTM: sweep, then the result
   if (W.t <= 0) {
     const creds = credsFor(W.got, g.ammoLim || (Run.s && Run.s.hard));
     g.bag = { t: 0, darts: W.got, creds, chests: g.credFound || 0 };
@@ -224,12 +268,12 @@ function updateSweep(g, dt) {
 
 // bag animation -> shop (or the final tally after the last stage)
 function storyIdle(g, dt) {
+  if (g.mode === 'brief' && g.brief) g.brief.t += dt;
+  if (g.mode === 'clear' && g.clear) g.clear.t += dt;
+  if (g.mode === 'turnpick' && g.turnpick) g.turnpick.t += dt;
   if (g.mode === 'bag' && g.bag) {
     g.bag.t += dt;
-    if (g.bag.t > 3.6) {
-      if (Run.s && Run.s.idx >= CONFIG.story.stages.length - 1) { g.mode = 'playing'; storyOver(g, true, 'You made it through the whole night!'); }
-      else openShop(g);
-    }
+    if (g.bag.t > 3.6) openShop(g);
   }
 }
 
@@ -308,15 +352,36 @@ function oneOfUs(g, dt) {
 }
 
 // --------------------------------------------------------------- the end ----
-// Ends the whole run: score, tally rows for the end screen.
+// The run is over (won, tagged, rage quit, objective failed, everyone turned): one last SUPER DART SWEEEEEEP, then the tally.
 function storyOver(g, win, why) {
+  if (!Run.s || g.superDone || (g.sweep && g.sweep.super)) { finishStory(g, win, why); return; }
+  g.superDone = true; g.superEnd = { win, why };
+  g.storyEndT = undefined; g.oneOfUsT = undefined; g.sweepDelay = undefined; g.mode = 'playing'; g.cut = null;
+  startSweep(g, true);
+}
+function superSweepDone(g) {
+  const W = g.sweep, s = Run.s, cap = CONFIG.story.superSweep.capPct;
+  const pct = W.total ? W.got / W.total * 100 : 0, bonusPct = Math.min(cap, pct);
+  const pts = Math.round((s ? s.score : 0) * bonusPct / 100);
+  if (s) { s.score += pts; s.superSweep = { darts: W.got, total: W.total, pct: Math.round(pct), bonusPct: Math.round(bonusPct * 10) / 10, pts }; }
+  g.sweep = null;
+  finishStory(g, g.superEnd ? g.superEnd.win : false, g.superEnd ? g.superEnd.why : 'The run is over');
+}
+// You were tagged in a run: keep playing as a zombie, or call it
+function turnChoice(g, keep) {
+  if (g.mode !== 'turnpick') return;
+  g.turnpick = null; g.mode = 'playing';
+  if (keep) { banner(g, 'CONTINUE AS ZOMBIE!  Every human you tag: +' + CONFIG.story.score.zombieTag, '#7bdc7b', 4); return; }
+  storyOver(g, false, (g.storyEndWhy || 'You were tagged') + ' - rage quit');
+}
+function finishStory(g, win, why) {
   const s = Run.s, SC = CONFIG.story.score;
   if (s && g.coins) { s.brains += g.coins; s.score += g.coins * SC.brain; g.coins = 0; }
   endRun(g, win, why);
   const r = g.result;
   r.humanSec = (s ? s.time : 0) + g.t;
   if (s) {
-    r.story = { score: s.score, zdtmWins: s.zdtmWins, zdtmTags: s.zdtmTags, stages: s.stages, bosses: s.bosses, brains: s.brains, creds: s.creds,
+    r.story = { score: s.score, zdtmWins: s.zdtmWins, zdtmTags: s.zdtmTags, stages: s.stages, bosses: s.bosses, brains: s.brains, creds: s.creds, zTags: s.zTags || 0, superSweep: s.superSweep || null,
       reached: s.idx + 1, stageName: (CONFIG.story.stages[s.idx] || {}).name || (g.stage && g.stage.name), hard: s.hard };
     r.score = s.score;
   }

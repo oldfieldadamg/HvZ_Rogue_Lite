@@ -58,6 +58,11 @@
     else if (id === 'zgo' && game && game.zpick) zdtmPick(game, game.zpick.team, game.zpick.cls);
     else if (id.indexOf('shop:') === 0 && game) buyItem(game, id.slice(5));
     else if (id === 'shopdone' && game) leaveShop(game);
+    else if (id.indexOf('dev:') === 0 && typeof Dev !== 'undefined') Dev.act(id.slice(4), game, { begin, startStory, startZdtm });
+    else if (id === 'briefgo' && game) closeBrief(game);
+    else if (id === 'clearok' && game) closeClear(game);
+    else if (id === 'zcont' && game) turnChoice(game, true);
+    else if (id === 'ragequit' && game) turnChoice(game, false);
     else if (id.indexOf('item:') === 0 && game) useItem(game, +id.slice(5));
     else if (id === 'bm:run') boardMode = 'run';
     else if (id === 'board') openBoard();
@@ -110,23 +115,24 @@
     const rawDt = (now - last) / 1000;
     const dt = clamp(rawDt, 0, 0.05); last = now;   // never negative (rAF stamps can trail performance.now)
     if (rawDt > 0) UI.fps = (UI.fps || 60) * 0.9 + (1 / rawDt) * 0.1;
-    beginFrame(ctx, canvas); UI.dt = dt;
+    beginFrame(ctx, canvas); UI.dt = dt; UI.noGuns = !!(game && game.sweep && screen === 'game');
 
     const playing = screen === 'game' && game && game.mode === 'playing' && !paused;
     // taps -> buttons. While playing only the pause button counts.
     for (const tap of Input.taps) {
       const id = hit(tap);
-      if (playing) { if (id && (id === 'pause' || id === 'music' || id.indexOf('item:') === 0)) act(id); continue; }
+      if (playing) { if (id && (id === 'pause' || id === 'music' || id.indexOf('item:') === 0 || id.indexOf('dev:') === 0)) act(id); continue; }
       if (id) { act(id); break; }
       if (screen === 'board' && displayMode) { act('title'); break; }
     }
-    Input.captureMove = screen === 'game' && game && game.mode === 'playing' && !paused;
+    Input.captureMove = screen === 'game' && game && game.mode === 'playing' && !paused && !(typeof Dev !== 'undefined' && Dev.open);
     if (!Input.captureMove) { Input.joy = null; Input.fireId = null; }
     Input.scrollMode = screen === 'settings' || screen === 'news' || screen === 'workshop' || screen === 'chars' || screen === 'stages';
     if (Input.scrollDy) { Settings.scroll += Input.scrollDy; Input.scrollDy = 0; }
 
     if (screen === 'title') {
       drawTitle(ctx, nameEl);
+      if (typeof Dev !== 'undefined' && Dev.open) nameEl.style.display = 'none';
       if (Input.pressed.includes('enter') && document.activeElement !== nameEl) startRun();
     } else nameEl.style.display = 'none';
 
@@ -151,6 +157,8 @@
         if (paused) continue;
         if (game.mode === 'playing' && '12345'.includes(k) && k.length === 1 && typeof useItem === 'function') useItem(game, +k - 1);
         if (game.mode === 'shop' && (k === 'enter' || k === ' ')) leaveShop(game);
+        if (game.mode === 'brief' && (k === 'enter' || k === ' ')) closeBrief(game);
+        if (game.mode === 'clear' && (k === 'enter' || k === ' ')) closeClear(game);
         if (game.mode === 'zpick' && (k === 'enter' || k === ' ')) zdtmPick(game, game.zpick.team, game.zpick.cls);
         if (game.mode === 'levelup' && '123'.includes(k)) chooseUpgrade(game, +k - 1);
         else if (game.mode === 'levelup' && k === 'r') rerollChoices(game);
@@ -163,11 +171,11 @@
         if (k === 'b' && DEBUG.stats) { if (Math.random() < 0.34) summonKrampus(game); else debugBoss(game, pick(['zena', 'bfz'])); }
         if (game.mode === 'end' && (k === 'enter' || k === 'r')) { again(); break; }
       }
-      if (!paused) {
+      if (!paused && !(typeof Dev !== 'undefined' && Dev.open)) {
         const mv = Input.move();
         let aim = null;
         if (!Input.isTouch && Input.mouse.seen) aim = { x: UI.camX + Input.mouse.x / UI.z, y: UI.camY + Input.mouse.y / UI.z };
-        updateGame(game, dt, { mx: mv.x, my: mv.y, firing: Input.firing(), aim, aimDown: Input.mouse.down, special: Input.pressed.includes('e'), reload: Input.pressed.includes('r'), sock: Input.pressed.includes('q'), sprint: Input.sprinting() });
+        updateGame(game, dt * (typeof Dev !== 'undefined' ? Dev.speed : 1), { mx: mv.x, my: mv.y, firing: Input.firing(), aim, aimDown: Input.mouse.down, special: Input.pressed.includes('e'), reload: Input.pressed.includes('r'), sock: Input.pressed.includes('q'), sprint: Input.sprinting() });
         if (game.mode === 'next') { const n = Run.advance(game); if (n) begin(n); }          // shop done: the next stage
         else if (game.mode === 'znext') begin(zdtmNext(game));                              // the next ZDTM round
       }
@@ -200,8 +208,12 @@
       if (game.mode === 'bag') drawBag(ctx, game);
       if (game.mode === 'shop') drawShop(ctx, game);
       if (game.mode === 'zpick') drawZPick(ctx, game);
+      if (game.mode === 'brief') drawBrief(ctx, game);
+      if (game.mode === 'clear') drawClear(ctx, game);
+      if (game.mode === 'turnpick') drawTurnPick(ctx, game);
       if (paused && game.mode === 'playing') drawPause(ctx);
     }
+    if (typeof Dev !== 'undefined' && Dev.on) Dev.draw(ctx, game, screen);
 
     Input.endFrame();
   }

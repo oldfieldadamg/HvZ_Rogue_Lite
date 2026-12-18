@@ -67,11 +67,14 @@ const Sprites = (function () {
     sniper: { h: '#4f6b3a', H: '#34492a', w: '#7e9a5d', c: '#55703f', C: '#3c5230', a: '#4a6436', p: '#3a4a2c', o: '#2a2a1c', q: '#3a2c1c' },
     engineer: { h: '#f2c230', H: '#c4981f', w: '#ffe58a', c: '#ff8a1c', C: '#c96a10', a: '#4a5a73', p: '#3b4a63', o: '#5a3a22', q: '#4a3018' },
     // V10 characters
-    invictus: { h: '#c9a227', H: '#8a6d12', w: '#e8e8f0', c: '#2a2f3a', C: '#1a1e26', a: '#5a6474', p: '#22262e', o: '#111', q: '#3a2a1a' },        // gold helmet, black tactical
-    ddw: { h: '#7a2a2a', H: '#4a1818', w: '#d9b13b', c: '#6b4a2a', C: '#4a321c', a: '#8a6a3a', s: '#f0c49a', p: '#3a3a2a', o: '#2a1a0e', q: '#c97a2a' },   // leather and mead
-    ofd: { h: '#ff7a1a', H: '#c75a0c', w: '#1c1c22', c: '#1c1c22', C: '#0e0e12', a: '#ff7a1a', p: '#2a2a32', o: '#111', q: '#ff7a1a' },               // the OFD colors
+    invictus: { h: '#ff7a1a', H: '#c4560c', w: '#8fd3ff', c: '#ff7a1a', C: '#c4560c', a: '#8fd3ff', p: '#2a3a52', o: '#111', q: '#3a2a1a' },        // mainly orange, light blue sleeves (so the orange arm bandana shows)
+    ddw: { h: '#7a3bb8', H: '#4e2180', w: '#ff8a1c', c: '#7a3bb8', C: '#55257f', a: '#6a30a3', s: '#f0c49a', p: '#2e2240', o: '#2a1a0e', q: '#ff8a1c' },   // mainly purple, some orange
+    ofd: { h: '#8fd3ff', H: '#5aa8d8', w: '#ff7a1a', c: '#8fd3ff', C: '#5aa8d8', a: '#7cc4f0', p: '#2a3a52', o: '#111', q: '#ff7a1a' },               // mainly light blue, some orange
   };
-  const TEAMBAND = { red: { n: '#e0393b', N: '#ff7a7a', b: '#e0393b' }, blue: { n: '#3b7bff', N: '#8ab0ff', b: '#3b7bff' } };
+  // ZDTM: a team-coloured VEST over the shirt (humans keep the orange arm bandana; zombies keep the head bandana
+  // and a dimmed vest so you can see which side they came from)
+  const TEAMBAND = { red: { c: '#e0393b', C: '#9e2224', u: '#5a1214' }, blue: { c: '#3b7bff', C: '#2148a8', u: '#13285e' } };
+  const TEAMZ = { red: { c: '#8a3a3a', C: '#5e2626' }, blue: { c: '#3a527e', C: '#26385a' } };
   const ZOMBIE = { k: '#13201a', z: '#6fbf4f', s: '#6fbf4f', e: '#ff3030', d: '#2a0c0c', c: '#6b5b4a', C: '#4d4035', a: '#566b3d', n: '#566b3d', u: '#2a2018', p: '#3d3a4a', o: '#222', q: '#2a2018', b: '#ff8a00' };
   const ZTYPE = {
     basic: {}, fast: { c: '#8a8a3a', C: '#6a6a2a', a: '#7e9a3d', n: '#7e9a3d' }, noodle: { c: '#c95a9a', C: '#a03c78' },
@@ -137,7 +140,7 @@ const Sprites = (function () {
       const dir = dirOf(angle), fr = walkFrame(z);
       const name = 'z:' + typeName + (o.out ? ':o' : '') + (o.skin || '') + (o.band ? ':' + o.band : '') + (o.flash ? ':f' : '');
       const base = Object.assign({}, ZOMBIE, { z: o.skin || (def && def.color) || '#6fbf4f', s: o.skin || (def && def.color) || '#6fbf4f' });
-      const p = o.flash ? FLASH : pal(name, base, Object.assign({}, ZTYPE[typeName] || {}, o.out ? OUT : {}, o.band && !o.out ? { b: TEAMBAND[o.band].b } : {}));
+      const p = o.flash ? FLASH : pal(name, base, Object.assign({}, ZTYPE[typeName] || {}, o.out ? OUT : {}, o.band ? TEAMZ[o.band] : {}));
       blit(ctx, get('z', name, p, dir.d, fr), z.x, z.y + (fr ? -1 : 0), o.scale || scaleFor(z.r), dir.flip, z.r * 1.0);
     },
     zanta(ctx, z, angle, flash) {

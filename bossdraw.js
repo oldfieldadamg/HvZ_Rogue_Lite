@@ -88,7 +88,8 @@ function drawLabels(ctx, g) {
     if (!on(sx, sy)) continue;
     const st = h.stunT > 0 ? ' (stunned)' : h.reloadT > 0 ? ' (reload)' : '';
     const col = h.stunT > 0 ? '#ffb36b' : h.reloadT > 0 ? '#ffd166' : h.rogue ? '#ffc58a' : '#eaf4ff';
-    pillLabel(ctx, h.name + st, sx, sy + nameSize * 0.6, nameSize, col);
+    const tb = g.zdtm && h.team ? (h.team === 'red' ? 'rgba(110,16,20,0.85)' : 'rgba(16,40,110,0.85)') : null;   // ZDTM: the pill is the team colour
+    pillLabel(ctx, h.name + st, sx, sy + nameSize * 0.6, nameSize, col, tb);
   }
   // turned squad-mates keep their names (green), and tagged ones walking off show theirs (grey)
   for (const zz of g.zombies) {

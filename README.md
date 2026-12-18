@@ -10,12 +10,13 @@ A Christmas-themed survivors rogue-lite (Vampire Survivors style) based on Human
 
 ## Versions
 
-Current version: **V10**. In the game, returning players get a **WHAT'S NEW** popup the first time they open a new
-version; the **V10 - WHAT'S NEW** button (top right of the title screen) shows it again, with every older version below.
+Current version: **V11**. In the game, returning players get a **WHAT'S NEW** popup the first time they open a new
+version; the **V11 - WHAT'S NEW** button (top right of the title screen) shows it again, with every older version below.
 
 | Version | Date | Highlights | Details |
 |---|---|---|---|
-| **V10** | 2026-12-17 | PLAY RUN (ZDTM match + 3 objective stages with hidden bosses), dart sweep, Z Creds and the shop, standalone ZDTM (Red vs Blue), Invictus / DDW / OFD, Gingerbread Man, The Mod, The OZ, Mall Santa, cinematics, RUN leaderboard, iPhone sound fix, What's New popup | [V10](#v10-the-run-zdtm-scenarios-the-shop-new-characters-and-bosses) |
+| **V11** | 2026-12-17 | Stage briefing and STAGE CLEAR cards, objective bar and squad tips, boss at the objective + 4 minutes, CONTINUE AS ZOMBIE / RAGE QUIT, SUPER DART SWEEEEEEP, blaster-free sweeps, zombie OUT state, ZDTM last-human-standing rounds and team vests, exclusive specials, Invictus FORM VOLTRON, phone character cards, mute switch, `?dev` mode | [V11](#v11-clearer-stages-play-on-as-a-zombie-super-dart-sweep) |
+| V10 | 2026-12-17 | PLAY RUN (ZDTM match + 3 objective stages with hidden bosses), dart sweep, Z Creds and the shop, standalone ZDTM (Red vs Blue), Invictus / DDW / OFD, Gingerbread Man, The Mod, The OZ, Mall Santa, cinematics, RUN leaderboard, iPhone sound fix, What's New popup | [V10](#v10-the-run-zdtm-scenarios-the-shop-new-characters-and-bosses) |
 | V9 | 2026-12-17 | Turned squad-mates hunt you by name, socks on a button, turned-player respawn rules, offline app, run stats | [V9](#v9-playing-as-a-turned-human-socks-on-a-button-offline-run-stats) |
 | V8 | 2026-12-17 | Phone jitter fix, specials found as gold stars, recoverable socks, the club's special infected | [V8](#v8-specials-you-find-recoverable-socks-the-clubs-special-infected) |
 | V7 | 2026-12-17 | One-hit zombies, mid-run bosses (John Zena, The BFZ, Krampus), hardcore limited darts, the Z13 squad, shared event leaderboard | [V7](#v7-one-hit-rules-bosses-hardcore-darts-the-z13-squad) |
@@ -102,6 +103,7 @@ Everything lives in [`config.js`](config.js), and the most useful values can als
 | `blasters.js` | Pixel-art foam blasters |
 | `sprites.js` | 16-bit character sprites |
 | `changelog.js` | Release notes and the WHAT'S NEW popup |
+| `dev.js` | `?dev` mode: the DEV panel of skips and cheats for testing (never posts scores) |
 | `meta.js` / `menus.js` | Brains, Workshop, characters, stage unlocks / their screens |
 | `run.js` | V10 run: stages, carry-over, dart sweep, Z Creds, shop, items, FINAL STAND, scoring |
 | `scenarios.js` | V10 stage objectives: Supply Run, Rescue, Escort, Hold the Line, Extraction, Signal Fires |
@@ -219,6 +221,61 @@ Push to GitHub, then Settings -> Pages -> "Deploy from a branch" -> `main` / roo
 - **Run stats**: every finished run sends anonymous numbers (no name) to the database's `runs` list:
   stage, mode, character, survival time, what turned you, level-up picks, special, phone or not, FPS.
   Open **`stats.html`** to see what is killing people and which picks work. Needs the `runs` rule (EVENT.md).
+
+## V11: clearer stages, play on as a zombie, SUPER DART SWEEP
+
+**Stages are easier to follow**
+- A briefing card opens every stage: the map, the objective and how far through the run you are.
+- An objective bar with a progress line sits at the top, and squad-mates shout what to do when you're stuck.
+- The top bar names the map, for example "Mall Parking Lot", instead of just "STAGE 3".
+- After the boss, a STAGE CLEAR card shows the tally and the run map: ZDTM > Park War > Mall Parking Lot > Candy Cane Forest.
+
+**Boss timing**
+- The stage boss arrives at the later of two moments: the objective is done, and minute 4 (`CONFIG.story.bossMinSec`).
+- Finish the objective early and you hold out against zombie waves, with a countdown to the boss.
+
+**Tagged in a run**
+- You choose CONTINUE AS ZOMBIE or RAGE QUIT.
+- As a zombie, every human you tag is worth +100 (`story.score.zombieTag`).
+- Your squad plays out the stage, and the run ends when it does.
+
+**SUPER DART SWEEEEEEP**
+- Every run ends with this sweep, win or lose (rage quits too). It lasts 10 seconds, with a wide pull.
+- The bonus is the percentage of the map's darts you collect, capped at +15% of your score (`story.superSweep`).
+
+**Dart sweeps**
+- Blasters are put away and nobody fires.
+- Anyone stunned or tagged is back up for the scramble.
+
+**Zombie OUT state**
+- When you turn, or a zombie of yours is shot, you are OUT: grey, you can't tag, and humans ignore you.
+- You can move right away. Stay out of sight and far enough away for 1.5 seconds (or reach the base) to get BACK IN.
+
+**ZDTM**
+- A round runs until every human has turned or time runs out.
+- The last human standing wins the round for their team. On a time-out, the team with more humans wins; a tie is a draw.
+- Red and blue vests, team rings on the ground and team-coloured name tags make the sides easy to tell apart.
+- Darts on the floor glint.
+- A standalone match ends with a normal dart sweep.
+
+**Characters**
+- Rally, Paula Zean and OFDeez Nuts are never offered to other characters.
+- New colours: Invictus is orange with light-blue sleeves, DDW is purple and orange, OFD is light blue and orange.
+- Invictus's Rally is now FORM VOLTRON: the squad is pulled into a tight ring around him inside a spinning black, red, green, blue and yellow aura.
+- Character and Workshop cards wrap their text on phones.
+
+**Phones**
+- The game now uses "ambient" audio, so the phone's mute switch mutes it.
+
+**Dev mode**
+- Open the game with `?dev` to get a DEV button and panel with:
+  - Stage jumps, with the objective and boss of your choice.
+  - Finish the objective, spawn or beat the boss.
+  - Skip to the sweep, shop, next stage, super sweep or end.
+  - ZDTM: win or lose the round, next round, end the match.
+  - Get tagged, god mode, +5 levels, Z Creds, blasters, characters, slow-mo and fast-forward, spawns, and a reset of seen explainers.
+- Dev games never post to the leaderboard or stats.
+- The old Settings debug actions moved into this panel.
 
 ## V10: the run, ZDTM, scenarios, the shop, new characters and bosses
 

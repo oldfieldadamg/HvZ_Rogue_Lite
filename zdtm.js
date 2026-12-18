@@ -2,8 +2,8 @@
 // ZDTM - Zombie Team Death Match (pure logic). Red vs Blue, 10 v 10 counting you.
 //  - Shot by an enemy human (dart or sock) = you turn. No friendly fire.
 //  - Zombies are one team: they tag ANY human. Human darts stun zombies (they don't go out).
-//  - Round: 5 minutes. Ends when one team has no humans left, or at time-up (more humans left wins; a tie
-//    is a draw). From 3:00 turned zombies may come back as noodles or shields; at 3:30 a tank and a boomer.
+//  - Round: 5 minutes. Runs until every human is turned (the team of the last human standing wins), or
+//    time-up (more humans left wins; a tie is a draw). Turned players keep playing as zombies. From 3:00 turned zombies may come back as noodles or shields; at 3:30 a tank and a boomer.
 //  - Story match: 2 rounds; at 1-1 a third AWFULS round (everyone has a Jolt, no specials).
 //  - Standalone: best of 3 / 5 / 7, all normal rounds.
 // No upgrades, no power-ups. Characters keep their specials.
@@ -92,11 +92,13 @@ function zdtmUpdate(g, dt, inp) {
     R.heavy = true; banner(g, 'A TANK AND A BOOMER JOIN THE HORDE!', '#ff4d4d', 3); sfx(g, 'announce');
     for (const t of ['tank', 'boomer']) { const z = spawnZombie(g, 0, 0, t), q = freeSpot(g, g.base.x, g.base.y, 0, 120, z.r); z.x = q.x; z.y = q.y; z.zchk = true; }
   }
+  // the round runs until every human is turned (the last human standing wins it for their team) or time runs out
   const r = zdCount(g, 'red'), b = zdCount(g, 'blue');
+  if (r && !b) R.last = 'red'; else if (b && !r) R.last = 'blue';
+  if (r && !b && !R.lastCalled) { R.lastCalled = 'red'; banner(g, 'BLUE IS ALL ZOMBIES!  Red: last one standing wins it!', TEAM.red.color, 3); }
+  if (b && !r && !R.lastCalled) { R.lastCalled = 'blue'; banner(g, 'RED IS ALL ZOMBIES!  Blue: last one standing wins it!', TEAM.blue.color, 3); }
   let winner;
-  if (!r && !b) winner = 'draw';
-  else if (!r) winner = 'blue';
-  else if (!b) winner = 'red';
+  if (!r && !b) winner = R.last || 'draw';
   else if (g.zdT >= Z.roundSec) winner = r > b ? 'red' : b > r ? 'blue' : 'draw';
   if (winner) zdRoundOver(g, winner, r, b);
 }
@@ -131,9 +133,17 @@ function zdNextRound(g) {
     for (const h of g.humans) if (h.state === 'tagged') h.state = 'active';
     return;
   }
+  // standalone: a normal dart sweep (no wide pull), then the result
+  banner(g, won ? 'YOU WON THE MATCH!' : M.winner === 'draw' ? 'MATCH DRAWN.' : 'YOU LOST THE MATCH.', '#ffd166', 2.5);
+  if (g.phase === 2) { g.phase = 1; g.p.needBase = false; g.p.downed = 0; g.p.hp = CONFIG.player.zombieHp; }
+  g.zr.phase = 'done'; g.sweepDelay = 2.2; g.zdEnd = true;
+}
+function zdFinish(g) {
+  const M = g.zdtm, won = M.winner === M.team, sw = g.sweep ? g.sweep.got : 0;
+  g.sweep = null;
   endRun(g, won, won ? 'Your team took the match ' + M.wins[M.team] + '-' + M.wins[otherTeam(M.team)] + '!' : M.winner === 'draw' ? 'The match was drawn.' : 'The ' + TEAM[M.winner].name + ' team took the match.');
-  g.result.zdtm = { wins: M.wins, team: M.team, rounds: M.rounds, tags: M.tags, bestOf: M.bestOf };
-  g.result.score = M.wins[M.team] * CONFIG.story.score.zdtmRound + M.tags * CONFIG.story.score.zdtmTag;
+  g.result.zdtm = { wins: M.wins, team: M.team, rounds: M.rounds, tags: M.tags, bestOf: M.bestOf, swept: sw };
+  g.result.score = M.wins[M.team] * CONFIG.story.score.zdtmRound + M.tags * CONFIG.story.score.zdtmTag + sw;
 }
 
 // A human hit by the other team (dart, sock, special)
@@ -163,8 +173,8 @@ function zdtmBulletStep(g, b) {
   if (g.phase === 1 && p.team !== b.team && p.invuln <= 0 && (p.x - b.x) ** 2 + (p.y - b.y) ** 2 < (p.r + 4) ** 2) {
     b.dead = true; g.tagBy = 'enemy'; g.zdShotBy = b.src && b.src.name; tagPlayer(g, false); return;
   }
-  if (g.phase === 2 && p.downed <= 0 && p.invuln <= 0 && (p.x - b.x) ** 2 + (p.y - b.y) ** 2 < (p.r + 4) ** 2) {
-    b.dead = true; p.downed = Z.zombieStunSec; p.hp = CONFIG.player.zombieHp; say(g, p.x, p.y - 20, 'Stunned!', '#ff8888');
+  if (g.phase === 2 && !p.needBase && p.invuln <= 0 && (p.x - b.x) ** 2 + (p.y - b.y) ** 2 < (p.r + 4) ** 2) {
+    b.dead = true; zombieOut(g, 'Stunned!');
   }
 }
 
@@ -201,7 +211,7 @@ function zdtmUpdateHumans(g, dt) {
       if (!isThreat(z)) continue;
       const d = Math.hypot(z.x - h.x, z.y - h.y); if (d < zd) { zd = d; zom = z; }
     }
-    if (g.phase === 2 && p.downed <= 0) { const d = Math.hypot(p.x - h.x, p.y - h.y); if (d < zd) { zd = d; zom = p; } }
+    if (g.phase === 2 && !p.needBase) { const d = Math.hypot(p.x - h.x, p.y - h.y); if (d < zd) { zd = d; zom = p; } }
     const seen = (e, d) => d < B.range * 1.15 && segClear(g, h.x, h.y, e.x, e.y, 2);
     for (const o of g.humans) {
       if (o.dead || o.state !== 'active' || o.team === h.team) continue;

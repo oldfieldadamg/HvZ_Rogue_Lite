@@ -157,7 +157,7 @@ const Settings = {
     else if (kind === 'zanta') g.t = Math.max(g.t, CONFIG.run.zantaSpawnSec - 1);
     else if (kind === 'level') debugLevelUp(g);
     else if (kind === 'gear' && g.phase === 1) { g.p.antidote = true; g.p.armor = true; }
-    else if (kind === 'stageboss' && g.story && !g.scnDone) { g.scnDone = true; g.bossDelay = 0.5; }
+    else if (kind === 'stageboss' && g.story && !g.scnDone) { g.scnDone = true; g.bossAt = g.t + 0.5; }
     else if (kind === 'krampus' && g.phase === 1 && !g.krampus) summonKrampus(g);
     else if (kind === 'creds' && typeof Run !== 'undefined' && Run.s) Run.s.creds += 5;
     else if (kind === 'moab' && g.phase === 1) { g.p.blaster = CONFIG.blasters.findIndex((b) => b.id === 'moab'); g.p.ammo = CONFIG.blasters[g.p.blaster].mag; g.p.reloadT = 0; }

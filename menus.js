@@ -48,9 +48,10 @@ function drawWorkshop(ctx) {
   const s = UI.s, items = CONFIG.meta.upgrades.map((u) => ({
     h: 70,
     draw(c, x, y, w, h, addBtn) {
-      const lvl = Meta.level(u.id), cost = Meta.nextCost(u.id);
+      const lvl = Meta.level(u.id), cost = Meta.nextCost(u.id), tw = w - 24 - 114 * s;
       text(c, u.name, x + 12, y + 20 * s, 17, '#fff', 'left');
-      text(c, u.desc, x + 12, y + 44 * s, 12, '#cfe6ff', 'left', false);
+      const dl = wrapLines(c, u.desc, tw, 12 * s);
+      dl.slice(0, 2).forEach((ln, i) => text(c, ln, x + 12, y + (dl.length > 1 ? 38 : 44) * s + i * 14 * s, 12, '#cfe6ff', 'left', false));
       for (let i = 0; i < u.max; i++) { c.fillStyle = i < lvl ? '#ff9ecb' : 'rgba(255,255,255,0.2)'; c.fillRect(x + 12 + i * 16 * s, y + h - 12 * s, 12 * s, 5 * s); }
       const bw = 104 * s, bh = 38 * s, bx = x + w - bw - 10 * s, by = y + (h - bh) / 2;
       if (cost === null) cardButton(c, '', 'MAXED', bx, by, bw, bh, '#555', addBtn, false);
@@ -60,24 +61,35 @@ function drawWorkshop(ctx) {
   metaList(ctx, items);
 }
 
+// Card text wraps to the card; on a narrow phone the button goes under the text and the card grows to fit
+function cardLayout(ctx, textX, w) {
+  const s = UI.s, colW = Math.min(600 * s, UI.w - 20), narrow = colW < 470 * s, bw = 104 * s;
+  const tw = narrow ? colW - textX - 12 * s : colW - textX - bw - 22 * s;
+  return { narrow, tw, bw };
+}
 function drawChars(ctx) {
   metaHeader(ctx, 'CHARACTERS', 'chars');
-  const s = UI.s, items = Meta.chars().map((ch) => ({
-    h: 96,
-    draw(c, x, y, w, h, addBtn) {
-      const own = Meta.owns(ch.id), sel = Meta.selected() === ch.id && Meta.mode !== 'hardcore';
-      if (sel) { c.lineWidth = 3; c.strokeStyle = CONFIG.theme.gold; rrect(c, x, y, w, h, 10 * s); c.stroke(); }
-      if (typeof drawCharIcon === 'function') drawCharIcon(c, ch.id, x + 34 * s, y + h / 2);
-      text(c, ch.name, x + 70 * s, y + 20 * s, 18, own ? '#fff' : '#aab', 'left');
-      text(c, ch.desc, x + 70 * s, y + 42 * s, 12, '#cfe6ff', 'left', false);
-      text(c, 'Signature special (find a gold star): ' + ch.special.name + ' - ' + ch.special.desc, x + 70 * s, y + 64 * s, 12, '#ffd166', 'left', false);
-      text(c, 'cooldown ' + ch.special.cd + 's', x + 70 * s, y + 82 * s, 11, '#9fc4e8', 'left', false);
-      const bw = 104 * s, bh = 38 * s, bx = x + w - bw - 10 * s, by = y + (h - bh) / 2;
-      if (sel) cardButton(c, '', 'SELECTED', bx, by, bw, bh, '#555', addBtn, false);
-      else if (own) cardButton(c, 'char:' + ch.id, 'SELECT', bx, by, bw, bh, '#2c6e49', addBtn, true);
-      else cardButton(c, 'char:' + ch.id, 'UNLOCK ' + ch.cost, bx, by, bw, bh, '#6b4a9a', addBtn, Meta.p.brains >= ch.cost);
-    },
-  }));
+  const s = UI.s, L = cardLayout(ctx, 70 * s), lh = 15;
+  const items = Meta.chars().map((ch) => {
+    const desc = wrapLines(ctx, ch.desc, L.tw, 12 * s), spec = wrapLines(ctx, 'Special: ' + ch.special.name + ' - ' + ch.special.desc + ' (' + ch.special.cd + 's cooldown)', L.tw, 12 * s);
+    const textH = 32 + (desc.length + spec.length) * lh + 10;
+    return {
+      h: Math.max(96, textH + (L.narrow ? 48 : 0)),
+      draw(c, x, y, w, h, addBtn) {
+        const own = Meta.owns(ch.id), sel = Meta.selected() === ch.id && Meta.mode !== 'hardcore';
+        if (sel) { c.lineWidth = 3; c.strokeStyle = CONFIG.theme.gold; rrect(c, x, y, w, h, 10 * s); c.stroke(); }
+        if (typeof drawCharIcon === 'function') drawCharIcon(c, ch.id, x + 34 * s, y + (L.narrow ? 44 * s : h / 2));
+        text(c, ch.name, x + 70 * s, y + 20 * s, 18, own ? '#fff' : '#aab', 'left');
+        let yy = y + 40 * s;
+        for (const ln of desc) { text(c, ln, x + 70 * s, yy, 12, '#cfe6ff', 'left', false); yy += lh * s; }
+        for (const ln of spec) { text(c, ln, x + 70 * s, yy, 12, '#ffd166', 'left', false); yy += lh * s; }
+        const bh = 38 * s, bx = L.narrow ? x + (w - L.bw * 1.6) / 2 : x + w - L.bw - 10 * s, by = L.narrow ? y + h - bh - 8 * s : y + (h - bh) / 2, bw = L.narrow ? L.bw * 1.6 : L.bw;
+        if (sel) cardButton(c, '', 'SELECTED', bx, by, bw, bh, '#555', addBtn, false);
+        else if (own) cardButton(c, 'char:' + ch.id, 'SELECT', bx, by, bw, bh, '#2c6e49', addBtn, true);
+        else cardButton(c, 'char:' + ch.id, 'UNLOCK ' + ch.cost, bx, by, bw, bh, '#6b4a9a', addBtn, Meta.p.brains >= ch.cost);
+      },
+    };
+  });
   metaList(ctx, items);
 }
 

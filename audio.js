@@ -134,23 +134,10 @@ const Music = {
       if (document.hidden) this.ctx.suspend(); else if (this.ctx.state !== 'running') this.ctx.resume();
     });
   },
-  // iOS: Web Audio plays on the "ringer" channel, so the silent switch mutes it. Telling Safari this is
-  // playback (iOS 17+), and looping a silent <audio> element started from a tap, moves it to the media
-  // channel. The context can also be 'interrupted' (calls, Siri): resume it on every tap.
+  // iOS: the game is 'ambient' audio, so the phone's silent switch mutes it (and it mixes with the player's
+  // own music). The context can be 'interrupted' (calls, Siri): resume it on every tap.
   iosUnlock() {
-    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { /* not supported */ }
-    if (!this.silentEl) {
-      try {
-        const n = 4000, b = new Uint8Array(44 + n), v = new DataView(b.buffer), w = (o, str) => { for (let i = 0; i < str.length; i++) b[o + i] = str.charCodeAt(i); };
-        w(0, 'RIFF'); v.setUint32(4, 36 + n, true); w(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
-        v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); w(36, 'data'); v.setUint32(40, n, true);
-        for (let i = 0; i < n; i++) b[44 + i] = 128;
-        let bin = ''; for (let i = 0; i < b.length; i++) bin += String.fromCharCode(b[i]);
-        const el = document.createElement('audio'); el.src = 'data:audio/wav;base64,' + btoa(bin); el.loop = true; el.setAttribute('playsinline', ''); el.volume = 0.01;
-        this.silentEl = el;
-      } catch (e) { this.silentEl = null; }
-    }
-    if (this.silentEl && this.silentEl.paused) { const pr = this.silentEl.play(); if (pr && pr.catch) pr.catch(() => {}); }
+    try { if (navigator.audioSession) navigator.audioSession.type = 'ambient'; } catch (e) { /* not supported */ }
     if (this.ctx && this.ctx.state !== 'running' && !document.hidden) { const pr = this.ctx.resume(); if (pr && pr.catch) pr.catch(() => {}); }
   },
 

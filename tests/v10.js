@@ -18,6 +18,9 @@ function step(g, sec, inp, keep) {
     if (g.mode === 'levelup') run('chooseUpgrade')(g, Math.floor(Math.random() * g.choices.length));
     else if (g.mode === 'chest' && g.chestOpen.t > 1) run('closeChest')(g);
     else if (g.mode === 'intro' && g.intro.t > 1) run('closeIntro')(g);
+    else if (g.mode === 'brief') { g.brief.t = 1; run('closeBrief')(g); }
+    else if (g.mode === 'clear' && g.clear.t > 0.9) run('closeClear')(g);
+    else if (g.mode === 'turnpick' && g.turnpick.t > 0.3) run('turnChoice')(g, !!step.keepZombie);
     if (keep && keep(g)) break;
   }
 }
@@ -46,8 +49,12 @@ safe('story run', () => {
   check('ZDTM: a round runs without errors', g.mode !== 'end', g.mode);
   // force round wins for red
   let rounds = 0;
+  for (const h of g.humans) if (h.team === 'blue') h.dead = true;
+  step(g, 0.5, idle);
+  check('ZDTM: one team out does NOT end the round (last human standing)', g.zr.phase === 'live' && g.zdtm.rounds.length === 0, g.zr.phase);
   while (!g.zdtm.over && rounds < 6) {
     for (const h of g.humans) if (h.team === 'blue') h.dead = true;
+    if (g.zr.phase === 'live') g.zdT = C.zdtm.roundSec;      // time-up: more humans left wins
     step(g, 0.2, idle); step(g, 5, idle);
     if (g.mode === 'znext') { g = run('zdtmNext')(g); g.mode = 'playing'; g.zr.phase = 'live'; }
     rounds++;
@@ -78,7 +85,7 @@ safe('story run', () => {
   check('stage 2 runs a minute', g.mode !== 'end' || run('Run').s === null, g.mode + ' ' + (g.result && g.result.reason));
   C.player.baseTags; // noop
   // force the scenario done
-  g.scnDone = true; g.bossDelay = 0.01; g.p.invuln = 999;
+  g.scnDone = true; g.bossAt = g.t + 0.01; g.p.invuln = 999;
   step(g, 0.2, idle);
   check('scenario done -> a stage boss', g.stageBossOn && (g.bosses.some((b) => b.stageBoss) || !!g.zanta), g.stageBossId);
   for (let k = 0; k < 10; k++) { for (const b of g.bosses.slice()) if (!b.dead) { b.hp = 0.1; run('damageEnemy')(g, b, 5, true); } step(g, 0.2, idle); }
@@ -116,7 +123,7 @@ safe('escort fail', () => {
   const d = C.story.stages[2], old = d.scenarios; d.scenarios = ['escort'];
   const g = run('Run').makeGame(); d.scenarios = old; g.p.invuln = 1e9;
   run('tagHuman')(g, g.scn.vip, false);
-  step(g, 12, idle);
+  step(g, 30, idle);
   check('VIP tagged -> ONE OF US -> run ends', g.mode === 'end' && /VIP/.test(g.result.reason), g.result && g.result.reason);
   check('run result has a story score block', g.result.story && g.result.story.reached === 3);
 });
@@ -161,7 +168,7 @@ safe('items', () => {
   p.invuln = 0; run('tagPlayer')(g, false);
   check('then MARTYR', p.martyrT > 0 && g.phase === 1);
   step(g, C.shop.martyrSec + 0.5, idle);
-  check('martyr ends in turning (and the run)', g.phase === 2 || g.mode === 'end');
+  check('martyr ends in turning (and the run)', g.phase === 2 || g.mode === 'end' || g.superDone);
 });
 safe('characters', () => {
   for (const ch of C.meta.characters) {

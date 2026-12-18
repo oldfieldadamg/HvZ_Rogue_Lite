@@ -162,7 +162,8 @@ function scnGoal(g) {
   const S = g.scn; if (!S) return '';
   const C = CONFIG.scenarios[S.id];
   if (g.stageDone) return 'STAGE CLEAR';
-  if (g.scnDone) return g.stageBossOn ? 'BEAT THE BOSS!' : 'Something is coming...';
+  if (g.phase === 2) return 'ZOMBIE: tag humans, +' + CONFIG.story.score.zombieTag + ' each';
+  if (g.scnDone) return g.stageBossOn ? 'BEAT THE BOSS!' : 'Survive until the boss arrives  ' + fmtSec(Math.max(0, (g.bossAt || 0) - g.t));
   if (S.id === 'supply') return 'Supply crates ' + S.got + '/' + C.crates + (S.carrying ? '  (carrying: slow, no sprint)' : '');
   if (S.id === 'rescue') return 'Break the barricade: ' + (S.breakT > 0 ? Math.ceil(C.breakSec - S.breakT) + 's' : 'stand next to it');
   if (S.id === 'escort') return 'Escort the VIP' + (S.vip.waiting ? ' - get close, they are waiting!' : '');
@@ -172,3 +173,31 @@ function scnGoal(g) {
   return C.goal;
 }
 function fmtSec(s) { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
+
+// 0..1 progress for the objective bar (null = no bar)
+function scnProgress(g) {
+  const S = g.scn; if (!S) return null;
+  const C = CONFIG.scenarios[S.id];
+  if (g.scnDone) return g.stageBossOn ? null : clamp(g.t / Math.max(1, g.bossAt), 0, 1);
+  if (S.id === 'supply') return (S.got + (S.carrying ? 0.5 : 0)) / C.crates;
+  if (S.id === 'rescue') return S.breakT / C.breakSec;
+  if (S.id === 'escort') { const d0 = S.d0 || (S.d0 = Math.hypot(S.vip.x - S.goal.x, S.vip.y - S.goal.y) || 1); return clamp(1 - Math.hypot(S.vip.x - S.goal.x, S.vip.y - S.goal.y) / d0, 0, 1); }
+  if (S.id === 'hold') return S.held / C.needSec;
+  if (S.id === 'extract') return null;
+  if (S.id === 'fires') return S.lit / C.n;
+  return null;
+}
+// What a squad-mate shouts when the objective isn't moving
+function scnHintLine(g) {
+  const S = g.scn; if (!S) return null;
+  const C = CONFIG.scenarios[S.id];
+  const lines = {
+    supply: S.carrying ? ['Get that crate back to base!', 'Base is that way - follow the arrow!'] : ['Grab a supply crate! Follow the arrow!', 'Crates! We need ' + (C.crates - S.got) + ' more at base!'],
+    rescue: ['Stand by the barricade to break it open!', (S.mate && S.mate.name ? S.mate.name : 'They') + ' is trapped! Follow the arrow!'],
+    escort: ['Stay close to the VIP - they only walk when you are near!', 'Walk the VIP to the safe zone!'],
+    hold: S.inside ? ['Stay in the ring!', 'Hold it! Hold it!'] : ['Get in the ring! The clock only runs inside it!', 'Back to the ring!'],
+    extract: ['The van! Follow the arrow before it leaves!', 'Get to the van! ' + fmtSec(S.left || 0) + ' left!'],
+    fires: ['Stand STILL next to a flare to light it!', 'Light the flares! Follow the arrow!'],
+  }[S.id];
+  return lines ? pick(lines) : null;
+}

@@ -449,7 +449,7 @@ const ZCOUNT = 34; run('CONFIG').zombies.count = ZCOUNT;
   g3.obstacles.push({ kind: 'fence', shape: 'rect', x: 1660, y: 900, w: 20, h: 200, bx: 1660, by: 900, bw: 20, bh: 200 });
   for (let i = 0; i < 40; i++) { g3.p.x = 1600; g3.p.y = 1000; near.x = 1750; near.y = 1000; step(g3, 1 / 60); }
   check('hiding close to a human does not respawn you', g3.p.needBase === true);
-  for (let i = 0; i < 40; i++) { g3.p.x = 1100; g3.p.y = 1000; near.x = 1750; near.y = 1000; step(g3, 1 / 60); }
+  for (let i = 0; i < 140; i++) { g3.p.x = 1100; g3.p.y = 1000; near.x = 1750; near.y = 1000; step(g3, 1 / 60); }
   check('out of sight and 10+ body lengths away: respawned', g3.p.needBase === false);
   g3.p.needBase = true; g3.p.x = 1700; g3.p.y = 1000; near.x = 1750; near.y = 1000; g3.obstacles.length = 0;
   step(g3, 1 / 60, { ...idle, reload: true });

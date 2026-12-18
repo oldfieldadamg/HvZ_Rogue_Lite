@@ -382,16 +382,20 @@ function updateHumans(g, dt) {
       const d2 = (z.x - h.x) ** 2 + (z.y - h.y) ** 2;
       if (d2 < bd) { bd = d2; best = z; }
     }
-    if (g.phase === 2 && p.downed <= 0) {             // the player is a zombie now
+    if (g.phase === 2 && !p.needBase) {               // the player is a zombie now (and back in)
       const d2 = (p.x - h.x) ** 2 + (p.y - h.y) ** 2;
       if (d2 < bd) { bd = d2; best = p; }
     }
     const d = Math.sqrt(bd), base = H.speed * PS.speed;
     let vx = 0, vy = 0, sprint = false;
     const needT = need && g.helper === h ? need : null;
-    if (g.rallyT > 0 && g.phase === 1 && !h.trapped) {   // Invictus RALLY: everyone sprints to you
-      const sx = p.x + Math.cos(h.slotA) * 70, sy = p.y + Math.sin(h.slotA) * 70, sd = Math.hypot(sx - h.x, sy - h.y);
-      if (sd > 16) { vx = (sx - h.x) / sd; vy = (sy - h.y) / sd; sprint = true; }
+    if (g.rallyT > 0 && g.phase === 1 && !h.trapped) {   // Invictus FORM VOLTRON: the squad is magnetically pulled into a ring on you
+      const a = (h.rallySlot !== undefined ? h.rallySlot : h.slotA) + (g.t * 0.6), R = g.rallyR || 54;
+      const sx = p.x + Math.cos(a) * R, sy = p.y + Math.sin(a) * R, sd = Math.hypot(sx - h.x, sy - h.y);
+      if (sd > 4) {
+        const pull = Math.min(sd, (260 + sd * 4) * dt), nx = h.x + (sx - h.x) / sd * pull, ny = h.y + (sy - h.y) / sd * pull;
+        if (!blockedAt(g, nx, ny)) { h.x = nx; h.y = ny; } else { vx = (sx - h.x) / sd; vy = (sy - h.y) / sd; sprint = true; }
+      }
     } else if (needT && !(best && d < 70)) {                  // protect the stunned: run over and touch them
       const nd = Math.hypot(needT.x - h.x, needT.y - h.y) || 1;
       vx = (needT.x - h.x) / nd; vy = (needT.y - h.y) / nd; sprint = true;
