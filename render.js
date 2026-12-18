@@ -136,8 +136,8 @@ function drawBoard(ctx, displayMode, mode) {
   const cx = UI.w / 2, s = UI.s, B = Store.board(mode);
   text(ctx, 'LEADERBOARD', cx, UI.h * 0.09, 40, CONFIG.theme.gold, 'center');
   const isRun = mode === 'run';
-  text(ctx, B.source + (isRun ? ' - V10 runs, ranked by score' : ' - classic, ranked by time survived as a human'), cx, UI.h * 0.09 + 30 * s, 13, '#cfe6ff', 'center', false);
-  button(ctx, 'bm:run', 'RUN', cx - 150 * s, UI.h * 0.09 + 62 * s, 130, 34, isRun ? '#a30f27' : '#33506b');
+  text(ctx, B.source + (isRun ? ' - ' + CONFIG.version + ' Z13 Campaign, ranked by score' : ' - ' + CONFIG.version + ' classic, ranked by time survived as a human'), cx, UI.h * 0.09 + 30 * s, 13, '#cfe6ff', 'center', false);
+  button(ctx, 'bm:run', 'CAMPAIGN', cx - 150 * s, UI.h * 0.09 + 62 * s, 130, 34, isRun ? '#a30f27' : '#33506b', 16);
   button(ctx, 'bm:up', 'CLASSIC', cx, UI.h * 0.09 + 62 * s, 130, 34, mode === 'upgrades' ? '#2c6e49' : '#33506b');
   button(ctx, 'bm:hc', 'HARDCORE', cx + 150 * s, UI.h * 0.09 + 62 * s, 130, 34, mode === 'hardcore' ? '#7a1a1a' : '#33506b');
   const rowH = Math.min(46 * s, (UI.h * 0.66) / CONFIG.leaderboard.maxEntries), y0 = UI.h * 0.09 + 112 * s;
@@ -166,7 +166,7 @@ function drawBoard(ctx, displayMode, mode) {
       const rx = x0 + colW + 24 * s, rw = UI.w - rx - 16;
       if (rw > 170) {
         text(ctx, 'JUST IN', rx, y0 - 26 * s, 16, CONFIG.theme.gold);
-        R.forEach((e, i) => { const yy = y0 + i * 34 * s; text(ctx, e.name, rx, yy, 15, '#fff'); text(ctx, e.kind ? e.sec + ' pts RUN' : fmtTime(e.sec) + ' ' + (e.mode === 'upgrades' ? 'UPG' : 'HC'), rx, yy + 15 * s, 12, '#9fc4e8', 'left', false); });
+        R.forEach((e, i) => { const yy = y0 + i * 34 * s; text(ctx, e.name, rx, yy, 15, '#fff'); text(ctx, e.kind ? e.sec + ' pts CAMPAIGN' : fmtTime(e.sec) + ' ' + (e.mode === 'upgrades' ? 'UPG' : 'HC'), rx, yy + 15 * s, 12, '#9fc4e8', 'left', false); });
       }
     }
     text(ctx, 'Tap anywhere to open the game', cx, UI.h - 24 * s, 13, '#9fc4e8', 'center', false);

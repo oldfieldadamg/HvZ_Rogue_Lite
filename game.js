@@ -628,7 +628,7 @@ function updateZombies(g, dt) {
   // keep the population at the fixed count
   let alive = 0; for (const z of g.zombies) if (!z.dead && !z.debug) alive++;
   g.spawnT -= dt;
-  const want = (g.zdtm ? 2 : g.story ? g.story.zcount : Z.count) + g.converts;   // converted humans join the horde permanently
+  const want = g.sandbox ? 0 : (g.zdtm ? 2 : g.story ? g.story.zcount : Z.count) + g.converts;   // dev sandbox: no horde   // converted humans join the horde permanently
   if (alive < want && g.spawnT <= 0) { spawnZombie(g); g.spawnT = 0.12; }
   else if (alive > want) {
     let victim = null, vs = -1;
@@ -895,7 +895,7 @@ function shoot(g, tx, ty) {
   p.aim = base; p.aimT = 0.7; p.kick = 1;
   puff(g, p.x + Math.cos(base) * 16, p.y + Math.sin(base) * 16, b.ball ? '#fff3a0' : '#ffd37a', 3, 70, 0.14);
   sfx(g, b.ball ? 'ball' : 'dart');
-  if (g.t - (g.noiseAt || -9) > 0.35) { g.noiseAt = g.t; emitNoise(g, p.x, p.y, b.manual ? 700 : 460); }
+  if (g.t - (g.noiseAt || -9) > 0.35) { g.noiseAt = g.t; emitNoise(g, p.x, p.y, b.loud ? 700 : 460); }
   const J = g.J || 0;
   if (J > 0.05 && Math.random() < 0.25 + J) confetti(g, p.x + Math.cos(base) * 18, p.y + Math.sin(base) * 18, 1 + Math.floor(J * 7), 120 + J * 260, 0.3 + J * 0.5, base, 0.5 + J * 0.6);
   if (J > 0.6) shake(g, (J - 0.5) * 4);

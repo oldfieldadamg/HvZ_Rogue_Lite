@@ -8,7 +8,7 @@
 const Music = {
   ctx: null, master: null, sfxBus: null, noise: null, started: false, off: false,
   playlist: ['jingle', 'wish', 'deck', 'silent'], plIdx: 0, song: null, noteIdx: 0, nextT: 0, timer: null,
-  intensity: 0, boss: false, songs: {}, songBeat: 0,
+  intensity: 0.3, boss: false, songs: {}, songBeat: 0,   // intensity is fixed now (decoupled from the game): drums on, no arpeggio
 
   // Notation: "E4:1" = E4 for 1 beat, "R:1" = rest, sharps "F#4", flats "Bb4".
   // key: harmonization key; bar: beats per bar; pickup: beats before bar 1; lead: bell | chip | flute | brass.
@@ -123,6 +123,9 @@ const Music = {
 
   init() {
     for (const id in this.SONGS) { const s = this.SONGS[id]; s.id = id; s.seq = this.parse(s.notes); s.chords = this.harmonize(s); this.songs[id] = s; }
+    // V13: the music is its own radio, decoupled from the game: every song in a shuffled loop, no stage
+    // playlists, boss switches or tempo changes (those caused the glitches)
+    this.playlist = Object.keys(this.songs).sort(() => Math.random() - 0.5);
     this.song = this.songs[this.playlist[0]];
     this.off = !!Store.load().musicOff;
     const unlock = () => { this.start(); this.iosUnlock(); };
@@ -155,14 +158,10 @@ const Music = {
   },
 
   // ---- game hooks ----
-  setPlaylist(ids) {
-    const list = (ids || []).filter((i) => this.songs[i]);
-    if (!list.length || (list.join() === this.playlist.join() && !this.boss)) return;
-    this.playlist = list; this.plIdx = 0; this.boss = false; this.switchTo(list[0]);
-  },
-  setIntensity(x) { this.intensity += (clamp(x, 0, 1) - this.intensity) * 0.02; },
+  setPlaylist() {},                                   // decoupled: the game no longer steers the music
+  setIntensity() {},
   // boss music only flips after the request has held for a moment (a flickering check restarted songs)
-  setBoss(on) { on = !!on; if (on !== this.bossWant) { this.bossWant = on; this.bossAt = performance.now(); } },
+  setBoss() {},
   applyBoss() {
     if (this.bossWant === undefined || this.bossWant === this.boss || performance.now() - this.bossAt < 1200) return;
     this.boss = this.bossWant;
@@ -196,7 +195,7 @@ const Music = {
     this.noise = buf;
     this.applyVolume();
     this.nextT = c.currentTime + 0.3;
-    this.timer = setInterval(() => this.tick(), 60);
+    this.timer = setInterval(() => this.tick(), 100);
   },
 
   tick() {
@@ -206,11 +205,11 @@ const Music = {
       if (!document.hidden && this.ctx.state !== 'closed' && now - (this.resumeAt || 0) > 800) { this.resumeAt = now; const pr = this.ctx.resume(); if (pr && pr.catch) pr.catch(() => {}); }
       return;
     }
-    this.applyVolume(); this.applyBoss();
+    this.applyVolume();
     let guard = 0;
-    if (this.nextT < this.ctx.currentTime - 0.25) this.nextT = this.ctx.currentTime + 0.05;   // fell behind (pause, slow frame): rejoin, never cram notes
-    try {
-      while (this.nextT < this.ctx.currentTime + 0.3 && guard++ < 64) this.step();
+    if (this.nextT < this.ctx.currentTime - 1) this.nextT = this.ctx.currentTime + 0.05;   // came back from a long pause: rejoin
+    try {                                             // a full second of notes queued ahead: slow frames can't starve it
+      while (this.nextT < this.ctx.currentTime + 1.0 && guard++ < 96) this.step();
     } catch (e) {                                     // a bad note must never stop the music for good
       this.song = this.songs[this.playlist[0]] || this.songs.jingle; this.noteIdx = 0; this.nextT = this.ctx.currentTime + 0.3;
     }

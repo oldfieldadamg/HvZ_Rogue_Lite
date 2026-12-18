@@ -365,7 +365,7 @@ function superSweepDone(g) {
   const pts = Math.round((s ? s.score : 0) * bonusPct / 100);
   if (s) { s.score += pts; s.superSweep = { darts: W.got, total: W.total, pct: Math.round(pct), bonusPct: Math.round(bonusPct * 10) / 10, pts }; }
   g.sweep = null;
-  finishStory(g, g.superEnd ? g.superEnd.win : false, g.superEnd ? g.superEnd.why : 'The run is over');
+  finishStory(g, g.superEnd ? g.superEnd.win : false, g.superEnd ? g.superEnd.why : 'The campaign is over');
 }
 // You were tagged in a run: keep playing as a zombie, or call it
 function turnChoice(g, keep) {

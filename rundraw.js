@@ -227,7 +227,7 @@ function drawRunEnd(ctx, g) {
   const r = g.result, s = UI.s, cx = UI.w / 2, st = r.story, zd = r.zdtm;
   ctx.fillStyle = 'rgba(8,20,35,0.9)'; ctx.fillRect(0, 0, UI.w, UI.h);
   let y = UI.h * 0.1;
-  text(ctx, r.win ? (zd ? 'MATCH WON!' : 'YOU SURVIVED THE NIGHT!') : (zd ? 'MATCH OVER' : 'RUN OVER'), cx, y, 44, r.win ? CONFIG.theme.gold : '#8fd14f', 'center'); y += 40 * s;
+  text(ctx, r.win ? (zd ? 'MATCH WON!' : 'YOU SURVIVED THE NIGHT!') : (zd ? 'MATCH OVER' : 'CAMPAIGN OVER'), cx, y, 44, r.win ? CONFIG.theme.gold : '#8fd14f', 'center'); y += 40 * s;
   text(ctx, r.reason, cx, y, 15, '#cfe6ff', 'center', false); y += 40 * s;
   const rows = [];
   if (st) {
@@ -251,7 +251,7 @@ function drawRunEnd(ctx, g) {
   y += 10 * s;
   text(ctx, 'SCORE  ' + (r.score || 0), cx, y, 34, '#ffd166', 'center'); y += 40 * s;
   if (r.brains) { text(ctx, '+' + r.brains.earned + ' Brains banked   (total ' + r.brains.total + ')', cx, y, 18, '#ff9ecb', 'center'); y += 28 * s; }
-  text(ctx, 'Saved to the RUN leaderboard' + (Store.hasRemote() && r.score > 0 ? ' (shared)' : ' (this device)'), cx, y, 12, CONFIG.theme.gold, 'center', false); y += 30 * s;
+  text(ctx, 'Saved to the CAMPAIGN leaderboard' + (Store.hasRemote() && r.score > 0 ? ' (shared)' : ' (this device)'), cx, y, 12, CONFIG.theme.gold, 'center', false); y += 30 * s;
   button(ctx, 'again', 'PLAY AGAIN', cx, Math.min(y + 20 * s, UI.h - 120 * s), 240, 50, CONFIG.theme.red);
   button(ctx, 'board', 'LEADERBOARD', cx, Math.min(y + 80 * s, UI.h - 64 * s), 240, 44, CONFIG.theme.green);
   button(ctx, 'title', 'MAIN MENU', cx, Math.min(y + 134 * s, UI.h - 18 * s), 240, 40, '#33506b');
@@ -322,7 +322,7 @@ function drawTurnPick(ctx, g) {
   ctx.fillStyle = 'rgba(20,40,20,' + Math.min(0.85, k * 2) + ')'; ctx.fillRect(0, 0, UI.w, UI.h);
   text(ctx, 'TAGGED!', cx, UI.h * 0.22, 54, '#7bdc7b', 'center');
   text(ctx, g.storyEndWhy || 'You were tagged', cx, UI.h * 0.22 + 46 * s, 16, '#eaffea', 'center', false);
-  wrapText(ctx, 'Keep playing as a zombie: +' + CONFIG.story.score.zombieTag + ' for every human you tag. Your squad plays out this stage without you, then the run ends. Either way, a SUPER DART SWEEEEEEP finishes the run.', cx, UI.h * 0.22 + 84 * s, Math.min(UI.w - 40, 460 * s), 13 * s, '#cfe6ff');
+  wrapText(ctx, 'Keep playing as a zombie: +' + CONFIG.story.score.zombieTag + ' for every human you tag. Your squad plays out this stage without you, then the campaign ends. Either way, a SUPER DART SWEEEEEEP finishes the campaign.', cx, UI.h * 0.22 + 84 * s, Math.min(UI.w - 40, 460 * s), 13 * s, '#cfe6ff');
   if (k > 0.6) {
     button(ctx, 'zcont', 'CONTINUE AS ZOMBIE', cx, UI.h * 0.6, 280, 56, '#2c6e49');
     button(ctx, 'ragequit', 'RAGE QUIT', cx, UI.h * 0.6 + 70 * s, 200, 46, CONFIG.theme.red);

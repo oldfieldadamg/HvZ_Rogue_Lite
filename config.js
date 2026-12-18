@@ -53,9 +53,9 @@ const CONFIG = {
     { id: 'outlaw', jam: 0.02,  name: 'Dart Zone Outlaw', damage: 1.5, cooldown: 0.38, mag: 5,   reload: 1.0, count: 1, spread: 0,    jitter: 0.02, speed: 560, range: 420, pierce: 0, color: '#fb8500' },
     { id: 'stryfe', jam: 0.012,  name: 'Stryfe',           damage: 1.5, cooldown: 0.25, mag: 14,  reload: 1.5, count: 1, spread: 0,    jitter: 0.05, speed: 580, range: 450, pierce: 0, color: '#ff6b35' },
     { id: 'fdl3', jam: 0.006,    name: 'FDL-3',            damage: 2,   cooldown: 0.16, mag: 22,  reload: 2.0, count: 1, spread: 0,    jitter: 0.06, speed: 620, range: 480, pierce: 1, color: '#e63946' },
-    { id: 'proton', jam: 0.0008, manual: true,  name: 'Proton Pack',      damage: 2.5, cooldown: 0.10, mag: 500, reload: 5.5, count: 2, spread: 0.10, jitter: 0.05, speed: 660, range: 560, pierce: 3, color: '#ffe600', ball: true },  // yellow Rival balls
+    { id: 'proton', jam: 0.0008, loud: true,   name: 'Proton Pack',      damage: 2.5, cooldown: 0.10, mag: 500, reload: 5.5, count: 2, spread: 0.10, jitter: 0.05, speed: 660, range: 560, pierce: 3, color: '#ffe600', ball: true },  // yellow Rival balls
     // MOAB (Mother Of All Blasters): 1000-round minigun, 50 darts per second. Offered from level 'minLevel'.
-    { id: 'moab', jam: 0.0003, manual: true,    name: 'MOAB',             damage: 1.5, cooldown: 0.02, mag: 1000, reload: 8.0, count: 1, spread: 0, jitter: 0.12, speed: 700, range: 520, pierce: 1, color: '#d62828', minLevel: 10 },
+    { id: 'moab', jam: 0.0003, loud: true,     name: 'MOAB',             damage: 1.5, cooldown: 0.02, mag: 1000, reload: 8.0, count: 1, spread: 0, jitter: 0.12, speed: 700, range: 520, pierce: 1, color: '#d62828', minLevel: 10 },
     // ZTDM classes only (never offered as upgrades). Same reload, same 22-round mag.
     // OFD Meowser: small Mauser-shaped flywheel pistol - fast, sprays, short range.
     { id: 'meowser', zdtm: true, jam: 0.008, name: 'OFD Meowser',     damage: 1.5, cooldown: 0.17, mag: 22, reload: 2.2, count: 1, spread: 0, jitter: 0.13, speed: 560, range: 330, pierce: 0, color: '#ff7a1a' },
@@ -483,7 +483,7 @@ const CONFIG = {
     oz:      { title: 'THE OZ', lines: ['One of your squad-mates was the Original Zombie all along.', 'Fast, and dodges darts. Keep shooting - every dodge has a cooldown.'] },
     mallsanta: { title: 'MALL SANTA', lines: ['Darts bounce off his big belly from the front. Flank him!', 'He rings his bell to call in waves of zombies.'] },
     zdtm:    { title: 'ZTDM: RED vs BLUE', lines: ['Two human teams and one horde. A dart (or sock) from the OTHER team turns you.', 'No friendly fire. Human darts only STUN zombies.', 'A team wins the round when the other team is all zombies, or has fewer humans when time runs out.'] },
-    supersweep: { title: 'SUPER DART SWEEEEEEP!', lines: ['The run is over - this is your LAST CHANCE to score points!', '10 seconds with a huge pull: every dart you grab is worth more score.', 'Your bonus is the % of the map\'s darts you collect, up to +' + 15 + '% of your score.'] },
+    supersweep: { title: 'SUPER DART SWEEEEEEP!', lines: ['The campaign is over - this is your LAST CHANCE to score points!', '10 seconds with a huge pull: every dart you grab is worth more score.', 'Your bonus is the % of the map\'s darts you collect, up to +' + 15 + '% of your score.'] },
     sweep:   { title: 'DART SWEEP!', lines: ['10 seconds: grab as many darts off the floor as you can. Your squad is grabbing them too!', 'Darts turn into Z Creds for the shop. Hidden brown treasure chests hold a Cred each.'] },
   },
 
@@ -531,7 +531,7 @@ const CONFIG = {
     joinUrl: 'oldfieldadamg.github.io/HvZ_Rogue_Lite',           // e.g. 'yourname.github.io/hvz' (blank = this page's address)
   },
 
-  version: 'V12',
+  version: 'V13',
 
   leaderboard: {
     stats: 1,               // also send anonymous run stats (no name) to <remoteUrl>/runs, for balancing: see ?stats

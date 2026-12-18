@@ -3,6 +3,12 @@
 // returning players see a "WHAT'S NEW" popup once per new version (title screen), and can reopen it any time.
 
 const CHANGELOG = [
+  { v: 'V13', date: '2026-12-18', title: 'Music on its own, auto-aim big guns', items: [
+    'Music is now its own radio: every song on a shuffled loop, at a steady pace. The game no longer changes it, so it can\'t stutter or stop.',
+    'The Proton Pack and MOAB aim themselves, like every other blaster.',
+    'Leaderboard: CAMPAIGN tab, labelled with the current version.',
+    '"Run" is now "Campaign" on the end screen and in tips.',
+  ] },
   { v: 'V12', date: '2026-12-18', title: 'Z13 Campaign, steadier music, tougher tanks', items: [
     'PLAY RUN is now the Z13 CAMPAIGN. CLASSIC opens the map picker. Workshop is now UPGRADES.',
     'Music keeps a steady pace and no longer cuts out or stutters.',

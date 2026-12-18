@@ -39,8 +39,13 @@ const Dev = {
       add('gear', 'Antidote + body armor'); add('cloak', 'Cloak'); add('moab', 'MOAB');
       add('reset', 'Reset seen explainers + news');
     } else {
-      for (const t of ['fast', 'noodle', 'shield', 'boomer', 'tank']) add('spawn:' + t, 'Spawn ' + t);
-      add('krampus', 'Summon Krampus'); add('zanta', 'Jump to Zanta (classic)'); add('skip', 'Skip 1 minute');
+      add('sandbox', 'SANDBOX: empty map (' + stageById(Meta.stage()).name + ')', '#2c6e49');
+      if (g && g.sandbox) add('clear', 'Clear everything', '#8a2a2a');
+      for (const t of Object.keys(CONFIG.zombies.types)) add('spawn:' + t, 'Zombie: ' + t);
+      add('elite', 'Elite zombie'); add('conga', 'Conga line');
+      for (const id of Object.keys(CONFIG.bosses).filter((k) => k !== 'schedule' && k !== 'oz')) add('sboss:' + id, 'Boss: ' + (CONFIG.bosses[id].name || id));
+      add('oz', 'Boss: The OZ'); add('zantanow', 'Zanta'); add('krampus', 'Krampus'); add('ally', 'Squad-mate');
+      add('skip', 'Skip 1 minute');
     }
     return B;
   },
@@ -82,6 +87,7 @@ const Dev = {
     if (k === 'bossp') { this.pick.boss = this.pick.boss === a ? null : a; if (g) g.devBoss = this.pick.boss; return; }
     if (k === 'stage') { this.jump(+a, H); return; }
     if (k === 'zgo') { this.open = false; H.startZdtm(+a); return; }
+    if (k === 'sandbox') { this.open = false; this.sandbox(H); return; }
     if (k === 'god') { DEBUG.god = !DEBUG.god; return; }
     if (k === 'slow') { this.speed = this.speed === 0.3 ? 1 : 0.3; return; }
     if (k === 'fast') { this.speed = this.speed === 3 ? 1 : 3; return; }
@@ -118,7 +124,25 @@ const Dev = {
     else if (k === 'znext' && g.zdtm) { if (g.zr.phase === 'live') { g.zdT = CONFIG.zdtm.roundSec; zdtmUpdate(g, 0.001, { mx: 0, my: 0 }); } g.zr.t = 0; }
     else if (k === 'zend' && g.zdtm) { const M = g.zdtm; M.over = true; M.winner = M.wins.red > M.wins.blue ? 'red' : M.wins.blue > M.wins.red ? 'blue' : 'draw'; g.zr.phase = 'post'; g.zr.t = 0; }
     else if (k === 'creds' && Run.s) Run.s.creds += 5;
+    else if (k === 'clear') { g.zombies.length = 0; g.bosses.length = 0; g.humans.length = 0; g.zanta = null; g.krampus = null; g.bullets.length = 0; }
+    else if (k === 'elite' && typeof spawnElite === 'function') spawnElite(g);
+    else if (k === 'conga' && typeof startConga === 'function') startConga(g);
+    else if (k === 'sboss') { const b = spawnBoss(g, a, {}); if (b) { const q = freeSpot(g, g.p.x, g.p.y, 260, 360, b.r || 30); b.x = q.x; b.y = q.y; } }
+    else if (k === 'oz') { if (!g.humans.some((h) => !h.dead && h.state === 'active')) g.humans.push(makeHuman(g, 200, 300)); spawnOZ(g, {}); }
+    else if (k === 'zantanow') { if (!g.zanta) spawnZanta(g); }
+    else if (k === 'ally') g.humans.push(makeHuman(g, 80, 160));
     else Settings.action(id, g);                     // the old Settings debug actions: spawn, skip, zanta, gear, cloak, moab, krampus
+  },
+
+  // SANDBOX: the current classic map with nobody on it - no horde, no squad, no events. Spawn what you want to watch.
+  sandbox(H) {
+    Run.end();
+    const g = newGame();
+    g.sandbox = true; g.humans.length = 0; g.zombies.length = 0; g.bosses = []; g.bossPlan = [];
+    g.krampusAt = Infinity; g.zantaSpawned = true; g.eliteT = Infinity; g.congaT = Infinity;
+    DEBUG.god = true; this.tab = 'spawn';
+    H.begin(g);
+    banner(g, 'SANDBOX - open DEV > SPAWN to add units (god mode on)', '#7bf0a0', 4);
   },
 
   // Start a run straight at stage n (the chosen objective and boss, if any)
