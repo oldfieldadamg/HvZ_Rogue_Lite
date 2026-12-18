@@ -83,7 +83,8 @@ function drawRunTop(ctx, g) {
   const st = g.stage, S = Run.s, n = CONFIG.story.stages.length;
   text(ctx, (narrow ? '' : 'STAGE ' + ((g.storyIdx || 0) + 1) + '/' + n + ': ') + st.name.toUpperCase(), cx, 20 * s, narrow ? 15 : 19, '#ffd166', 'center');
   if (g.sweep) return;
-  const goal = typeof scnGoal === 'function' ? scnGoal(g) : '', prog = typeof scnProgress === 'function' ? scnProgress(g) : null;
+  const left = g.story && !g.scnDone && g.phase === 1 ? CONFIG.story.bossMaxSec - g.t : 99;
+  const goal = (typeof scnGoal === 'function' ? scnGoal(g) : '') + (left < 60 ? '   BOSS IN ' + Math.ceil(left) + 's' : ''), prog = typeof scnProgress === 'function' ? scnProgress(g) : null;
   // phones: the panel goes full width under the minimap and its buttons; wider screens: under the map name
   const A = CONFIG.arena, oy = narrow ? 10 + 140 * s * A.height / A.width + 52 * s : 32 * s;
   const pw = narrow ? UI.w - 24 : Math.min(460 * s, UI.w - 24), px = cx - pw / 2;

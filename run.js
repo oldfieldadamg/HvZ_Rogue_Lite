@@ -83,66 +83,72 @@ const Run = {
 // ----------------------------------------------------------------- seeds ----
 // A seed makes every player's campaign the same: the mission and boss on each stage.
 //  - any word ("SNOWDAY") picks from each stage's normal pools, the same way for everyone
-//  - a dev-made code fixes everything: Z13-HOLD.ZENA-ESCORT.MOD-FIRES.BFZ-C013-H
-//      one SCENARIO.BOSS per stage, then C + the allowed characters (index digits) or CA for any, then U / H / A (mode)
-// Scores remember their seed, and the CAMPAIGN leaderboard can show one seed at a time.
+//  - EVENT codes (Z13- + 7 letters, made in the dev seed editor) fix the missions and bosses, switch the
+//    Workshop upgrades off, and limit the characters (any allowed one is playable, locked or not).
+//    A check letter means a typo is rejected instead of starting some other campaign.
+//    Event scores go on their own Z13 EVENT leaderboard.
 const Seed = {
-  code: '', plan: null, filter: null, random: true,
-  // no seed typed: the campaign still gets a random one, so it can be saved and shared afterwards
-  roll() { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let c = ''; for (let i = 0; i < 6; i++) c += A[Math.floor(Math.random() * A.length)]; this.set(c); this.random = true; },
-  saved() { try { return JSON.parse(localStorage.getItem('hvzSeeds') || '[]'); } catch (e) { return []; } },
-  save(code) {
-    const l = [code].concat(this.saved().filter((c) => c !== code)).slice(0, 8);
-    try { localStorage.setItem('hvzSeeds', JSON.stringify(l)); } catch (e) { /* storage full or blocked */ }
-    try { navigator.clipboard.writeText(code); } catch (e) { /* no clipboard */ }
-  },                // filter: null = all scores, '' = no seed, 'X' = that seed
+  code: '', plan: null, filter: null, random: true, invalid: false, pickChar: null, urlSeed: '',
+  ABC: 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789',             // no I, O, 0, 1: easy to read off a screen
+  clean(code) { return String(code || '').trim().toUpperCase().replace(/[^A-Z0-9\-]/g, '').slice(0, 24); },
   set(code) {
-    code = String(code || '').trim().toUpperCase().replace(/[^A-Z0-9.\-]/g, '').slice(0, 48);
-    this.code = code; this.plan = code ? this.parse(code) : null;
+    code = this.clean(code);
+    this.code = code; this.invalid = false; this.plan = code ? this.parse(code) : null;
+    if (code && !this.plan) { this.invalid = true; this.code = ''; }
   },
+  isEvent(code) { return /^Z13-/.test(code || ''); },
   stageDefs() { return CONFIG.story.stages.filter((d) => d.kind !== 'zdtm'); },
+  scnIds() { return Object.keys(CONFIG.scenarios); },
   bossIds() { return Object.keys(CONFIG.bosses).filter((k) => k !== 'schedule').concat(['zanta']); },
+  check(d) { return (Math.imul(d ^ (d >>> 13), 0x9e3779b1) >>> 27) & 31; },
   parse(code) {
     const st = this.stageDefs();
-    if (code.startsWith('Z13-')) {
-      const parts = code.slice(4).toLowerCase().split('-'), plan = { stages: [], chars: null, mode: null, dev: true };
-      st.forEach((d, i) => {
-        const [scn, boss] = (parts[i] || '').split('.');
-        plan.stages.push({ scn: CONFIG.scenarios[scn] ? scn : d.scenarios[0], boss: this.bossIds().includes(boss) ? boss : d.bosses[0] });
-      });
-      const c = parts[st.length] || '', all = CONFIG.meta.characters;
-      if (c.startsWith('c') && c !== 'ca') plan.chars = [...c.slice(1)].map((k) => all[parseInt(k, 36)]).filter(Boolean).map((x) => x.id);
-      if (plan.chars && !plan.chars.length) plan.chars = null;
-      const m = parts[st.length + 1];
-      plan.mode = m === 'h' ? 'hardcore' : null; plan.noUp = m === 'n';   // N = no upgrades allowed
-      return plan;
+    if (this.isEvent(code)) {
+      const t = code.slice(4); if (!/^[A-Z2-9]{7}$/.test(t)) return null;
+      let n = 0; for (const ch of t) { const k = this.ABC.indexOf(ch); if (k < 0) return null; n = n * 32 + k; }
+      const chk = n % 32, d = Math.floor(n / 32);
+      if (this.check(d) !== chk) return null;
+      const sc = this.scnIds(), bo = this.bossIds(), all = CONFIG.meta.characters;
+      const stages = st.map((x, i) => { const b = (d >>> (i * 6)) & 63; return { scn: sc[b & 7] || x.scenarios[0], boss: bo[b >>> 3] || x.bosses[0] }; });
+      const mask = (d >>> 18) & 127, chars = all.filter((c, i) => mask & (1 << i)).map((c) => c.id);
+      return { stages, chars: chars.length ? chars : all.slice(0, 4).map((c) => c.id), noUp: true, event: true, salt: (d >>> 25) & 31 };
     }
     let h = 2166136261; for (const ch of code) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
     const rng = mulberry32(h >>> 0);
     return { stages: st.map((d) => ({ scn: d.scenarios[Math.floor(rng() * d.scenarios.length)], boss: d.bosses[Math.floor(rng() * d.bosses.length)] })), chars: null, mode: null };
   },
-  encode(plan) {                                     // the dev seed editor's output
-    const all = CONFIG.meta.characters;
-    return ('Z13-' + plan.stages.map((s) => s.scn + '.' + s.boss).join('-') + '-' +
-      (plan.chars && plan.chars.length ? 'C' + plan.chars.map((id) => all.findIndex((c) => c.id === id).toString(36)).join('') : 'CA') + '-' +
-      (plan.noUp ? 'N' : plan.mode === 'hardcore' ? 'H' : 'U')).toUpperCase();
+  encode(E) {                                          // the dev seed editor's event code
+    const sc = this.scnIds(), bo = this.bossIds(), all = CONFIG.meta.characters;
+    let d = 0;
+    E.stages.forEach((s, i) => { d |= ((Math.max(0, sc.indexOf(s.scn)) & 7) | ((Math.max(0, bo.indexOf(s.boss)) & 7) << 3)) << (i * 6); });
+    let mask = 0; all.forEach((c, i) => { if (E.chars.includes(c.id)) mask |= 1 << i; });
+    d = (d | (mask << 18) | ((E.salt & 31) << 25)) >>> 0;
+    let n = d * 32 + this.check(d), t = '';
+    for (let i = 0; i < 7; i++) { t = this.ABC[n % 32] + t; n = Math.floor(n / 32); }
+    return 'Z13-' + t;
   },
+  link(code) { return location.origin + location.pathname.replace(/index\.html$/, '') + '?event&seed=' + code; },
   stage(idx) { return this.plan && this.plan.stages[idx - 1]; },   // story idx 1..3 (0 is the ZTDM match)
   describe() {
     if (!this.plan) return 'No seed: a random campaign.';
     const P = this.plan, sc = CONFIG.scenarios, bn = (id) => id === 'zanta' ? 'Zanta' : (CONFIG.bosses[id] && CONFIG.bosses[id].name) || id;
-    let t = P.dev ? P.stages.map((s, i) => (i + 1) + ': ' + sc[s.scn].name + ' / ' + bn(s.boss)).join('   ') : 'Same missions and bosses for everyone on this seed.';
-    if (P.mode) t += '   Mode: ' + P.mode.toUpperCase();
-    if (P.noUp) t += '   NO UPGRADES';
-    if (P.chars) t += '   Characters: ' + P.chars.map((id) => Meta.charDef(id).name).join(', ');
-    return t;
+    if (!P.event) return 'Same missions and bosses for everyone on this seed.';
+    return 'Z13 EVENT: ' + P.stages.map((s, i) => (i + 1) + ': ' + sc[s.scn].name + ' / ' + bn(s.boss)).join('   ') + '   No upgrades.';
   },
-  // the run config with the seed's mode and characters applied
+  random6() { this.roll(); },
+  roll() { let c = ''; for (let i = 0; i < 6; i++) c += this.ABC[Math.floor(Math.random() * 32)]; this.set(c); this.random = true; },
+  saved() { try { return JSON.parse(localStorage.getItem('hvzSeeds') || '[]'); } catch (e) { return []; } },
+  save(code) {
+    const l = [code].concat(this.saved().filter((c) => c !== code)).slice(0, 8);
+    try { localStorage.setItem('hvzSeeds', JSON.stringify(l)); } catch (e) { /* storage full or blocked */ }
+    try { navigator.clipboard.writeText(code); } catch (e) { /* no clipboard */ }
+  },
+  // the run config with the seed's rules applied: event = no Workshop upgrades, one of the allowed characters
   runConfig() {
     const P = this.plan, m0 = Meta.mode, sel = Meta.selected, lv = Meta.level;
-    if (P && P.noUp) Meta.level = () => 0;           // Workshop upgrades switched off for this seed
     if (P && P.mode) Meta.mode = P.mode;
-    if (P && P.chars) { const want = P.chars.includes(Meta.p.sel) ? Meta.p.sel : P.chars[0]; Meta.selected = () => want; }
+    if (P && P.noUp) { Meta.level = () => 0; Meta.mode = 'upgrades'; }
+    if (P && P.chars) { const want = P.chars.includes(this.pickChar) ? this.pickChar : P.chars.includes(Meta.p.sel) ? Meta.p.sel : P.chars[0]; Meta.selected = () => want; }
     try { return Meta.runConfig(); } finally { Meta.mode = m0; Meta.selected = sel; Meta.level = lv; }
   },
 };
@@ -203,6 +209,10 @@ function storyUpdate(g, dt, inp) {
     if (r === 'done') objectiveDone(g);
     else if (r && r.fail) { scnFail(g, r.why, r.at); return; }
     else if (g.phase === 2 && g.t >= SY.bossMinSec) objectiveDone(g, true);   // you turned: the squad still gets its boss fight
+    else if (g.t >= SY.bossMaxSec) {                 // V15: the boss comes by 5:00 no matter what (no farming the stage)
+      objectiveDone(g, true); sfx(g, 'alarm');
+      banner(g, "TIME'S UP!  The boss is coming...", '#ff9a9a', 3.5);
+    }
     else scnHint(g, dt);
   } else if (!g.stageBossOn) {
     if (g.t >= g.bossAt) spawnStageBoss(g);

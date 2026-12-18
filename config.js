@@ -320,7 +320,7 @@ const CONFIG = {
     credChests: [1, 2],    // hidden brown treasure chests per map, 1 Cred each
     krampusPerStage: 2,
     score: { stage: 250, boss: 150, brain: 2, zdtmRound: 150, zdtmTag: 20, zombieTag: 100 },   // zombieTag: each human you tag after you turned
-    bossMinSec: 240,       // the stage boss comes at the LATER of: objective done, and this many seconds into the stage
+    bossMinSec: 240, bossMaxSec: 300,       // the stage boss comes at the LATER of: objective done, and this many seconds into the stage
     holdoutEvery: 18,      // objective done early: a wave this often until the boss arrives
     holdoutN: 5,
     hintEvery: 22,         // a squad-mate shouts what to do this often while the objective isn't moving
@@ -536,7 +536,7 @@ const CONFIG = {
     joinUrl: 'oldfieldadamg.github.io/HvZ_Rogue_Lite',           // e.g. 'yourname.github.io/hvz' (blank = this page's address)
   },
 
-  version: 'V14',
+  version: 'V15',
 
   leaderboard: {
     stats: 1,               // also send anonymous run stats (no name) to <remoteUrl>/runs, for balancing: see ?stats

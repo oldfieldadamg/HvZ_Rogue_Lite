@@ -15,9 +15,10 @@
 
   const params = new URLSearchParams(location.search);
   if (params.has('event')) CONFIG.stages.unlockAll = 1;   // ?event = every stage open (club night)
+  Seed.urlSeed = Seed.clean(params.get('seed') || '');      // ?seed=Z13-XXXXXXX: the event code, filled in for you (from the QR)
   let screen = params.has('board') ? 'board' : Changelog.shouldShow() ? 'news' : 'title';   // new version: WHAT'S NEW first
   const displayMode = params.has('board');   // ?board = projector / shared-screen mode
-  let game = null, paused = false, settingsReturn = 'title', boardMode = 'run', lastKind = 'story', zBestOf = 3;
+  let game = null, paused = false, settingsReturn = 'title', boardMode = Seed.isEvent(Seed.urlSeed) ? 'event' : 'run', lastKind = 'story', zBestOf = 3;
   let last = performance.now(), boardTimer = 0;
 
   function begin(g) {
@@ -44,7 +45,7 @@
     begin(newGame(r));
   }
   function again() { if (lastKind === 'story') startStory(); else if (lastKind === 'zdtm') startZdtm(zBestOf); else startRun(); }
-  function openBoard() { seedEl.value = ''; screen = 'board'; boardTimer = 0; boardMode = Meta.mode; Store.fetchRemote(); }
+  function openBoard() { const ev = Seed.isEvent(Seed.urlSeed); seedEl.value = ev ? Seed.urlSeed : ''; screen = 'board'; boardTimer = 0; boardMode = ev ? 'event' : 'run'; Store.fetchRemote(); }
 
   // Android/desktop Chrome hands us an install prompt; iPhone needs the Share menu (shown as steps)
   let deferredInstall = null;
@@ -52,25 +53,27 @@
   function act(id) {
     if (id === 'start') startRun();
     else if (id === 'again' || id === 'restart') again();
-    else if (id === 'story') { screen = 'seed'; seedEl.value = Seed.random ? '' : Seed.code; }   // V14: seed screen first
-    else if (id === 'seedgo') { Seed.set(seedEl.value); Seed.random = !Seed.code; seedEl.blur(); startStory(); }
+    else if (id === 'story') { screen = 'seed'; seedEl.value = Seed.urlSeed || (Seed.random ? '' : Seed.code); }   // V14: seed screen first
+    else if (id === 'seedgo') { Seed.set(seedEl.value); if (Seed.invalid) return; Seed.random = !Seed.code; seedEl.blur(); startStory(); }
+    else if (id.startsWith('pickc:')) Seed.pickChar = id.slice(6);
     else if (id === 'seednone') { Seed.set(''); Seed.random = true; seedEl.value = ''; seedEl.blur(); startStory(); }
     else if (id === 'seedback') screen = 'title';
     else if (id === 'saveseed') { Seed.save(Seed.code); Seed.copied = performance.now(); }
     else if (id.startsWith('useseed:')) seedEl.value = id.slice(8);
-    else if (id === 'seededit') { Seed.set(seedEl.value); const P = Seed.plan; Seed.edit = { stages: (P ? P.stages : Seed.stageDefs().map((d) => ({ scn: d.scenarios[0], boss: d.bosses[0] }))).map((x) => Object.assign({}, x)), chars: P && P.chars ? P.chars.slice() : [], mode: null, noUp: !!(P && P.noUp) }; screen = 'seededit'; }
+    else if (id === 'seededit') { Seed.set(seedEl.value); const P = Seed.plan && Seed.plan.event ? Seed.plan : null; Seed.edit = { stages: (P ? P.stages : Seed.stageDefs().map((d) => ({ scn: d.scenarios[0], boss: d.bosses[0] }))).map((x) => Object.assign({}, x)), chars: P ? P.chars.slice() : CONFIG.meta.characters.slice(0, 4).map((c) => c.id), salt: P ? P.salt : Math.floor(Math.random() * 32) }; screen = 'seededit'; }
     else if (id.startsWith('se:')) {
       const [, k, a] = id.split(':'), E = Seed.edit, cyc = (list, v) => list[(list.indexOf(v) + 1) % list.length];
       if (k === 'scn') E.stages[+a].scn = cyc(Object.keys(CONFIG.scenarios), E.stages[+a].scn);
       else if (k === 'boss') E.stages[+a].boss = cyc(Seed.bossIds(), E.stages[+a].boss);
       else if (k === 'char') { const i = E.chars.indexOf(a); if (i >= 0) E.chars.splice(i, 1); else E.chars.push(a); }
-      else if (k === 'mode') E.noUp = !E.noUp;
+      else if (k === 'salt') E.salt = (E.salt + 1 + Math.floor(Math.random() * 30)) % 32;   // same rules, fresh code = a fresh event board
       else if (k === 'use') { seedEl.value = Seed.encode(E); Seed.set(seedEl.value); screen = 'seed'; }
-      else if (k === 'copy') { try { navigator.clipboard.writeText(Seed.encode(E)); Seed.copied = performance.now(); } catch (e) { /* no clipboard */ } }
+      else if (k === 'copy' || k === 'link') { try { navigator.clipboard.writeText(k === 'link' ? Seed.link(Seed.encode(E)) : Seed.encode(E)); Seed.copied = performance.now(); Seed.copiedWhat = k; } catch (e) { /* no clipboard */ } }
+      else if (k === 'board') window.open(location.pathname + '?board&seed=' + Seed.encode(E), '_blank');
       else if (k === 'back') screen = 'seed';
     }
     else if (id === 'bm:seed') {                   // leaderboard: step through seeds, highest top score first, then back to all
-      const B = (Store.hasRemote() && Store.remote.entries ? Store.remote.entries : Store.getLocal()).filter((e) => Store.isRun(e) && e.seed);
+      const B = (Store.hasRemote() && Store.remote.entries ? Store.remote.entries : Store.getLocal()).filter((e) => Store.isRun(e) && e.seed && Seed.isEvent(e.seed) === (boardMode === 'event'));
       const best = {}; for (const e of B) best[e.seed] = Math.max(best[e.seed] || 0, e.sec || 0);
       const list = [''].concat(Object.keys(best).sort((a, b) => best[b] - best[a]));
       seedEl.value = list[(list.indexOf(String(seedEl.value || '').trim().toUpperCase()) + 1) % list.length];
@@ -90,7 +93,8 @@
     else if (id === 'zcont' && game) turnChoice(game, true);
     else if (id === 'ragequit' && game) turnChoice(game, false);
     else if (id.indexOf('item:') === 0 && game) useItem(game, +id.slice(5));
-    else if (id === 'bm:run') boardMode = 'run';
+    else if (id === 'bm:run') { boardMode = 'run'; seedEl.value = ''; }
+    else if (id === 'bm:ev') { boardMode = 'event'; seedEl.value = Seed.isEvent(Seed.urlSeed) ? Seed.urlSeed : ''; }
     else if (id === 'board') openBoard();
     else if (id === 'mode') Meta.toggleMode();
     else if (id === 'workshop' || id === 'chars') { Meta.use(nameEl.value); screen = id; Settings.scroll = 0; }

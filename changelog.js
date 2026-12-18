@@ -3,6 +3,12 @@
 // returning players see a "WHAT'S NEW" popup once per new version (title screen), and can reopen it any time.
 
 const CHANGELOG = [
+  { v: 'V15', date: '2026-12-18', title: 'Z13 EVENT seeds', items: [
+    'Z13 EVENT codes (Z13- and 7 letters): same missions and bosses for everyone, no Workshop upgrades, and a set of characters you can all play - even ones you have not unlocked.',
+    'Scan the QR code on the projector, or open the event link, and the code is filled in for you. Typos are caught.',
+    'New Z13 EVENT leaderboard. Every board now shows each player once, with their best score.',
+    'The stage boss now comes by 5:00 at the latest, even if the mission is not done (no more farming the stage).',
+  ] },
   { v: 'V14', date: '2026-12-18', title: 'KrampuZ, Hold the Line zones, new blaster mods', items: [
     'EVENT SEEDS: Z13 Campaign now asks for a seed. Everyone on the same seed gets the same missions and bosses. Leave it empty for a random one - you can SAVE SEED at the end to replay or share it.',
     'Leaderboard: type a seed to see only its scores, or tap NEXT BEST SEED. The top score wears a crown.',

@@ -139,23 +139,27 @@ function drawTitle(ctx, nameEl) {
 function drawBoard(ctx, displayMode, mode) {
   backdrop(ctx);
   mode = mode || 'hardcore';
+  const isEv = mode === 'event', isRun = mode === 'run' || isEv;
+  if (displayMode && isEv) Seed.filter = Seed.urlSeed || null;   // projector: the event in the link (no typing box)
   const cx = UI.w / 2, s = UI.s, B = Store.board(mode);
-  text(ctx, 'LEADERBOARD', cx, UI.h * 0.09, 40, CONFIG.theme.gold, 'center');
-  const isRun = mode === 'run';
-  text(ctx, B.source + (isRun ? ' - ' + CONFIG.version + ' Z13 Campaign, ranked by score' : ' - ' + CONFIG.version + ' classic, ranked by time survived as a human'), cx, UI.h * 0.09 + 30 * s, 13, '#cfe6ff', 'center', false);
-  button(ctx, 'bm:run', 'CAMPAIGN', cx - 150 * s, UI.h * 0.09 + 62 * s, 130, 34, isRun ? '#a30f27' : '#33506b', 16);
-  button(ctx, 'bm:up', 'CLASSIC', cx, UI.h * 0.09 + 62 * s, 130, 34, mode === 'upgrades' ? '#2c6e49' : '#33506b');
-  button(ctx, 'bm:hc', 'HARDCORE', cx + 150 * s, UI.h * 0.09 + 62 * s, 130, 34, mode === 'hardcore' ? '#7a1a1a' : '#33506b');
+  text(ctx, isEv ? 'Z13 EVENT' : 'LEADERBOARD', cx, UI.h * 0.09, 40, isEv ? '#ff5a5a' : CONFIG.theme.gold, 'center');
+  text(ctx, B.source + (isEv ? ' - ' + (Seed.filter ? 'event ' + Seed.filter : 'all event seeds') + ', best score per player' : isRun ? ' - ' + CONFIG.version + ' Z13 Campaign, best score per player' : ' - ' + CONFIG.version + ' classic, ranked by time survived as a human'), cx, UI.h * 0.09 + 30 * s, 13, '#cfe6ff', 'center', false);
+  const tw = Math.min(112, (UI.w / s - 24) / 4 - 6), tg = (tw + 8) * s;
+  button(ctx, 'bm:ev', 'EVENT', cx - tg * 1.5, UI.h * 0.09 + 62 * s, tw, 34, isEv ? '#a30f27' : '#33506b', 13);
+  button(ctx, 'bm:run', 'CAMPAIGN', cx - tg * 0.5, UI.h * 0.09 + 62 * s, tw, 34, mode === 'run' ? '#a30f27' : '#33506b', 13);
+  button(ctx, 'bm:up', 'CLASSIC', cx + tg * 0.5, UI.h * 0.09 + 62 * s, tw, 34, mode === 'upgrades' ? '#2c6e49' : '#33506b', 13);
+  button(ctx, 'bm:hc', 'HARDCORE', cx + tg * 1.5, UI.h * 0.09 + 62 * s, tw, 34, mode === 'hardcore' ? '#7a1a1a' : '#33506b', 13);
   const sEl = document.getElementById('seed');        // campaign: type a seed to filter (the event), or step through seeds best-first
   if (isRun && !displayMode) {
     sEl.placeholder = 'type a seed (empty = all)';
     sEl.style.display = 'block'; sEl.style.left = (UI.ox + cx - 175 * s) + 'px'; sEl.style.top = (UI.oy + UI.h * 0.09 + 86 * s) + 'px';
     sEl.style.width = (210 * s) + 'px'; sEl.style.fontSize = Math.round(13 * s) + 'px'; sEl.style.padding = Math.round(3 * s) + 'px 6px';
-    button(ctx, 'bm:seed', 'NEXT BEST SEED', cx + 105 * s, UI.h * 0.09 + 100 * s, 130, 26, '#6b4a9a', 11);
+    button(ctx, 'bm:seed', isEv ? 'NEXT EVENT' : 'NEXT BEST SEED', cx + 105 * s, UI.h * 0.09 + 100 * s, 130, 26, '#6b4a9a', 11);
     Seed.filter = String(sEl.value || '').trim().toUpperCase() || null;
   } else sEl.style.display = 'none';
   const rowH = Math.min(46 * s, (UI.h * 0.62) / CONFIG.leaderboard.maxEntries), y0 = UI.h * 0.09 + (isRun ? 126 : 112) * s;
-  const colW = Math.min(620 * s, UI.w - 30), x0 = cx - colW / 2;
+  const qrOn = displayMode && isEv && Seed.isEvent(Seed.urlSeed), qW = qrOn ? Math.min(UI.h * 0.3, 240 * s) + 40 : 0;   // projector QR sits on the right
+  const colW = Math.min(620 * s, UI.w - 30 - qW), x0 = qrOn ? 15 + Math.max(0, (UI.w - qW - 30 - colW) / 2) : cx - colW / 2;
   if (!B.entries.length) text(ctx, 'No scores yet. Be the first!', cx, y0 + 40, 22, '#fff', 'center');
   B.entries.forEach((e, i) => {
     const y = y0 + i * rowH;
@@ -181,9 +185,14 @@ function drawBoard(ctx, displayMode, mode) {
     const lg = Math.min(130 * s, UI.h * 0.16);
     if (UI.w > 700) { drawLogo(ctx, 18 + lg / 2, 14 + lg / 2, lg); drawLogo(ctx, UI.w - 18 - lg / 2, 14 + lg / 2, lg); }
     const url = (CONFIG.event && CONFIG.event.joinUrl) || (location.host + location.pathname).replace(/index\.html$/, '') + (CONFIG.stages.unlockAll ? '?event' : '');
-    text(ctx, 'PLAY ON YOUR PHONE:  ' + url, cx, UI.h - 52 * s, 20, '#fff3a0', 'center');
+    if (isEv && Seed.isEvent(Seed.urlSeed)) {          // event night: scan to play this exact event
+      const link = Seed.link(Seed.urlSeed), q = Math.min(UI.h * 0.3, 240 * s), qx = UI.w - q / 2 - 20, qy = UI.h - q / 2 - 70 * s;
+      QR.draw(ctx, link, qx, qy, q);
+      text(ctx, 'SCAN TO PLAY', qx, qy - q / 2 - 12 * s, 16, CONFIG.theme.gold, 'center');
+      text(ctx, 'EVENT CODE  ' + Seed.urlSeed, cx, UI.h - 52 * s, 20, '#fff3a0', 'center');
+    } else text(ctx, 'PLAY ON YOUR PHONE:  ' + url, cx, UI.h - 52 * s, 20, '#fff3a0', 'center');
     const R = (Store.remote && Store.remote.recent) || [];
-    if (R.length && UI.w > 1100) {
+    if (R.length && UI.w > 1100 && !qrOn) {
       const rx = x0 + colW + 24 * s, rw = UI.w - rx - 16;
       if (rw > 170) {
         text(ctx, 'JUST IN', rx, y0 - 26 * s, 16, CONFIG.theme.gold);

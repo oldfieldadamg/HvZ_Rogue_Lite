@@ -165,7 +165,25 @@ function drawSeed(ctx, el) {
   el.style.width = (300 * s) + 'px'; el.style.fontSize = Math.round(17 * s) + 'px';
   y += 52 * s;
   const typed = String(el.value || '').trim();
-  if (typed) { const keep = Seed.code; Seed.set(typed); for (const ln of wrapLines(ctx, 'Seed ' + Seed.code + ': ' + Seed.describe(), w, 12 * s)) { text(ctx, ln, cx, y, 12, '#ffd166', 'center', false); y += 17 * s; } Seed.set(keep); }
+  let evPlan = null;
+  if (typed) {
+    const keep = Seed.code, kr = Seed.random; Seed.set(typed);
+    const bad = Seed.invalid, info = bad ? 'That is not a valid event code - check the letters (no I, O, 0 or 1).' : 'Seed ' + Seed.code + ': ' + Seed.describe();
+    evPlan = !bad && Seed.plan && Seed.plan.event ? Seed.plan : null;
+    for (const ln of wrapLines(ctx, info, w, 12 * s)) { text(ctx, ln, cx, y, 12, bad ? '#ff5a5a' : '#ffd166', 'center', false); y += 17 * s; }
+    Seed.set(keep); Seed.random = kr;
+  }
+  if (evPlan) {                                        // event: pick one of the allowed characters (locked or not)
+    if (!evPlan.chars.includes(Seed.pickChar)) Seed.pickChar = evPlan.chars.includes(Meta.p.sel) ? Meta.p.sel : evPlan.chars[0];
+    y += 6 * s; text(ctx, 'CHOOSE YOUR CHARACTER', cx, y, 13, '#fff', 'center'); y += 14 * s;
+    const per = Math.min(4, evPlan.chars.length), cw = 104;
+    evPlan.chars.forEach((id, i) => {
+      const col = i % per, row = Math.floor(i / per), n = Math.min(per, evPlan.chars.length - row * per);
+      const on = Seed.pickChar === id;
+      button(ctx, 'pickc:' + id, Meta.charDef(id).name, cx + (col - (n - 1) / 2) * (cw + 6) * s, y + 16 * s + row * 34 * s, cw, 28, on ? '#2c6e49' : '#33506b', 12);
+    });
+    y += Math.ceil(evPlan.chars.length / per) * 34 * s + 10 * s;
+  }
   y += 14 * s;
   button(ctx, 'seedgo', typed ? 'PLAY THIS SEED' : 'PLAY (RANDOM SEED)', cx, y + 24 * s, 260, 50, CONFIG.theme.red); y += 62 * s;
   if (typed) { button(ctx, 'seednone', 'NO SEED', cx, y + 18 * s, 200, 36, '#33506b', 14); y += 46 * s; }
@@ -183,27 +201,37 @@ function drawSeedEdit(ctx) {
   backdrop(ctx);
   const s = UI.s, cx = UI.w / 2, E = Seed.edit, sc = CONFIG.scenarios, defs = Seed.stageDefs();
   const bn = (id) => id === 'zanta' ? 'Zanta' : (CONFIG.bosses[id] && CONFIG.bosses[id].name) || id;
-  text(ctx, 'SEED EDITOR', cx, 36 * s, 26, CONFIG.theme.gold, 'center');
-  text(ctx, 'Tap a mission or boss to change it. Stage 0 is always the ZTDM match.', cx, 62 * s, 12, '#cfe6ff', 'center', false);
-  let y = 92 * s;
-  const bw = Math.min(170, (UI.w / s - 40) / 2 - 8);
+  const code = Seed.encode(E), wide = UI.w > 760 * s, colX = wide ? cx - 150 * s : cx;
+  text(ctx, 'Z13 EVENT SEED EDITOR', cx, 30 * s, 24, CONFIG.theme.gold, 'center');
+  text(ctx, 'Event runs: no Workshop upgrades, only the characters below. Stage 0 is always the ZTDM match.', cx, 54 * s, 11, '#cfe6ff', 'center', false);
+  let y = 82 * s;
+  const bw = Math.min(160, (Math.min(UI.w, 460 * s) / s - 30) / 2 - 6);
   defs.forEach((d, i) => {
-    text(ctx, 'STAGE ' + (i + 1) + ': ' + stageById(d.stage).name, cx, y, 13, '#fff', 'center'); y += 22 * s;
-    button(ctx, 'se:scn:' + i, sc[E.stages[i].scn].name, cx - (bw / 2 + 6) * s, y, bw, 30, '#2c6e49', 12);
-    button(ctx, 'se:boss:' + i, bn(E.stages[i].boss), cx + (bw / 2 + 6) * s, y, bw, 30, '#8a2a2a', 12); y += 40 * s;
+    text(ctx, 'STAGE ' + (i + 1) + ': ' + stageById(d.stage).name, colX, y, 13, '#fff', 'center'); y += 20 * s;
+    button(ctx, 'se:scn:' + i, sc[E.stages[i].scn].name, colX - (bw / 2 + 5) * s, y, bw, 28, '#2c6e49', 12);
+    button(ctx, 'se:boss:' + i, bn(E.stages[i].boss), colX + (bw / 2 + 5) * s, y, bw, 28, '#8a2a2a', 12); y += 36 * s;
   });
-  text(ctx, 'CHARACTERS ALLOWED (none ticked = any)', cx, y, 13, '#fff', 'center'); y += 20 * s;
-  const all = CONFIG.meta.characters, per = Math.max(2, Math.floor((UI.w / s - 20) / 112)), cw = 104;
+  text(ctx, 'CHARACTERS ALLOWED', colX, y, 13, '#fff', 'center'); y += 18 * s;
+  const all = CONFIG.meta.characters, per = Math.max(2, Math.min(4, Math.floor((Math.min(UI.w, 460 * s) / s - 10) / 106))), cw = 98;
   all.forEach((c, i) => {
     const col = i % per, row = Math.floor(i / per), n = Math.min(per, all.length - row * per);
-    const x = cx + (col - (n - 1) / 2) * (cw + 8) * s, on = E.chars.includes(c.id);
-    button(ctx, 'se:char:' + c.id, (on ? '* ' : '') + c.name, x, y + row * 34 * s, cw, 28, on ? '#2c6e49' : '#33506b', 11);
+    const x = colX + (col - (n - 1) / 2) * (cw + 6) * s, on = E.chars.includes(c.id);
+    button(ctx, 'se:char:' + c.id, (on ? '* ' : '') + c.name, x, y + row * 32 * s, cw, 26, on ? '#2c6e49' : '#33506b', 11);
   });
-  y += Math.ceil(all.length / per) * 34 * s + 8 * s;
-  button(ctx, 'se:mode', E.noUp ? 'NO UPGRADES ALLOWED' : 'UPGRADES ALLOWED', cx, y, 240, 32, E.noUp ? '#8a2a2a' : '#2c6e49', 13); y += 40 * s;
-  text(ctx, Seed.encode(E), cx, y, 13, '#ffd166', 'center'); y += 26 * s;
+  y += Math.ceil(all.length / per) * 32 * s + 4 * s;
+  if (!E.chars.length) { text(ctx, 'None ticked = the first 4', colX, y, 11, '#ffb36b', 'center', false); y += 16 * s; }
+  // the code, its QR and how to share it
+  const q = wide ? 220 * s : Math.min(150 * s, UI.h - y - 190 * s), qx = wide ? cx + 220 * s : cx, qy = wide ? 200 * s : y + q / 2 + 8 * s;
+  if (q > 60) QR.draw(ctx, Seed.link(code), qx, qy, q);
+  if (!wide) y += q + 18 * s; else y += 8 * s;
+  const cy2 = wide ? qy + q / 2 + 26 * s : y;
+  text(ctx, code, qx, cy2, 22, '#ffd166', 'center');
   const copied = Seed.copied && performance.now() - Seed.copied < 1500;
-  button(ctx, 'se:use', 'USE THIS SEED', cx - 90 * s, y + 6 * s, 160, 36, CONFIG.theme.red, 13);
-  button(ctx, 'se:copy', copied ? 'COPIED!' : 'COPY CODE', cx + 90 * s, y + 6 * s, 160, 36, '#33506b', 13);
-  button(ctx, 'se:back', 'BACK', cx, UI.h - 34 * s, 140, 40, '#33506b');
+  let by = (wide ? cy2 : y) + 30 * s;
+  button(ctx, 'se:copy', copied && Seed.copiedWhat === 'copy' ? 'COPIED!' : 'COPY CODE', qx - 80 * s, by, 150, 30, '#33506b', 12);
+  button(ctx, 'se:link', copied && Seed.copiedWhat === 'link' ? 'COPIED!' : 'COPY LINK', qx + 80 * s, by, 150, 30, '#33506b', 12); by += 38 * s;
+  button(ctx, 'se:salt', 'NEW CODE (fresh board)', qx - 80 * s, by, 150, 30, '#6b4a9a', 11);
+  button(ctx, 'se:board', 'OPEN PROJECTOR', qx + 80 * s, by, 150, 30, CONFIG.theme.green, 11); by += 38 * s;
+  button(ctx, 'se:use', 'PLAY THIS EVENT', qx, by, 200, 34, CONFIG.theme.red, 13);
+  button(ctx, 'se:back', 'BACK', 60 * s, UI.h - 30 * s, 100, 36, '#33506b', 12);
 }
