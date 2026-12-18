@@ -48,7 +48,7 @@ Updating later is just `git push`. Phones pick it up on reload.
          ".indexOn": ["sec"],
          "$id": {
            ".write": "!data.exists()",
-           ".validate": "newData.hasChildren(['name','sec']) && newData.child('name').isString() && newData.child('name').val().length <= 16 && newData.child('sec').isNumber() && newData.child('sec').val() >= 0 && newData.child('sec').val() <= 3600"
+           ".validate": "newData.hasChildren(['name','sec']) && newData.child('name').isString() && newData.child('name').val().length <= 16 && newData.child('sec').isNumber() && newData.child('sec').val() >= 0 && newData.child('sec').val() <= 1000000"
          }
        },
        "saves": {
