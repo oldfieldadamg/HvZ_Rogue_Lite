@@ -4,7 +4,8 @@
 
 const CHANGELOG = [
   { v: 'V14', date: '2026-12-18', title: 'KrampuZ, Hold the Line zones, new blaster mods', items: [
-    'EVENT SEEDS: Z13 Campaign now asks for a seed. Everyone on the same seed gets the same missions and bosses, and the leaderboard can show one seed at a time. Leave it empty for a random campaign.',
+    'EVENT SEEDS: Z13 Campaign now asks for a seed. Everyone on the same seed gets the same missions and bosses. Leave it empty for a random one - you can SAVE SEED at the end to replay or share it.',
+    'Leaderboard: type a seed to see only its scores, or tap NEXT BEST SEED. The top score wears a crown.',
     'Krampus is now KRAMPUZ. Chase him down and hit him with a SOCK BOMB while he carries someone off: "ARG MY SACK!" Your squad-mate is free (not the first time - that one is a cutscene).',
     'Hold the Line is now 3 zones in a row, 45 seconds each, with cover around every zone.',
     'New level-up cards: SUPER BCAR (orange suppressor: tighter shots, more range), DOUBLE TAP (2-shot bursts, not on the Jolt) and EXTENDOS! (bigger mags).',

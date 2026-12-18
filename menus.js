@@ -167,8 +167,14 @@ function drawSeed(ctx, el) {
   const typed = String(el.value || '').trim();
   if (typed) { const keep = Seed.code; Seed.set(typed); for (const ln of wrapLines(ctx, 'Seed ' + Seed.code + ': ' + Seed.describe(), w, 12 * s)) { text(ctx, ln, cx, y, 12, '#ffd166', 'center', false); y += 17 * s; } Seed.set(keep); }
   y += 14 * s;
-  button(ctx, 'seedgo', typed ? 'PLAY THIS SEED' : 'PLAY (NO SEED)', cx, y + 24 * s, 260, 50, CONFIG.theme.red); y += 62 * s;
+  button(ctx, 'seedgo', typed ? 'PLAY THIS SEED' : 'PLAY (RANDOM SEED)', cx, y + 24 * s, 260, 50, CONFIG.theme.red); y += 62 * s;
   if (typed) { button(ctx, 'seednone', 'NO SEED', cx, y + 18 * s, 200, 36, '#33506b', 14); y += 46 * s; }
+  const sv = Seed.saved().slice(0, 4);
+  if (sv.length) {                                    // your saved seeds, one tap to fill the box
+    text(ctx, 'YOUR SAVED SEEDS', cx, y + 4 * s, 12, '#cfe6ff', 'center'); y += 16 * s;
+    sv.forEach((c, i) => button(ctx, 'useseed:' + c, c.length > 14 ? c.slice(0, 13) + '..' : c, cx + ((i % 2) - 0.5) * 170 * s, y + 16 * s + Math.floor(i / 2) * 34 * s, 160, 28, '#33506b', 11));
+    y += Math.ceil(sv.length / 2) * 34 * s + 12 * s;
+  }
   if (typeof Dev !== 'undefined' && Dev.on) { button(ctx, 'seededit', 'SEED EDITOR (DEV)', cx, y + 18 * s, 220, 36, '#6b4a9a', 14); y += 46 * s; }
   button(ctx, 'seedback', 'BACK', cx, UI.h - 40 * s, 160, 44, '#33506b');
 }
@@ -194,7 +200,7 @@ function drawSeedEdit(ctx) {
     button(ctx, 'se:char:' + c.id, (on ? '* ' : '') + c.name, x, y + row * 34 * s, cw, 28, on ? '#2c6e49' : '#33506b', 11);
   });
   y += Math.ceil(all.length / per) * 34 * s + 8 * s;
-  button(ctx, 'se:mode', 'MODE: ' + (E.mode ? E.mode.toUpperCase() : 'PLAYER PICKS'), cx, y, 240, 32, '#6b4a9a', 13); y += 40 * s;
+  button(ctx, 'se:mode', E.noUp ? 'NO UPGRADES ALLOWED' : 'UPGRADES ALLOWED', cx, y, 240, 32, E.noUp ? '#8a2a2a' : '#2c6e49', 13); y += 40 * s;
   text(ctx, Seed.encode(E), cx, y, 13, '#ffd166', 'center'); y += 26 * s;
   const copied = Seed.copied && performance.now() - Seed.copied < 1500;
   button(ctx, 'se:use', 'USE THIS SEED', cx - 90 * s, y + 6 * s, 160, 36, CONFIG.theme.red, 13);

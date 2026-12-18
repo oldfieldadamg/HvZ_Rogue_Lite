@@ -87,7 +87,15 @@ const Run = {
 //      one SCENARIO.BOSS per stage, then C + the allowed characters (index digits) or CA for any, then U / H / A (mode)
 // Scores remember their seed, and the CAMPAIGN leaderboard can show one seed at a time.
 const Seed = {
-  code: '', plan: null, filter: null,                // filter: null = all scores, '' = no seed, 'X' = that seed
+  code: '', plan: null, filter: null, random: true,
+  // no seed typed: the campaign still gets a random one, so it can be saved and shared afterwards
+  roll() { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let c = ''; for (let i = 0; i < 6; i++) c += A[Math.floor(Math.random() * A.length)]; this.set(c); this.random = true; },
+  saved() { try { return JSON.parse(localStorage.getItem('hvzSeeds') || '[]'); } catch (e) { return []; } },
+  save(code) {
+    const l = [code].concat(this.saved().filter((c) => c !== code)).slice(0, 8);
+    try { localStorage.setItem('hvzSeeds', JSON.stringify(l)); } catch (e) { /* storage full or blocked */ }
+    try { navigator.clipboard.writeText(code); } catch (e) { /* no clipboard */ }
+  },                // filter: null = all scores, '' = no seed, 'X' = that seed
   set(code) {
     code = String(code || '').trim().toUpperCase().replace(/[^A-Z0-9.\-]/g, '').slice(0, 48);
     this.code = code; this.plan = code ? this.parse(code) : null;
@@ -106,7 +114,7 @@ const Seed = {
       if (c.startsWith('c') && c !== 'ca') plan.chars = [...c.slice(1)].map((k) => all[parseInt(k, 36)]).filter(Boolean).map((x) => x.id);
       if (plan.chars && !plan.chars.length) plan.chars = null;
       const m = parts[st.length + 1];
-      plan.mode = m === 'h' ? 'hardcore' : m === 'u' ? 'upgrades' : null;
+      plan.mode = m === 'h' ? 'hardcore' : null; plan.noUp = m === 'n';   // N = no upgrades allowed
       return plan;
     }
     let h = 2166136261; for (const ch of code) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
@@ -117,7 +125,7 @@ const Seed = {
     const all = CONFIG.meta.characters;
     return ('Z13-' + plan.stages.map((s) => s.scn + '.' + s.boss).join('-') + '-' +
       (plan.chars && plan.chars.length ? 'C' + plan.chars.map((id) => all.findIndex((c) => c.id === id).toString(36)).join('') : 'CA') + '-' +
-      (plan.mode === 'hardcore' ? 'H' : plan.mode === 'upgrades' ? 'U' : 'A')).toUpperCase();
+      (plan.noUp ? 'N' : plan.mode === 'hardcore' ? 'H' : 'U')).toUpperCase();
   },
   stage(idx) { return this.plan && this.plan.stages[idx - 1]; },   // story idx 1..3 (0 is the ZTDM match)
   describe() {
@@ -125,15 +133,17 @@ const Seed = {
     const P = this.plan, sc = CONFIG.scenarios, bn = (id) => id === 'zanta' ? 'Zanta' : (CONFIG.bosses[id] && CONFIG.bosses[id].name) || id;
     let t = P.dev ? P.stages.map((s, i) => (i + 1) + ': ' + sc[s.scn].name + ' / ' + bn(s.boss)).join('   ') : 'Same missions and bosses for everyone on this seed.';
     if (P.mode) t += '   Mode: ' + P.mode.toUpperCase();
+    if (P.noUp) t += '   NO UPGRADES';
     if (P.chars) t += '   Characters: ' + P.chars.map((id) => Meta.charDef(id).name).join(', ');
     return t;
   },
   // the run config with the seed's mode and characters applied
   runConfig() {
-    const P = this.plan, m0 = Meta.mode, sel = Meta.selected;
+    const P = this.plan, m0 = Meta.mode, sel = Meta.selected, lv = Meta.level;
+    if (P && P.noUp) Meta.level = () => 0;           // Workshop upgrades switched off for this seed
     if (P && P.mode) Meta.mode = P.mode;
     if (P && P.chars) { const want = P.chars.includes(Meta.p.sel) ? Meta.p.sel : P.chars[0]; Meta.selected = () => want; }
-    try { return Meta.runConfig(); } finally { Meta.mode = m0; Meta.selected = sel; }
+    try { return Meta.runConfig(); } finally { Meta.mode = m0; Meta.selected = sel; Meta.level = lv; }
   },
 };
 

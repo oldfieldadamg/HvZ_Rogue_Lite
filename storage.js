@@ -43,6 +43,7 @@ const Store = {
     if (entry.kind === 'run' || entry.kind === 'zdtm') {   // V10: runs rank by score
       e.kind = entry.kind === 'zdtm' ? 'zdtm' : 'run'; e.sec = Math.round(entry.score || 0); e.hs = Math.round((entry.sec || 0) * 10) / 10;
       e.reached = entry.reached | 0; e.hard = !!entry.hard;
+      if (e.kind === 'run' && entry.seed) e.seed = String(entry.seed).toUpperCase().replace(/[^A-Z0-9.\-]/g, '').slice(0, 48);
     }
     const d = this.load();
     d.scores = this.sortScores((d.scores || []).concat(e)).slice(0, CONFIG.leaderboard.maxEntries * 3);

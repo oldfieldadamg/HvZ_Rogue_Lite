@@ -146,7 +146,14 @@ function drawBoard(ctx, displayMode, mode) {
   button(ctx, 'bm:run', 'CAMPAIGN', cx - 150 * s, UI.h * 0.09 + 62 * s, 130, 34, isRun ? '#a30f27' : '#33506b', 16);
   button(ctx, 'bm:up', 'CLASSIC', cx, UI.h * 0.09 + 62 * s, 130, 34, mode === 'upgrades' ? '#2c6e49' : '#33506b');
   button(ctx, 'bm:hc', 'HARDCORE', cx + 150 * s, UI.h * 0.09 + 62 * s, 130, 34, mode === 'hardcore' ? '#7a1a1a' : '#33506b');
-  if (isRun) button(ctx, 'bm:seed', 'SEED: ' + (Seed.filter === null ? 'ALL' : Seed.filter === '' ? 'NO SEED' : Seed.filter), cx, UI.h * 0.09 + 100 * s, 300, 24, '#6b4a9a', 11);
+  const sEl = document.getElementById('seed');        // campaign: type a seed to filter (the event), or step through seeds best-first
+  if (isRun && !displayMode) {
+    sEl.placeholder = 'type a seed (empty = all)';
+    sEl.style.display = 'block'; sEl.style.left = (UI.ox + cx - 175 * s) + 'px'; sEl.style.top = (UI.oy + UI.h * 0.09 + 86 * s) + 'px';
+    sEl.style.width = (210 * s) + 'px'; sEl.style.fontSize = Math.round(13 * s) + 'px'; sEl.style.padding = Math.round(3 * s) + 'px 6px';
+    button(ctx, 'bm:seed', 'NEXT BEST SEED', cx + 105 * s, UI.h * 0.09 + 100 * s, 130, 26, '#6b4a9a', 11);
+    Seed.filter = String(sEl.value || '').trim().toUpperCase() || null;
+  } else sEl.style.display = 'none';
   const rowH = Math.min(46 * s, (UI.h * 0.62) / CONFIG.leaderboard.maxEntries), y0 = UI.h * 0.09 + (isRun ? 126 : 112) * s;
   const colW = Math.min(620 * s, UI.w - 30), x0 = cx - colW / 2;
   if (!B.entries.length) text(ctx, 'No scores yet. Be the first!', cx, y0 + 40, 22, '#fff', 'center');
@@ -155,7 +162,14 @@ function drawBoard(ctx, displayMode, mode) {
     ctx.fillStyle = i % 2 ? 'rgba(255,255,255,0.06)' : 'rgba(255,255,255,0.12)'; ctx.fillRect(x0, y - rowH / 2 + 2, colW, rowH - 4);
     const col = i === 0 ? CONFIG.theme.gold : '#fff', fs = Math.min(24, rowH / s * 0.55);
     text(ctx, (i + 1) + '.', x0 + 12, y, fs, col);
-    text(ctx, e.name, x0 + 60 * s, y, fs, col);
+    if (i === 0) {                                     // the top score wears the crown
+      const k = fs * s * 0.5, x = x0 + 46 * s, yy = y - fs * s * 0.15;
+      ctx.fillStyle = '#ffd166'; ctx.strokeStyle = '#7a5200'; ctx.lineWidth = 1.5; ctx.beginPath();
+      ctx.moveTo(x - k, yy + k * 0.6); ctx.lineTo(x - k, yy - k * 0.5); ctx.lineTo(x - k * 0.5, yy); ctx.lineTo(x, yy - k * 0.8); ctx.lineTo(x + k * 0.5, yy); ctx.lineTo(x + k, yy - k * 0.5); ctx.lineTo(x + k, yy + k * 0.6); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#ff3b3b'; ctx.beginPath(); ctx.arc(x, yy + k * 0.15, k * 0.18, 0, 6.3); ctx.fill();
+    }
+    text(ctx, e.name, x0 + 60 * s, y - (isRun && e.seed ? fs * 0.18 * s : 0), fs, col);
+    if (isRun && e.seed) text(ctx, 'seed ' + e.seed, x0 + 60 * s, y + fs * 0.42 * s, fs * 0.42, '#c9a6ff', 'left', false);
     text(ctx, isRun ? e.sec + ' pts' + (e.win ? '  WIN' : '') + (e.hard ? '  HC' : '') : fmtTime(e.sec) + (e.win ? '  WIN' : ''), x0 + colW * 0.5, y, fs, col);
     text(ctx, (Meta.charDef(e.char || 'survivor').name), x0 + colW * 0.7, y - fs * 0.3 * s, fs * 0.6, '#bfe9a6', 'left', false);
     text(ctx, isRun ? 'Stage ' + (e.reached || 1) : stageById(e.stage || 'yard').name, x0 + colW * 0.7, y + fs * 0.35 * s, fs * 0.5, '#9fc4e8', 'left', false);

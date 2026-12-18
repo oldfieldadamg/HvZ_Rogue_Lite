@@ -53,7 +53,12 @@ for (const [idx, ids] of [[1, ['supply', 'rescue']], [2, ['escort', 'hold']], [3
   step(g, 0.1, idle);
   check(id + ': LET\'S GO -> playing', g.mode === 'playing' || g.mode === 'intro', g.mode);
   const b = bot(g);
-  for (let i = 0; i < 300 * 6 && !g.scnDone && g.mode !== 'end'; i++) { g.zombies.length = 0; g.p.invuln = 1e9; step(g, 1 / 6, b); }
+  for (let i = 0; i < 300 * 6 && !g.scnDone && g.mode !== 'end'; i++) {
+    g.zombies.length = 0; g.p.invuln = 1e9;
+    if (g.mode === 'levelup') run('chooseUpgrade')(g, 0);           // cards that pop up mid-objective would freeze the bot
+    if (g.mode === 'intro') { g.intro.t = 2; run('closeIntro')(g); }
+    step(g, 1 / 6, b);
+  }
   check(id + ': a bot finishes the objective', g.scnDone, (run('scnGoal')(g)) + ' t=' + Math.round(g.t));
   check(id + ': the boss waits for minute 4', !g.stageBossOn || g.t >= C.story.bossMinSec - 0.1, Math.round(g.t));
   check(id + ': objective bar shows a countdown', /Survive until the boss|BEAT THE BOSS/.test(run('scnGoal')(g)), run('scnGoal')(g));

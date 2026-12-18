@@ -228,10 +228,12 @@ Push to GitHub, then Settings -> Pages -> "Deploy from a branch" -> `main` / roo
 ## V14: KrampuZ, Hold the Line zones, new blaster mods
 
 **Event seeds**
-- Z13 CAMPAIGN opens a seed screen. Type a seed, or play with no seed (random).
+- Z13 CAMPAIGN opens a seed screen. Type a seed, tap one of your saved seeds, or leave it empty for a random seed.
+- The end screen shows the campaign's seed and a SAVE SEED button (saves it on this device and copies it).
 - Any word (say SNOWDAY) gives everyone who types it the same mission and boss on every stage.
-- Scores remember their seed. The CAMPAIGN leaderboard has a SEED button that cycles ALL / NO SEED / each seed.
-- Dev SEED EDITOR (on the seed screen in `?dev`): pick each stage's mission and boss, which characters are allowed, and the mode (player picks / upgrades / hardcore). It makes a code like `Z13-HOLD.ZENA-ESCORT.MOD-FIRES.BFZ-C013-H` to hand out. COPY CODE copies it.
+- Scores remember their seed (shown under the name). On the CAMPAIGN leaderboard, type a seed to show only its scores, or tap NEXT BEST SEED to step through seeds from the highest top score down. Empty = all.
+- The top score on every board wears a crown.
+- Dev SEED EDITOR (on the seed screen in `?dev`): pick each stage's mission and boss, which characters are allowed, and UPGRADES ALLOWED / NO UPGRADES (Workshop upgrades off). It makes a code like `Z13-HOLD.ZENA-ESCORT.MOD-FIRES.BFZ-C013-N` to hand out. COPY CODE copies it.
 
 **KrampuZ** (renamed from Krampus everywhere on screen)
 - While he carries a squad-mate off, chase him down and land a sock bomb on him.
