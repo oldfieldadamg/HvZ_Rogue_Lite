@@ -10,12 +10,13 @@ A Christmas-themed survivors rogue-lite (Vampire Survivors style) based on Human
 
 ## Versions
 
-Current version: **V13**. In the game, returning players get a **WHAT'S NEW** popup the first time they open a new
-version; the **V13 - WHAT'S NEW** button (top right of the title screen) shows it again, with every older version below.
+Current version: **V14**. In the game, returning players get a **WHAT'S NEW** popup the first time they open a new
+version; the **V14 - WHAT'S NEW** button (top right of the title screen) shows it again, with every older version below.
 
 | Version | Date | Highlights | Details |
 |---|---|---|---|
-| **V13** | 2026-12-18 | Music decoupled from the game, Proton Pack + MOAB auto-aim, CAMPAIGN leaderboard tab with the current version, Campaign wording, dev: spawn every unit + SANDBOX | [V13](#v13-music-on-its-own-auto-aim-big-guns) |
+| **V14** | 2026-12-18 | KrampuZ + sock-bomb rescue, Hold the Line 3 zones, Super BCAR / Double Tap / Extendos, escort ring, ZTDM countdown lock + chatter, boomers leave, player name, Settings dev-only, dev gear tab | [V14](#v14-krampuz-hold-the-line-zones-new-blaster-mods) |
+| V13 | 2026-12-18 | Music decoupled from the game, Proton Pack + MOAB auto-aim, CAMPAIGN leaderboard tab with the current version, Campaign wording, dev: spawn every unit + SANDBOX | [V13](#v13-music-on-its-own-auto-aim-big-guns) |
 | V12 | 2026-12-18 | Z13 Campaign rename, Classic map picker, Upgrades rename, music fixes, per-version leaderboard, character unlock fix, 3 s invulnerability after a save, stunned zombies ignored, tank shout/timer/lunge, ZTDM late boomer + tanks, boomers clear of objectives, squad blaster upgrades, OFD 6 s, Paula Zean double blast, closer sock bombs, super sweep popup, Add to Home Screen | [V12](#v12-z13-campaign-steadier-music-tougher-tanks) |
 | V11 | 2026-12-17 | Stage briefing and STAGE CLEAR cards, objective bar and squad tips, boss at the objective + 4 minutes, CONTINUE AS ZOMBIE / RAGE QUIT, SUPER DART SWEEEEEEP, blaster-free sweeps, zombie OUT state, ZTDM last-human-standing rounds and team vests, exclusive specials, Invictus FORM VOLTRON, phone character cards, mute switch, `?dev` mode | [V11](#v11-clearer-stages-play-on-as-a-zombie-super-dart-sweep) |
 | V10 | 2026-12-17 | PLAY RUN (ZTDM match + 3 objective stages with hidden bosses), dart sweep, Z Creds and the shop, standalone ZTDM (Red vs Blue), Invictus / DDW / OFD, Gingerbread Man, The Mod, The OZ, Mall Santa, cinematics, RUN leaderboard, iPhone sound fix, What's New popup | [V10](#v10-the-run-ztdm-scenarios-the-shop-new-characters-and-bosses) |
@@ -223,6 +224,32 @@ Push to GitHub, then Settings -> Pages -> "Deploy from a branch" -> `main` / roo
 - **Run stats**: every finished run sends anonymous numbers (no name) to the database's `runs` list:
   stage, mode, character, survival time, what turned you, level-up picks, special, phone or not, FPS.
   Open **`stats.html`** to see what is killing people and which picks work. Needs the `runs` rule (EVENT.md).
+
+## V14: KrampuZ, Hold the Line zones, new blaster mods
+
+**KrampuZ** (renamed from Krampus everywhere on screen)
+- While he carries a squad-mate off, chase him down and land a sock bomb on him.
+- He yells "ARG MY SACK!", drops your squad-mate (who thanks you) and leaves.
+- The first KrampuZ of a run (the cutscene one) can't be stopped; every later one can.
+
+**Missions**
+- Hold the Line: 3 zones in a row, 45 seconds each, with gift-box cover around every zone. The clock only runs inside the ring.
+- Escort: the squad forms a loose ring around the VIP.
+
+**New level-up cards**
+- **Super BCAR**: an orange suppressor on your blaster. Tighter shots and more range, up to 3 levels.
+- **Double Tap**: every shot is a 2-dart burst. Not offered on the Jolt.
+- **Extendos!**: +30% magazine size, up to 3 levels.
+
+**ZTDM**
+- Nobody can move or shoot before GO.
+- Squad-mates call out a plan ("I'm going left!", "Idk where I'm going!", ...).
+
+**Other**
+- A boomer that finishes booming walks off and stays gone for 30 seconds.
+- Your name shows under your player.
+- Settings is only in the dev version. If a browser still has custom gameplay settings from before, a red warning says its scores won't count, those scores aren't posted, and a button resets them.
+- Dev: a GEAR tab to switch to any blaster or special move. The panel stays open after spawning, so you can add several in a row.
 
 ## V13: music on its own, auto-aim big guns
 

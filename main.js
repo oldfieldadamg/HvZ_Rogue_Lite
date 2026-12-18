@@ -84,6 +84,7 @@
     else if (id === 'music') Music.toggle();
     else if (id === 'sback') screen = settingsReturn;
     else if (id === 'sreset') Settings.reset();
+    else if (id === 'sresetall') Settings.reset();
     else if (id === 'pause') { if (screen === 'game' && game && game.mode === 'playing') paused = true; }
     else if (id === 'resume') paused = false;
     else if (id.indexOf('sd:') === 0) { const p = id.split(':'); Settings.change(+p[1], +p[2]); }

@@ -38,7 +38,16 @@ function scnStart(g, id) {
     const h = makeHuman(g, 60, 90); initAlly(g, h); h.vip = true; h.name = 'VIP ' + h.name; g.humans.push(h); S.vip = h;
     const f = far(); S.goal = freeSpot(g, f.x, f.y, 0, 200, 40);
   } else if (id === 'hold') {
-    S.ring = freeSpot(g, p.x, p.y, 380, 620, 60); S.ring.r = C.ringR; S.held = 0; S.waveT = 4;
+    // V14: three zones in a row, each with gift-box cover around it (the sapper's favourite snack)
+    S.zones = []; let from = p;
+    for (let i = 0; i < C.zones; i++) { const z = freeSpot(g, from.x, from.y, i ? 650 : 380, i ? 900 : 620, 60); z.r = C.ringR; S.zones.push(z); from = z; }
+    for (const z of S.zones) for (let k = 0; k < C.cover; k++) {
+      const a = k / C.cover * 6.283 + rand(-0.3, 0.3), rr = z.r + rand(-20, 30), horiz = Math.abs(Math.cos(a)) < 0.6, w = horiz ? 90 : 26, h = horiz ? 26 : 90;
+      const cx = z.x + Math.cos(a) * rr, cy = z.y + Math.sin(a) * rr, o = { kind: 'gifts', shape: 'rect', x: cx - w / 2, y: cy - h / 2, w, h };
+      o.bx = o.x; o.by = o.y; o.bw = w; o.bh = h; if (!blockedAt(g, cx, cy)) g.obstacles.push(o);
+    }
+    g.nav = buildNav(g.obstacles); g.fields.clear();
+    S.zi = 0; S.ring = S.zones[0]; S.held = 0; S.total = 0; S.waveT = 4;
   } else if (id === 'extract') {
     const f = far(); S.van = freeSpot(g, f.x, f.y, 0, 200, 60); S.left = C.sec;
     for (const [k, type] of [[0.4, 'tank'], [0.55, 'sapper'], [0.68, 'tank'], [0.8, 'sapper']]) {   // the way is blocked
@@ -103,10 +112,15 @@ function scnUpdate(g, dt, inp) {
     const inside = me && Math.hypot(p.x - S.ring.x, p.y - S.ring.y) < S.ring.r;
     S.inside = inside;
     if (inside) {
-      S.held += dt; S.waveT -= dt;
+      S.held += dt; S.total += dt; S.waveT -= dt;
       if (S.waveT <= 0) { S.waveT = C.waveEvery; scnWave(g, S.ring.x, S.ring.y, C.waveN, 600, 780); sfx(g, 'announce'); }
     }
-    if (S.held >= C.needSec) return 'done';
+    if (S.held >= C.needSec) {                       // zone held: on to the next one
+      S.zi++; S.held = 0; S.waveT = 4;
+      if (S.zi >= S.zones.length) return 'done';
+      S.ring = S.zones[S.zi]; sfx(g, 'coin');
+      banner(g, 'ZONE ' + S.zi + '/' + S.zones.length + ' HELD!  Move to the next zone - follow the arrow!', '#7bf0a0', 3);
+    }
   } else if (S.id === 'extract') {
     S.left -= dt;
     if (me && Math.hypot(p.x - S.van.x, p.y - S.van.y) < 95) { banner(g, 'IN THE VAN!', '#7bf0a0', 2); return 'done'; }
@@ -167,7 +181,7 @@ function scnGoal(g) {
   if (S.id === 'supply') return 'Supply crates ' + S.got + '/' + C.crates + (S.carrying ? '  (carrying: slow, no sprint)' : '');
   if (S.id === 'rescue') return 'Break the barricade: ' + (S.breakT > 0 ? Math.ceil(C.breakSec - S.breakT) + 's' : 'stand next to it');
   if (S.id === 'escort') return 'Escort the VIP' + (S.vip.waiting ? ' - get close, they are waiting!' : '');
-  if (S.id === 'hold') return 'Hold the line ' + fmtSec(C.needSec - S.held) + (S.inside ? '' : '  - GET IN THE RING');
+  if (S.id === 'hold') return 'Hold zone ' + (S.zi + 1) + '/' + S.zones.length + '  ' + fmtSec(C.needSec - S.held) + (S.inside ? '' : '  - GET IN THE RING');
   if (S.id === 'extract') return 'Reach the van  ' + fmtSec(S.left);
   if (S.id === 'fires') return 'Signal flares ' + S.lit + '/' + C.n + '  (stand still next to one)';
   return C.goal;
@@ -182,7 +196,7 @@ function scnProgress(g) {
   if (S.id === 'supply') return (S.got + (S.carrying ? 0.5 : 0)) / C.crates;
   if (S.id === 'rescue') return S.breakT / C.breakSec;
   if (S.id === 'escort') { const d0 = S.d0 || (S.d0 = Math.hypot(S.vip.x - S.goal.x, S.vip.y - S.goal.y) || 1); return clamp(1 - Math.hypot(S.vip.x - S.goal.x, S.vip.y - S.goal.y) / d0, 0, 1); }
-  if (S.id === 'hold') return S.held / C.needSec;
+  if (S.id === 'hold') return (S.zi + S.held / C.needSec) / S.zones.length;
   if (S.id === 'extract') return null;
   if (S.id === 'fires') return S.lit / C.n;
   return null;

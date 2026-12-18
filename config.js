@@ -142,7 +142,7 @@ const CONFIG = {
                  announce: 'SPITTERS lob dodgeballs! A hit stuns you until a human touches you.' },
       // Boomer: one hit and it plants for 'plantSec'. Tagged-out zombies run to it, circle it, and respawn instantly.
       boomer: { hp: 1, speed: 72,  radius: 15, xp: 4, color: '#d9a21b', fromSec: 300, weight: 0.8, max: 3, reach: 42,
-                plants: true, plantSec: 15, circleSec: 1.0, range: 900, ringR: 75,
+                plants: true, plantSec: 15, restSec: 30, circleSec: 1.0, range: 900, ringR: 75,
                 announce: 'BOOMER! Stop it or it will respawn the horde around it.' },
       // Tank: cannot be eliminated, only stunned (3s). When a stun wears off it ALWAYS gets one step and a swipe.
       tank:   { hp: 1, speed: 55,  radius: 20, xp: 0, color: '#3d7a37', fromSec: 420, weight: 0.6, max: 3,
@@ -340,7 +340,7 @@ const CONFIG = {
     supply:  { name: 'Supply Run', crates: 4, slow: 0.75, goal: 'Carry 4 supply crates back to base' },
     rescue:  { name: 'Rescue', breakSec: 6, goal: 'Break the barricade around your trapped squad-mate' },
     escort:  { name: 'Escort', followR: 230, speed: 46, dist: 1700, goal: 'Walk the VIP to safety - they only move while you are close' },
-    hold:    { name: 'Hold the Line', needSec: 180, ringR: 170, waveEvery: 14, waveN: 6, goal: 'Stay inside the ring' },
+    hold:    { name: 'Hold the Line', zones: 3, needSec: 45, cover: 6, ringR: 150, waveEvery: 12, waveN: 6, goal: 'Hold 3 zones in a row, 45 seconds each (the clock only runs inside the ring)' },
     extract: { name: 'Extraction', sec: 240, goal: 'Reach the van before time runs out' },
     fires:   { name: 'Signal Fires', n: 3, holdSec: 5, waveN: 10, goal: 'Light 3 flares - stand still next to each one' },
   },
@@ -368,6 +368,7 @@ const CONFIG = {
     extrasFromSec: 180, extraChance: 0.35,   // turned zombies sometimes come back with a noodle or shield
     tankAt: 210,                             // and a tank + a boomer join at 3:30
     npcSockEvery: [24, 38],                  // NPC humans throw socks, but fewer and slower than you
+    preChat: ["I'm going left!", "I'm going right!", "Idk where I'm going!", "Ig I'm following you", 'Up the middle!', 'Watch our backs!', "I've got the flank!", 'Stick together!', "Who's got socks?", 'Camping this corner, no shame'],
     lastBoomerSec: 30, lastTanksSec: 45,   // one team wiped out: a boomer 30 s later, 2 tanks 45 s after that
     npcAim: 0.28, npcReact: [0.5, 1], npcRange: 0.6, npcRate: [2.6, 3.8],
     maps: ['warehouse', 'garage', 'gym', 'playground', 'quad'],
@@ -446,6 +447,7 @@ const CONFIG = {
   krampus: {
     at: [420, 540], speed: 165, carrySpeed: 125, radius: 24,
     taunt: ["YOU'VE BEEN A NAUGHTY LITTLE HUMAN", "YOU'LL MAKE A GREAT ADDITION TO THE HORDE", 'INTO THE SACK!', 'NAUGHTY LIST, PAGE ONE: {n}', 'NO PRESENTS FOR YOU', 'HO HO... NO.'],
+    saved: ['THANK YOU! I owe you one!', 'You came back for me!!', 'I am never going near a sack again', 'MY HERO!', 'I thought I was a goner!'],
     victim: ['NOOOO', 'I WANT MOMMY', 'HELP ME!', 'TELL MY MOM I LOVE HER', "I'VE BEEN GOOD! MOSTLY!", 'NOT THE SACK!'],
   },
 
@@ -470,7 +472,7 @@ const CONFIG = {
     conga:   { title: 'CONGA LINE', lines: ['A long line of dancing zombies marches straight across the map.', 'They do not turn - step out of the way, or mow them down for XP.'] },
     zena:    { title: 'JOHN ZENA', lines: ["\"YOU CAN'T SEE ME!\" - he turns invisible for a few seconds (darts pass right through).", 'Then he winds up and CHARGES in a straight line. Sidestep!', 'Make him charge into a tree or wall and he knocks himself silly.'] },
     bfz:     { title: 'THE BFZ', lines: ['Huge, 220 HP, swinging TWO full-length pool noodles.', 'Socks do not stun him. Every dart STAGGERS him until he goes 3 seconds without a hit.', 'While staggered, his noodles only stun you instead of turning you. Keep the darts coming!'] },
-    krampus: { title: 'KRAMPUS', lines: ['He is here for one of your squad-mates, and NOTHING stops him.', 'Darts pass right through. He grabs someone and carries them off to join the horde.', 'Get out of his way - he will flatten you if you stand in his path.'] },
+    krampus: { title: 'KRAMPUZ', lines: ['He is here for one of your squad-mates, and NOTHING stops him.', 'Darts pass right through. He grabs someone and carries them off to join the horde.', 'Get out of his way - he will flatten you if you stand in his path.', 'Chase him down and hit him with a SOCK BOMB while he carries someone: he drops his sack!'] },
     sapper:  { title: 'SAPPER', lines: ['Darts do not stop it, and it cannot tag you.', 'It walks to a piece of cover - a tree, a wall, YOUR barricade - and tears it down.', 'Then it is done and walks off. Plan for the cover to disappear.'] },
     demon:   { title: 'THE DEMON', lines: ['Darts do not stop it. If it tags a squad-mate, they are POSSESSED (purple).', 'The possessed hunts another human. If they tag someone, they are free.', 'You can mercy-shoot a possessed human (manual fire). After 10 seconds the Demon takes them anyway.'] },
     jack:    { title: 'JACK SPARROW', lines: ['A tank who stumbles around asking why the rum is gone.', 'He wears 4 colored flags. Stun him with darts, then touch him to steal a flag.', 'Grab all 4 without getting tagged for BOOTY: a treasure chest and bonus Brains.'] },
@@ -524,6 +526,9 @@ const CONFIG = {
     speed:    { weight: 0.7, title: 'Speed Boost',          desc: 'Move faster for a bit' },
     rapid:    { weight: 0.7, title: 'Rapid Fire',           desc: 'Fire faster for a bit' },
     shield:   { weight: 0.7, title: 'Shield',               desc: 'Temporary invulnerability' },
+    bcar:     { weight: 1.4, title: 'Super BCAR',           desc: 'Orange suppressor: tighter shots, more range' },
+    dtap:     { weight: 1.0, title: 'Double Tap',           desc: 'Every trigger pull fires a 2-shot burst' },
+    ext:      { weight: 1.4, title: 'Extendos!',            desc: 'Bigger magazines (+30%)' },
   },
 
   // Club event night (see EVENT.md). joinUrl is printed on the ?board projector screen.
@@ -531,7 +536,7 @@ const CONFIG = {
     joinUrl: 'oldfieldadamg.github.io/HvZ_Rogue_Lite',           // e.g. 'yourname.github.io/hvz' (blank = this page's address)
   },
 
-  version: 'V13',
+  version: 'V14',
 
   leaderboard: {
     stats: 1,               // also send anonymous run stats (no name) to <remoteUrl>/runs, for balancing: see ?stats

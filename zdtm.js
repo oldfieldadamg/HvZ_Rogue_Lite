@@ -78,6 +78,12 @@ function zdtmUpdate(g, dt, inp) {
   const M = g.zdtm, R = g.zr, Z = CONFIG.zdtm;
   if (g.sweep) { updateSweep(g, dt); return; }
   if (g.sweepDelay !== undefined) { g.sweepDelay -= dt; if (g.sweepDelay <= 0) { g.sweepDelay = undefined; startSweep(g); } return; }
+  if (R.phase === 'pre' && !R.chat) {                 // the squad calls out its plan before GO
+    R.chat = true;
+    const mates = g.humans.filter((h) => !h.dead && h.team === g.p.team && h.name).sort(() => Math.random() - 0.5).slice(0, 4);
+    const lines = CONFIG.zdtm.preChat.slice().sort(() => Math.random() - 0.5);
+    mates.forEach((h, i) => say(g, h.x, h.y - 24 - (i % 2) * 14, h.name + ': ' + lines[i % lines.length], '#cfe6ff'));
+  }
   if (R.phase === 'pre') { R.t -= dt; if (R.t <= 0) { R.phase = 'live'; banner(g, 'GO GO GO!', '#ffd166', 1.5); sfx(g, 'alarm'); } return; }
   if (R.phase === 'post') {
     R.t -= dt;

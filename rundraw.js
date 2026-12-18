@@ -251,7 +251,8 @@ function drawRunEnd(ctx, g) {
   y += 10 * s;
   text(ctx, 'SCORE  ' + (r.score || 0), cx, y, 34, '#ffd166', 'center'); y += 40 * s;
   if (r.brains) { text(ctx, '+' + r.brains.earned + ' Brains banked   (total ' + r.brains.total + ')', cx, y, 18, '#ff9ecb', 'center'); y += 28 * s; }
-  text(ctx, 'Saved to the CAMPAIGN leaderboard' + (Store.hasRemote() && r.score > 0 ? ' (shared)' : ' (this device)'), cx, y, 12, CONFIG.theme.gold, 'center', false); y += 30 * s;
+  if (Settings.tampered()) text(ctx, 'Custom settings are on - this score does NOT count toward the leaderboard', cx, y, 12, '#ff5a5a', 'center');
+  else text(ctx, 'Saved to the CAMPAIGN leaderboard' + (Store.hasRemote() && r.score > 0 ? ' (shared)' : ' (this device)'), cx, y, 12, CONFIG.theme.gold, 'center', false); y += 30 * s;
   button(ctx, 'again', 'PLAY AGAIN', cx, Math.min(y + 20 * s, UI.h - 120 * s), 240, 50, CONFIG.theme.red);
   button(ctx, 'board', 'LEADERBOARD', cx, Math.min(y + 80 * s, UI.h - 64 * s), 240, 44, CONFIG.theme.green);
   button(ctx, 'title', 'MAIN MENU', cx, Math.min(y + 134 * s, UI.h - 18 * s), 240, 40, '#33506b');

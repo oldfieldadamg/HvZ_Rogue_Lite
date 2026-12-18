@@ -191,13 +191,26 @@ function summonKrampus(g) {
   if (!victims.length) return null;
   const v = victims.reduce((a, h) => (Math.hypot(h.x - p.x, h.y - p.y) < Math.hypot(a.x - p.x, a.y - p.y) ? h : a));
   const a = rand(0, 6.283), A = CONFIG.arena;
-  const k = { big: true, boss: 'krampus', name: 'KRAMPUS', x: clamp(v.x + Math.cos(a) * 900, 30, A.width - 30), y: clamp(v.y + Math.sin(a) * 900, 30, A.height - 30),
+  const k = { big: true, boss: 'krampus', name: 'KRAMPUZ', x: clamp(v.x + Math.cos(a) * 900, 30, A.width - 30), y: clamp(v.y + Math.sin(a) * 900, 30, A.height - 30),
     r: K.radius, hp: 1, maxHp: 1, stun: 0, flash: 0, face: 0, lift: 0, act: 'hunt', victim: v, sayT: 0 };
   g.krampus = k; v.krampused = true; g.krampusN = (g.krampusN || 0) + 1;
-  if (typeof cutKrampus === 'function' && cutKrampus(g, k, v)) return k;   // the first one in a run gets a cutscene
-  if (g.phase === 1) { banner(g, 'KRAMPUS IS COMING FOR ' + (v.name || 'SOMEONE').toUpperCase() + '!', '#ff3b3b', 4); introduce(g, 'krampus'); }
+  if (typeof cutKrampus === 'function' && cutKrampus(g, k, v)) { k.noSave = true; return k; }   // the first one in a run gets a cutscene (and can't be stopped)
+  if (g.phase === 1) { banner(g, 'KRAMPUZ IS COMING FOR ' + (v.name || 'SOMEONE').toUpperCase() + '!', '#ff3b3b', 4); introduce(g, 'krampus'); }
   sfx(g, 'zanta'); shake(g, 4);
   return k;
+}
+// Chase KrampuZ down and land a sock bomb on him: he drops his sack (not the first, cutscene one)
+function krampusSockHit(g, x, y, r) {
+  const k = g.krampus;
+  if (!k || k.act !== 'carry' || k.noSave || !k.victim || Math.hypot(k.x - x, k.y - y) > r + k.r) return false;
+  const v = k.victim, K = CONFIG.krampus;
+  v.state = 'active'; v.krampused = false; v.x = k.x + 20; v.y = k.y + 10; v.stunT = 0;
+  k.act = 'leave'; k.victim = null; k.face = Math.atan2(k.y - g.p.y, k.x - g.p.x);
+  say(g, k.x, k.y - k.r - 30, 'ARG MY SACK!', '#ff4d4d');
+  say(g, v.x, v.y - 30, (v.name ? v.name + ': ' : '') + pick(K.saved), '#7bf0a0');
+  banner(g, 'YOU SAVED ' + (v.name || 'YOUR SQUAD-MATE').toUpperCase() + ' FROM KRAMPUZ!', '#7bf0a0', 3);
+  sfx(g, 'evolve'); shake(g, 6); confetti(g, k.x, k.y, 40, 260, 0.8);
+  return true;
 }
 function updateKrampus(g, dt) {
   if (g.krampus === undefined) krampusInit(g);
@@ -222,7 +235,7 @@ function updateKrampus(g, dt) {
       k.act = 'carry'; v.state = 'snatched'; v.possessed = null;
       const away = Math.atan2(k.y - p.y, k.x - p.x); k.ex = k.x + Math.cos(away) * 1400; k.ey = k.y + Math.sin(away) * 1400;
       say(g, k.x, k.y - k.r - 26, pick(K.taunt.slice(0, 2)), '#ff4d4d'); sfx(g, 'tag'); shake(g, 5);
-      if (g.phase === 1) banner(g, (v.name || 'A squad-mate') + ' got snatched by Krampus!', '#ff8a8a', 3);
+      if (g.phase === 1) banner(g, (v.name || 'A squad-mate') + ' got snatched by KrampuZ!', '#ff8a8a', 3);
     } else { k.x += dx / d * K.speed * dt; k.y += dy / d * K.speed * dt; }
   } else {                                                // carrying the victim off (or just leaving)
     const tx = k.act === 'carry' ? k.ex : k.x + Math.cos(k.face) * 100, ty = k.act === 'carry' ? k.ey : k.y + Math.sin(k.face) * 100;

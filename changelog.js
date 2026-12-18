@@ -3,6 +3,16 @@
 // returning players see a "WHAT'S NEW" popup once per new version (title screen), and can reopen it any time.
 
 const CHANGELOG = [
+  { v: 'V14', date: '2026-12-18', title: 'KrampuZ, Hold the Line zones, new blaster mods', items: [
+    'Krampus is now KRAMPUZ. Chase him down and hit him with a SOCK BOMB while he carries someone off: "ARG MY SACK!" Your squad-mate is free (not the first time - that one is a cutscene).',
+    'Hold the Line is now 3 zones in a row, 45 seconds each, with cover around every zone.',
+    'New level-up cards: SUPER BCAR (orange suppressor: tighter shots, more range), DOUBLE TAP (2-shot bursts, not on the Jolt) and EXTENDOS! (bigger mags).',
+    'Escort: your squad loosely surrounds the VIP.',
+    'ZTDM: nobody moves before GO, and your squad calls out its plan.',
+    'Spent boomers wander off and stay gone for 30 seconds.',
+    'Your name now shows under your player.',
+    'Settings are gone from the normal game. Old custom settings show a red warning: those scores don\'t count.',
+  ] },
   { v: 'V13', date: '2026-12-18', title: 'Music on its own, auto-aim big guns', items: [
     'Music is now its own radio: every song on a shuffled loop, at a steady pace. The game no longer changes it, so it can\'t stutter or stop.',
     'The Proton Pack and MOAB aim themselves, like every other blaster.',
@@ -42,7 +52,7 @@ const CHANGELOG = [
     'ZTDM on its own: Red vs Blue, best of 3 / 5 / 7, five maps, OFD Meowser or Worker Seagull, a heavy new track.',
     'New characters: Invictus, DDW, OFD. Sock Ninja gets sock upgrades (Sockbreaker!).',
     'New bosses: Gingerbread Man, The Mod, The OZ, Mall Santa.',
-    'Krampus and FINAL STAND cinematics. The Demon possesses once and leaves. Jack wants rum.',
+    'KrampuZ and FINAL STAND cinematics. The Demon possesses once and leaves. Jack wants rum.',
     'New RUN leaderboard (score). Classic is still there.',
     'iPhone: sound now plays with the silent switch on.',
   ] },
@@ -61,7 +71,7 @@ const CHANGELOG = [
   ] },
   { v: 'V7', date: '2026-12-17', title: 'Bosses and hardcore darts', items: [
     'Standard zombies go down in one hit (shields still block from the front).',
-    'Mid-run bosses with health bars: John Zena, The BFZ, Krampus.',
+    'Mid-run bosses with health bars: John Zena, The BFZ, KrampuZ.',
     'Hardcore: limited darts - pick spent ones back up, ammo boxes.',
     'The Club Z13 squad by name; bandanas on the arm; smarter, sneakier zombies.',
     'Shared leaderboard for event night.',

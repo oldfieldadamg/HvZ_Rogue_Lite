@@ -430,7 +430,10 @@ function updateHumans(g, dt) {
         h.jT = rand(1.8, 5); const ja = rand(0, 6.283), jr = rand(0, 48); h.jx = Math.cos(ja) * jr; h.jy = Math.sin(ja) * jr;
         h.pauseT = Math.random() < 0.35 ? rand(0.6, 2) : 0;   // sometimes just stand there a moment
       }
-      const sx = p.x + Math.cos(h.slotA) * h.slotR + h.jx, sy = p.y + Math.sin(h.slotA) * h.slotR + h.jy, sd = Math.hypot(sx - h.x, sy - h.y);
+      // escort: the squad forms a loose ring around the VIP instead of around you
+      const vip = g.scn && g.scn.id === 'escort' && !g.scnDone && g.scn.vip && !g.scn.vip.dead && g.scn.vip.state === 'active' ? g.scn.vip : null;
+      const ax = vip ? vip.x : p.x, ay = vip ? vip.y : p.y, sr = vip ? 85 + (h.slotR % 60) : h.slotR;
+      const sx = ax + Math.cos(h.slotA) * sr + h.jx, sy = ay + Math.sin(h.slotA) * sr + h.jy, sd = Math.hypot(sx - h.x, sy - h.y);
       if (h.pauseT > 0 && sd < 110) h.pauseT -= dt;
       else if (sd > 14) { const k = clamp(sd / 110, 0.22, 1); vx = (sx - h.x) / sd * k; vy = (sy - h.y) / sd * k; sprint = sd > 280; }
     } else {                                            // you turned: the survivors huddle and roam

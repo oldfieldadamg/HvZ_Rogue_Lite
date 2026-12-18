@@ -103,7 +103,7 @@ const Settings = {
     { action: 'cloak', label: 'Give cloak', needsGame: true },
     { action: 'moab', label: 'Give MOAB', needsGame: true },
     { action: 'stageboss', label: 'Run: finish the objective (boss comes)', needsGame: true },
-    { action: 'krampus', label: 'Summon Krampus', needsGame: true },
+    { action: 'krampus', label: 'Summon KrampuZ', needsGame: true },
     { action: 'creds', label: 'Run: +5 Z Creds', needsGame: true },
   ],
 
@@ -128,6 +128,11 @@ const Settings = {
     for (const d of this.defs) if (d.path) this.defaults[d.path] = this.getPath(d.path);
     const saved = Store.load().settings || {};
     for (const p in saved) if (p in this.defaults && typeof saved[p] === 'number') this.setPath(p, saved[p]);
+  },
+  // anything changed that isn't sound, looks, vibration or explainers: scores from this browser don't count
+  tampered() {
+    for (const p in this.defaults) if (!/^(audio|visual|haptics|intros|lighting)\./.test(p) && this.getPath(p) !== this.defaults[p]) return true;
+    return false;
   },
   persist() {
     const out = {};

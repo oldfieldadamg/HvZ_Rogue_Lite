@@ -119,8 +119,14 @@ function drawTitle(ctx, nameEl) {
   text(ctx, (hard ? 'Hardcore: no Brain upgrades, limited darts.  ' : '') + 'Playing as ' + ch.name + '  |  Brains: ' + (Meta.p ? Meta.p.brains : 0), bx, y + 4 * s, 12, hard ? '#ff9a9a' : '#bfe9a6', 'center', false); y += 18 * s;
   button(ctx, 'workshop', 'UPGRADES', bx - 64 * s, y + 18 * s, 122, 36, '#6b4a9a', 14);
   button(ctx, 'chars', 'CHARACTERS', bx + 64 * s, y + 18 * s, 122, 36, '#6b4a9a', 14); y += 42 * s;
-  button(ctx, 'board', 'LEADERBOARD', bx - 64 * s, y + 18 * s, 122, 36, CONFIG.theme.green, 14);
-  button(ctx, 'settings', 'SETTINGS', bx + 64 * s, y + 18 * s, 122, 36, '#33506b', 14); y += 46 * s;
+  const devOn = typeof Dev !== 'undefined' && Dev.on;    // V14: Settings is dev-only
+  if (devOn) { button(ctx, 'board', 'LEADERBOARD', bx - 64 * s, y + 18 * s, 122, 36, CONFIG.theme.green, 14); button(ctx, 'settings', 'SETTINGS', bx + 64 * s, y + 18 * s, 122, 36, '#33506b', 14); }
+  else button(ctx, 'board', 'LEADERBOARD', bx, y + 18 * s, 250, 36, CONFIG.theme.green, 14);
+  y += 46 * s;
+  if (Settings.tampered()) {                          // leftover custom settings from an older version
+    text(ctx, 'Custom settings are on - scores will NOT count toward the leaderboard', bx, y + 2 * s, 12, '#ff5a5a', 'center');
+    button(ctx, 'sresetall', 'RESET TO NORMAL SETTINGS', bx, y + 26 * s, 250, 28, '#8a2a2a', 12); y += 58 * s;
+  }
   if (!(window.matchMedia && matchMedia('(display-mode: standalone)').matches) && !navigator.standalone) { button(ctx, 'homeapp', 'ADD TO HOME SCREEN', bx, y + 14 * s, 250, 28, '#33506b', 12); y += 34 * s; }
   if (!wide && best) { text(ctx, 'Best: ' + fmtTime(best.sec) + (best.win ? ' (HUMANS WIN)' : '') + ' - ' + best.name, bx, y + 4 * s, 14, CONFIG.theme.gold, 'center'); y += 24 * s; }
   const lines = Input.isTouch
@@ -690,7 +696,7 @@ function drawWorld(ctx, g) {
     drawIcon(ctx, 'sock', sd.x, sd.y - 2, 18);
   }
   drawVsGround(ctx, g, vis, t);
-  for (const zb of g.zombies) if (vis(zb.x, zb.y, zb.r + 10)) drawZombie(ctx, zb, t);
+  for (const zb of g.zombies) if (!zb.gone && vis(zb.x, zb.y, zb.r + 10)) drawZombie(ctx, zb, t);
   if (g.zanta) drawZanta(ctx, g.zanta, t);
   if (g.bosses) for (const b of g.bosses) if (vis(b.x, b.y, b.r + 200)) drawBoss(ctx, b, t);
   if (g.krampus && vis(g.krampus.x, g.krampus.y, 200)) drawKrampus(ctx, g.krampus, t);
@@ -738,6 +744,10 @@ function drawWorld(ctx, g) {
       if (p.martyrT > 0) { ctx.strokeStyle = 'rgba(255,60,60,' + (0.5 + 0.4 * Math.sin(t * 14)) + ')'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(p.x, p.y, p.r + 10, 0, 6.3); ctx.stroke(); }
       if (p.carrying) { ctx.fillStyle = '#9a6a3a'; ctx.fillRect(p.x - 11, p.y - 40, 22, 16); ctx.strokeStyle = '#5a3a1a'; ctx.lineWidth = 2; ctx.strokeRect(p.x - 11, p.y - 40, 22, 16); ctx.beginPath(); ctx.moveTo(p.x - 11, p.y - 32); ctx.lineTo(p.x + 11, p.y - 32); ctx.stroke(); }
       if (!behind) armsGun(ctx, p.x, p.y - 2, p.r, pa, '#1f4d99', moab, '#ff8a00', true, gun, p.kick);
+      if (p.bcar && gun && gun !== 'proton') {        // Super BCAR: the orange suppressor on the muzzle
+        ctx.save(); ctx.translate(p.x, p.y - 2); ctx.rotate(pa); ctx.fillStyle = '#ff7a1a'; ctx.strokeStyle = '#7a3500'; ctx.lineWidth = 1.5;
+        ctx.fillRect(p.r + 12, -3.5, 11 + p.bcar * 2, 7); ctx.strokeRect(p.r + 12, -3.5, 11 + p.bcar * 2, 7); ctx.restore();
+      }
       if (gun === 'proton') drawProtonPack(ctx, p.x, p.y, p.r, pa, true);
     } else {
     armsGun(ctx, p.x, p.y, p.r, pa, '#1f4d99', moab, '#ff8a00');
@@ -1064,7 +1074,7 @@ function drawPause(ctx) {
   const cx = UI.w / 2, s = UI.s, y = UI.h * 0.2;
   text(ctx, 'PAUSED', cx, y, 48, CONFIG.theme.gold, 'center');
   button(ctx, 'resume', 'RESUME', cx, y + 90 * s, 260, 54, CONFIG.theme.green);
-  button(ctx, 'settings', 'SETTINGS / DEBUG', cx, y + 160 * s, 260, 50, '#33506b');
+  if (typeof Dev !== 'undefined' && Dev.on) button(ctx, 'settings', 'SETTINGS / DEBUG', cx, y + 160 * s, 260, 50, '#33506b');
   button(ctx, 'restart', 'RESTART RUN', cx, y + 224 * s, 260, 50, CONFIG.theme.red);
   button(ctx, 'title', 'QUIT TO MENU', cx, y + 288 * s, 260, 46, '#33506b');
   text(ctx, 'Esc / P also resumes', cx, y + 342 * s, 13, '#9fc4e8', 'center', false);

@@ -56,7 +56,7 @@ const Store = {
 
   // Everything bound for the shared server goes through an outbox kept in this browser: if there is no
   // signal (or it drops), it is sent the next time the game is opened or the phone comes back online.
-  postRemote(e) { this.send('scores', e); },
+  postRemote(e) { if (typeof Settings !== 'undefined' && Settings.tampered()) return; this.send('scores', e); },   // custom settings: local only
   postStats(s) { if (CONFIG.leaderboard.stats) this.send('runs', s); },
   // a copy running on this computer (localhost) is a test: it reads the shared board but never writes to it
   isLocalTest() { return typeof location !== 'undefined' && /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) && !/[?&]remote/.test(location.search); },

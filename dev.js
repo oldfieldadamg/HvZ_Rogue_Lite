@@ -5,7 +5,7 @@
 const Dev = {
   on: typeof location !== 'undefined' && /[?&]dev\b/.test(location.search),
   open: false, tab: 'run', speed: 1, pick: { scn: null, boss: null },
-  TABS: ['run', 'zdtm', 'player', 'spawn'],
+  TABS: ['run', 'zdtm', 'player', 'gear', 'spawn'],
 
   init() {
     if (!this.on) return;
@@ -38,13 +38,17 @@ const Dev = {
       add('slow', 'Slow-mo ' + (this.speed === 0.3 ? 'ON' : 'off')); add('fast', 'Fast-forward ' + (this.speed === 3 ? 'ON' : 'off'));
       add('gear', 'Antidote + body armor'); add('cloak', 'Cloak'); add('moab', 'MOAB');
       add('reset', 'Reset seen explainers + news');
+    } else if (this.tab === 'gear') {
+      CONFIG.blasters.forEach((b, i) => add('gun:' + i, 'Blaster: ' + b.name, g && g.p.blaster === i ? '#2c6e49' : '#34506e'));
+      for (const c of CONFIG.meta.characters) add('spec:' + c.special.id, 'Special: ' + c.special.name, g && g.special && g.special.id === c.special.id ? '#2c6e49' : '#6b4a9a');
+      add('splvl', 'Special +1 level');
     } else {
       add('sandbox', 'SANDBOX: empty map (' + stageById(Meta.stage()).name + ')', '#2c6e49');
       if (g && g.sandbox) add('clear', 'Clear everything', '#8a2a2a');
       for (const t of Object.keys(CONFIG.zombies.types)) add('spawn:' + t, 'Zombie: ' + t);
       add('elite', 'Elite zombie'); add('conga', 'Conga line');
       for (const id of Object.keys(CONFIG.bosses).filter((k) => k !== 'schedule' && k !== 'oz')) add('sboss:' + id, 'Boss: ' + (CONFIG.bosses[id].name || id));
-      add('oz', 'Boss: The OZ'); add('zantanow', 'Zanta'); add('krampus', 'Krampus'); add('ally', 'Squad-mate');
+      add('oz', 'Boss: The OZ'); add('zantanow', 'Zanta'); add('krampus', 'KrampuZ'); add('ally', 'Squad-mate');
       add('skip', 'Skip 1 minute');
     }
     return B;
@@ -94,7 +98,8 @@ const Dev = {
     if (k === 'reset') { Store.resetIntros(); const d = Store.load(); d.lastVer = ''; Store.save(d); if (g) g.introSeen = {}; return; }
     if (k === 'char') { const L = CONFIG.meta.characters, i = L.findIndex((c) => c.id === Meta.selected()); Meta.select(L[(i + 1) % L.length].id); banner(g || {}, 'Next run: ' + L[(i + 1) % L.length].name, '#ffd166', 2); return; }
     if (!g || g.mode === 'end') return;
-    this.open = false;
+    // flow actions close the panel; spawns and gear keep it open so you can add several in a row
+    if (['tag', 'obj', 'boss', 'beat', 'sweep', 'shop', 'next', 'super', 'end', 'zwin', 'zlose', 'znext', 'zend'].includes(k)) this.open = false;
     if (k === 'tag') { DEBUG.god = false; P.invuln = 0; P.eff.shield = 0; P.eff.cloak = 0; P.martyrT = 0; P.antidote = false; P.armor = false; P.items = []; if (g.phase === 1) becomeZombie(g, false); }
     else if (k === 'lv5') for (let i = 0; i < 5; i++) debugLevelUp(g);
     else if (k === 'blaster' && g.phase === 1) { P.blaster = (P.blaster + 1) % CONFIG.blasters.length; P.ammo = CONFIG.blasters[P.blaster].mag; P.reloadT = 0; banner(g, CONFIG.blasters[P.blaster].name, '#ffd166', 1.5); }
@@ -124,6 +129,9 @@ const Dev = {
     else if (k === 'znext' && g.zdtm) { if (g.zr.phase === 'live') { g.zdT = CONFIG.zdtm.roundSec; zdtmUpdate(g, 0.001, { mx: 0, my: 0 }); } g.zr.t = 0; }
     else if (k === 'zend' && g.zdtm) { const M = g.zdtm; M.over = true; M.winner = M.wins.red > M.wins.blue ? 'red' : M.wins.blue > M.wins.red ? 'blue' : 'draw'; g.zr.phase = 'post'; g.zr.t = 0; }
     else if (k === 'creds' && Run.s) Run.s.creds += 5;
+    else if (k === 'gun' && g.phase === 1) { P.blaster = +a; P.ammo = typeof magOf === 'function' ? magOf(g, CONFIG.blasters[P.blaster]) : CONFIG.blasters[P.blaster].mag; P.reloadT = 0; P.jamT = 0; }
+    else if (k === 'spec') { const sp = CONFIG.meta.characters.map((c) => c.special).find((x) => x.id === a); if (sp) { g.special = sp; g.spLvl = Math.max(1, g.spLvl || 1); P.spT = 0; } }
+    else if (k === 'splvl' && g.special) { g.spLvl = Math.min(CONFIG.specials.maxLevel, (g.spLvl || 1) + 1); P.spT = 0; }
     else if (k === 'clear') { g.zombies.length = 0; g.bosses.length = 0; g.humans.length = 0; g.zanta = null; g.krampus = null; g.bullets.length = 0; }
     else if (k === 'elite' && typeof spawnElite === 'function') spawnElite(g);
     else if (k === 'conga' && typeof startConga === 'function') startConga(g);

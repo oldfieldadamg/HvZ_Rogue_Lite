@@ -51,7 +51,7 @@ function drawKrampus(ctx, k, t) {
 }
 
 // Fake boss for the explainer card.
-function fakeBoss(id) { const B = CONFIG.bosses[id] || Object.assign({ name: 'KRAMPUS' }, CONFIG.krampus); return { big: true, boss: id, name: B.name, x: 0, y: 0, r: B.radius, hp: 1, maxHp: 1, stun: 0, flash: 0, face: Math.PI / 2, lift: 0 }; }
+function fakeBoss(id) { const B = CONFIG.bosses[id] || Object.assign({ name: 'KRAMPUZ' }, CONFIG.krampus); return { big: true, boss: id, name: B.name, x: 0, y: 0, r: B.radius, hp: 1, maxHp: 1, stun: 0, flash: 0, face: Math.PI / 2, lift: 0 }; }
 
 // Top-of-screen health bars: Zanta and every boss on the field.
 function drawBossBars(ctx, g) {
@@ -82,6 +82,11 @@ function drawLabels(ctx, g) {
   const on = (sx, sy) => sx > -80 && sx < W + 80 && sy > -40 && sy < H + 40;
   // squad names: under each ally, in a dark pill so they read over snow and at night
   const nameSize = Math.round((Input.isTouch ? 12 : 12) * k);
+  {                                                    // your own name, under you (team-coloured in ZTDM)
+    const [sx, sy] = worldToScreen(g.p.x, g.p.y + g.p.r + 10);
+    const tb = g.zdtm && g.p.team ? (g.p.team === 'red' ? 'rgba(110,16,20,0.85)' : 'rgba(16,40,110,0.85)') : 'rgba(60,40,0,0.8)';
+    if (on(sx, sy)) pillLabel(ctx, (g.playerName || 'You'), sx, sy + nameSize * 0.6, nameSize, '#ffd166', tb);
+  }
   for (const h of g.humans) {
     if (!h.name || h.state !== 'active') continue;
     const [sx, sy] = worldToScreen(h.x, h.y + h.r + 10);

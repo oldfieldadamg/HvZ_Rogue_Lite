@@ -105,7 +105,7 @@ function defaultRun() {
   return { mode: 'hardcore', char: 'survivor', stage: 'yard', special: CONFIG.meta.characters[0].special,
     mods: { dmg: 1, range: 1, fire: 1, speed: 1, mag: 1, reload: 1, jam: 1, xp: 1, magnet: 1 }, start: { blaster: 0, antidote: false, armor: false, sock: 0, allies: 0 } };
 }
-const magOf = (g, b) => Math.max(1, Math.round(b.mag * g.mods.mag));
+const magOf = (g, b) => Math.max(1, Math.round(b.mag * g.mods.mag * (1 + 0.3 * ((g.p && g.p.ext) || 0))));   // Extendos: +30% a level
 
 function newGame(run) {
   const A = CONFIG.arena, P = CONFIG.player;
@@ -384,7 +384,7 @@ function initZombie(z, type) {
   const def = CONFIG.zombies.types[type];
   z.type = type; z.r = def.radius; z.hp = def.hp; z.maxHp = def.hp; z.speed = def.speed;
   z.reach = def.reach || 0; z.shield = !!def.shield; z.state = 'active';
-  z.stun = 0; z.stunImmune = 0; z.flash = 0; z.caneT = 0; z.dead = false; z.plantT = 0; z.outT = 0;
+  z.rest = false; z.gone = false; z.stun = 0; z.stunImmune = 0; z.flash = 0; z.caneT = 0; z.dead = false; z.plantT = 0; z.outT = 0;
   z.swing = rand(0, 6.28); z.boomT = rand(1, 3); z.wiggle = rand(0, 6.28); z.spitCd = rand(1.5, 3.5); z.wind = 0;
   z.lurk = null; z.tucked = false; z.burstT = 0; z.swipeT = 0; z.sapO = null; z.sapT = 0;
   z.noTag = !!def.sapper; z.flags = def.flags ? def.flags.slice() : null;
@@ -654,7 +654,7 @@ function updateZombies(g, dt) {
     if (z.state === 'planted') {                      // boomer: stays put swinging its staff
       z.plantT -= dt; z.swing += dt * 7; z.boomT -= dt;
       if (z.boomT <= 0) { z.boomT = rand(1.5, 2.5); say(g, z.x, z.y - 36, 'BOOM!', '#ff9a3c'); }
-      if (z.plantT <= 0) goOut(g, z);
+      if (z.plantT <= 0) { goOut(g, z); z.outT = bdef.restSec || 30; z.rest = true; say(g, z.x, z.y - 36, '*tired boomer noises*', '#ff9a3c'); }   // done booming: wanders off, gone for 30 s
       continue;
     }
     if (z.state === 'circling') {                     // respawning around a boomer
@@ -668,6 +668,7 @@ function updateZombies(g, dt) {
     }
     if (z.state === 'out') {                          // bandana off, walking away (or hurrying to a boomer)
       z.outT -= dt;
+      if (z.rest && z.outT < (bdef.restSec || 30) - 4) z.gone = true;   // a spent boomer leaves the map for a while
       const sp = z.speed * scale * 0.8;
       let b = null;
       if (bdef) { let bd = bdef.range * bdef.range; for (const pb of planted) { const d2 = (pb.x - z.x) ** 2 + (pb.y - z.y) ** 2; if (d2 < bd) { bd = d2; b = pb; } } }
@@ -885,10 +886,12 @@ function updatePresents(g, dt) {
 function shoot(g, tx, ty) {
   const p = g.p, b = CONFIG.blasters[p.blaster];
   const base = Math.atan2(ty - p.y, tx - p.x);
+  const bc = p.bcar || 0, acc = 1 - 0.22 * bc, rng = 1 + 0.18 * bc;   // Super BCAR: tighter and further
+  if (p.dtap && b.id !== 'jolt' && !p.tapping) { p.tapQ = { x: tx, y: ty }; p.tapT = 0.07; }   // Double Tap: a second shot right behind
   for (let i = 0; i < b.count; i++) {
-    const a = base + (i - (b.count - 1) / 2) * b.spread + rand(-b.jitter, b.jitter);
+    const a = base + (i - (b.count - 1) / 2) * b.spread * acc + rand(-b.jitter, b.jitter) * acc;
     g.bullets.push({ x: p.x, y: p.y, vx: Math.cos(a) * b.speed, vy: Math.sin(a) * b.speed,
-      life: b.range * g.mods.range / b.speed, dmg: b.damage * g.mods.dmg, pierce: b.pierce, owner: 'p', hit: [], color: b.color, ball: !!b.ball, mine: true, team: g.zdtm ? p.team : undefined });
+      life: b.range * g.mods.range * rng / b.speed, dmg: b.damage * g.mods.dmg, pierce: b.pierce, owner: 'p', hit: [], color: b.color, ball: !!b.ball, mine: true, team: g.zdtm ? p.team : undefined });
   }
   const rapid = p.eff.rapid > 0 ? CONFIG.powerups.rapid.mult : 1;
   p.fireT += b.cooldown * rapid / g.mods.fire;   // accumulates, so very fast blasters (MOAB) can fire several times per frame
@@ -919,6 +922,10 @@ function pointSegDist(px, py, ax, ay, bx, by) {
 function updateWeapons(g, dt, inp) {
   const p = g.p, S = CONFIG.sock, C = CONFIG.cane;
   p.fireT = Math.max(p.fireT - dt, -0.06); p.kick = Math.max(0, p.kick - dt * 7); p.aimT -= dt;
+  if (p.tapQ && (p.tapT -= dt) <= 0) {               // Double Tap: the burst's second dart (doesn't slow your fire rate)
+    const q = p.tapQ, ft = p.fireT; p.tapQ = null;
+    if (p.ammo > 0 && p.reloadT <= 0 && p.jamT <= 0 && !(p.stunT > 0)) { const e = nearestEnemy(g, p.x, p.y, 99999); p.tapping = true; shoot(g, e && !CONFIG.blasters[p.blaster].manual ? e.x : q.x, e && !CONFIG.blasters[p.blaster].manual ? e.y : q.y); p.tapping = false; p.fireT = ft; }
+  }
   const cloaked = p.eff.cloak > 0;
   const b = CONFIG.blasters[p.blaster];
   if (p.jamT > 0) {                                  // clearing a jam, then the blaster has to reload
@@ -1041,6 +1048,7 @@ function updateGrenades(g, dt) {
       const lvl = Math.max(1, p.sockLvl), sk = g.sk || {};
       const r = (S.radius + S.radiusPerLevel * (lvl - 1)) * (gr.mini ? 0.65 : 1) * (gr.big || 1) * (1 + 0.15 * (sk.radius || 0)), dmg = (S.damage + S.damagePerLevel * (lvl - 1)) * g.mods.dmg;
       const stunSec = S.stunSec * (1 + 0.25 * (sk.stun || 0));
+      if (!gr.ally && typeof krampusSockHit === 'function') krampusSockHit(g, gr.x, gr.y, r);   // your sock bomb can make KrampuZ drop his sack
       if (g.zdtm && typeof zdtmSockBlast === 'function' && (gr.team || !gr.ally)) {   // ZTDM: socks turn the other team, stun zombies
         zdtmSockBlast(g, gr, r);
         if (gr.mine && g.sockDrops) g.sockDrops.push({ x: clamp(gr.x, 10, CONFIG.arena.width - 10), y: clamp(gr.y, 10, CONFIG.arena.height - 10), t: 0, butter: gr.butter });
@@ -1648,6 +1656,11 @@ function pickChoices(g) {
   if (p.caneLvl < CONFIG.cane.maxLevel) add('cane', p.caneLvl ? 'Candy Cane Lv ' + (p.caneLvl + 1) : 'Candy Cane', p.caneLvl ? 'Longer reach, more damage' : U.cane.desc);
   if (tagsLeft(g) < CONFIG.player.maxTags) { if (!p.antidote) add('antidote'); if (!p.armor) add('armor'); }
   add('cloak'); add('speed'); add('rapid'); add('shield');
+  if (!isNinja(g)) {                                  // V14 blaster mods
+    if ((p.bcar || 0) < 3) add('bcar', p.bcar ? 'Super BCAR Lv ' + (p.bcar + 1) : null, p.bcar ? 'Even tighter shots, even more range' : null);
+    if (!p.dtap && CONFIG.blasters[p.blaster].id !== 'jolt' && CONFIG.blasters[p.blaster].mag > 1) add('dtap');
+    if ((p.ext || 0) < 3 && CONFIG.blasters[p.blaster].mag > 1) add('ext', p.ext ? 'Extendos! Lv ' + (p.ext + 1) : null, p.ext ? 'Even BIGGER mags (+30%)' : null);
+  }
   if (typeof vsChoices === 'function') vsChoices(g, add);
   if (g.inv) {                                   // limited weapon slots: sock / cane only while there's room
     const full = weaponCount(g) >= CONFIG.vs.maxWeapons;
@@ -1685,7 +1698,10 @@ function chooseUpgrade(g, i) {
   if (g.banishMode) { banishChoice(g, i); return; }
   const id = g.choices[i].id, p = g.p;
   (g.picks = g.picks || []).push(id);
-  if (id.startsWith('sp:')) chooseSpecial(g, id);
+  if (id === 'bcar') p.bcar = (p.bcar || 0) + 1;
+  else if (id === 'dtap') p.dtap = true;
+  else if (id === 'ext') { p.ext = (p.ext || 0) + 1; if (!g.ammoLim) p.ammo = magOf(g, CONFIG.blasters[p.blaster]); }
+  else if (id.startsWith('sp:')) chooseSpecial(g, id);
   else if (typeof vsApply === 'function' && vsApply(g, id)) { /* passive or extra weapon */ }
   else if (id === 'blaster') {                       // new blaster comes loaded
     if (g.ammoLim) {                                  // hardcore: unload into your pouch, then load the new one from it
@@ -1743,6 +1759,7 @@ function updateGame(g, dt, inp) {
     const d = CONFIG.zombies.types[k];
     if (d.announce && !g.announced[k] && !g.zdtm && typeOk(g, k) && !(k === 'demon' && (g.demonDone || activeHumans(g) < 2))) { g.announced[k] = true; if (g.phase === 1) { banner(g, 'NEW: ' + d.announce, '#ffb36b', 4.5); sfx(g, 'announce'); introduce(g, k); } }
   }
+  if (g.zdtm && g.zr && g.zr.phase === 'pre') inp = Object.assign({}, inp, { mx: 0, my: 0, firing: false, special: false, sock: false, sprint: false });   // ZTDM: nobody moves before GO
   if (g.phase === 1) updateHumanPlayer(g, dt, inp); else updateZombiePlayer(g, dt, inp);
   if (g.mode === 'end') return;
   if (g.story && typeof storyUpdate === 'function') { storyUpdate(g, dt, inp); if (g.mode !== 'playing' || g.cut) return; }
