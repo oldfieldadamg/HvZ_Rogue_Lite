@@ -15,7 +15,7 @@
 
   const params = new URLSearchParams(location.search);
   if (params.has('event')) CONFIG.stages.unlockAll = 1;   // ?event = every stage open (club night)
-  let screen = params.has('board') ? 'board' : 'title';
+  let screen = params.has('board') ? 'board' : Changelog.shouldShow() ? 'news' : 'title';   // new version: WHAT'S NEW first
   const displayMode = params.has('board');   // ?board = projector / shared-screen mode
   let game = null, paused = false, settingsReturn = 'title', boardMode = 'run', lastKind = 'story', zBestOf = 3;
   let last = performance.now(), boardTimer = 0;
@@ -49,6 +49,8 @@
     if (id === 'start') startRun();
     else if (id === 'again' || id === 'restart') again();
     else if (id === 'story') startStory();
+    else if (id === 'news') { screen = 'news'; Settings.scroll = 0; }
+    else if (id === 'newsok') { Changelog.markSeen(); screen = 'title'; }
     else if (id === 'zdtm') { screen = 'zsetup'; }
     else if (id.indexOf('zbo:') === 0) startZdtm(+id.slice(4));
     else if (id.indexOf('zteam:') === 0 && game && game.zpick) game.zpick.team = id.slice(6);
@@ -120,7 +122,7 @@
     }
     Input.captureMove = screen === 'game' && game && game.mode === 'playing' && !paused;
     if (!Input.captureMove) { Input.joy = null; Input.fireId = null; }
-    Input.scrollMode = screen === 'settings' || screen === 'workshop' || screen === 'chars' || screen === 'stages';
+    Input.scrollMode = screen === 'settings' || screen === 'news' || screen === 'workshop' || screen === 'chars' || screen === 'stages';
     if (Input.scrollDy) { Settings.scroll += Input.scrollDy; Input.scrollDy = 0; }
 
     if (screen === 'title') {
@@ -140,6 +142,7 @@
 
     if (screen === 'settings') drawSettings(ctx, !!game);
     if (screen === 'zsetup') drawZSetup(ctx);
+    if (screen === 'news') { drawNews(ctx); if (Input.pressed.includes('escape') || Input.pressed.includes('enter')) act('newsok'); }
 
     if (screen === 'game' && game) {
       for (const k of Input.pressed) {

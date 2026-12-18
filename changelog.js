@@ -1,0 +1,119 @@
+'use strict';
+// Release notes, newest first. Each release adds an entry here AND bumps CONFIG.version:
+// returning players see a "WHAT'S NEW" popup once per new version (title screen), and can reopen it any time.
+
+const CHANGELOG = [
+  { v: 'V10', date: '2026-12-17', title: 'The Run, ZDTM, the shop', items: [
+    'PLAY RUN: a ZDTM match, then 3 stages (Park War, Mall Parking Lot, Candy Cane Forest). Each stage has an objective and a hidden boss.',
+    'Objectives: Supply Run, Rescue, Escort, Hold the Line, Extraction, Signal Fires. Fail one and it is ONE OF US.',
+    'Dart Sweep after every stage: grab darts for Z Creds, then spend them in the shop (Antidote, Cloak, Decoy, Barricade and more). Use items with 1-5 or the slots bottom-left.',
+    'ZDTM on its own: Red vs Blue, best of 3 / 5 / 7, five maps, OFD Meowser or Worker Seagull, a heavy new track.',
+    'New characters: Invictus, DDW, OFD. Sock Ninja gets sock upgrades (Sockbreaker!).',
+    'New bosses: Gingerbread Man, The Mod, The OZ, Mall Santa.',
+    'Krampus and FINAL STAND cinematics. The Demon possesses once and leaves. Jack wants rum.',
+    'New RUN leaderboard (score). Classic is still there.',
+    'iPhone: sound now plays with the silent switch on.',
+  ] },
+  { v: 'V9', date: '2026-12-17', title: 'Turned squad-mates, offline play', items: [
+    'Turned squad-mates keep their name and come after you.',
+    'Socks are thrown with a button (SOCK on phones, Q on a keyboard).',
+    'When you turn you can move right away; respawn out of sight or at the Zombie Base.',
+    'Works offline after one visit; scores wait and send when signal is back.',
+    'Anonymous run stats (stats.html).',
+  ] },
+  { v: 'V8', date: '2026-12-17', title: 'Specials you find, club infected', items: [
+    'Smoother movement on phones.',
+    'Specials are found as gold stars and level up.',
+    'Thrown socks can be picked back up.',
+    'The club\'s special infected join the horde.',
+  ] },
+  { v: 'V7', date: '2026-12-17', title: 'Bosses and hardcore darts', items: [
+    'Standard zombies go down in one hit (shields still block from the front).',
+    'Mid-run bosses with health bars: John Zena, The BFZ, Krampus.',
+    'Hardcore: limited darts - pick spent ones back up, ammo boxes.',
+    'The Club Z13 squad by name; bandanas on the arm; smarter, sneakier zombies.',
+    'Shared leaderboard for event night.',
+  ] },
+  { v: 'V6.1', date: '2026-12-17', title: 'Playtest fixes', items: [
+    'Redrawn Jolt, Outlaw and Stryfe with orange tips.',
+    'A looser, more natural squad.',
+    'First-time explainer cards for new zombies and specials.',
+  ] },
+  { v: 'V6', date: '2026-12-17', title: 'Stages, loot, real blasters, music', items: [
+    'Five stages: Backyard, Frozen Lake, North Pole Workshop, Mall Parking Lot, Candy Cane Forest.',
+    'Survivors loot: passives, weapons, evolutions, chests, coins, conga lines.',
+    'Pixel-art Nerf blasters: Jolt, Outlaw, Stryfe, FDL-3, Proton Pack, MOAB.',
+    'Stamina and sprint; zombies that see, hear, search and lunge.',
+    '12 carols arranged live, plus sound effects for everything.',
+  ] },
+  { v: 'V5', date: '2026-12-16', title: 'Brains, workshop, characters', items: [
+    'Earn Brains, spend them in the Workshop, unlock characters with special moves.',
+    'Hardcore and Upgrades leaderboards.',
+    '16-bit sprites.',
+  ] },
+  { v: 'V4', date: '2026-12-16', title: 'Jams and the All of Us chant', items: [
+    'Blasters jam, MOAB and Proton Pack are aimed by hand.',
+    'Tanks with escorts, column rushes, the All of Us chant.',
+  ] },
+  { v: 'V3', date: '2026-12-16', title: 'Magazines and night', items: [
+    'Magazines and reloads, the MOAB, bouncing darts, night lighting.',
+  ] },
+  { v: 'V2', date: '2026-12-16', title: 'The squad', items: [
+    'A squad of human allies from the start; tagged humans turn into zombies.',
+  ] },
+  { v: 'V1', date: '2026-12-16', title: 'First build', items: [
+    'Survive the Christmas horde: bandanas, special zombies, Zanta Klaws, music.',
+  ] },
+];
+
+const Changelog = {
+  // returning players see the popup once per new version; a brand-new player just gets it marked as seen
+  shouldShow() {
+    const d = Store.load(), v = CONFIG.version;
+    if (d.lastVer === v) return false;
+    const returning = !!(d.lastVer || (d.scores && d.scores.length) || d.seen || d.best);
+    if (!returning) { this.markSeen(); return false; }
+    return true;
+  },
+  markSeen() { const d = Store.load(); d.lastVer = CONFIG.version; Store.save(d); },
+};
+
+function wrapLines(ctx, str, maxW, size) {
+  ctx.font = Math.round(size) + 'px system-ui, Arial, sans-serif';
+  const out = []; let line = '';
+  for (const w of str.split(' ')) {
+    const t = line ? line + ' ' + w : w;
+    if (ctx.measureText(t).width > maxW && line) { out.push(line); line = w; } else line = t;
+  }
+  if (line) out.push(line);
+  return out;
+}
+
+// The WHAT'S NEW screen: this version on top, every older one below (scroll)
+function drawNews(ctx) {
+  backdrop(ctx);
+  const s = UI.s, cx = UI.w / 2, colW = Math.min(600 * s, UI.w - 20), fs = 13 * s, lh = fs * 1.3;
+  text(ctx, "WHAT'S NEW", cx, 34 * s, 32, CONFIG.theme.gold, 'center');
+  text(ctx, 'HvZ: Christmas Survivors  ' + CONFIG.version, cx, 64 * s, 14, '#cfe6ff', 'center', false);
+  const items = CHANGELOG.map((r, i) => {
+    const lines = r.items.map((it) => wrapLines(ctx, it, colW - 46 * s, fs));
+    const n = lines.reduce((a, l) => a + l.length, 0);
+    return {
+      h: (46 * s + n * lh + r.items.length * 4 * s) / s,
+      draw(ctx, x, y) {
+        text(ctx, r.v + (i === 0 ? '  (NEW)' : ''), x + 14 * s, y + 18 * s, 18, i === 0 ? CONFIG.theme.gold : '#ffd9a0', 'left');
+        text(ctx, r.title + '  -  ' + r.date, x + colW - 14 * s, y + 18 * s, 12, '#9fc4e8', 'right', false);
+        let ly = y + 40 * s;
+        ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+        for (const ls of lines) {
+          ctx.fillStyle = i === 0 ? '#7bdc7b' : '#8aa'; ctx.fillRect(x + 18 * s, ly - 2 * s, 5 * s, 5 * s);
+          ctx.font = Math.round(fs) + 'px system-ui, Arial, sans-serif'; ctx.fillStyle = i === 0 ? '#fff' : '#d6e4f0';
+          for (const l of ls) { ctx.fillText(l, x + 32 * s, ly); ly += lh; }
+          ly += 4 * s;
+        }
+      },
+    };
+  });
+  metaList(ctx, items, 86 * s);
+  button(ctx, 'newsok', 'GOT IT', cx, UI.h - 34 * s, 180, 44, CONFIG.theme.green);
+}

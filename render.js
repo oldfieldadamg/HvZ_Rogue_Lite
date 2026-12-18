@@ -110,6 +110,7 @@ function drawTitle(ctx, nameEl) {
     if (best) text(ctx, 'Best: ' + fmtTime(best.sec) + (best.win ? ' (WIN)' : '') + ' - ' + best.name, L, y + 6 * s, 13, CONFIG.theme.gold, 'center');
     y = UI.h * 0.12;
   }
+  button(ctx, 'news', CONFIG.version + " - WHAT'S NEW", UI.w - 78 * s, 22 * s, 140, 28, '#33506b', 11);
   const bx = R;
   button(ctx, 'story', 'PLAY RUN', bx, y + 24 * s, 250, 50, CONFIG.theme.red); y += 56 * s;
   button(ctx, 'start', 'CLASSIC', bx - 64 * s, y + 18 * s, 122, 36, '#8a2a3a', 14);

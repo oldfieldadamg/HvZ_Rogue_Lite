@@ -6,6 +6,34 @@ A Christmas-themed survivors rogue-lite (Vampire Survivors style) based on Human
 
 **Tech:** static site (plain HTML + JS canvas). No backend, no build step, no npm. Runs on GitHub Pages.
 
+**Play it:** https://oldfieldadamg.github.io/HvZ_Rogue_Lite/
+
+## Versions
+
+Current version: **V10**. In the game, returning players get a **WHAT'S NEW** popup the first time they open a new
+version; the **V10 - WHAT'S NEW** button (top right of the title screen) shows it again, with every older version below.
+
+| Version | Date | Highlights | Details |
+|---|---|---|---|
+| **V10** | 2026-12-17 | PLAY RUN (ZDTM match + 3 objective stages with hidden bosses), dart sweep, Z Creds and the shop, standalone ZDTM (Red vs Blue), Invictus / DDW / OFD, Gingerbread Man, The Mod, The OZ, Mall Santa, cinematics, RUN leaderboard, iPhone sound fix, What's New popup | [V10](#v10-the-run-zdtm-scenarios-the-shop-new-characters-and-bosses) |
+| V9 | 2026-12-17 | Turned squad-mates hunt you by name, socks on a button, turned-player respawn rules, offline app, run stats | [V9](#v9-playing-as-a-turned-human-socks-on-a-button-offline-run-stats) |
+| V8 | 2026-12-17 | Phone jitter fix, specials found as gold stars, recoverable socks, the club's special infected | [V8](#v8-specials-you-find-recoverable-socks-the-clubs-special-infected) |
+| V7 | 2026-12-17 | One-hit zombies, mid-run bosses (John Zena, The BFZ, Krampus), hardcore limited darts, the Z13 squad, shared event leaderboard | [V7](#v7-one-hit-rules-bosses-hardcore-darts-the-z13-squad) |
+| V6.1 | 2026-12-17 | Playtest fixes: redrawn blasters, looser squad, first-time explainer cards | [V6](#v6-stages-survivors-loot-living-ai-real-blasters) |
+| V6 | 2026-12-17 | Five stages, survivors loot, pixel-art Nerf blasters, stamina, living zombie AI, carols music engine, phone pass, event runbook | [V6](#v6-stages-survivors-loot-living-ai-real-blasters) |
+| V5 | 2026-12-16 | Brains, Workshop, characters with specials, hardcore/upgrades boards, 16-bit sprites | [V5](#rogue-lite-layer-characters-and-new-stuff-v5) |
+| V4 | 2026-12-16 | Jams, manual Proton Pack / MOAB, tank escorts, column rushes, the All of Us chant | |
+| V3 | 2026-12-16 | Magazines and reloads, MOAB, flow-field pathing, bouncing darts, night lighting | |
+| V2 | 2026-12-16 | Allied human squad, tagged humans turn zombie, red/green darts, music | |
+| V1 | 2026-12-16 | First build: Christmas horde, bandanas, special zombies, Zanta Klaws | |
+
+### Releasing a new version
+
+1. Add an entry to the top of `CHANGELOG` in `changelog.js` (player-facing, short bullets).
+2. Bump `CONFIG.version` in `config.js` (this is what triggers the popup) and `CACHE` in `sw.js` (so phones fetch the new files).
+3. Add a row to the table above and a `## Vxx` section below.
+4. Run `node tests/sim.js` and `node tests/v10.js`, then push to `main`.
+
 ## Play
 
 Open `index.html`, or serve the folder (needed for nothing but convenience):
@@ -73,6 +101,7 @@ Everything lives in [`config.js`](config.js), and the most useful values can als
 | `stages.js` / `stagedraw.js` | The five stages: layouts, ice, belts, car alarms (logic / drawing) |
 | `blasters.js` | Pixel-art foam blasters |
 | `sprites.js` | 16-bit character sprites |
+| `changelog.js` | Release notes and the WHAT'S NEW popup |
 | `meta.js` / `menus.js` | Brains, Workshop, characters, stage unlocks / their screens |
 | `run.js` | V10 run: stages, carry-over, dart sweep, Z Creds, shop, items, FINAL STAND, scoring |
 | `scenarios.js` | V10 stage objectives: Supply Run, Rescue, Escort, Hold the Line, Extraction, Signal Fires |
