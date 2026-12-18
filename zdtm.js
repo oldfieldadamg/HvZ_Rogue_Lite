@@ -97,6 +97,13 @@ function zdtmUpdate(g, dt, inp) {
   if (r && !b) R.last = 'red'; else if (b && !r) R.last = 'blue';
   if (r && !b && !R.lastCalled) { R.lastCalled = 'red'; banner(g, 'BLUE IS ALL ZOMBIES!  Red: last one standing wins it!', TEAM.red.color, 3); }
   if (b && !r && !R.lastCalled) { R.lastCalled = 'blue'; banner(g, 'RED IS ALL ZOMBIES!  Blue: last one standing wins it!', TEAM.blue.color, 3); }
+  // one team wiped out: the horde closes in on the survivors (a boomer after 30 s, two tanks 45 s after that)
+  if (R.lastCalled && R.lastAt === undefined) R.lastAt = g.zdT;
+  if (R.lastAt !== undefined) {
+    const since = g.zdT - R.lastAt, drop = (types, msg) => { banner(g, msg, '#ff4d4d', 3); sfx(g, 'announce'); for (const t of types) { const z = spawnZombie(g, 0, 0, t), q = freeSpot(g, g.base.x, g.base.y, 0, 160, z.r); z.x = q.x; z.y = q.y; z.zchk = true; } };
+    if (since >= Z.lastBoomerSec && !R.lastBoomer) { R.lastBoomer = true; drop(['boomer'], 'A BOOMER IS COMING FOR THE LAST ONES STANDING!'); }
+    if (since >= Z.lastBoomerSec + Z.lastTanksSec && !R.lastTanks) { R.lastTanks = true; drop(['tank', 'tank'], 'TWO TANKS! FINISH THEM!'); }
+  }
   let winner;
   if (!r && !b) winner = R.last || 'draw';
   else if (g.zdT >= Z.roundSec) winner = r > b ? 'red' : b > r ? 'blue' : 'draw';
@@ -158,7 +165,7 @@ function zdtmTagHuman(g, h, by) {
 function zdtmBulletStep(g, b) {
   const p = g.p, Z = CONFIG.zdtm;
   for (const z of g.zombies) {
-    if (z.state !== 'active' || (z.x - b.x) ** 2 + (z.y - b.y) ** 2 > (z.r + 4) ** 2) continue;
+    if (z.state !== 'active' || z.stun > 0 || (z.x - b.x) ** 2 + (z.y - b.y) ** 2 > (z.r + 4) ** 2) continue;   // darts pass through a stunned zombie
     if (shieldBlocks(z, b.x, b.y)) { deflect(g, b, z); return; }
     if (CONFIG.zombies.types[z.type].immortal) { z.stun = Math.max(z.stun, 0.4); } else stunEnemy(z, Z.zombieStunSec, 1);
     stagger(z, b); b.dead = true; return;

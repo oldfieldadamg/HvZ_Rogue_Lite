@@ -90,7 +90,7 @@ safe('rage quit', () => {
   const g = stageGame(1, 'supply'); step(g, 0.1, idle);
   run('becomeZombie')(g, false); run('turnChoice')(g, false);
   check('rage quit -> SUPER DART SWEEP first', g.sweep && g.sweep.super && g.mode === 'playing');
-  for (let i = 0; i < 40; i++) { if (!g.sweep && g.mode === 'end') break; run('updateGame')(g, 0.3, idle); }
+  for (let i = 0; i < 40; i++) { if (!g.sweep && g.mode === 'end') break; if (g.mode === 'intro') { g.intro.t = 2; run('closeIntro')(g); } run('updateGame')(g, 0.3, idle); }
   check('then the run ends with a super sweep score', g.mode === 'end' && g.result.story && !!g.result.story.superSweep, g.mode);
 });
 

@@ -45,6 +45,9 @@
   function again() { if (lastKind === 'story') startStory(); else if (lastKind === 'zdtm') startZdtm(zBestOf); else startRun(); }
   function openBoard() { screen = 'board'; boardTimer = 0; boardMode = Meta.mode; Store.fetchRemote(); }
 
+  // Android/desktop Chrome hands us an install prompt; iPhone needs the Share menu (shown as steps)
+  let deferredInstall = null;
+  window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredInstall = e; });
   function act(id) {
     if (id === 'start') startRun();
     else if (id === 'again' || id === 'restart') again();
@@ -69,7 +72,9 @@
     else if (id === 'mode') Meta.toggleMode();
     else if (id === 'workshop' || id === 'chars') { Meta.use(nameEl.value); screen = id; Settings.scroll = 0; }
     else if (id === 'stages') { Meta.use(nameEl.value); screen = 'stages'; Settings.scroll = 0; }
-    else if (id.indexOf('stage:') === 0) { Meta.selectStage(id.slice(6)); screen = 'title'; }
+    else if (id.indexOf('stage:') === 0) { Meta.selectStage(id.slice(6)); startRun(); }   // Classic: pick a map and go
+    else if (id === 'homeapp') { if (deferredInstall) { deferredInstall.prompt(); deferredInstall = null; } else screen = 'homeapp'; }
+    else if (id === 'homeback') screen = 'title';
     else if (id.indexOf('buy:') === 0) Meta.buy(id.slice(4));
     else if (id.indexOf('char:') === 0) { const c = id.slice(5); if (Meta.owns(c)) Meta.select(c); else Meta.unlock(c); }
     else if (id === 'bm:up') boardMode = 'upgrades';
@@ -143,6 +148,7 @@
     }
 
     if (screen === 'workshop') drawWorkshop(ctx);
+    if (screen === 'homeapp') drawHomeApp(ctx);
     if (screen === 'chars') drawChars(ctx);
     if (screen === 'stages') drawStages(ctx);
 

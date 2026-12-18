@@ -24,7 +24,7 @@ const CONFIG = {
     radius: 12,
     baseTags: 1,           // tags survived at start (1 tag = become a zombie)
     maxTags: 3,            // base + antidote + body armor
-    invulnAfterTagSec: 1.5,// grace after using up an antidote/armor layer
+    invulnAfterTagSec: 3,// grace after using up an antidote/armor layer
     magnetRadius: 95,      // XP gems get pulled in from this far
     // phase 2 (player is a zombie)
     zombieSpeed: 210,      // slightly faster than the human speed above
@@ -146,7 +146,7 @@ const CONFIG = {
                 announce: 'BOOMER! Stop it or it will respawn the horde around it.' },
       // Tank: cannot be eliminated, only stunned (3s). When a stun wears off it ALWAYS gets one step and a swipe.
       tank:   { hp: 1, speed: 55,  radius: 20, xp: 0, color: '#3d7a37', fromSec: 420, weight: 0.6, max: 3,
-                immortal: true, stunSec: 3, stunImmuneSec: 1.2, swipeSec: 0.5, swipeReach: 24,
+                immortal: true, stunSec: 3, stunImmuneSec: 0.35, swipeSec: 0.35, swipeReach: 24, lungeMult: 3.2, shout: 'TANK!', shoutEvery: 1,
                 announce: 'TANKS! They cannot be eliminated - only stunned. Keep moving.' },
       // Sapper: can't be stunned and can't tag. Walks to a piece of cover, tears it down, then is done.
       sapper: { hp: 1, speed: 78, radius: 12, xp: 2, color: '#9a8a4a', fromSec: 240, weight: 0.5, max: 2, sapper: true, sapSec: 2.2,
@@ -300,12 +300,12 @@ const CONFIG = {
         special: { id: 'rally', name: 'Rally', cd: 18, shout: 'READY TO FORM VOLTRON!', desc: 'FORM VOLTRON: your squad is pulled into a tight ring around you and fires faster for 6 seconds.' } },
       { id: 'ddw', name: 'DDW', cost: 1000, desc: 'Heavy: slower, but starts every stage in body armor. Short, slow sprints. Butter, not socks.',
         stageArmor: true, butter: true, sprintShout: 'Mead Squad!', mods: { speed: 0.9, stamina: 0.7, sprint: 0.88 }, start: { armor: true },
-        special: { id: 'butter', name: 'Paula Zean', cd: 14, shout: 'PAULA ZEAN!', desc: 'Eight sticks of butter fly out all around you and stun like sock bombs.' } },
+        special: { id: 'butter', name: 'Paula Zean', cd: 14, shout: 'PAULA ZEAN!', desc: 'Two big butter blasts right around you, a second apart. They stun like extra-large sock bombs.' } },
       { id: 'ofd', name: 'OFD', cost: 1000, desc: 'Fast feet, and sees the special zombies on the minimap.',
         seeSpecials: true, mods: { speed: 1.12 },
-        special: { id: 'dual', name: 'OFDeez Nuts', cd: 16, shout: 'OFDeez NUTS!', desc: 'Dual-wield two high-rate blasters for 3 seconds, unlimited ammo.' } },
+        special: { id: 'dual', name: 'OFDeez Nuts', cd: 16, shout: 'OFDeez NUTS!', desc: 'Dual-wield two high-rate blasters for 6 seconds, unlimited ammo.' } },
     ],
-    allChars: 1,            // DEBUG (Settings): every character playable without unlocking (on for V10 testing)
+    allChars: 0,            // every character playable without unlocking: ONLY ?dev turns this on, for that session (never saved)
     runBrainsPerPoint: 0.1, // a story run's score turns into banked Brains at this rate
   },
 
@@ -368,6 +368,7 @@ const CONFIG = {
     extrasFromSec: 180, extraChance: 0.35,   // turned zombies sometimes come back with a noodle or shield
     tankAt: 210,                             // and a tank + a boomer join at 3:30
     npcSockEvery: [24, 38],                  // NPC humans throw socks, but fewer and slower than you
+    lastBoomerSec: 30, lastTanksSec: 45,   // one team wiped out: a boomer 30 s later, 2 tanks 45 s after that
     npcAim: 0.28, npcReact: [0.5, 1], npcRange: 0.6, npcRate: [2.6, 3.8],
     maps: ['warehouse', 'garage', 'gym', 'playground', 'quad'],
     bestOf: [3, 5, 7],
@@ -482,6 +483,7 @@ const CONFIG = {
     oz:      { title: 'THE OZ', lines: ['One of your squad-mates was the Original Zombie all along.', 'Fast, and dodges darts. Keep shooting - every dodge has a cooldown.'] },
     mallsanta: { title: 'MALL SANTA', lines: ['Darts bounce off his big belly from the front. Flank him!', 'He rings his bell to call in waves of zombies.'] },
     zdtm:    { title: 'ZTDM: RED vs BLUE', lines: ['Two human teams and one horde. A dart (or sock) from the OTHER team turns you.', 'No friendly fire. Human darts only STUN zombies.', 'A team wins the round when the other team is all zombies, or has fewer humans when time runs out.'] },
+    supersweep: { title: 'SUPER DART SWEEEEEEP!', lines: ['The run is over - this is your LAST CHANCE to score points!', '10 seconds with a huge pull: every dart you grab is worth more score.', 'Your bonus is the % of the map\'s darts you collect, up to +' + 15 + '% of your score.'] },
     sweep:   { title: 'DART SWEEP!', lines: ['10 seconds: grab as many darts off the floor as you can. Your squad is grabbing them too!', 'Darts turn into Z Creds for the shop. Hidden brown treasure chests hold a Cred each.'] },
   },
 
@@ -529,7 +531,7 @@ const CONFIG = {
     joinUrl: 'oldfieldadamg.github.io/HvZ_Rogue_Lite',           // e.g. 'yourname.github.io/hvz' (blank = this page's address)
   },
 
-  version: 'V11',
+  version: 'V12',
 
   leaderboard: {
     stats: 1,               // also send anonymous run stats (no name) to <remoteUrl>/runs, for balancing: see ?stats

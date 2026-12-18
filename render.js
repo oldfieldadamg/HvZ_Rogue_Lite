@@ -99,7 +99,7 @@ function drawTitle(ctx, nameEl) {
   text(ctx, 'HvZ', L, y + 22 * s, wide ? 44 : 52, CONFIG.theme.gold, 'center'); y += 56 * s;
   text(ctx, 'CHRISTMAS SURVIVORS', L, y, wide ? 24 : 28, '#fff', 'center'); y += 26 * s;
   text(ctx, 'Club Z13  -  Detroit', L, y, 13, '#ff9ecb', 'center'); y += 22 * s;
-  text(ctx, 'RUN: a ZTDM match, then 3 stages - beat each boss. One tag ends it.', L, y, 13, '#cfe6ff', 'center', false); y += 34 * s;
+  text(ctx, 'Z13 CAMPAIGN: a ZTDM match, then 3 stages - beat each boss.', L, y, 13, '#cfe6ff', 'center', false); y += 34 * s;
   text(ctx, 'Your name', L, y - 6 * s, 13, '#cfe6ff', 'center', false);
   nameEl.style.display = 'block';
   nameEl.style.left = (UI.ox + L - 110 * s) + 'px'; nameEl.style.top = (UI.oy + y + 4 * s) + 'px';
@@ -112,16 +112,16 @@ function drawTitle(ctx, nameEl) {
   }
   button(ctx, 'news', CONFIG.version + " - WHAT'S NEW", UI.w - 78 * s, 22 * s, 140, 28, '#33506b', 11);
   const bx = R;
-  button(ctx, 'story', 'PLAY RUN', bx, y + 24 * s, 250, 50, CONFIG.theme.red); y += 56 * s;
-  button(ctx, 'start', 'CLASSIC', bx - 64 * s, y + 18 * s, 122, 36, '#8a2a3a', 14);
+  button(ctx, 'story', 'Z13 CAMPAIGN', bx, y + 24 * s, 250, 50, CONFIG.theme.red); y += 56 * s;
+  button(ctx, 'stages', 'CLASSIC', bx - 64 * s, y + 18 * s, 122, 36, '#8a2a3a', 14);   // Classic: pick a map first
   button(ctx, 'zdtm', 'ZTDM', bx + 64 * s, y + 18 * s, 122, 36, '#5a1a6a', 14); y += 42 * s;
-  button(ctx, 'stages', 'CLASSIC STAGE: ' + st.name, bx, y + 16 * s, 250, 32, '#1d6b8a', 13); y += 38 * s;
-  button(ctx, 'mode', hard ? 'MODE: HARDCORE' : 'MODE: UPGRADES', bx, y + 18 * s, 250, 36, hard ? '#7a1a1a' : '#2c6e49', 16); y += 40 * s;
-  text(ctx, (hard ? 'Hardcore: no workshop upgrades, limited darts.  ' : '') + 'Playing as ' + ch.name + '  |  Brains: ' + (Meta.p ? Meta.p.brains : 0), bx, y + 4 * s, 12, hard ? '#ff9a9a' : '#bfe9a6', 'center', false); y += 18 * s;
-  button(ctx, 'workshop', 'WORKSHOP', bx - 64 * s, y + 18 * s, 122, 36, '#6b4a9a', 14);
+  button(ctx, 'mode', hard ? 'MODE: HARDCORE' : 'MODE: NORMAL', bx, y + 18 * s, 250, 36, hard ? '#7a1a1a' : '#2c6e49', 16); y += 40 * s;
+  text(ctx, (hard ? 'Hardcore: no Brain upgrades, limited darts.  ' : '') + 'Playing as ' + ch.name + '  |  Brains: ' + (Meta.p ? Meta.p.brains : 0), bx, y + 4 * s, 12, hard ? '#ff9a9a' : '#bfe9a6', 'center', false); y += 18 * s;
+  button(ctx, 'workshop', 'UPGRADES', bx - 64 * s, y + 18 * s, 122, 36, '#6b4a9a', 14);
   button(ctx, 'chars', 'CHARACTERS', bx + 64 * s, y + 18 * s, 122, 36, '#6b4a9a', 14); y += 42 * s;
   button(ctx, 'board', 'LEADERBOARD', bx - 64 * s, y + 18 * s, 122, 36, CONFIG.theme.green, 14);
   button(ctx, 'settings', 'SETTINGS', bx + 64 * s, y + 18 * s, 122, 36, '#33506b', 14); y += 46 * s;
+  if (!(window.matchMedia && matchMedia('(display-mode: standalone)').matches) && !navigator.standalone) { button(ctx, 'homeapp', 'ADD TO HOME SCREEN', bx, y + 14 * s, 250, 28, '#33506b', 12); y += 34 * s; }
   if (!wide && best) { text(ctx, 'Best: ' + fmtTime(best.sec) + (best.win ? ' (HUMANS WIN)' : '') + ' - ' + best.name, bx, y + 4 * s, 14, CONFIG.theme.gold, 'center'); y += 24 * s; }
   const lines = Input.isTouch
     ? ['Drag to move (push to the edge to SPRINT). Blasters auto-fire.', 'FIRE = manual shot, SPECIAL = character move.']
@@ -541,6 +541,10 @@ function drawZombie(ctx, z, t) {
   const def = CONFIG.zombies.types[z.type];
   const out = z.state === 'out' || z.state === 'circling';
   ctx.globalAlpha = out ? 0.5 : (z.stun > 0 ? 0.6 : z.tucked ? 0.45 : 1);
+  if (def.immortal && z.stun > 0 && z.state === 'active') {   // tank stun countdown over its head
+    const a0 = ctx.globalAlpha; ctx.globalAlpha = 1; ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.beginPath(); ctx.arc(z.x, z.y - z.r - 22, 11, 0, 6.3); ctx.fill();
+    ctx.fillStyle = '#ffd166'; ctx.font = 'bold 15px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(Math.ceil(z.stun) + '', z.x, z.y - z.r - 21); ctx.globalAlpha = a0;
+  }
   shadow(ctx, z.x, z.y, z.r);
   zombieArms(ctx, z, z.face, out ? '#7d927a' : def.color);
   // noodle / boomer staff are drawn under the body

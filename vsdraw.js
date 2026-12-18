@@ -228,7 +228,7 @@ function drawIntro(ctx, g) {
   ctx.globalAlpha = pop;
   ctx.fillStyle = '#0b2a45'; rrect(ctx, cx - pw / 2, py, pw, ph, 14 * s); ctx.fill();
   ctx.lineWidth = 3; ctx.strokeStyle = I.kind === 'special' ? '#7bdc7b' : I.kind === 'zanta' || isBoss ? '#ff4d4d' : I.kind === 'ammo' ? '#9bd1ff' : '#ffb36b'; ctx.stroke();
-  text(ctx, I.kind === 'special' ? 'NEW MOVE' : isBoss || I.kind === 'zanta' ? 'BOSS' : I.kind === 'ammo' ? 'HARDCORE RULES' : I.kind === 'zdtm' || I.kind === 'sweep' ? 'HOW IT WORKS' : 'NEW SPECIAL', cx, py + 16 * s, 12, '#9fc4e8', 'center');
+  text(ctx, I.kind === 'special' ? 'NEW MOVE' : isBoss || I.kind === 'zanta' ? 'BOSS' : I.kind === 'ammo' ? 'HARDCORE RULES' : I.kind === 'zdtm' || I.kind === 'sweep' || I.kind === 'supersweep' ? 'HOW IT WORKS' : 'NEW SPECIAL', cx, py + 16 * s, 12, '#9fc4e8', 'center');
   text(ctx, I.title, cx, py + 38 * s, short ? 22 : 26, I.kind === 'zanta' || isBoss ? '#ff6b6b' : '#ffd166', 'center');
   // the real sprite, big
   const sy = py + 60 * s + spriteH / 2;
@@ -237,7 +237,7 @@ function drawIntro(ctx, g) {
   else if (I.kind === 'zdtm') {                       // red vs blue
     const k = spriteH / (120 * s) * s * 2.6; ctx.translate(cx, sy); ctx.scale(k, k);
     Sprites.human(ctx, { x: -14, y: 8, r: 10 }, 'ally0', 0, { band: 'red', scale: 2 }); Sprites.human(ctx, { x: 14, y: 8, r: 10 }, 'ally1', Math.PI, { band: 'blue', scale: 2 });
-  } else if (I.kind === 'ammo' || I.kind === 'sweep') {                       // a fan of darts
+  } else if (I.kind === 'ammo' || I.kind === 'sweep' || I.kind === 'supersweep') {                       // a fan of darts
     const k = spriteH / (120 * s) * s * 4.2;
     ctx.translate(cx, sy); ctx.scale(k, k);
     for (let i = -3; i <= 3; i++) dartShape(ctx, i * 4.2, Math.abs(i) * 1.2, -Math.PI / 2 + i * 0.12);

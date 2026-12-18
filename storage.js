@@ -13,18 +13,20 @@ const Store = {
   },
   getName() { return this.load().name || ''; },
   setName(n) { const d = this.load(); d.name = String(n || '').slice(0, 16); this.save(d); },
-  getBest() { return this.load().best || null; },
+  getBest() { const b = this.load().best; return b && this.thisVer(b) ? b : null; },
   // first-time explainer cards already seen in this browser
   seenIntro(id) { return !!(this.load().seen || {})[id]; },
   markIntro(id) { const d = this.load(); d.seen = d.seen || {}; d.seen[id] = 1; this.save(d); },
   resetIntros() { const d = this.load(); d.seen = {}; this.save(d); },
-  getLocal() { return this.load().scores || []; },
+  // every version starts a fresh board: older scores stay stored but are not shown
+  thisVer(e) { return e && e.v === CONFIG.version; },
+  getLocal() { return (this.load().scores || []).filter((e) => this.thisVer(e)); },
 
   sortScores(list) {
     return list.slice().sort((a, b) => (b.sec - a.sec) || ((b.tagged || 0) - (a.tagged || 0)));
   },
   // V10 run entries keep their score in `sec` (the only indexed field), so the shared top list carries them
-  isRun(e) { return e && e.kind === 'run' && e.v === 'V10'; },
+  isRun(e) { return e && e.kind === 'run'; },
 
   // entry: {name, sec, win, tagged}
   addScore(entry) {
@@ -36,10 +38,10 @@ const Store = {
       mode: entry.mode === 'upgrades' ? 'upgrades' : 'hardcore',   // two boards: runs with upgrades vs hardcore
       char: entry.char || 'survivor',
       stage: String(entry.stage || 'yard').slice(0, 12),
-      date: Date.now(),
+      date: Date.now(), v: CONFIG.version,
     };
     if (entry.kind === 'run' || entry.kind === 'zdtm') {   // V10: runs rank by score
-      e.kind = entry.kind === 'zdtm' ? 'zdtm' : 'run'; e.v = 'V10'; e.sec = Math.round(entry.score || 0); e.hs = Math.round((entry.sec || 0) * 10) / 10;
+      e.kind = entry.kind === 'zdtm' ? 'zdtm' : 'run'; e.sec = Math.round(entry.score || 0); e.hs = Math.round((entry.sec || 0) * 10) / 10;
       e.reached = entry.reached | 0; e.hard = !!entry.hard;
     }
     const d = this.load();
@@ -89,7 +91,7 @@ const Store = {
       .then((r) => (r.ok ? r : fetch(base)))
       .then((r) => r.json())
       .then((obj) => {
-        const list = Object.values(obj || {}).filter((x) => x && typeof x.sec === 'number');
+        const list = Object.values(obj || {}).filter((x) => x && typeof x.sec === 'number' && this.thisVer(x));
         this.remote.entries = this.sortScores(list);
         this.remote.recent = list.slice().sort((a, b) => (b.date || 0) - (a.date || 0)).slice(0, 6);
         this.remote.status = 'ok';

@@ -201,3 +201,17 @@ function scnHintLine(g) {
   }[S.id];
   return lines ? pick(lines) : null;
 }
+// Every objective spot on the map (boomers won't plant near these)
+function scnPoints(g) {
+  const S = g.scn; if (!S || g.scnDone) return [];
+  const o = [];
+  if (S.home) o.push(S.home);
+  if (S.crates) for (const c of S.crates) if (c.state === 'ground') o.push(c);
+  if (S.mate) o.push(S.mate);
+  if (S.vip) o.push(S.vip);
+  if (S.goal) o.push(S.goal);
+  if (S.ring) o.push(S.ring);
+  if (S.van) o.push(S.van);
+  if (S.flares) for (const f of S.flares) o.push(f);
+  return o;
+}

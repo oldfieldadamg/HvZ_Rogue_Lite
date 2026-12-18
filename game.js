@@ -203,14 +203,14 @@ function banner(g, text, color, sec) { g.banner = { text, color: color || '#fff'
 
 // First time a player meets a special (zombie type, elite, conga, Zanta, their own special move),
 // queue a pause card that explains it. Remembered per browser, so it only happens once.
-function introduce(g, id) {
+function introduce(g, id, always) {
   const I = CONFIG.intros;
-  if (!I || !I.on || g.phase !== 1) return;
+  if (!I || (!I.on && !always) || (g.phase !== 1 && !always)) return;
   g.introSeen = g.introSeen || {};
-  if (g.introSeen[id]) return;
+  if (g.introSeen[id] && !always) return;
   g.introSeen[id] = true;
   const St = typeof Store !== 'undefined' ? Store : null;
-  if (St && St.seenIntro(id)) return;
+  if (St && St.seenIntro(id) && !always) return;
   let card;
   if (id.indexOf('special:') === 0) {
     const sp = g.special; if (!sp) return;
@@ -356,7 +356,8 @@ function angDiff(a, b) { const d = a - b; return Math.atan2(Math.sin(d), Math.co
 // 'big' = Zanta and the mid-run bosses (no zombie type, a health bar). A hidden or airborne boss can't be hit.
 const isTarget = (e) => !e.dead && (e.big ? !e.hidden && !e.air : e.state === 'active');
 const canTag = (e) => !e.dead && e.stun <= 0 && !e.noTag && !(e.gagT > 0) && (e.big ? !e.air : e.state === 'active' || e.state === 'planted');
-const isThreat = (e) => !e.dead && (e.big || e.state === 'active' || e.state === 'planted');
+// a stunned zombie is no threat: nobody aims at it or crowds it (squads used to pin one down and keep re-stunning it)
+const isThreat = (e) => !e.dead && (e.big || ((e.state === 'active' || e.state === 'planted') && !(e.stun > 0)));
 
 // Is this zombie type out yet? Classic: CONFIG fromSec. A run stage (or ZTDM) has its own list: seconds into the stage.
 function typeOk(g, k) {
@@ -558,6 +559,12 @@ function endColumn(g, T) {
 function becomeActive(g, z) { initZombie(z, rollType(g, z)); }
 
 function plantBoomer(g, z, byPlayer) {
+  // never plant on top of an objective: slide out to a safe distance first
+  const pts = typeof scnPoints === 'function' ? scnPoints(g) : [], keep = CONFIG.zombies.types.boomer.objClear || 320;
+  for (const o of pts) {
+    const d = Math.hypot(z.x - o.x, z.y - o.y);
+    if (d < keep) { const a = d > 1 ? Math.atan2(z.y - o.y, z.x - o.x) : Math.random() * 6.283, q = freeSpot(g, o.x + Math.cos(a) * keep, o.y + Math.sin(a) * keep, 0, 160, z.r); z.x = q.x; z.y = q.y; }
+  }
   z.state = 'planted'; z.plantT = CONFIG.zombies.types.boomer.plantSec; z.stun = 0;
   reward(g, z, byPlayer);
   say(g, z.x, z.y - 34, 'BOOMER PLANTED!', '#ff9a3c');
@@ -696,6 +703,10 @@ function updateZombies(g, dt) {
       continue;
     }
     if (z.stunImmune > 0) z.stunImmune -= dt;
+    if (def.shout && (z.shoutT = (z.shoutT || rand(0, 1)) - dt) <= 0) {   // tanks: "TANK!" every second
+      z.shoutT = def.shoutEvery || 1;
+      if ((z.x - p.x) ** 2 + (z.y - p.y) ** 2 < 900 * 900) say(g, z.x, z.y - z.r - 14, def.shout, '#ff5a5a');
+    }
     if (z.gagT > 0) {                                  // the Survivor's fart: gagging, walking away
       z.gagT -= dt; const a = Math.atan2(z.y - p.y, z.x - p.x) + Math.sin(z.wiggle * 0.3) * 0.3;
       z.face = a; z.x += Math.cos(a) * z.speed * 0.7 * dt; z.y += Math.sin(a) * z.speed * 0.7 * dt;
@@ -704,7 +715,7 @@ function updateZombies(g, dt) {
     if (z.swipeT > 0) {
       z.swipeT -= dt; z.reach = (def.reach || 0) + def.swipeReach;
       const pr = nearestPrey(g, z.x, z.y, 400);
-      if (pr) { const a = Math.atan2(pr.y - z.y, pr.x - z.x); z.face = a; z.x += Math.cos(a) * z.speed * 1.8 * dt; z.y += Math.sin(a) * z.speed * 1.8 * dt; }
+      if (pr) { const a = Math.atan2(pr.y - z.y, pr.x - z.x); z.face = a; z.x += Math.cos(a) * z.speed * (def.lungeMult || 1.8) * dt; z.y += Math.sin(a) * z.speed * (def.lungeMult || 1.8) * dt; }
       if (z.swipeT <= 0) z.reach = def.reach || 0;
       continue;
     }
@@ -990,7 +1001,11 @@ function updateWeapons(g, dt, inp) {
 // Throw one of your socks (bonus Sock Bundle socks go first and don't come back). Butter for DDW.
 function throwSock(g, e) {
   const p = g.p, fa = Math.atan2(p.dy || 0, p.dx || 1);
-  const tx = e ? e.x : p.x + Math.cos(fa) * 200, ty = e ? e.y : p.y + Math.sin(fa) * 200;
+  let tx = e ? e.x : p.x + Math.cos(fa) * 200, ty = e ? e.y : p.y + Math.sin(fa) * 200;
+  // zombies close around you: the sock lands right in among them, not out at the farthest target
+  let cx = 0, cy = 0, n = 0;
+  for (const z of g.zombies) if (isThreat(z) && (z.x - p.x) ** 2 + (z.y - p.y) ** 2 < 170 * 170) { cx += z.x; cy += z.y; n++; }
+  if (n >= 2) { cx /= n; cy /= n; const d = Math.hypot(cx - p.x, cy - p.y) || 1, k = Math.min(d, 70) / d; tx = p.x + (cx - p.x) * k; ty = p.y + (cy - p.y) * k; }
   const bonus = p.bonusSocks > 0; if (bonus) p.bonusSocks--; else p.socks--;
   const sk = g.sk || {};
   g.grenades.push({ x: p.x, y: p.y, tx, ty, life: 1.6, mine: !bonus, butter: !!(g.char && g.char.butter), bounce: sk.bounce ? 1 : 0, back: !!sk.back, team: g.zdtm ? p.team : undefined });
@@ -1011,6 +1026,11 @@ function updateNinja(g, dt, inp) {
 
 function updateGrenades(g, dt) {
   const S = CONFIG.sock, p = g.p;
+  if (g.butterAgain > 0 && (g.butterAgain -= dt) <= 0) {   // Paula Zean's second blast
+    const pw = 1 + CONFIG.specials.powerPerLevel * ((g.spLvl || 1) - 1), n = 6;
+    for (let i = 0; i < n; i++) { const a = i / n * 6.283 + 0.5 + Math.random() * 0.4; g.grenades.push({ x: p.x, y: p.y, tx: p.x + Math.cos(a) * 95, ty: p.y + Math.sin(a) * 95, life: 0.8, butter: true, big: 1.6 * Math.sqrt(pw) }); }
+    say(g, p.x, p.y - 34, 'MORE BUTTER!', '#ffe680'); sfx(g, 'throw');
+  }
   for (let i = g.grenades.length - 1; i >= 0; i--) {
     const gr = g.grenades[i];
     gr.life -= dt;
@@ -1019,7 +1039,7 @@ function updateGrenades(g, dt) {
     if (d > step) { gr.x += dx / d * step; gr.y += dy / d * step; }
     if (d <= step || gr.life <= 0) {
       const lvl = Math.max(1, p.sockLvl), sk = g.sk || {};
-      const r = (S.radius + S.radiusPerLevel * (lvl - 1)) * (gr.mini ? 0.65 : 1) * (1 + 0.15 * (sk.radius || 0)), dmg = (S.damage + S.damagePerLevel * (lvl - 1)) * g.mods.dmg;
+      const r = (S.radius + S.radiusPerLevel * (lvl - 1)) * (gr.mini ? 0.65 : 1) * (gr.big || 1) * (1 + 0.15 * (sk.radius || 0)), dmg = (S.damage + S.damagePerLevel * (lvl - 1)) * g.mods.dmg;
       const stunSec = S.stunSec * (1 + 0.25 * (sk.stun || 0));
       if (g.zdtm && typeof zdtmSockBlast === 'function' && (gr.team || !gr.ally)) {   // ZTDM: socks turn the other team, stun zombies
         zdtmSockBlast(g, gr, r);
@@ -1184,10 +1204,10 @@ function tagPlayer(g, byZanta) {
   else if (p.antidote) { p.antidote = false; say(g, p.x, p.y - 20, 'Antidote used!', '#ff9ecb'); }
   else if (p.armor) { p.armor = false; p.armorT = 0; say(g, p.x, p.y - 20, 'Body armor broke!', '#9bb7ff'); }
   else { if (!martyr()) becomeZombie(g, false); return; }
-  p.invuln = P.invulnAfterTagSec;
+  p.invuln = P.invulnAfterTagSec;                    // blinking: time to get out of the mob
   for (const z of g.zombies) {
     const d = Math.hypot(z.x - p.x, z.y - p.y);
-    if (d < 140 && d > 0) { z.stun = Math.max(z.stun, 1); z.x += (z.x - p.x) / d * 60; z.y += (z.y - p.y) / d * 60; }
+    if (d < 170 && d > 0) { z.stun = Math.max(z.stun, 1); z.x += (z.x - p.x) / d * 80; z.y += (z.y - p.y) / d * 80; }
   }
 }
 
@@ -1327,7 +1347,11 @@ function useSpecial(g, inp) {
     g.blasts.push({ x: p.x, y: p.y, r: R, t: 0.6, max: 0.6, fart: true }); sfx(g, 'fart');
     confetti(g, p.x, p.y, 34, 160, 0.9, undefined, 0, ['#b7d46a', '#8aa63a', '#d9e99a']); shake(g, 3);
   }
-  else if (sp.id === 'sockstorm' || sp.id === 'butter') {
+  else if (sp.id === 'butter') {                     // DDW PAULA ZEAN: two big butter blasts close around you, a second apart
+    const wave = () => { const n = 6; for (let i = 0; i < n; i++) { const a = i / n * 6.283 + Math.random() * 0.4; g.grenades.push({ x: g.p.x, y: g.p.y, tx: g.p.x + Math.cos(a) * 95, ty: g.p.y + Math.sin(a) * 95, life: 0.8, butter: true, big: 1.6 * Math.sqrt(pw) }); } };
+    wave(); g.butterAgain = 1;
+    confetti(g, p.x, p.y, 30, 240, 0.6, undefined, 0, ['#ffe680', '#fff4c0', '#f2c230']);
+  } else if (sp.id === 'sockstorm') {
     const n = 8 + 2 * (g.spLvl - 1);
     for (let i = 0; i < n; i++) { const a = i / n * 6.283; g.grenades.push({ x: p.x, y: p.y, tx: p.x + Math.cos(a) * 190 * Math.sqrt(pw), ty: p.y + Math.sin(a) * 190 * Math.sqrt(pw), life: 1.2, butter: sp.id === 'butter' || !!(g.char && g.char.butter) }); }
     confetti(g, p.x, p.y, 30, 240, 0.6, undefined, 0, sp.id === 'butter' ? ['#ffe680', '#fff4c0', '#f2c230'] : ['#ffffff', '#c8102e', '#9bd1ff']);
@@ -1339,7 +1363,7 @@ function useSpecial(g, inp) {
     for (const h of g.humans) if (!h.dead && h.state === 'active' && h.name && Math.random() < 0.5) say(g, h.x, h.y - 22, pick(CONFIG.chatter.rally), '#cfe6ff');
     confetti(g, p.x, p.y, 40, 260, 0.8, undefined, 0, ['#ffd166', '#3b9bff', '#ff3b3b', '#3dd9a0', '#ffffff']); shake(g, 4);
   } else if (sp.id === 'dual') {                     // OFD: two high-rate blasters, unlimited ammo
-    p.dualT = 3 * Math.sqrt(pw); p.dualFire = 0;
+    p.dualT = 6 * Math.sqrt(pw); p.dualFire = 0;
     confetti(g, p.x, p.y, 30, 240, 0.6, undefined, 0, ['#ff7a1a', '#ffd166', '#ffffff']);
   } else if (sp.id === 'snipe') {
     const x2 = p.x + ax * 950, y2 = p.y + ay * 950;

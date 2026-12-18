@@ -218,7 +218,7 @@ function startSweep(g, sup) {
     g.darts.push({ x: pos.x, y: pos.y, a: rand(0, 6.28), ball: false, color: '#c8102e', vx: 0, vy: 0, spin: 0, mine: false });
   }
   g.sweep.total = g.darts.length;
-  if (sup) sfx(g, 'evolve'); else introduce(g, 'sweep');   // the HUD says it all (a banner would cover the countdown)
+  if (sup) { sfx(g, 'evolve'); introduce(g, 'supersweep', true); } else introduce(g, 'sweep');   // the super sweep explains itself every run   // the HUD says it all (a banner would cover the countdown)
   sfx(g, 'alarm'); buzz(g, 80);
   if (typeof Music !== 'undefined') g.bossMusic = false;
 }

@@ -161,10 +161,12 @@ const Music = {
     this.playlist = list; this.plIdx = 0; this.boss = false; this.switchTo(list[0]);
   },
   setIntensity(x) { this.intensity += (clamp(x, 0, 1) - this.intensity) * 0.02; },
-  setBoss(on) {
-    if (on === this.boss) return;
-    this.boss = on;
-    this.switchTo(on ? 'carol' : this.playlist[this.plIdx % this.playlist.length]);
+  // boss music only flips after the request has held for a moment (a flickering check restarted songs)
+  setBoss(on) { on = !!on; if (on !== this.bossWant) { this.bossWant = on; this.bossAt = performance.now(); } },
+  applyBoss() {
+    if (this.bossWant === undefined || this.bossWant === this.boss || performance.now() - this.bossAt < 1200) return;
+    this.boss = this.bossWant;
+    this.switchTo(this.boss ? 'carol' : this.playlist[this.plIdx % this.playlist.length]);
   },
   switchTo(id) {
     if (!this.songs[id]) return;
@@ -199,14 +201,22 @@ const Music = {
 
   tick() {
     if (!this.ctx) return;
-    if (this.ctx.state !== 'running') { if (!document.hidden && this.ctx.state !== 'closed' && Math.random() < 0.05) this.ctx.resume(); return; }
-    this.applyVolume();
+    if (this.ctx.state !== 'running') {               // suspended / interrupted (calls, other apps): keep asking to resume
+      const now = performance.now();
+      if (!document.hidden && this.ctx.state !== 'closed' && now - (this.resumeAt || 0) > 800) { this.resumeAt = now; const pr = this.ctx.resume(); if (pr && pr.catch) pr.catch(() => {}); }
+      return;
+    }
+    this.applyVolume(); this.applyBoss();
     let guard = 0;
-    if (this.nextT < this.ctx.currentTime - 1) this.nextT = this.ctx.currentTime + 0.05;   // came back from a pause
-    while (this.nextT < this.ctx.currentTime + 0.3 && guard++ < 64) this.step();
+    if (this.nextT < this.ctx.currentTime - 0.25) this.nextT = this.ctx.currentTime + 0.05;   // fell behind (pause, slow frame): rejoin, never cram notes
+    try {
+      while (this.nextT < this.ctx.currentTime + 0.3 && guard++ < 64) this.step();
+    } catch (e) {                                     // a bad note must never stop the music for good
+      this.song = this.songs[this.playlist[0]] || this.songs.jingle; this.noteIdx = 0; this.nextT = this.ctx.currentTime + 0.3;
+    }
   },
 
-  tempo() { return this.song.bpm * (1 + 0.08 * this.intensity) * (this.boss ? 1.12 : 1); },
+  tempo() { return this.song.bpm; },                  // steady: no speeding up with the action (it sounded like glitching)
 
   step() {
     const song = this.song, spb = 60 / this.tempo();

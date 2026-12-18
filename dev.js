@@ -86,7 +86,7 @@ const Dev = {
     if (k === 'slow') { this.speed = this.speed === 0.3 ? 1 : 0.3; return; }
     if (k === 'fast') { this.speed = this.speed === 3 ? 1 : 3; return; }
     if (k === 'reset') { Store.resetIntros(); const d = Store.load(); d.lastVer = ''; Store.save(d); if (g) g.introSeen = {}; return; }
-    if (k === 'char') { const L = CONFIG.meta.characters, i = L.findIndex((c) => c.id === Meta.selected()); Meta.p.chars[L[(i + 1) % L.length].id] = true; Meta.select(L[(i + 1) % L.length].id); banner(g || {}, 'Next run: ' + L[(i + 1) % L.length].name, '#ffd166', 2); return; }
+    if (k === 'char') { const L = CONFIG.meta.characters, i = L.findIndex((c) => c.id === Meta.selected()); Meta.select(L[(i + 1) % L.length].id); banner(g || {}, 'Next run: ' + L[(i + 1) % L.length].name, '#ffd166', 2); return; }
     if (!g || g.mode === 'end') return;
     this.open = false;
     if (k === 'tag') { DEBUG.god = false; P.invuln = 0; P.eff.shield = 0; P.eff.cloak = 0; P.martyrT = 0; P.antidote = false; P.armor = false; P.items = []; if (g.phase === 1) becomeZombie(g, false); }

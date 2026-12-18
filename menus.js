@@ -9,7 +9,7 @@ function metaHeader(ctx, title, tab) {
   const st = Meta.hasRemote() ? ({ shared: 'Saved to the shared server', syncing: 'Syncing...', offline: 'Server offline: saved on this device' }[Meta.syncStatus] || '') : 'Saved on this device (set leaderboard.remoteUrl to share saves)';
   text(ctx, (Meta.name || 'Anonymous') + ' - ' + st, cx, 84 * s, 12, '#cfe6ff', 'center', false);
   if (Meta.mode === 'hardcore') text(ctx, 'HARDCORE mode ignores upgrades and unlocks. Switch to UPGRADES on the title screen to use them.', cx, 102 * s, 12, '#ff9a9a', 'center', false);
-  button(ctx, 'workshop', 'WORKSHOP', cx - 90 * s, 128 * s, 160, 32, tab === 'workshop' ? '#6b4a9a' : '#33506b', 14);
+  button(ctx, 'workshop', 'UPGRADES', cx - 90 * s, 128 * s, 160, 32, tab === 'workshop' ? '#6b4a9a' : '#33506b', 14);
   button(ctx, 'chars', 'CHARACTERS', cx + 90 * s, 128 * s, 160, 32, tab === 'chars' ? '#6b4a9a' : '#33506b', 14);
   button(ctx, 'title', 'BACK', cx, UI.h - 34 * s, 160, 44, CONFIG.theme.red);
 }
@@ -44,7 +44,7 @@ function cardButton(ctx, id, label, x, y, w, h, color, addBtn, enabled) {
 }
 
 function drawWorkshop(ctx) {
-  metaHeader(ctx, 'WORKSHOP', 'workshop');
+  metaHeader(ctx, 'UPGRADES', 'workshop');
   const s = UI.s, items = CONFIG.meta.upgrades.map((u) => ({
     h: 70,
     draw(c, x, y, w, h, addBtn) {
@@ -97,7 +97,7 @@ function drawChars(ctx) {
 function drawStages(ctx) {
   backdrop(ctx);
   const s = UI.s, cx = UI.w / 2;
-  text(ctx, 'STAGES', cx, 30 * s, 30, CONFIG.theme.gold, 'center');
+  text(ctx, 'CLASSIC: PICK A MAP', cx, 30 * s, 30, CONFIG.theme.gold, 'center');
   text(ctx, CONFIG.stages.unlockAll ? 'Event mode: every stage is open!' : 'Survive long enough on one stage to open the next.', cx, 62 * s, 13, '#cfe6ff', 'center', false);
   button(ctx, 'title', 'BACK', cx, UI.h - 34 * s, 160, 44, CONFIG.theme.red);
   const best = (Meta.p && Meta.p.best) || {}, cur = Meta.stage();
@@ -122,8 +122,7 @@ function drawStages(ctx) {
       const b = best[st.id];
       text(c, open ? (b ? 'Your best here: ' + fmtTime(b) : 'Not played yet') : 'Locked: survive ' + fmtTime(st.unlock.sec) + ' on ' + stageById(st.unlock.stage).name, tx, y + 80 * s, 11, open ? '#ffd166' : '#ff9a9a', 'left', false);
       const bw = 100 * s, bh = 38 * s, bx = x + w - bw - 10 * s, by = y + (h - bh) / 2;
-      if (sel) cardButton(c, '', 'SELECTED', bx, by, bw, bh, '#555', addBtn, false);
-      else cardButton(c, 'stage:' + st.id, open ? 'PLAY HERE' : 'LOCKED', bx, by, bw, bh, '#1d6b8a', addBtn, open);
+      cardButton(c, 'stage:' + st.id, open ? 'PLAY' : 'LOCKED', bx, by, bw, bh, sel && open ? '#2c6e49' : '#1d6b8a', addBtn, open);
     },
   }));
   const save = UI.h; metaList(ctx, items, 84 * s);
@@ -137,4 +136,17 @@ function wrapLeft(ctx, str, x, y, maxW, size, color) {
     else line = t;
   }
   if (line) text(ctx, line, x, yy, size, color, 'left', false);
+}
+
+// How to put the game on your phone's home screen (it then opens full screen and works offline)
+function drawHomeApp(ctx) {
+  backdrop(ctx);
+  const s = UI.s, cx = UI.w / 2, w = Math.min(UI.w - 30, 480 * s), ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  text(ctx, 'ADD TO HOME SCREEN', cx, 40 * s, 26, CONFIG.theme.gold, 'center');
+  const steps = ios
+    ? ['1. Open this page in Safari.', '2. Tap the Share button (the square with the arrow).', '3. Scroll down and tap "Add to Home Screen".', '4. Tap Add. The Z13 icon opens the game full screen, even offline.']
+    : ['1. Open this page in Chrome.', '2. Tap the menu (three dots, top right).', '3. Tap "Add to Home screen" or "Install app".', '4. The Z13 icon opens the game full screen, even offline.'];
+  let y = 100 * s;
+  for (const st of steps) { for (const ln of wrapLines(ctx, st, w, 15 * s)) { text(ctx, ln, cx - w / 2, y, 15, '#fff', 'left', false); y += 22 * s; } y += 10 * s; }
+  button(ctx, 'homeback', 'BACK', cx, UI.h - 40 * s, 160, 44, CONFIG.theme.red);
 }

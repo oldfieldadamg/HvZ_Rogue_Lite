@@ -87,8 +87,6 @@ const Settings = {
     { path: 'story.xpMult', label: 'XP needed per level (x)', step: 0.2, min: 0.4, max: 5 },
     { path: 'zdtm.roundSec', label: 'ZTDM round length (s)', step: 30, min: 60, max: 600 },
     { group: 'Debug' },
-    { path: 'stages.unlockAll', label: 'Unlock all classic stages (1 = on)', step: 1, min: 0, max: 1 },
-    { path: 'meta.allChars', label: 'All characters unlocked (1 = on)', step: 1, min: 0, max: 1 },
     { toggle: 'god', label: 'God mode (cannot be tagged)' },
     { toggle: 'hitboxes', label: 'Show hitboxes and states' },
     { toggle: 'stats', label: 'Show FPS and counts' },

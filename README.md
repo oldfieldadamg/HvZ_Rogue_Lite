@@ -10,12 +10,13 @@ A Christmas-themed survivors rogue-lite (Vampire Survivors style) based on Human
 
 ## Versions
 
-Current version: **V11**. In the game, returning players get a **WHAT'S NEW** popup the first time they open a new
-version; the **V11 - WHAT'S NEW** button (top right of the title screen) shows it again, with every older version below.
+Current version: **V12**. In the game, returning players get a **WHAT'S NEW** popup the first time they open a new
+version; the **V12 - WHAT'S NEW** button (top right of the title screen) shows it again, with every older version below.
 
 | Version | Date | Highlights | Details |
 |---|---|---|---|
-| **V11** | 2026-12-17 | Stage briefing and STAGE CLEAR cards, objective bar and squad tips, boss at the objective + 4 minutes, CONTINUE AS ZOMBIE / RAGE QUIT, SUPER DART SWEEEEEEP, blaster-free sweeps, zombie OUT state, ZTDM last-human-standing rounds and team vests, exclusive specials, Invictus FORM VOLTRON, phone character cards, mute switch, `?dev` mode | [V11](#v11-clearer-stages-play-on-as-a-zombie-super-dart-sweep) |
+| **V12** | 2026-12-18 | Z13 Campaign rename, Classic map picker, Upgrades rename, music fixes, per-version leaderboard, character unlock fix, 3 s invulnerability after a save, stunned zombies ignored, tank shout/timer/lunge, ZTDM late boomer + tanks, boomers clear of objectives, squad blaster upgrades, OFD 6 s, Paula Zean double blast, closer sock bombs, super sweep popup, Add to Home Screen | [V12](#v12-z13-campaign-steadier-music-tougher-tanks) |
+| V11 | 2026-12-17 | Stage briefing and STAGE CLEAR cards, objective bar and squad tips, boss at the objective + 4 minutes, CONTINUE AS ZOMBIE / RAGE QUIT, SUPER DART SWEEEEEEP, blaster-free sweeps, zombie OUT state, ZTDM last-human-standing rounds and team vests, exclusive specials, Invictus FORM VOLTRON, phone character cards, mute switch, `?dev` mode | [V11](#v11-clearer-stages-play-on-as-a-zombie-super-dart-sweep) |
 | V10 | 2026-12-17 | PLAY RUN (ZTDM match + 3 objective stages with hidden bosses), dart sweep, Z Creds and the shop, standalone ZTDM (Red vs Blue), Invictus / DDW / OFD, Gingerbread Man, The Mod, The OZ, Mall Santa, cinematics, RUN leaderboard, iPhone sound fix, What's New popup | [V10](#v10-the-run-ztdm-scenarios-the-shop-new-characters-and-bosses) |
 | V9 | 2026-12-17 | Turned squad-mates hunt you by name, socks on a button, turned-player respawn rules, offline app, run stats | [V9](#v9-playing-as-a-turned-human-socks-on-a-button-offline-run-stats) |
 | V8 | 2026-12-17 | Phone jitter fix, specials found as gold stars, recoverable socks, the club's special infected | [V8](#v8-specials-you-find-recoverable-socks-the-clubs-special-infected) |
@@ -221,6 +222,38 @@ Push to GitHub, then Settings -> Pages -> "Deploy from a branch" -> `main` / roo
 - **Run stats**: every finished run sends anonymous numbers (no name) to the database's `runs` list:
   stage, mode, character, survival time, what turned you, level-up picks, special, phone or not, FPS.
   Open **`stats.html`** to see what is killing people and which picks work. Needs the `runs` rule (EVENT.md).
+
+## V12: Z13 Campaign, steadier music, tougher tanks
+
+**Menus**
+- PLAY RUN is now **Z13 CAMPAIGN**.
+- CLASSIC opens the map picker; PLAY on a map starts it, so the title screen has one less button.
+- Workshop is now **UPGRADES**, and the mode button reads NORMAL / HARDCORE.
+- An ADD TO HOME SCREEN button installs the game on Android or shows the iPhone steps.
+
+**Fixes**
+- Music keeps a steady tempo. It no longer speeds up with the action or for bosses, which sounded like glitching.
+- Boss music waits until a boss has really arrived or left before switching, instead of restarting each time the check flickered.
+- The music scheduler can't stop for good after an error, and a suspended audio context is resumed reliably.
+- Leaderboards only show the current version's scores. Older scores stay stored; nothing is deleted.
+- `CONFIG.meta.allChars` had been left on since V10 testing, so every character was unlocked for everyone. It's off now. Only `?dev` turns it on, for that session only, and the unlock switches are gone from Settings.
+
+**Gameplay**
+- After an antidote, body armor or riot armor saves you, you get 3 seconds of blinking invulnerability and the mob is knocked back.
+- Stunned zombies are ignored by targeting. In ZTDM, darts pass through them.
+- Tanks shout "TANK!" every second. When stunned, a 3-second countdown shows over the tank's head. Then it makes a short, fast lunge, and can't be stunned during it.
+- ZTDM: once one team has no humans left, a boomer arrives 30 seconds later and two tanks 45 seconds after that.
+- Boomers never plant within 320 px of an objective.
+- Squad-mates' blasters upgrade along with yours, up to the FDL-3.
+- OFDeez Nuts lasts 6 seconds.
+- Paula Zean is now two rings of big butter blasts close around DDW, one second apart.
+- When two or more zombies are right next to you, sock bombs land among them.
+- The SUPER DART SWEEEEEEP shows a popup every run explaining it's your last chance to score.
+
+**Still to come**
+- Hold the Line in 3 zones with more cover.
+- A dancing conga line.
+- A Settings screen for players (control stick size, FPS counter); the current debug settings move to dev only.
 
 ## V11: clearer stages, play on as a zombie, SUPER DART SWEEP
 

@@ -3,6 +3,19 @@
 // returning players see a "WHAT'S NEW" popup once per new version (title screen), and can reopen it any time.
 
 const CHANGELOG = [
+  { v: 'V12', date: '2026-12-18', title: 'Z13 Campaign, steadier music, tougher tanks', items: [
+    'PLAY RUN is now the Z13 CAMPAIGN. CLASSIC opens the map picker. Workshop is now UPGRADES.',
+    'Music keeps a steady pace and no longer cuts out or stutters.',
+    'Fresh leaderboard for every version. Characters must be unlocked again (they were all unlocked by mistake).',
+    'Saved by an antidote or armor? 3 seconds of blinking invulnerability to get clear of the mob.',
+    'Stunned zombies are left alone: nobody keeps shooting or crowding them.',
+    'Tanks shout TANK! every second, show a 3-second stun timer, then lunge (no stunning mid-lunge).',
+    'ZTDM: when one team is wiped out, a boomer joins after 30 s and two tanks 45 s after that.',
+    'Boomers never plant right on an objective. Your squad\'s blasters upgrade with yours, up to the FDL-3.',
+    'OFDeez Nuts lasts 6 s. Paula Zean: two big butter blasts close around DDW, a second apart. Sock bombs land among zombies right next to you.',
+    'The SUPER DART SWEEEEEEP explains itself: it is your last chance to score.',
+    'ADD TO HOME SCREEN button: put the game on your phone like an app.',
+  ] },
   { v: 'V11', date: '2026-12-17', title: 'Clearer stages, play on as a zombie', items: [
     'Each stage opens with a briefing card. An objective bar with progress sits at the top, and your squad shouts tips.',
     'The boss comes once the objective is done AND 4 minutes have passed. Finish early and you hold out against waves.',

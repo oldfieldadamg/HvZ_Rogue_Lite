@@ -285,7 +285,7 @@ function initAlly(g, h) {
   h.name = h.wantName || (free.length ? pick(free) : pick(allyNames()) + ' ' + (used.size + 1));
   h.pers = pick(Object.keys(ALLY_PERS));
   h.slotA = rand(0, 6.283); h.slotR = ALLY_PERS[h.pers].slotR * rand(0.85, 1.15);
-  h.gun = pick(ALLY_GUNS[h.pers]);
+  h.gun = h.baseGun = pick(ALLY_GUNS[h.pers]);
   const G = ALLY_GUN[h.gun]; h.mag = G.mag; h.ammo = h.mag; h.reloadT = 0; h.kick = 0;
   h.stam = 1; h.sprint = false; h.sockT = rand(6, 12); h.noiseT = 0; h.scan = rand(0, 6.28);
   h.jx = 0; h.jy = 0; h.jT = rand(0.5, 3); h.pauseT = 0;   // milling about near their spot
@@ -328,8 +328,21 @@ function squadRunoff(g, act, dt) {
 }
 function turnTo(a, want, max) { const d = Math.atan2(Math.sin(want - a), Math.cos(want - a)); return a + clamp(d, -max, max); }
 
+// The squad's blasters upgrade with yours, up to the FDL-3 (nobody else gets a Proton Pack or MOAB)
+const ALLY_TIERS = ['jolt', 'outlaw', 'stryfe', 'fdl3'];
+function syncAllyGuns(g) {
+  const id = CONFIG.blasters[g.p.blaster] ? CONFIG.blasters[g.p.blaster].id : 'jolt';
+  const tier = Math.min(3, Math.max(0, ALLY_TIERS.indexOf(id) < 0 ? 3 : ALLY_TIERS.indexOf(id)));
+  for (const h of g.humans) {
+    if (h.dead || h.tierSeen === tier || !ALLY_GUN[h.gun] || h.team) continue;   // (ZTDM teams keep their class blasters)
+    h.tierSeen = tier;
+    const want = ALLY_TIERS[Math.max(ALLY_TIERS.indexOf(h.baseGun || h.gun), tier)];
+    if (want !== h.gun) { h.gun = want; h.mag = ALLY_GUN[want].mag; h.ammo = h.mag; h.reloadT = 0; }
+  }
+}
 function updateHumans(g, dt) {
   const H = CONFIG.humans, p = g.p, AI = CONFIG.ai;
+  if (g.phase === 1 && !g.zdtm) syncAllyGuns(g);
   // A loose squad, not a ring: everyone keeps their own favourite spot near you, and only
   // shuffles over when they're standing on top of a squadmate.
   const act = g.humans.filter((h) => !h.dead && h.state === 'active');
