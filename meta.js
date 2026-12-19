@@ -25,12 +25,14 @@ const Meta = {
     this.name = name || '';
     const all = this._all();
     this.mode = all.mode || 'upgrades';
+    this.remoteTaken = false;
     this.p = Object.assign(this.blank(), all.profiles && all.profiles[k]);
     this.p.up = this.p.up || {}; this.p.chars = Object.assign({ survivor: 1 }, this.p.chars);
     if (this.hasRemote()) {
       this.syncStatus = 'syncing';
       fetch(this.url()).then((r) => r.json()).then((rem) => {
         if (this.key(this.name) !== k) return;
+        if (rem && !(all.profiles && all.profiles[k])) this.remoteTaken = true;   // someone already uses this name (title shows a hint)
         if (rem && typeof rem.rev === 'number' && rem.rev > this.p.rev) { this.p = Object.assign(this.blank(), rem); this.p.up = this.p.up || {}; this.p.chars = Object.assign({ survivor: 1 }, this.p.chars); this._saveLocal(); }
         else if (rem === null || (rem && rem.rev < this.p.rev)) this._pushRemote();
         this.syncStatus = 'shared';

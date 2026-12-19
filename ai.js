@@ -40,11 +40,11 @@ function zombieBrain(g, z, def, dt, scale) {
   if (z.target && (z.target.dead || (z.target.state && z.target.state !== 'active') || (z.target === g.p && (g.phase !== 1 || g.p.eff.cloak > 0)))) { z.target = null; z.mode = 'search'; z.modeT = rand(2, 4); }
   if (z.brainT <= 0) {
     z.brainT = rand(0.12, 0.28);
-    const prey = nearestPrey(g, z.x, z.y, Z.aggroRange);
+    const prey = nearestPrey(g, z.x, z.y, z.hunter ? 1e6 : Z.aggroRange);   // hunters (ZTDM last-stand drops) always know where you are
     let sees = false;
     if (prey) {
       const d = Math.hypot(prey.x - z.x, prey.y - z.y);
-      sees = d < AI.hearDist || segClear(g, z.x, z.y, prey.x, prey.y, 2);
+      sees = z.hunter || d < AI.hearDist || segClear(g, z.x, z.y, prey.x, prey.y, 2);
     }
     if (sees) {
       if (z.mode !== 'hunt' && Math.random() < 0.55) mark(g, z, '!', '#ff5050');
@@ -173,7 +173,7 @@ function sapperBrain(g, z, def, dt, scale) {
 function demonBrain(g, z, def, dt, scale) {
   let t = null, bd = 1200 * 1200;
   for (const h of g.humans) { if (h.dead || h.state !== 'active' || h.possessed) continue; const q = (h.x - z.x) ** 2 + (h.y - z.y) ** 2; if (q < bd) { bd = q; t = h; } }
-  if (!t) t = nearestPrey(g, z.x, z.y, CONFIG.zombies.aggroRange);
+  if (!t) t = nearestPrey(g, z.x, z.y, z.hunter ? 1e6 : CONFIG.zombies.aggroRange);
   if (!t) return zombieBrain(g, z, def, dt, scale);
   if (g.t - (z.tauntAt || -9) > 5 && (z.x - g.p.x) ** 2 + (z.y - g.p.y) ** 2 < 500 * 500) { z.tauntAt = g.t; say(g, z.x, z.y - z.r - 14, pick(CONFIG.chatter.demon), '#d98aff'); }
   const dir = steerDir(g, z, t), sp = z.speed * scale;
@@ -432,7 +432,8 @@ function updateHumans(g, dt) {
       }
       // escort: the squad forms a loose ring around the VIP instead of around you
       const vip = g.scn && g.scn.id === 'escort' && !g.scnDone && g.scn.vip && !g.scn.vip.dead && g.scn.vip.state === 'active' ? g.scn.vip : null;
-      const ax = vip ? vip.x : p.x, ay = vip ? vip.y : p.y, sr = vip ? 85 + (h.slotR % 60) : h.slotR;
+      if (h.rushTo && ((h.rushT -= dt) <= 0 || Math.hypot(h.x - h.rushTo.x, h.y - h.rushTo.y) < 70)) h.rushTo = null;   // ZTDM: push up at GO
+      const ax = h.rushTo ? h.rushTo.x : vip ? vip.x : p.x, ay = h.rushTo ? h.rushTo.y : vip ? vip.y : p.y, sr = h.rushTo ? 30 : vip ? 85 + (h.slotR % 60) : h.slotR;
       const sx = ax + Math.cos(h.slotA) * sr + h.jx, sy = ay + Math.sin(h.slotA) * sr + h.jy, sd = Math.hypot(sx - h.x, sy - h.y);
       if (h.pauseT > 0 && sd < 110) h.pauseT -= dt;
       else if (sd > 14) { const k = clamp(sd / 110, 0.22, 1); vx = (sx - h.x) / sd * k; vy = (sy - h.y) / sd * k; sprint = sd > 280; }

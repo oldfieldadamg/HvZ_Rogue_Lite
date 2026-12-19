@@ -104,7 +104,11 @@ function drawTitle(ctx, nameEl) {
   nameEl.style.display = 'block';
   nameEl.style.left = (UI.ox + L - 110 * s) + 'px'; nameEl.style.top = (UI.oy + y + 4 * s) + 'px';
   nameEl.style.width = (220 * s) + 'px'; nameEl.style.fontSize = Math.round(18 * s) + 'px';
-  y += 52 * s;
+  nameEl.placeholder = 'Name + numbers, e.g. Adam27';
+  const nk = Meta.key(nameEl.value || ''), mine = (Meta._all().profiles || {})[nk];
+  if (Meta.name === (nameEl.value || '') && Meta.remoteTaken && !mine) text(ctx, 'This name already has saved progress. If it is not yours, add some numbers.', L, y + 44 * s, 11, '#ffd166', 'center', false);
+  else text(ctx, 'Add numbers to your name to keep your progress yours.', L, y + 44 * s, 11, '#9fc4e8', 'center', false);
+  y += 66 * s;
   const best = Store.getBest();
   if (wide) {
     if (best) text(ctx, 'Best: ' + fmtTime(best.sec) + (best.win ? ' (WIN)' : '') + ' - ' + best.name, L, y + 6 * s, 13, CONFIG.theme.gold, 'center');
@@ -161,6 +165,7 @@ function drawBoard(ctx, displayMode, mode) {
   const qrOn = displayMode && isEv && Seed.isEvent(Seed.urlSeed), qW = qrOn ? Math.min(UI.h * 0.3, 240 * s) + 40 : 0;   // projector QR sits on the right
   const colW = Math.min(620 * s, UI.w - 30 - qW), x0 = qrOn ? 15 + Math.max(0, (UI.w - qW - 30 - colW) / 2) : cx - colW / 2;
   if (!B.entries.length) text(ctx, 'No scores yet. Be the first!', cx, y0 + 40, 22, '#fff', 'center');
+  const narrowB = colW < 480 * Math.max(1, s * 0.8);
   B.entries.forEach((e, i) => {
     const y = y0 + i * rowH;
     ctx.fillStyle = i % 2 ? 'rgba(255,255,255,0.06)' : 'rgba(255,255,255,0.12)'; ctx.fillRect(x0, y - rowH / 2 + 2, colW, rowH - 4);
@@ -172,9 +177,11 @@ function drawBoard(ctx, displayMode, mode) {
       ctx.moveTo(x - k, yy + k * 0.6); ctx.lineTo(x - k, yy - k * 0.5); ctx.lineTo(x - k * 0.5, yy); ctx.lineTo(x, yy - k * 0.8); ctx.lineTo(x + k * 0.5, yy); ctx.lineTo(x + k, yy - k * 0.5); ctx.lineTo(x + k, yy + k * 0.6); ctx.closePath(); ctx.fill(); ctx.stroke();
       ctx.fillStyle = '#ff3b3b'; ctx.beginPath(); ctx.arc(x, yy + k * 0.15, k * 0.18, 0, 6.3); ctx.fill();
     }
-    text(ctx, e.name, x0 + 60 * s, y - (isRun && e.seed ? fs * 0.18 * s : 0), fs, col);
+    const nm = e.name.length > (narrowB ? 10 : 16) ? e.name.slice(0, narrowB ? 9 : 15) + '.' : e.name;
+    text(ctx, nm, x0 + 60 * s, y - (isRun && e.seed ? fs * 0.18 * s : 0), fs, col);
     if (isRun && e.seed) text(ctx, 'seed ' + e.seed, x0 + 60 * s, y + fs * 0.42 * s, fs * 0.42, '#c9a6ff', 'left', false);
-    text(ctx, isRun ? e.sec + ' pts' + (e.win ? '  WIN' : '') + (e.hard ? '  HC' : '') : fmtTime(e.sec) + (e.win ? '  WIN' : ''), x0 + colW * 0.5, y, fs, col);
+    text(ctx, isRun ? e.sec + ' pts' + (e.win && !narrowB ? '  WIN' : '') + (e.hard ? '  HC' : '') : fmtTime(e.sec) + (e.win && !narrowB ? '  WIN' : ''), x0 + colW * (narrowB ? 0.6 : 0.5), y, fs, col);
+    if (narrowB) return;   // phones: rank, name, score only
     text(ctx, (Meta.charDef(e.char || 'survivor').name), x0 + colW * 0.7, y - fs * 0.3 * s, fs * 0.6, '#bfe9a6', 'left', false);
     text(ctx, isRun ? 'Stage ' + (e.reached || 1) : stageById(e.stage || 'yard').name, x0 + colW * 0.7, y + fs * 0.35 * s, fs * 0.5, '#9fc4e8', 'left', false);
     text(ctx, isRun ? fmtTime(e.hs || 0) : (e.tagged || 0) + ' tags', x0 + colW - 12, y, fs * 0.8, '#cfe6ff', 'right');

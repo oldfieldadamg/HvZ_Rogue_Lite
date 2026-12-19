@@ -279,6 +279,7 @@ function closeClear(g) {
 // ------------------------------------------------------------ dart sweep ----
 function startSweep(g, sup) {
   const p = g.p, SS = CONFIG.story.superSweep;
+  g.bullets.length = 0; p.tapQ = null; p.fireT = 0;   // no stray darts flying as the sweep starts
   g.sweep = { t: sup ? SS.sec : CONFIG.story.sweepSec, got: 0, max: sup ? SS.sec : CONFIG.story.sweepSec, super: !!sup };
   g.bullets = []; p.stunT = 0; p.carrying = null; p.needBase = false; p.invuln = 0; g.cut = null;   // nobody has a blaster out, nobody is stunned
   for (const h of g.humans) { h.stunT = 0; h.possessed = null; if (h.state === 'tagged') h.state = 'active'; }

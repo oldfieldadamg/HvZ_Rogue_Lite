@@ -724,7 +724,7 @@ function updateZombies(g, dt) {
       z.swing += dt * 6; z.boomT -= dt;
       if (z.boomT <= 0) { z.boomT = rand(2.5, 4.5); if ((z.x - p.x) ** 2 + (z.y - p.y) ** 2 < 450 * 450) say(g, z.x, z.y - 36, 'BOOM!', '#ff9a3c'); }
     }
-    const prey = nearestPrey(g, z.x, z.y, Z.aggroRange);
+    const prey = nearestPrey(g, z.x, z.y, z.hunter ? 1e6 : Z.aggroRange);
     const tx = prey ? prey.x : null, ty = prey ? prey.y : null;
     let vx = 0, vy = 0, want = z.face, handled = false;
     const TT = Z.tactics, FF = g.formation;
@@ -1212,7 +1212,7 @@ function tagPlayer(g, byZanta) {
   else if (p.antidote) { p.antidote = false; say(g, p.x, p.y - 20, 'Antidote used!', '#ff9ecb'); }
   else if (p.armor) { p.armor = false; p.armorT = 0; say(g, p.x, p.y - 20, 'Body armor broke!', '#9bb7ff'); }
   else { if (!martyr()) becomeZombie(g, false); return; }
-  p.invuln = P.invulnAfterTagSec;                    // blinking: time to get out of the mob
+  p.invuln = P.invulnAfterTagSec; p.ghostT = P.invulnAfterTagSec; p.stunT = 0;   // blinking: no stuns, walk through anything, get out of the mob
   for (const z of g.zombies) {
     const d = Math.hypot(z.x - p.x, z.y - p.y);
     if (d < 170 && d > 0) { z.stun = Math.max(z.stun, 1); z.x += (z.x - p.x) / d * 80; z.y += (z.y - p.y) / d * 80; }
@@ -1511,6 +1511,7 @@ function updateHumanPlayer(g, dt, inp) {
   const m = Math.hypot(inp.mx, inp.my);
   if (m > 0.05) { p.dx = inp.mx / m; p.dy = inp.my / m; }
   p.spT = Math.max(0, p.spT - dt); p.dashT = Math.max(0, p.dashT - dt);
+  if (p.ghostT > 0) { p.ghostT -= dt; p.stunT = 0; }  // saved from a tag: can't be stun-locked
   const stunned = p.stunT > 0; if (stunned) p.stunT = Math.max(0, p.stunT - dt);
   const sm = staminaStep(g, p, dt, inp, !stunned);
   p.sm = p.sm === undefined ? sm : p.sm + (sm - p.sm) * Math.min(1, dt * 12);   // ease speed changes (sprint on/off) instead of jumping

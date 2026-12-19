@@ -8,6 +8,10 @@ const CHANGELOG = [
     'Scan the QR code on the projector, or open the event link, and the code is filled in for you. Typos are caught.',
     'New Z13 EVENT leaderboard. Every board now shows each player once, with their best score.',
     'The stage boss now comes by 5:00 at the latest, even if the mission is not done (no more farming the stage).',
+    'After a save from a tag you can walk through anything for 3 seconds - no more stun-lock.',
+    'ZTDM: everyone pushes toward the middle at GO, and the last-stand tanks and boomer always know where you are.',
+    'Name tip on the title screen, and a warning if a name already has someone\'s progress.',
+    'Phone leaderboard layout fixed, and no stray darts at the start of a dart sweep.',
   ] },
   { v: 'V14', date: '2026-12-18', title: 'KrampuZ, Hold the Line zones, new blaster mods', items: [
     'EVENT SEEDS: Z13 Campaign now asks for a seed. Everyone on the same seed gets the same missions and bosses. Leave it empty for a random one - you can SAVE SEED at the end to replay or share it.',

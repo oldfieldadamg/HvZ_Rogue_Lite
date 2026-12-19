@@ -84,7 +84,11 @@ function zdtmUpdate(g, dt, inp) {
     const lines = CONFIG.zdtm.preChat.slice().sort(() => Math.random() - 0.5);
     mates.forEach((h, i) => say(g, h.x, h.y - 24 - (i % 2) * 14, h.name + ': ' + lines[i % lines.length], '#cfe6ff'));
   }
-  if (R.phase === 'pre') { R.t -= dt; if (R.t <= 0) { R.phase = 'live'; banner(g, 'GO GO GO!', '#ffd166', 1.5); sfx(g, 'alarm'); } return; }
+  if (R.phase === 'pre') { R.t -= dt; if (R.t <= 0) {
+    R.phase = 'live'; banner(g, 'GO GO GO!', '#ffd166', 1.5); sfx(g, 'alarm');
+    const A = CONFIG.arena;                           // everyone pushes 2/3 of the way to the middle first
+    for (const h of g.humans) if (!h.dead) { h.rushTo = { x: h.x + (A.width / 2 - h.x) * 0.67 + rand(-90, 90), y: h.y + (A.height / 2 - h.y) * 0.67 + rand(-90, 90) }; h.rushT = 12; }
+  } return; }
   if (R.phase === 'post') {
     R.t -= dt;
     if (R.t <= 0) zdNextRound(g);
@@ -106,7 +110,7 @@ function zdtmUpdate(g, dt, inp) {
   // one team wiped out: the horde closes in on the survivors (a boomer after 30 s, two tanks 45 s after that)
   if (R.lastCalled && R.lastAt === undefined) R.lastAt = g.zdT;
   if (R.lastAt !== undefined) {
-    const since = g.zdT - R.lastAt, drop = (types, msg) => { banner(g, msg, '#ff4d4d', 3); sfx(g, 'announce'); for (const t of types) { const z = spawnZombie(g, 0, 0, t), q = freeSpot(g, g.base.x, g.base.y, 0, 160, z.r); z.x = q.x; z.y = q.y; z.zchk = true; } };
+    const since = g.zdT - R.lastAt, drop = (types, msg) => { banner(g, msg, '#ff4d4d', 3); sfx(g, 'announce'); for (const t of types) { const z = spawnZombie(g, 0, 0, t); z.hunter = true; const _u = z, q = freeSpot(g, g.base.x, g.base.y, 0, 160, z.r); z.x = q.x; z.y = q.y; z.zchk = true; } };
     if (since >= Z.lastBoomerSec && !R.lastBoomer) { R.lastBoomer = true; drop(['boomer'], 'A BOOMER IS COMING FOR THE LAST ONES STANDING!'); }
     if (since >= Z.lastBoomerSec + Z.lastTanksSec && !R.lastTanks) { R.lastTanks = true; drop(['tank', 'tank'], 'TWO TANKS! FINISH THEM!'); }
   }
