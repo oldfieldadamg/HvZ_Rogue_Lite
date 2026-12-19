@@ -219,6 +219,7 @@
         game.result.saved = true;
         const R = game.result, kind = R.story ? 'run' : R.zdtm ? 'zdtm' : null;
         Store.addScore({ name: nameEl.value.trim() || 'Anonymous', sec: R.humanSec, win: R.win, tagged: R.tally, mode: game.run.mode, char: game.run.char, stage: game.stage.id,
+          pts: kind ? undefined : R.pts = Math.round(R.humanSec) + 2 * (game.coins || 0) + 150 * (game.bossKills || 0) + (game.zantaDead ? 500 : 0) + (R.win ? 250 : 0),   // V16 classic points
           kind, seed: kind === 'run' ? Seed.code : '', score: R.score, reached: R.story ? R.story.reached : 0, hard: R.story ? R.story.hard : false });
         game.result.brains = Meta.award(game);
         const st = runStats(game); st.touch = !!Input.isTouch; st.fps = Math.round(UI.fps || 0); st.low = CONFIG.visual.low ? 1 : 0; Store.postStats(st);

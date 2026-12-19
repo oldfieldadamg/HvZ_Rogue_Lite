@@ -23,7 +23,8 @@ const Store = {
   getLocal() { return (this.load().scores || []).filter((e) => this.thisVer(e)); },
 
   sortScores(list) {
-    return list.slice().sort((a, b) => (b.sec - a.sec) || ((b.tagged || 0) - (a.tagged || 0)));
+    const k = (e) => (e.pts !== undefined ? e.pts : e.sec);   // V16 classic: points
+    return list.slice().sort((a, b) => (k(b) - k(a)) || ((b.tagged || 0) - (a.tagged || 0)));
   },
   // V10 run entries keep their score in `sec` (the only indexed field), so the shared top list carries them
   isRun(e) { return e && e.kind === 'run'; },
@@ -40,6 +41,7 @@ const Store = {
       stage: String(entry.stage || 'yard').slice(0, 12),
       date: Date.now(), v: CONFIG.version,
     };
+    if (!entry.kind && entry.pts !== undefined) e.pts = Math.round(entry.pts);   // V16: classic ranks by points
     if (entry.kind === 'run' || entry.kind === 'zdtm') {   // V10: runs rank by score
       e.kind = entry.kind === 'zdtm' ? 'zdtm' : 'run'; e.sec = Math.round(entry.score || 0); e.hs = Math.round((entry.sec || 0) * 10) / 10;
       e.reached = entry.reached | 0; e.hard = !!entry.hard;

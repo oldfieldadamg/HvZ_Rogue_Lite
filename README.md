@@ -10,12 +10,13 @@ A Christmas-themed survivors rogue-lite (Vampire Survivors style) based on Human
 
 ## Versions
 
-Current version: **V15**. In the game, returning players get a **WHAT'S NEW** popup the first time they open a new
-version; the **V15 - WHAT'S NEW** button (top right of the title screen) shows it again, with every older version below.
+Current version: **V16**. In the game, returning players get a **WHAT'S NEW** popup the first time they open a new
+version; the **V16 - WHAT'S NEW** button (top right of the title screen) shows it again, with every older version below.
 
 | Version | Date | Highlights | Details |
 |---|---|---|---|
-| **V15** | 2026-12-18 | Z13 EVENT seeds (short checked codes, no upgrades, allowed characters), event link + QR, Z13 EVENT leaderboard, best score per player on every board, boss by 5:00 | [V15](#v15-z13-event-seeds) |
+| **V16** | 2026-12-18 | Classic scored in points (time + Brains + bosses + win), one random 5:00 mini boss then Zanta, rotation borders fixed, name tip spacing | - |
+| V15 | 2026-12-18 | Z13 EVENT seeds (short checked codes, no upgrades, allowed characters), event link + QR, Z13 EVENT leaderboard, best score per player on every board, boss by 5:00 | [V15](#v15-z13-event-seeds) |
 | V14 | 2026-12-18 | Event seeds + dev seed editor, KrampuZ + sock-bomb rescue, Hold the Line 3 zones, Super BCAR / Double Tap / Extendos, escort ring, ZTDM countdown lock + chatter, boomers leave, player name, Settings dev-only, dev gear tab | [V14](#v14-krampuz-hold-the-line-zones-new-blaster-mods) |
 | V13 | 2026-12-18 | Music decoupled from the game, Proton Pack + MOAB auto-aim, CAMPAIGN leaderboard tab with the current version, Campaign wording, dev: spawn every unit + SANDBOX | [V13](#v13-music-on-its-own-auto-aim-big-guns) |
 | V12 | 2026-12-18 | Z13 Campaign rename, Classic map picker, Upgrades rename, music fixes, per-version leaderboard, character unlock fix, 3 s invulnerability after a save, stunned zombies ignored, tank shout/timer/lunge, ZTDM late boomer + tanks, boomers clear of objectives, squad blaster upgrades, OFD 6 s, Paula Zean double blast, closer sock bombs, super sweep popup, Add to Home Screen | [V12](#v12-z13-campaign-steadier-music-tougher-tanks) |

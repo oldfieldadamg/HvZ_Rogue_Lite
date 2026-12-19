@@ -3,6 +3,12 @@
 // returning players see a "WHAT'S NEW" popup once per new version (title screen), and can reopen it any time.
 
 const CHANGELOG = [
+  { v: 'V16', date: '2026-12-18', title: 'Classic gets points', items: [
+    'Classic is scored in points: 1 a second as a human, +2 a Brain, +150 for the mini boss, +500 for Zanta, +250 for surviving the night.',
+    'Classic: one random mini boss at 5:00, then Zanta as the big bad.',
+    'Rotating your phone no longer leaves odd borders.',
+    'The tip under the name box is no longer hidden.',
+  ] },
   { v: 'V15', date: '2026-12-18', title: 'Z13 EVENT seeds', items: [
     'Z13 EVENT codes (Z13- and 7 letters): same missions and bosses for everyone, no Workshop upgrades, and a set of characters you can all play - even ones you have not unlocked.',
     'Scan the QR code on the projector, or open the event link, and the code is filled in for you. Typos are caught.',

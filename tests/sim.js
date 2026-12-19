@@ -240,7 +240,7 @@ const ZCOUNT = 34; run('CONFIG').zombies.count = ZCOUNT;
   } catch (e) { err = e; }
   run('DEBUG').god = false; run('CONFIG').zombies.count = ZCOUNT;
   check('god-mode run to the end has no exceptions', !err, err && err.stack.split('\n').slice(0, 3).join(' | '));
-  check('two mid-run bosses showed up', Object.keys(sawBoss).length >= 2, Object.keys(sawBoss).join(','));
+  check('the mid-run boss showed up', Object.keys(sawBoss).length >= 1, Object.keys(sawBoss).join(','));
   check('late-game zombies duck behind cover', sawTucked);
   check('hunting zombies put on bursts of speed', sawBurst);
 }

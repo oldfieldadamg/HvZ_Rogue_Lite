@@ -1511,7 +1511,7 @@ function updateHumanPlayer(g, dt, inp) {
   const m = Math.hypot(inp.mx, inp.my);
   if (m > 0.05) { p.dx = inp.mx / m; p.dy = inp.my / m; }
   p.spT = Math.max(0, p.spT - dt); p.dashT = Math.max(0, p.dashT - dt);
-  if (p.ghostT > 0) { p.ghostT -= dt; p.stunT = 0; }  // saved from a tag: can't be stun-locked
+  if (p.ghostT > 0) { p.ghostT -= dt; if (p.invuln > 0) p.stunT = 0; else p.ghostT = 0; }  // saved from a tag: can't be stun-locked
   const stunned = p.stunT > 0; if (stunned) p.stunT = Math.max(0, p.stunT - dt);
   const sm = staminaStep(g, p, dt, inp, !stunned);
   p.sm = p.sm === undefined ? sm : p.sm + (sm - p.sm) * Math.min(1, dt * 12);   // ease speed changes (sprint on/off) instead of jumping

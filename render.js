@@ -35,7 +35,9 @@ function beginFrame(ctx, canvas) {
   if (canvas.width !== Math.round(W * dpr) || canvas.height !== Math.round(H * dpr)) {
     canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
     canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
+    safeCache = null; window.scrollTo(0, 0);       // rotated: re-measure the notch / home-bar margins
   }
+  if (UI.rotT === undefined) { UI.rotT = 0; window.addEventListener('orientationchange', () => { safeCache = null; setTimeout(() => { safeCache = null; }, 350); }); }
   // keep everything clear of the notch / rounded corners / home bar (iPhone safe area)
   const sa = safeInsets(), w = W - sa.l - sa.r, h = H - sa.t - sa.b;
   UI.w = w; UI.h = h; UI.dpr = dpr; UI.ox = sa.l; UI.oy = sa.t; UI.dox = sa.l * dpr; UI.doy = sa.t * dpr;
@@ -106,9 +108,9 @@ function drawTitle(ctx, nameEl) {
   nameEl.style.width = (220 * s) + 'px'; nameEl.style.fontSize = Math.round(18 * s) + 'px';
   nameEl.placeholder = 'Name + numbers, e.g. Adam27';
   const nk = Meta.key(nameEl.value || ''), mine = (Meta._all().profiles || {})[nk];
-  if (Meta.name === (nameEl.value || '') && Meta.remoteTaken && !mine) text(ctx, 'This name already has saved progress. If it is not yours, add some numbers.', L, y + 44 * s, 11, '#ffd166', 'center', false);
-  else text(ctx, 'Add numbers to your name to keep your progress yours.', L, y + 44 * s, 11, '#9fc4e8', 'center', false);
-  y += 66 * s;
+  if (Meta.name === (nameEl.value || '') && Meta.remoteTaken && !mine) text(ctx, 'This name already has saved progress. If it is not yours, add some numbers.', L, y + 58 * s, 11, '#ffd166', 'center', false);
+  else text(ctx, 'Add numbers to your name to keep your progress yours.', L, y + 58 * s, 11, '#9fc4e8', 'center', false);
+  y += 76 * s;
   const best = Store.getBest();
   if (wide) {
     if (best) text(ctx, 'Best: ' + fmtTime(best.sec) + (best.win ? ' (WIN)' : '') + ' - ' + best.name, L, y + 6 * s, 13, CONFIG.theme.gold, 'center');
@@ -180,7 +182,7 @@ function drawBoard(ctx, displayMode, mode) {
     const nm = e.name.length > (narrowB ? 10 : 16) ? e.name.slice(0, narrowB ? 9 : 15) + '.' : e.name;
     text(ctx, nm, x0 + 60 * s, y - (isRun && e.seed ? fs * 0.18 * s : 0), fs, col);
     if (isRun && e.seed) text(ctx, 'seed ' + e.seed, x0 + 60 * s, y + fs * 0.42 * s, fs * 0.42, '#c9a6ff', 'left', false);
-    text(ctx, isRun ? e.sec + ' pts' + (e.win && !narrowB ? '  WIN' : '') + (e.hard ? '  HC' : '') : fmtTime(e.sec) + (e.win && !narrowB ? '  WIN' : ''), x0 + colW * (narrowB ? 0.6 : 0.5), y, fs, col);
+    text(ctx, isRun || e.pts !== undefined ? (isRun ? e.sec : e.pts) + ' pts' + (e.win && !narrowB ? '  WIN' : '') + (e.hard ? '  HC' : '') : fmtTime(e.sec) + (e.win && !narrowB ? '  WIN' : ''), x0 + colW * (narrowB ? 0.6 : 0.5), y, fs, col);
     if (narrowB) return;   // phones: rank, name, score only
     text(ctx, (Meta.charDef(e.char || 'survivor').name), x0 + colW * 0.7, y - fs * 0.3 * s, fs * 0.6, '#bfe9a6', 'left', false);
     text(ctx, isRun ? 'Stage ' + (e.reached || 1) : stageById(e.stage || 'yard').name, x0 + colW * 0.7, y + fs * 0.35 * s, fs * 0.5, '#9fc4e8', 'left', false);
@@ -1086,7 +1088,7 @@ function drawEnd(ctx, g) {
   if (!wide && y0 > 110 * s) drawLogo(ctx, cx, y0 - 72 * s, 70 * s);
   text(ctx, r.win ? 'HUMANS WIN!' : 'ZOMBIES WIN', cx, y0, 54 * sc, r.win ? CONFIG.theme.gold : '#8fd14f', 'center');
   text(ctx, r.reason, cx, y0 + 52 * s * sc, 16, '#cfe6ff', 'center', false);
-  text(ctx, 'Time survived as a human: ' + fmtTime(r.humanSec), cx, y0 + 100 * s * sc, 24 * sc, '#fff', 'center');
+  text(ctx, (r.pts !== undefined ? 'SCORE ' + r.pts + ' pts   -   ' : '') + 'Time as a human: ' + fmtTime(r.humanSec), cx, y0 + 100 * s * sc, 22 * sc, r.pts !== undefined ? '#ffd166' : '#fff', 'center');
   text(ctx, 'Humans tagged as a zombie: ' + r.tally, cx, y0 + 134 * s * sc, 18 * sc, '#9be37b', 'center');
   text(ctx, 'Zombies tagged by blasters: ' + g.kills, cx, y0 + 162 * s * sc, 16 * sc, '#cfe6ff', 'center', false);
   text(ctx, 'Saved to the ' + (g.run.mode === 'hardcore' ? 'HARDCORE' : 'UPGRADES') + ' leaderboard' + (Store.hasRemote() ? ' (shared)' : ' (this device)'), cx, y0 + 192 * s * sc, 14, CONFIG.theme.gold, 'center', false);

@@ -425,7 +425,7 @@ const CONFIG = {
   // Mid-run bosses (Zanta is still the finale). One boss is picked from each pool when its time comes.
   // Bosses have health bars, their own moves, and drop a treasure chest.
   bosses: {
-    schedule: [{ at: 200, pool: ['zena'] }, { at: 360, pool: ['bfz'] }],
+    schedule: [{ at: 300, pool: ['zena', 'bfz', 'gingerbread', 'mod', 'mallsanta', 'oz'] }],   // V16 classic: one random mini boss at 5:00, then Zanta
     zena: { name: 'John Zena', hp: 90, speed: 96, radius: 20, xp: 30, announce: "JOHN ZENA is here - and you can't see him!",
             hideEvery: [6, 9], hideSec: 2.4, chargeRange: 420, chargeWind: 0.7, chargeSec: 0.6, chargeMult: 3.6, wallStunSec: 2.2 },
     // The BFZ: two full-length pool noodles. Can't be stunned, but every hit staggers him until he goes
@@ -536,7 +536,7 @@ const CONFIG = {
     joinUrl: 'oldfieldadamg.github.io/HvZ_Rogue_Lite',           // e.g. 'yourname.github.io/hvz' (blank = this page's address)
   },
 
-  version: 'V15',
+  version: 'V16',
 
   leaderboard: {
     stats: 1,               // also send anonymous run stats (no name) to <remoteUrl>/runs, for balancing: see ?stats
