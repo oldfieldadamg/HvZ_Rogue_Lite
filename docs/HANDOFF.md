@@ -41,6 +41,34 @@ Read this first, then README.md (Versions table and per-version notes) and chang
 - **Deferred:** the conga line snaking and bobbing; Hold the Line cover tuning.
 - **Voice line sheet:** https://docs.google.com/spreadsheets/d/1aiCDgOATXuzgtuYMzD1bfVqU7D23faTStJC4XvGgIgg. Import New/Change/Cut rows in a future build.
 
+## Efficient iteration (save tokens, still test properly)
+
+**Prompt to paste at the start of each version:**
+> Read docs/HANDOFF.md. Here is my V__ list: ... Work efficiently. Grep for the exact spot, read only those lines (no whole files), and batch the edits into one scripted patch per area. Test in tiers (below). Do at most one browser check, and only for visual changes. Skip screenshots unless I ask. Keep updates to one line. Then do the release steps, push, and give me the links.
+
+**How to code it**
+- **Find, don't read.** Grep for the function or string, then read about 10–20 lines around it. Whole-file reads of game.js or render.js are the biggest token cost.
+- **Batch edits.** One Python patch per file area, with an exact-match assert on each replacement (see git history for the pattern). Then `node --check file.js`.
+- **Tune numbers in config.js.** Most balance changes need no logic changes.
+- **Ask only when blocked.** Pick sensible defaults and note them in the reply.
+
+**Test tiers**
+1. **Every change (seconds):** `node --check` on each edited file, plus `node tests/v10.js` (about 10 s).
+2. **Only if the area changed:**
+   - `node tests/sim.js` (about 2.5 min): combat, zombies, bosses, KrampuZ, allies, upgrades, classic flow.
+   - `node tests/v11.js` (about 2 min): campaign stages, missions (scenarios.js), ZTDM, sweeps, rage quit or continue.
+   - Run them in the background (or in parallel) while doing other work.
+3. **Release (once per version):** all three suites. A known-flaky failure gets one rerun, not an investigation.
+4. **One browser check, only for UI or layout changes:**
+   - Start preview "hvz", clear the service worker and caches, then drive it with `window.__hvz.act(...)` in a single javascript_tool call that returns a JSON summary.
+   - Take a screenshot only if the layout itself is what changed.
+5. **New features get a test.** Add a few `check(...)` lines to the matching suite, so later versions catch regressions for free.
+
+**Session hygiene**
+- Start a fresh session every version or two. Long sessions re-read their whole history on every reply, and that cost dominates.
+- Before ending a session, update this file's "Still open" list.
+- Quick questions ("links") belong in a short session, not a long one.
+
 ## Working style
 - The user is usage-limited: batch the work, test with the Node suites, do at most one browser check, keep messages short.
 - The user often works over Remote Control. Send screenshots and files with SendUserFile.
