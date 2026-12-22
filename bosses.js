@@ -187,7 +187,7 @@ function updateBosses(g, dt) {
 function krampusInit(g) { const K = CONFIG.krampus; g.krampus = null; g.krampusN = 0; g.krampusAt = !K || g.zdtm ? Infinity : g.story ? rand(55, 100) : rand(K.at[0], K.at[1]); }
 function summonKrampus(g) {
   const K = CONFIG.krampus, p = g.p;
-  const victims = g.humans.filter((h) => !h.dead && h.state === 'active');
+  const victims = g.humans.filter((h) => !h.dead && h.state === 'active' && !h.vip && !h.trapped);   // V17: never the one your mission depends on
   if (!victims.length) return null;
   const v = victims.reduce((a, h) => (Math.hypot(h.x - p.x, h.y - p.y) < Math.hypot(a.x - p.x, a.y - p.y) ? h : a));
   const a = rand(0, 6.283), A = CONFIG.arena;
@@ -212,6 +212,22 @@ function krampusSockHit(g, x, y, r) {
   sfx(g, 'evolve'); shake(g, 6); confetti(g, k.x, k.y, 40, 260, 0.8);
   return true;
 }
+// V17: his way out is always past the edge of the map (it used to be a point 1400 away, often INSIDE the map, where he froze).
+// Pick a heading away from you with a walk long enough to give you a fair chance to save them.
+function krampusExit(g, k) {
+  const A = CONFIG.arena, p = g.p, away = Math.atan2(k.y - p.y, k.x - p.x), M = 90; let best = Infinity;
+  for (let i = 0; i < 24; i++) {
+    const a = away + i / 24 * 6.283, c = Math.cos(a), s = Math.sin(a);
+    const d = Math.min(c > 1e-6 ? (A.width + M - k.x) / c : c < -1e-6 ? (-M - k.x) / c : Infinity, s > 1e-6 ? (A.height + M - k.y) / s : s < -1e-6 ? (-M - k.y) / s : Infinity);
+    const cost = Math.abs(d - 1300) / 1300 + (d < 800 ? 2 : 0) + (1 - Math.cos(a - away)) * 0.4;
+    if (cost < best) { best = cost; k.ex = k.x + c * d; k.ey = k.y + s * d; }
+  }
+}
+// The round is over while he is carrying someone: they get out of the sack
+function freeKrampusVictim(g) {
+  for (const h of g.humans) if (h.state === 'snatched' || h.krampused) { if (h.state === 'snatched') h.state = 'active'; h.krampused = false; h.x = clamp(h.x, 40, CONFIG.arena.width - 40); h.y = clamp(h.y, 40, CONFIG.arena.height - 40); resolve(g, h); }
+  g.krampus = null;
+}
 function updateKrampus(g, dt) {
   if (g.krampus === undefined) krampusInit(g);
   const K = CONFIG.krampus; if (!K) return;
@@ -224,7 +240,7 @@ function updateKrampus(g, dt) {
   if (k.act === 'hunt') {
     if (!v || v.dead || v.state !== 'active') {           // lost his target: pick another or leave
       if (v) v.krampused = false;
-      const others = g.humans.filter((h) => !h.dead && h.state === 'active');
+      const others = g.humans.filter((h) => !h.dead && h.state === 'active' && !h.vip && !h.trapped);
       if (others.length) { k.victim = others[Math.floor(Math.random() * others.length)]; k.victim.krampused = true; } else k.act = 'leave';
       return;
     }
@@ -233,7 +249,7 @@ function updateKrampus(g, dt) {
     if (k.sayT <= 0 && d < 520) { k.sayT = rand(2.2, 3.4); say(g, k.x, k.y - k.r - 26, nameLine(pick(K.taunt), v.name || 'you'), '#ff4d4d'); }
     if (d < k.r + v.r + 4) {                              // GRABBED
       k.act = 'carry'; v.state = 'snatched'; v.possessed = null;
-      const away = Math.atan2(k.y - p.y, k.x - p.x); k.ex = k.x + Math.cos(away) * 1400; k.ey = k.y + Math.sin(away) * 1400;
+      krampusExit(g, k);
       say(g, k.x, k.y - k.r - 26, pick(K.taunt.slice(0, 2)), '#ff4d4d'); sfx(g, 'tag'); shake(g, 5);
       if (g.phase === 1) banner(g, (v.name || 'A squad-mate') + ' got snatched by KrampuZ!', '#ff8a8a', 3);
     } else { k.x += dx / d * K.speed * dt; k.y += dy / d * K.speed * dt; }

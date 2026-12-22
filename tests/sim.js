@@ -16,11 +16,12 @@ function step(g, sec, inp) { const n = Math.round(sec / (1 / 60)); for (let i = 
 ctx.step = step;
 function mkZ(g, x, y, type) { const z = run('spawnZombie')(g, 0, 0, type); z.x = x; z.y = y; z.debug = true; z.state = 'active'; return z; }
 
+const [SI, SN] = (process.env.SHARD || '0/1').split('/').map(Number); let partN = 0; const part = () => partN++ % SN === SI;   // tests/all.js runs a suite in parallel parts
 console.log('files:', files.join(', '));
 run('CONFIG').ammo.hardcore = 0;   // turned back on for the hardcore checks below
 
 // ---- smoke: a full 10 minute run without errors ----
-{
+if (part()) {
   const g = run('newGame()');
   let err = null;
   try {
@@ -35,7 +36,7 @@ run('CONFIG').ammo.hardcore = 0;   // turned back on for the hardcore checks bel
 run('CONFIG').intros.on = 0;   // the remaining checks drive updateGame directly, without dismissing cards
 
 // ---- stamina ----
-{
+if (part()) {
   const g = run('newGame()'); g.zombies.length = 0; run('CONFIG').zombies.count = 0;
   const S = run('CONFIG.player.stamina');
   const p = g.p; g.obstacles.length = 0; p.x = 1600; p.y = 1000;
@@ -54,7 +55,7 @@ run('CONFIG').intros.on = 0;   // the remaining checks drive updateGame directly
 }
 
 // ---- zombie brains ----
-{
+if (part()) {
   const g = run('newGame()'); g.obstacles.length = 0; g.fields.clear(); g.nav = run('buildNav')([]); g.humans.length = 0;
   run('CONFIG').zombies.count = 1;
   g.zombies.length = 0;
@@ -85,7 +86,7 @@ run('CONFIG').intros.on = 0;   // the remaining checks drive updateGame directly
 }
 
 // ---- allies ----
-{
+if (part()) {
   const g = run('newGame()');
   step(g, 1, idle);
   const a = g.humans.filter((h) => h.state === 'active');
@@ -99,7 +100,7 @@ run('CONFIG').intros.on = 0;   // the remaining checks drive updateGame directly
 }
 
 // ---- survivors layer ----
-{
+if (part()) {
   const g = run('newGame()');
   check('lamps are placed', g.lamps.length >= 8, g.lamps.length);
   // passives change mods
@@ -137,16 +138,16 @@ run('CONFIG').intros.on = 0;   // the remaining checks drive updateGame directly
   run('applyPickup')(g, 'freeze'); check('snow globe freezes zombies', g.zombies.filter((z) => z.state === 'active' && !z.elite).every((z) => z.stun > 0));
   run('applyPickup')(g, 'miracle'); check('Christmas miracle clears nearby zombies', g.zombies.filter((z) => z.state === 'active' && !z.debug && Math.hypot(z.x - g.p.x, z.y - g.p.y) < 300 && !run('CONFIG').zombies.types[z.type].immortal).length === 0);
 }
-{
+if (part()) {
   // conga line passes and leaves
   const g = run('newGame()'); g.t = 200; run('startConga')(g);
   const n = g.zombies.filter((z) => z.conga).length;
   check('conga line spawns', n >= 18, n);
   g.p.invuln = 999; g.p.eff.cloak = 999;
-  step(g, 48);
+  step(g, 75);
   check('conga line leaves the arena', g.zombies.filter((z) => z.conga).length === 0, g.zombies.filter((z) => z.conga).length);
 }
-{
+if (part()) {
   // extra weapons do damage
   const g = run('newGame()'); g.humans.length = 0;
   for (const w of ['snowball', 'aura', 'sentry']) { g.inv.w[w] = 3; }
@@ -161,6 +162,7 @@ run('CONFIG').intros.on = 0;   // the remaining checks drive updateGame directly
 
 // ---- stages ----
 for (const st of run('STAGES')) {
+  if (!part()) continue;
   const r = run('defaultRun()'); r.stage = st.id;
   const g = run('newGame')(r);
   let err = null;
@@ -170,7 +172,7 @@ for (const st of run('STAGES')) {
   const g2 = run('newGame')(r);
   check('stage ' + st.id + ': start spot is clear', !run('pointBlocked')(g2, g2.p.x, g2.p.y));
 }
-{
+if (part()) {
   const r = run('defaultRun()'); r.stage = 'lake';
   const g = run('newGame')(r); g.zombies.length = 0; run('CONFIG').zombies.count = 0; g.humans.length = 0;
   const p = g.p; p.x = 1600; p.y = 1000;
@@ -186,14 +188,14 @@ for (const st of run('STAGES')) {
   check('parking lot: hitting a car sets off its alarm + noise', car.alarmT > 0 && g3.noises.some((n) => n.r >= 900));
   run('CONFIG').zombies.count = 120;
 }
-{
+if (part()) {
   const best = {};
   check('only the backyard is open at first', run('STAGES').filter((s) => run('stageUnlocked')(s.id, best)).length === 1);
   best.yard = 200; check('surviving 3:00 in the yard opens the lake', run('stageUnlocked')('lake', best));
 }
 
 // ---- special explainer cards ----
-{
+if (part()) {
   run('CONFIG').intros.on = 1;
   const g = run('newGame()'); g.t = run('CONFIG').zombies.types.fast.fromSec - 0.01;
   step(g, 0.05);
@@ -212,7 +214,7 @@ for (const st of run('STAGES')) {
 }
 
 // ---- allies don't move as one ring ----
-{
+if (part()) {
   const g = run('newGame()'); g.zombies.length = 0; run('CONFIG').zombies.count = 0;
   step(g, 12);
   const faces = g.humans.filter((h) => h.state === 'active').map((h) => h.face);
@@ -226,7 +228,7 @@ for (const st of run('STAGES')) {
 // ================================ V7 ================================
 const ZCOUNT = 34; run('CONFIG').zombies.count = ZCOUNT;
 // ---- a god-mode run to the end: bosses, sneaky zombies, Zanta, no errors ----
-{
+if (part()) {
   run('DEBUG').god = true;
   const g = run('newGame()'); let err = null, sawBoss = {}, sawTucked = false, sawBurst = false, sawHype = false;
   try {
@@ -245,7 +247,7 @@ const ZCOUNT = 34; run('CONFIG').zombies.count = ZCOUNT;
   check('hunting zombies put on bursts of speed', sawBurst);
 }
 // ---- one hit ----
-{
+if (part()) {
   const g = run('newGame()'); g.humans.length = 0;
   const z = g.zombies.find((q) => q.state === 'active' && !q.elite); z.type = 'basic'; run('initZombie')(z, 'basic');
   run('damageEnemy')(g, z, run('CONFIG').blasters[0].damage, true);
@@ -256,7 +258,7 @@ const ZCOUNT = 34; run('CONFIG').zombies.count = ZCOUNT;
   check('tagged-out zombies mutter some of the time', mutter > 5 && mutter < 60, mutter + '/60');
 }
 // ---- bosses ----
-{
+if (part()) {
   const g = run('newGame()'); g.humans.length = 0; g.p.invuln = 999;
   const zena = run('spawnBoss')(g, 'zena'); zena.x = g.p.x + 300; zena.y = g.p.y; g.obstacles.length = 0; g.fields.clear(); g.nav = run('buildNav')([]);
   check('a boss has a health bar (hp / maxHp)', zena.maxHp > 50 && zena.hp === zena.maxHp, zena.maxHp);
@@ -281,7 +283,7 @@ const ZCOUNT = 34; run('CONFIG').zombies.count = ZCOUNT;
   check('The BFZ calls in backup', g.zombies.length >= nz + 3, g.zombies.length - nz);
 }
 // ---- hardcore: limited darts ----
-{
+if (part()) {
   run('CONFIG').ammo.hardcore = 1;
   const C = run('CONFIG'), r = run('defaultRun()'); r.mode = 'hardcore';
   const g = run('newGame')(r); g.humans.length = 0; g.p.invuln = 999;
@@ -308,7 +310,7 @@ const ZCOUNT = 34; run('CONFIG').zombies.count = ZCOUNT;
   C.zombies.count = 120;
 }
 // ---- the squad: club names, wandering off, chatter ----
-{
+if (part()) {
   const C = run('CONFIG'), g = run('newGame()'); step(g, 1);
   check('allies use the club names', g.humans.every((h) => C.humans.names.includes(h.name)), g.humans.map((h) => h.name).join(','));
   g.zombies.length = 0; C.zombies.count = 0; g.runoffT = 0;
@@ -320,7 +322,7 @@ const ZCOUNT = 34; run('CONFIG').zombies.count = ZCOUNT;
   C.zombies.count = 120;
 }
 // ---- the horde hypes itself up before a column rush ----
-{
+if (part()) {
   const g = run('newGame()'); g.t = 400; g.humans.length = 0; g.p.invuln = 999; g.p.eff.cloak = 0;
   for (let i = 0; i < 600 && !g.formation; i++) { g.colT = 0; run('updateTactics')(g, 1 / 60); }
   const before = g.floaters.length; let hype = 0;
@@ -329,7 +331,7 @@ const ZCOUNT = 34; run('CONFIG').zombies.count = ZCOUNT;
 }
 
 // ---- V8 ----
-{
+if (part()) {
   const C = run('CONFIG');
   check('zombie speed bursts are mild and late', C.ai.sneak.burstMult <= 1.2 && C.ai.sneak.burstFromSec >= 420, C.ai.sneak.burstMult + ' @' + C.ai.sneak.burstFromSec);
   const B = C.blasters, pr = B.find((b) => b.id === 'proton'), mo = B.find((b) => b.id === 'moab'), st = B.find((b) => b.id === 'stryfe');
@@ -374,7 +376,7 @@ const ZCOUNT = 34; run('CONFIG').zombies.count = ZCOUNT;
   C.ammo.hardcore = 0; C.zombies.count = 120;
 }
 // ---- special infected from the club list + Krampus ----
-{
+if (part()) {
   const C = run('CONFIG'), g = run('newGame()'); g.p.invuln = 999; g.zombies.length = 0; C.zombies.count = 0; g.t = 500;
   g.krampusAt = Infinity; g.cut = null;   // no surprise Krampus visit (and its cutscene) during these checks
   // tank: one step and a swipe after every stun
@@ -417,7 +419,7 @@ const ZCOUNT = 34; run('CONFIG').zombies.count = ZCOUNT;
 }
 
 // ---- V9 ----
-{
+if (part()) {
   const C = run('CONFIG');
   // turned squad-mates keep their names and taunt you by yours
   const g = run('newGame()'); g.playerName = 'Adam'; step(g, 0.2); g.zombies.length = 0; C.zombies.count = 0; g.p.invuln = 999;
@@ -463,4 +465,4 @@ const ZCOUNT = 34; run('CONFIG').zombies.count = ZCOUNT;
 }
 
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
-process.exit(fail ? 1 : 0);
+process.exitCode = fail ? 1 : 0;   // (not process.exit: that can cut off the output)

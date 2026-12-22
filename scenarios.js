@@ -8,6 +8,11 @@
 //   Stage 4  Extraction   - reach the van at the far end within 4 minutes. Tanks and sappers block the way
 //            Signal Fires - light 3 flares: stand still next to each one for 5s (moving resets it). Each brings a wave
 
+// is obstacle q within `gap` of the rect o? (a gap you and the horde can walk through)
+function rectNear(o, q, gap) {
+  if (q.shape === 'circle') return Math.hypot(q.x - clamp(q.x, o.x, o.x + o.w), q.y - clamp(q.y, o.y, o.y + o.h)) < q.r + gap;
+  return o.x - gap < q.x + q.w && o.x + o.w + gap > q.x && o.y - gap < q.y + q.h && o.y + o.h + gap > q.y;
+}
 function scnStart(g, id) {
   const C = CONFIG.scenarios[id], p = g.p, A = CONFIG.arena;
   g.scn = { id, t: 0 };
@@ -41,10 +46,11 @@ function scnStart(g, id) {
     // V14: three zones in a row, each with gift-box cover around it (the sapper's favourite snack)
     S.zones = []; let from = p;
     for (let i = 0; i < C.zones; i++) { const z = freeSpot(g, from.x, from.y, i ? 650 : 380, i ? 900 : 620, 60); z.r = C.ringR; S.zones.push(z); from = z; }
-    for (const z of S.zones) for (let k = 0; k < C.cover; k++) {
-      const a = k / C.cover * 6.283 + rand(-0.3, 0.3), rr = z.r + rand(-20, 30), horiz = Math.abs(Math.cos(a)) < 0.6, w = horiz ? 90 : 26, h = horiz ? 26 : 90;
+    for (const z of S.zones) for (let k = 0; k < C.cover; k++) for (let tries = 0; tries < 8; tries++) {
+      // V17: evenly spread just outside the ring (the middle stays clear to dodge in), never close enough to anything to wall you in
+      const a = (k + 0.5) / C.cover * 6.283 + rand(-0.12, 0.12) * (1 + tries), rr = z.r + rand(5, 35), horiz = Math.abs(Math.cos(a)) < 0.6, w = horiz ? 90 : 26, h = horiz ? 26 : 90;
       const cx = z.x + Math.cos(a) * rr, cy = z.y + Math.sin(a) * rr, o = { kind: 'gifts', shape: 'rect', x: cx - w / 2, y: cy - h / 2, w, h };
-      o.bx = o.x; o.by = o.y; o.bw = w; o.bh = h; if (!blockedAt(g, cx, cy)) g.obstacles.push(o);
+      o.bx = o.x; o.by = o.y; o.bw = w; o.bh = h; if (!g.obstacles.some((q) => rectNear(o, q, C.coverGap))) { g.obstacles.push(o); break; }
     }
     g.nav = buildNav(g.obstacles); g.fields.clear();
     S.zi = 0; S.ring = S.zones[0]; S.held = 0; S.total = 0; S.waveT = 4;

@@ -286,6 +286,7 @@ function startSweep(g, sup) {
   g.p.martyrT = 0;
   for (const z of g.zombies) if (!z.dead && z.state !== 'out') { goOut(g, z); z.outT = 999; }   // the game's over: zombies wander off
   for (const z of g.zombies) z.outT = 999;
+  if (typeof freeKrampusVictim === 'function') freeKrampusVictim(g);
   g.bosses = []; g.krampus = null; g.zanta = null; g.balls = []; g.grenades = []; g.decoy = null;
   if (g.phase === 2) { g.phase = 1; p.needBase = false; p.downed = 0; }   // everyone sweeps, zombies too
   for (const k in p.eff) p.eff[k] = 0;

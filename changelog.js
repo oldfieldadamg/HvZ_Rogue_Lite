@@ -3,6 +3,17 @@
 // returning players see a "WHAT'S NEW" popup once per new version (title screen), and can reopen it any time.
 
 const CHANGELOG = [
+  { v: 'V17', date: '2026-12-22', title: 'Smoother nights, KrampuZ fixed', items: [
+    'Big hordes run much smoother, and a short stutter no longer turns the whole game into slow motion.',
+    'KrampuZ no longer freezes when you chase him. He always heads off the map, with an arrow and a minimap dot so you can hunt him down.',
+    'Nobody gets left in his sack: he finishes the job if you turn, and a dart sweep sets his victim free.',
+    'KrampuZ never takes the VIP or the squad-mate you are rescuing.',
+    'Squad-mates walk around fences, benches and cars instead of getting stuck behind them.',
+    'The view slides a little past the map edge, so nobody hides under the minimap or your thumbs.',
+    'The conga line is one real line now: it snakes once around the whole map, bobbing to the beat.',
+    'Hold the Line: cover is spread evenly around each zone and never walls you in.',
+    'The projector leaderboard always shows a QR code to scan and play.',
+  ] },
   { v: 'V16', date: '2026-12-18', title: 'Classic gets points', items: [
     'Classic is scored in points: 1 a second as a human, +2 a Brain, +150 for the mini boss, +500 for Zanta, +250 for surviving the night.',
     'Classic: one random mini boss at 5:00, then Zanta as the big bad.',

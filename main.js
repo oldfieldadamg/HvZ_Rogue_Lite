@@ -147,7 +147,7 @@
   function tick(now) {
     const rawDt = (now - last) / 1000;
     const dt = clamp(rawDt, 0, 0.05); last = now;   // never negative (rAF stamps can trail performance.now)
-    if (rawDt > 0) UI.fps = (UI.fps || 60) * 0.9 + (1 / rawDt) * 0.1;
+    if (rawDt > 0 && rawDt < 1) { UI.fms = (UI.fms || 1 / 60) * 0.95 + rawDt * 0.05; UI.fps = 1 / UI.fms; }   // V17: average the frame TIME (averaging fps hid the slow frames)
     beginFrame(ctx, canvas); UI.dt = dt; UI.noGuns = !!(game && game.sweep && screen === 'game');
 
     const playing = screen === 'game' && game && game.mode === 'playing' && !paused;
@@ -211,7 +211,14 @@
         const mv = Input.move();
         let aim = null;
         if (!Input.isTouch && Input.mouse.seen) aim = { x: UI.camX + Input.mouse.x / UI.z, y: UI.camY + Input.mouse.y / UI.z };
-        updateGame(game, dt * (typeof Dev !== 'undefined' ? Dev.speed : 1), { mx: mv.x, my: mv.y, firing: Input.firing(), aim, aimDown: Input.mouse.down, special: Input.pressed.includes('e'), reload: Input.pressed.includes('r'), sock: Input.pressed.includes('q'), sprint: Input.sprinting() });
+        // V17: a slow frame is caught up in up to 3 steps (never more than 0.05s each), so a dip in fps is not slow motion.
+        // If the game logic itself is what's slow, don't pile more on.
+        const steps = rawDt > 0.05 && (UI.updMs || 0) < 9 ? Math.min(3, Math.ceil(rawDt / 0.05)) : 1, sdt = steps > 1 ? Math.min(rawDt, 0.15) / steps : dt;
+        const inp = { mx: mv.x, my: mv.y, firing: Input.firing(), aim, aimDown: Input.mouse.down, special: Input.pressed.includes('e'), reload: Input.pressed.includes('r'), sock: Input.pressed.includes('q'), sprint: Input.sprinting() };
+        for (let i = 0; i < steps && game.mode === 'playing' || !i; i++) {
+          const u0 = performance.now(); updateGame(game, sdt * (typeof Dev !== 'undefined' ? Dev.speed : 1), inp);
+          UI.updMs = (UI.updMs || 0) * 0.9 + (performance.now() - u0) * 0.1; inp.special = inp.reload = inp.sock = false;   // one press, one action
+        }
         if (game.mode === 'next') { const n = Run.advance(game); if (n) begin(n); }          // shop done: the next stage
         else if (game.mode === 'znext') begin(zdtmNext(game));                              // the next ZTDM round
       }
@@ -227,7 +234,7 @@
       if (game.sfx && game.sfx.length) { for (const n of game.sfx) Sfx.play(n); game.sfx.length = 0; }
       if (game.buzz) { if (CONFIG.haptics.on && navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) { try { navigator.vibrate(game.buzz); } catch (e) { /* ignore */ } } game.buzz = 0; }
       if (!CONFIG.visual.low && game.mode === 'playing' && !paused && UI.fps) {     // a phone struggling: switch to low effects once
-        slowT = UI.fps < CONFIG.visual.autoLowFps ? slowT + Math.min(rawDt, 0.1) : Math.max(0, slowT - Math.min(rawDt, 0.1) * 0.5);
+        slowT = UI.fps < CONFIG.visual.autoLowFps ? slowT + Math.min(rawDt, 0.1) : Math.max(0, slowT - Math.min(rawDt, 0.1) * 0.15);
         if (slowT > 6) { CONFIG.visual.low = 1; banner(game, 'Low effects switched on to keep things smooth (Settings)', '#9fc4e8', 3.5); }
       }
       if (game.mode === 'playing') {

@@ -335,6 +335,7 @@ const Music = {
 
 // ------------------------------------------------------------------- SFX ----
 // The game logic pushes event names into g.sfx; main.js plays them through here.
+const SPAMMY = { dart: 1, hit: 1, gem: 1, coin: 1, out: 1, groan: 1, ball: 1 };
 const Sfx = {
   last: {},
   play(name) {
@@ -342,6 +343,8 @@ const Sfx = {
     if (!c || c.state !== 'running' || !M.sfxBus) return;
     const now = c.currentTime, gap = { dart: 0.05, hit: 0.04, groan: 0.5, gem: 0.04, coin: 0.05 }[name] || 0.06;
     if (this.last[name] && now - this.last[name] < gap) return;
+    // V17: at most ~22 of the small repeating sounds a second (a busy fight asked for 80+, and each one costs a phone real work)
+    if (SPAMMY[name]) { if (now - (this.winT || 0) > 0.25 || now < this.winT) { this.winT = now; this.winN = 0; } if (++this.winN > 5) return; }
     this.last[name] = now;
     const t = now + 0.005, bus = M.sfxBus;
     const tone = (type, f0, f1, dur, vel, delay) => {

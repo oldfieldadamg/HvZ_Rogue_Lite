@@ -31,7 +31,7 @@ function safeInsets() {
 }
 function beginFrame(ctx, canvas) {
   // dpr capped at 2: a 3x iPhone canvas costs 2.25x the pixels for detail nobody can see
-  const dpr = Math.min(2, window.devicePixelRatio || 1), W = window.innerWidth, H = window.innerHeight;
+  const dpr = Math.min(CONFIG.visual.low ? 1.5 : 2, window.devicePixelRatio || 1), W = window.innerWidth, H = window.innerHeight;
   if (canvas.width !== Math.round(W * dpr) || canvas.height !== Math.round(H * dpr)) {
     canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
     canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
@@ -164,7 +164,7 @@ function drawBoard(ctx, displayMode, mode) {
     Seed.filter = String(sEl.value || '').trim().toUpperCase() || null;
   } else sEl.style.display = 'none';
   const rowH = Math.min(46 * s, (UI.h * 0.62) / CONFIG.leaderboard.maxEntries), y0 = UI.h * 0.09 + (isRun ? 126 : 112) * s;
-  const qrOn = displayMode && isEv && Seed.isEvent(Seed.urlSeed), qW = qrOn ? Math.min(UI.h * 0.3, 240 * s) + 40 : 0;   // projector QR sits on the right
+  const evQR = isEv && Seed.isEvent(Seed.urlSeed), qrOn = displayMode && (evQR || UI.w > 700), qW = qrOn ? Math.min(UI.h * 0.3, 240 * s) + 40 : 0;   // projector QR sits on the right
   const colW = Math.min(620 * s, UI.w - 30 - qW), x0 = qrOn ? 15 + Math.max(0, (UI.w - qW - 30 - colW) / 2) : cx - colW / 2;
   if (!B.entries.length) text(ctx, 'No scores yet. Be the first!', cx, y0 + 40, 22, '#fff', 'center');
   const narrowB = colW < 480 * Math.max(1, s * 0.8);
@@ -194,18 +194,18 @@ function drawBoard(ctx, displayMode, mode) {
     const lg = Math.min(130 * s, UI.h * 0.16);
     if (UI.w > 700) { drawLogo(ctx, 18 + lg / 2, 14 + lg / 2, lg); drawLogo(ctx, UI.w - 18 - lg / 2, 14 + lg / 2, lg); }
     const url = (CONFIG.event && CONFIG.event.joinUrl) || (location.host + location.pathname).replace(/index\.html$/, '') + (CONFIG.stages.unlockAll ? '?event' : '');
-    if (isEv && Seed.isEvent(Seed.urlSeed)) {          // event night: scan to play this exact event
-      const link = Seed.link(Seed.urlSeed), q = Math.min(UI.h * 0.3, 240 * s), qx = UI.w - q / 2 - 20, qy = UI.h - q / 2 - 70 * s;
+    if (qrOn) {          // scan to play: this exact event on event night, otherwise the regular game (V17)
+      const link = evQR ? Seed.link(Seed.urlSeed) : /^https?:/.test(location.protocol) && !/^(localhost|127\.)/.test(location.hostname) ? location.origin + location.pathname.replace(/index\.html$/, '') + (CONFIG.stages.unlockAll ? '?event' : '') : 'https://' + url.replace(/\/?$/, '/'), q = Math.min(UI.h * 0.3, 240 * s), qx = UI.w - q / 2 - 20, qy = UI.h - q / 2 - 70 * s;
       QR.draw(ctx, link, qx, qy, q);
       text(ctx, 'SCAN TO PLAY', qx, qy - q / 2 - 12 * s, 16, CONFIG.theme.gold, 'center');
-      text(ctx, 'EVENT CODE  ' + Seed.urlSeed, cx, UI.h - 52 * s, 20, '#fff3a0', 'center');
+      text(ctx, evQR ? 'EVENT CODE  ' + Seed.urlSeed : 'PLAY ON YOUR PHONE:  ' + url, cx, UI.h - 52 * s, 20, '#fff3a0', 'center');
     } else text(ctx, 'PLAY ON YOUR PHONE:  ' + url, cx, UI.h - 52 * s, 20, '#fff3a0', 'center');
     const R = (Store.remote && Store.remote.recent) || [];
-    if (R.length && UI.w > 1100 && !qrOn) {
+    if (R.length && UI.w > 1100 && !evQR) {
       const rx = x0 + colW + 24 * s, rw = UI.w - rx - 16;
       if (rw > 170) {
         text(ctx, 'JUST IN', rx, y0 - 26 * s, 16, CONFIG.theme.gold);
-        R.forEach((e, i) => { const yy = y0 + i * 34 * s; text(ctx, e.name, rx, yy, 15, '#fff'); text(ctx, e.kind ? e.sec + ' pts CAMPAIGN' : fmtTime(e.sec) + ' ' + (e.mode === 'upgrades' ? 'UPG' : 'HC'), rx, yy + 15 * s, 12, '#9fc4e8', 'left', false); });
+        R.slice(0, Math.max(0, Math.floor((UI.h - Math.min(UI.h * 0.3, 240 * s) - 110 * s - y0) / (34 * s)))).forEach((e, i) => { const yy = y0 + i * 34 * s; text(ctx, e.name, rx, yy, 15, '#fff'); text(ctx, e.kind ? e.sec + ' pts CAMPAIGN' : fmtTime(e.sec) + ' ' + (e.mode === 'upgrades' ? 'UPG' : 'HC'), rx, yy + 15 * s, 12, '#9fc4e8', 'left', false); });
       }
     }
     text(ctx, 'Tap anywhere to open the game', cx, UI.h - 24 * s, 13, '#9fc4e8', 'center', false);
@@ -373,6 +373,17 @@ function dartShape(ctx, x, y, a, len) {
   ctx.strokeStyle = '#2ecc40'; ctx.beginPath(); ctx.moveTo(x + c * (h - tip), y + sn * (h - tip)); ctx.lineTo(x + c * h, y + sn * h); ctx.stroke();
 }
 
+// V17: many darts at once: one stroke per colour instead of two per dart
+function dartsShape(ctx, list) {
+  if (!list.length) return;
+  const h = CONFIG.darts.length / 2, m = h - CONFIG.darts.length * 0.3; ctx.lineCap = 'butt'; ctx.lineWidth = CONFIG.darts.width;
+  for (const [col, a, b] of [['#d62828', -h, m], ['#2ecc40', m, h]]) {
+    ctx.strokeStyle = col; ctx.beginPath();
+    for (const d of list) { const an = d.a !== undefined ? d.a : Math.atan2(d.vy, d.vx), c = Math.cos(an), s = Math.sin(an); ctx.moveTo(d.x + c * a, d.y + s * a); ctx.lineTo(d.x + c * b, d.y + s * b); }
+    ctx.stroke();
+  }
+}
+
 function drawDecor(ctx, d) {
   if (drawStageDecor(ctx, d)) return;
   if (d.kind === 'mound') {
@@ -392,11 +403,13 @@ function drawDecor(ctx, d) {
 }
 
 function drawPrints(ctx, g, vis) {
+  ctx.fillStyle = 'rgb(70,95,140)';                    // V17: plain little rects (they are only 1-3 game pixels), one alpha each
   for (const f of g.prints) {
     const age = g.t - f.t; if (age > 28 || !vis(f.x, f.y, 6)) continue;
-    ctx.fillStyle = 'rgba(70,95,140,' + (0.28 * (1 - age / 28)) + ')';
-    ctx.beginPath(); ctx.ellipse(f.x, f.y, f.r * 0.42, f.r * 0.24, f.a, 0, 6.3); ctx.fill();
+    const c = Math.abs(Math.cos(f.a)), sn = Math.abs(Math.sin(f.a)), w = f.r * (0.42 * c + 0.24 * sn), h = f.r * (0.42 * sn + 0.24 * c);
+    ctx.globalAlpha = 0.28 * (1 - age / 28); ctx.fillRect(f.x - w, f.y - h, w * 2, h * 2);
   }
+  ctx.globalAlpha = 1;
 }
 
 // ---- night lighting ----
@@ -465,7 +478,7 @@ function drawSnowfall(ctx, t) {
   ctx.setTransform(UI.dpr, 0, 0, UI.dpr, UI.dox, UI.doy); ctx.fillStyle = '#fff';
   for (const f of flakes) {
     const x = ((f.x * UI.w + t * 14 * f.s + Math.sin(t * 0.8 + f.d) * 22) % UI.w + UI.w) % UI.w, y = (f.y * UI.h + t * f.v) % UI.h;
-    ctx.globalAlpha = 0.35 + f.s * 0.2; ctx.beginPath(); ctx.arc(x, y, f.s, 0, 6.3); ctx.fill();
+    ctx.globalAlpha = 0.35 + f.s * 0.2; ctx.fillRect(x - f.s, y - f.s, f.s * 2, f.s * 2);
   }
   ctx.globalAlpha = 1;
 }
@@ -577,6 +590,9 @@ function bandana(ctx, z) {
 }
 
 function drawZombie(ctx, z, t) {
+  if (z.conga && !z.bobbing && z.state === 'active' && !(z.stun > 0)) {   // V17: conga dancers bob to the beat (drawn a little higher, shadow and all)
+    const b = Math.abs(Math.sin(t * 7 + z.ci * 0.9)) * 8, y = z.y; z.bobbing = true; z.y = y - b; drawZombie(ctx, z, t); z.y = y; z.bobbing = false; return;
+  }
   const def = CONFIG.zombies.types[z.type];
   const out = z.state === 'out' || z.state === 'circling';
   ctx.globalAlpha = out ? 0.5 : (z.stun > 0 ? 0.6 : z.tucked ? 0.45 : 1);
@@ -678,7 +694,8 @@ function drawWorld(ctx, g) {
   // same screen pixel every frame. (Snapping the camera and the player separately made the player, or the
   // whole world, hop a pixel back and forth - very visible on phones with analog touch movement.)
   const pq = UI.pixel ? z * UI.dpr : 0, snap = (v) => (pq ? Math.round(v * pq) / pq : v);
-  UI.camX = clamp(snap(fx) - snap(vw / 2), 0, Math.max(0, A.width - vw)); UI.camY = clamp(snap(fy) - snap(vh / 2), 0, Math.max(0, A.height - vh));
+  // V17: the view may slide a little past the map edge, so whoever is in a corner isn't hidden under the minimap or your thumbs
+  const E = CONFIG.visual.edgePad; UI.camX = clamp(snap(fx) - snap(vw / 2), -E, Math.max(-E, A.width - vw + E)); UI.camY = clamp(snap(fy) - snap(vh / 2), -E, Math.max(-E, A.height - vh + E));
   if (A.width < vw) UI.camX = (A.width - vw) / 2; if (A.height < vh) UI.camY = (A.height - vh) / 2;
   // never shake under a menu: shake only decays while playing, so it would wobble the level-up screen forever
   if (g.shake > 0.05 && g.mode === 'playing') { UI.camX += (Math.random() - 0.5) * 2 * g.shake; UI.camY += (Math.random() - 0.5) * 2 * g.shake; }
@@ -713,16 +730,14 @@ function drawWorld(ctx, g) {
     ctx.beginPath(); ctx.moveTo(gem.x, gem.y - 7 * gk); ctx.lineTo(gem.x + 5 * gk, gem.y); ctx.lineTo(gem.x, gem.y + 7 * gk); ctx.lineTo(gem.x - 5 * gk, gem.y); ctx.fill();
     ctx.fillStyle = 'rgba(255,255,255,0.7)'; ctx.fillRect(Math.round(gem.x - 2 * gk), Math.round(gem.y - 4 * gk), Math.ceil(2 * gk), Math.ceil(3 * gk));
   }
-  for (const d of g.darts) if (vis(d.x, d.y, 10)) {
-    if (d.ball) { disc(ctx, d.x, d.y, 3.2, '#ffe600', '#a38900'); }
-    else {
-      if (g.zdtm) {                                      // ZTDM floors are dark: a pale rim so darts on the ground stand out
-        const L = CONFIG.darts.length / 2 + 1.5; ctx.lineCap = 'round'; ctx.lineWidth = CONFIG.darts.width + 3; ctx.strokeStyle = 'rgba(255,255,230,0.6)';
-        ctx.beginPath(); ctx.moveTo(d.x - Math.cos(d.a) * L, d.y - Math.sin(d.a) * L); ctx.lineTo(d.x + Math.cos(d.a) * L, d.y + Math.sin(d.a) * L); ctx.stroke();
-      }
-      dartShape(ctx, d.x, d.y, d.a);
-    }
+  const floor = [];
+  for (const d of g.darts) if (vis(d.x, d.y, 10)) { if (d.ball) disc(ctx, d.x, d.y, 3.2, '#ffe600', '#a38900'); else floor.push(d); }
+  if (g.zdtm && floor.length) {                          // ZTDM floors are dark: a pale rim so darts on the ground stand out
+    const L = CONFIG.darts.length / 2 + 1.5; ctx.lineCap = 'round'; ctx.lineWidth = CONFIG.darts.width + 3; ctx.strokeStyle = 'rgba(255,255,230,0.6)'; ctx.beginPath();
+    for (const d of floor) { ctx.moveTo(d.x - Math.cos(d.a) * L, d.y - Math.sin(d.a) * L); ctx.lineTo(d.x + Math.cos(d.a) * L, d.y + Math.sin(d.a) * L); }
+    ctx.stroke();
   }
+  dartsShape(ctx, floor);
   for (const pr of g.presents) if (vis(pr.x, pr.y, 30)) drawPresent(ctx, pr);
   if (g.sockDrops) for (const sd of g.sockDrops) if (vis(sd.x, sd.y, 20)) {      // your thrown socks, waiting to be picked up
     ctx.fillStyle = 'rgba(255,255,255,0.25)'; ctx.beginPath(); ctx.arc(sd.x, sd.y, 13 + Math.sin(t * 5) * 2, 0, 6.3); ctx.fill();
@@ -825,9 +840,9 @@ function drawWorld(ctx, g) {
 
   // projectiles
   for (const b of g.bullets) if (vis(b.x, b.y, 10)) {
-    if (b.ball) { disc(ctx, b.x, b.y, 3.2, b.color, '#a38900'); continue; }
-    dartShape(ctx, b.x, b.y, Math.atan2(b.vy, b.vx));
+    if (b.ball) disc(ctx, b.x, b.y, 3.2, b.color, '#a38900');
   }
+  dartsShape(ctx, g.bullets.filter((b) => !b.ball && vis(b.x, b.y, 10)).map((b) => ({ x: b.x, y: b.y, vx: b.vx, vy: b.vy })));
   for (const b of g.balls) if (vis(b.x, b.y, 12)) {          // spitter dodgeballs
     disc(ctx, b.x, b.y, 6.5, '#e23b3b', '#7a1010');
     ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(b.x, b.y, 4.2, b.spin, b.spin + 2.2); ctx.stroke();
@@ -975,10 +990,11 @@ function drawHUD(ctx, g, showDebug) {
   const kx = mw / A.width, ky = mh / A.height;
   ctx.fillStyle = 'rgba(255,255,255,0.35)';
   for (const o of g.obstacles) ctx.fillRect(mx + o.bx * kx, my + o.by * ky, Math.max(1.5, o.bw * kx), Math.max(1.5, o.bh * ky));
-  ctx.fillStyle = '#7bdc4f'; for (const z of g.zombies) ctx.fillRect(mx + z.x * kx - 1, my + z.y * ky - 1, 2, 2);
+  ctx.fillStyle = '#7bdc4f'; for (const z of g.zombies) if (z.x > 0 && z.y > 0 && z.x < A.width && z.y < A.height) ctx.fillRect(mx + z.x * kx - 1, my + z.y * ky - 1, 2, 2);
   ctx.fillStyle = '#ffd166'; for (const pr of g.presents) { const z2 = pr.kind === 'special' ? 3 + Math.sin(performance.now() / 150) : 1.5; ctx.fillRect(mx + pr.x * kx - z2, my + pr.y * ky - z2, z2 * 2, z2 * 2); }
   for (const h of g.humans) if (h.state === 'active') { ctx.fillStyle = h.team ? TEAM[h.team].color : h.vip ? '#ffd166' : '#5aa9ff'; ctx.fillRect(mx + h.x * kx - 1.5, my + h.y * ky - 1.5, 3, 3); }
   if (typeof scnTarget === 'function' && g.story) { const tg = scnTarget(g); if (tg) { ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(mx + tg.x * kx, my + tg.y * ky, 5 + Math.sin(performance.now() / 150), 0, 6.3); ctx.stroke(); } }
+  if (g.krampus) { ctx.fillStyle = Math.floor(performance.now() / 200) % 2 ? '#ff2b2b' : '#fff'; ctx.beginPath(); ctx.arc(mx + clamp(g.krampus.x, 0, A.width) * kx, my + clamp(g.krampus.y, 0, A.height) * ky, 4, 0, 6.3); ctx.fill(); }
   if (g.zanta) { ctx.fillStyle = '#ff2b2b'; ctx.beginPath(); ctx.arc(mx + g.zanta.x * kx, my + g.zanta.y * ky, 4, 0, 6.3); ctx.fill(); }
   if (g.bosses) for (const b of g.bosses) if (!b.hidden) { ctx.fillStyle = '#ff7a2a'; ctx.beginPath(); ctx.arc(mx + b.x * kx, my + b.y * ky, 4, 0, 6.3); ctx.fill(); }
   ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(mx + p.x * kx, my + p.y * ky, 3, 0, 6.3); ctx.fill();

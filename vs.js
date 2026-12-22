@@ -175,37 +175,61 @@ function applyPickup(g, kind) {
 }
 
 // ------------------------------------------------------------------ conga ----
+// V17: one real line. It comes in past you, snakes once round the map, and dances off again.
+// The route is worked out up front (pushed clear of trees and gifts); each dancer follows it a step behind the last.
+function congaRoute(g) {
+  const A = CONFIG.arena, C = CONFIG.vs.conga, p = g.p, cx = A.width / 2, cy = A.height / 2, rx = cx - 330, ry = cy - 330, dir = Math.random() < 0.5 ? 1 : -1;
+  const px = clamp(p.x + rand(-60, 60), 60, A.width - 60), py = clamp(p.y + rand(-60, 60), 60, A.height - 60);
+  const edge = (x, y) => { const e = [[x, -120, y], [x, A.height + 120, A.height - y], [-120, y, x], [A.width + 120, y, A.width - x]].sort((a, b) => a[2] - b[2])[0]; return { x: e[0], y: e[1] }; };
+  const a0 = Math.atan2((py - cy) / ry, (px - cx) / rx), k0 = Math.min(1, Math.hypot((px - cx) / rx, (py - cy) / ry));
+  let pts = [edge(px, py), { x: px, y: py }];
+  for (let i = 1; i <= 40; i++) { const u = i / 40, k = k0 + (1 - k0) * Math.min(1, u / 0.15), a = a0 + dir * u * 6.283; pts.push({ x: cx + Math.cos(a) * rx * k, y: cy + Math.sin(a) * ry * k }); }
+  pts.push(edge(pts[41].x, pts[41].y));
+  const even = (src, gap) => {                           // same route, evenly spaced points
+    const out = [src[0]]; let need = gap;
+    for (let i = 1; i < src.length; i++) {
+      let a = src[i - 1]; const b = src[i]; let d = Math.hypot(b.x - a.x, b.y - a.y);
+      while (d >= need) { const t = need / d; a = { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t }; out.push(a); d -= need; need = gap; }
+      need -= d;
+    }
+    return out;
+  };
+  const smooth = (src, n) => { for (; n > 0; n--) src = src.map((q, i) => (i && i < src.length - 1 ? { x: (src[i - 1].x + q.x * 2 + src[i + 1].x) / 4, y: (src[i - 1].y + q.y * 2 + src[i + 1].y) / 4 } : q)); return src; };
+  pts = smooth(even(pts, 12), 40);
+  pts = pts.map((q, i) => {                              // the snaking
+    const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], d = Math.hypot(b.x - a.x, b.y - a.y) || 1, w = Math.sin(i * 12 / C.snakeLen * 6.283) * C.snake * Math.min(1, i / 30, (pts.length - 1 - i) / 30);
+    return { x: q.x - (b.y - a.y) / d * w, y: q.y + (b.x - a.x) / d * w };
+  });
+  for (let n = 0; n < 6; n++) {                          // round the trees, then smooth out the corners
+    for (const q of pts) { q.r = 20; for (const o of g.obstacles) if (!(q.x + 20 < o.bx - 2 || q.x - 20 > o.bx + o.bw + 2 || q.y + 20 < o.by - 2 || q.y - 20 > o.by + o.bh + 2)) pushOut(q, o); }
+    if (n < 5) pts = smooth(pts, 3);
+  }
+  return even(pts, 10);
+}
 function startConga(g) {
-  const C = CONFIG.vs.conga, A = CONFIG.arena, p = g.p;
-  const horiz = Math.random() < 0.5, dir = Math.random() < 0.5 ? 1 : -1;
-  const n = C.length + Math.floor(g.t / 120) * 2;
-  // the line passes close to the player
+  const C = CONFIG.vs.conga, route = congaRoute(g), n = C.length + Math.floor(g.t / 120) * 2;
   for (let i = 0; i < n; i++) {
     const z = spawnZombie(g, 0, 0, g.t > 200 && i % 4 === 0 ? 'fast' : 'basic');
-    z.conga = true; z.debug = true; z.state = 'active';
-    const off = i * 30 + 40, wob = (i % 2 ? 1 : -1) * 6;
-    if (horiz) { z.x = dir > 0 ? -off : A.width + off; z.y = clamp(p.y + rand(-60, 60), 40, A.height - 40) + wob; z.cvx = dir * C.speed; z.cvy = 0; }
-    else { z.y = dir > 0 ? -off : A.height + off; z.x = clamp(p.x + rand(-60, 60), 40, A.width - 40) + wob; z.cvy = dir * C.speed; z.cvx = 0; }
-    z.ci = i;
+    z.conga = true; z.debug = true; z.state = 'active'; z.ci = i; z.route = route; z.ct = 0; z.cs = -i * C.gap;
+    congaPlace(g, z, 0);
   }
   banner(g, 'CONGA LINE INCOMING!', '#ff8cf0', 3); sfx(g, 'conga'); introduce(g, 'conga');
   for (const z of g.zombies) if (z.conga && z.ci === 0) say(g, z.x, z.y, 'da da da da da da DA!', '#ff8cf0');
 }
-// conga zombies just march in a straight line, wiggling, and leave the arena
+function congaPlace(g, z) {
+  const R = z.route, f = z.cs / 10, i = clamp(Math.floor(f), 0, R.length - 2), a = R[i], b = R[i + 1], u = f - i, dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1;
+  const w = Math.sin(g.t * 8 + z.ci) * 5;                // shimmy
+  z.x = a.x + dx * u - dy / d * w; z.y = a.y + dy * u + dx / d * w;
+  z.face = Math.atan2(dy, dx) + Math.sin(g.t * 10 + z.ci) * 0.4;
+}
+// Stunned dancers drop back, then hurry to catch up with their place in the line
 function updateConga(g, z, dt) {
-  const A = CONFIG.arena, sp = Math.hypot(z.cvx, z.cvy) || 1, ux = z.cvx / sp, uy = z.cvy / sp;
-  z.ct = (z.ct || 0) + dt;
-  if (pointBlocked(g, z.x + ux * (z.r + 10), z.y + uy * (z.r + 10))) {   // dance around trees and gifts
-    if (!z.side) z.side = Math.random() < 0.5 ? 1 : -1;
-    z.x += -uy * z.side * sp * dt; z.y += ux * z.side * sp * dt;
-  } else {
-    z.x += z.cvx * dt; z.y += z.cvy * dt;
-    const w = Math.sin(g.t * 8 + z.ci) * 30 * dt; z.x += -uy * w; z.y += ux * w;
-  }
-  if (z.ct > 45) z.dead = true;
-  z.face = Math.atan2(z.cvy, z.cvx) + Math.sin(g.t * 10 + z.ci) * 0.4;
-  if (z.x < -1400 || z.y < -1400 || z.x > A.width + 1400 || z.y > A.height + 1400) z.dead = true;
-  else if ((z.cvx > 0 && z.x > A.width + 60) || (z.cvx < 0 && z.x < -60) || (z.cvy > 0 && z.y > A.height + 60) || (z.cvy < 0 && z.y < -60)) z.dead = true;
+  const C = CONFIG.vs.conga; if (!z.route) { z.dead = true; return; }
+  z.ct += dt;
+  if (z.t0 === undefined) z.t0 = g.t;
+  z.cs = Math.min((g.t - z.t0) * C.speed - z.ci * C.gap, z.cs + C.speed * 1.6 * dt);
+  if (z.cs >= (z.route.length - 1) * 10) { z.dead = true; return; }
+  congaPlace(g, z); resolve(g, z);
 }
 
 // ---------------------------------------------------------------- weapons ----

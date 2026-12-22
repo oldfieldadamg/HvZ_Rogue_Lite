@@ -20,11 +20,11 @@ Read this first, then README.md (Versions table and per-version notes) and chang
 - index.html loads plain global scripts, in this order: config, storage, meta, settings, audio, input, game, ai, stages, vs, bosses, scenarios, run, cutscene, zdtm, sprites, blasters, vsdraw, bossdraw, stagedraw, render, rundraw, menus, changelog, qr, dev, main.
 - sw.js `FILES` mirrors that list. Add new files to both.
 - config.js holds almost all numbers. main.js has the frame loop and `act(id)` for every button.
-- Tests run in Node:
-  - `node tests/v10.js` (78)
+- Tests run in Node. **All three at once, split across CPU cores: `node tests/all.js`** (about 2 min; `node tests/all.js v10` runs one suite, about 40 s):
+  - `node tests/v10.js` (88)
   - `node tests/v11.js` (56, about 2 min)
   - `node tests/sim.js` (125, about 2.5 min)
-  - Known flaky tests (they pass on rerun): "Krampus grabs them", "ally reloads", the rescue bot.
+  - Known flaky tests (they pass on rerun): "Krampus grabs them", "ally reloads", the rescue bot, "FORM VOLTRON pulls the squad" (1 in 40 on V16 too), "The Demon's tag possesses" (seen once in 300+).
 - Browser preview: `.claude/launch.json` config "hvz" (port 8137). `window.__hvz` exposes game, act, begin and others. The service worker caches hard: unregister it and clear caches before testing.
 
 ## Release rule (every version)
@@ -36,9 +36,9 @@ Read this first, then README.md (Versions table and per-version notes) and chang
 ## Still open
 - **Firebase rule:** in the console, the `scores` .validate caps `sec` at 3600. It must be raised to 1000000 (EVENT.md already shows that). Campaign and V16 Classic points go in `sec`. Not yet confirmed done.
 - **QR codes:** the built-in generator (qr.js) has never been scanned on a real phone. Ask the user to confirm.
-- **Projector QR without a seed:** offered to show the regular-game QR on plain `?board`; not built.
 - **Firebase test records:** two 0-point "Anonymous" records (`scores/-P95v9GAA81LZ89x_OyV`, `runs/-P95v9JqxY0eWRQbX17L`). Delete only on an explicit yes.
-- **Deferred:** the conga line snaking and bobbing; Hold the Line cover tuning.
+- **Wave zombies are uncapped (user's call, changes difficulty):** mission and boss waves skip the population limit and keep respawning, so Hold the Line can pass 120 zombies and Signal Fires 175. V17 made that much cheaper, but did not cap it.
+- **Slowdown not yet confirmed on a real phone.** V17 numbers are from Node and a desktop browser.
 - **Voice line sheet:** https://docs.google.com/spreadsheets/d/1aiCDgOATXuzgtuYMzD1bfVqU7D23faTStJC4XvGgIgg. Import New/Change/Cut rows in a future build.
 
 ## Efficient iteration (save tokens, still test properly)
@@ -58,7 +58,7 @@ Read this first, then README.md (Versions table and per-version notes) and chang
    - `node tests/sim.js` (about 2.5 min): combat, zombies, bosses, KrampuZ, allies, upgrades, classic flow.
    - `node tests/v11.js` (about 2 min): campaign stages, missions (scenarios.js), ZTDM, sweeps, rage quit or continue.
    - Run them in the background (or in parallel) while doing other work.
-3. **Release (once per version):** all three suites. A known-flaky failure gets one rerun, not an investigation.
+3. **Release (once per version):** all three suites (`node tests/all.js`). A known-flaky failure gets one rerun, not an investigation.
 4. **One browser check, only for UI or layout changes:**
    - Start preview "hvz", clear the service worker and caches, then drive it with `window.__hvz.act(...)` in a single javascript_tool call that returns a JSON summary.
    - Take a screenshot only if the layout itself is what changed.

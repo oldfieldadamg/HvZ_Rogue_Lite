@@ -159,7 +159,7 @@ function sapperBrain(g, z, def, dt, scale) {
   const ext = circ ? o.r : Math.abs(ux) * o.w / 2 + Math.abs(uy) * o.h / 2;
   const ax = cx + ux * (ext + z.r + 5), ay = cy + uy * (ext + z.r + 5), d = Math.hypot(ax - z.x, ay - z.y);
   const want = Math.atan2(cy - z.y, cx - z.x);
-  if (d > 16 && z.sapT <= 0) { const dir = steerDir(g, z, { x: ax, y: ay }); const sp = z.speed * scale; return { vx: dir.x * sp, vy: dir.y * sp, want: Math.atan2(dir.y, dir.x) }; }
+  if (d > 16 && z.sapT <= 0) { const dir = steerDir(g, z, { x: ax, y: ay, spot: 1 }); const sp = z.speed * scale; return { vx: dir.x * sp, vy: dir.y * sp, want: Math.atan2(dir.y, dir.x) }; }
   z.sapT += dt; z.wiggle += dt * 20;
   if (z.sapT >= def.sapSec) {                          // cover torn down
     g.obstacles.splice(g.obstacles.indexOf(o), 1); g.nav = buildNav(g.obstacles); g.fields.clear();
@@ -410,11 +410,11 @@ function updateHumans(g, dt) {
         if (!blockedAt(g, nx, ny)) { h.x = nx; h.y = ny; } else { vx = (sx - h.x) / sd; vy = (sy - h.y) / sd; sprint = true; }
       }
     } else if (needT && !(best && d < 70)) {                  // protect the stunned: run over and touch them
-      const nd = Math.hypot(needT.x - h.x, needT.y - h.y) || 1;
-      vx = (needT.x - h.x) / nd; vy = (needT.y - h.y) / nd; sprint = true;
+      const q = steerDir(g, h, needT);                 // V17: squad-mates walk AROUND fences and cars (they used to push straight into them)
+      vx = q.x; vy = q.y; sprint = true;
     } else if (h.rogue && !(best && d < 100)) {        // wandered off on their own
       const rx = h.rogue.x - h.x, ry = h.rogue.y - h.y, rd = Math.hypot(rx, ry);
-      if (rd > 20) { vx = rx / rd; vy = ry / rd; sprint = rd > 200; }
+      if (rd > 20) { const q = steerDir(g, h, h.rogue); vx = q.x; vy = q.y; sprint = rd > 200; }
     } else if (best && d < H.fleeRange * PS.flee) {    // kite: back away, but drift toward the group
       let ax = (h.x - best.x) / (d || 1), ay = (h.y - best.y) / (d || 1);
       if (g.phase === 1) {
@@ -436,7 +436,7 @@ function updateHumans(g, dt) {
       const ax = h.rushTo ? h.rushTo.x : vip ? vip.x : p.x, ay = h.rushTo ? h.rushTo.y : vip ? vip.y : p.y, sr = h.rushTo ? 30 : vip ? 85 + (h.slotR % 60) : h.slotR;
       const sx = ax + Math.cos(h.slotA) * sr + h.jx, sy = ay + Math.sin(h.slotA) * sr + h.jy, sd = Math.hypot(sx - h.x, sy - h.y);
       if (h.pauseT > 0 && sd < 110) h.pauseT -= dt;
-      else if (sd > 14) { const k = clamp(sd / 110, 0.22, 1); vx = (sx - h.x) / sd * k; vy = (sy - h.y) / sd * k; sprint = sd > 280; }
+      else if (sd > 14) { const k = clamp(sd / 110, 0.22, 1); const q = sd > 60 && !segClear(g, h.x, h.y, sx, sy, h.r) ? steerDir(g, h, h.rushTo || vip || p) : { x: (sx - h.x) / sd, y: (sy - h.y) / sd }; vx = q.x * k; vy = q.y * k; sprint = sd > 280; }
     } else {                                            // you turned: the survivors huddle and roam
       h.wt -= dt;
       if (h.wt <= 0) { h.wa = rand(0, 6.28); h.wt = rand(1, 3); }

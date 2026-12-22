@@ -10,12 +10,13 @@ A Christmas-themed survivors rogue-lite (Vampire Survivors style) based on Human
 
 ## Versions
 
-Current version: **V16**. In the game, returning players get a **WHAT'S NEW** popup the first time they open a new
-version; the **V16 - WHAT'S NEW** button (top right of the title screen) shows it again, with every older version below.
+Current version: **V17**. In the game, returning players get a **WHAT'S NEW** popup the first time they open a new
+version; the **V17 - WHAT'S NEW** button (top right of the title screen) shows it again, with every older version below.
 
 | Version | Date | Highlights | Details |
 |---|---|---|---|
-| **V16** | 2026-12-18 | Classic scored in points (time + Brains + bosses + win), one random 5:00 mini boss then Zanta, rotation borders fixed, name tip spacing | - |
+| **V17** | 2026-12-22 | Big-horde slowdown fixed, KrampuZ never freezes, squad-mates path around cover, camera slides past the edge, snaking conga line, Hold the Line cover, QR on the plain projector board | [V17](#v17-smoother-nights-krampuz-fixed) |
+| V16 | 2026-12-18 | Classic scored in points (time + Brains + bosses + win), one random 5:00 mini boss then Zanta, rotation borders fixed, name tip spacing | - |
 | V15 | 2026-12-18 | Z13 EVENT seeds (short checked codes, no upgrades, allowed characters), event link + QR, Z13 EVENT leaderboard, best score per player on every board, boss by 5:00 | [V15](#v15-z13-event-seeds) |
 | V14 | 2026-12-18 | Event seeds + dev seed editor, KrampuZ + sock-bomb rescue, Hold the Line 3 zones, Super BCAR / Double Tap / Extendos, escort ring, ZTDM countdown lock + chatter, boomers leave, player name, Settings dev-only, dev gear tab | [V14](#v14-krampuz-hold-the-line-zones-new-blaster-mods) |
 | V13 | 2026-12-18 | Music decoupled from the game, Proton Pack + MOAB auto-aim, CAMPAIGN leaderboard tab with the current version, Campaign wording, dev: spawn every unit + SANDBOX | [V13](#v13-music-on-its-own-auto-aim-big-guns) |
@@ -38,7 +39,7 @@ version; the **V16 - WHAT'S NEW** button (top right of the title screen) shows i
 1. Add an entry to the top of `CHANGELOG` in `changelog.js` (player-facing, short bullets).
 2. Bump `CONFIG.version` in `config.js` (this is what triggers the popup) and `CACHE` in `sw.js` (so phones fetch the new files).
 3. Add a row to the table above and a `## Vxx` section below.
-4. Run `node tests/sim.js` and `node tests/v10.js`, then push to `main`.
+4. Run `node tests/all.js` (all three suites, split across CPU cores, about 2 minutes), then push to `main`.
 
 ## Play
 
@@ -226,6 +227,17 @@ Push to GitHub, then Settings -> Pages -> "Deploy from a branch" -> `main` / roo
 - **Run stats**: every finished run sends anonymous numbers (no name) to the database's `runs` list:
   stage, mode, character, survival time, what turned you, level-up picks, special, phone or not, FPS.
   Open **`stats.html`** to see what is killing people and which picks work. Needs the `runs` rule (EVENT.md).
+
+## V17: smoother nights, KrampuZ fixed
+
+- **Slowdown:** every zombie now has the same set of fields from birth (`zombieObj` in game.js), so browsers run the horde code much faster. Darts are drawn in batches, small repeating sounds are capped, and made-up path targets share a cached route. New per-zombie field? Add it to `zombieObj`.
+- **No more slow motion:** a slow frame is caught up in up to 3 steps. The slow-phone detector averages frame time, and low effects also lowers the resolution.
+- **KrampuZ** always exits past the map edge, finishes the job if you turn, and a dart sweep frees his victim. He never takes the VIP or the trapped squad-mate. He has an off-screen arrow and a minimap dot.
+- **Squad-mates** use pathfinding when something is in the way.
+- **Camera** slides `CONFIG.visual.edgePad` past the map edge.
+- **Conga line:** one line that snakes around the map once (`CONFIG.vs.conga`: gap, snake, snakeLen).
+- **Hold the Line:** cover is evenly spread with gaps you can always walk through (`coverGap`).
+- **Projector:** plain `?board` shows a QR code for the regular game.
 
 ## V15: Z13 EVENT seeds
 

@@ -258,7 +258,7 @@ function zdtmUpdateHumans(g, dt) {
       if (g.phase === 1 && p.team !== h.team) enemies.push(p);
       let tx = h.team === 'red' ? A.width - 300 : 300, ty = A.height / 2 + h.lane;
       if (enemies.length) { let cx = 0, cy = 0; for (const o of enemies) { cx += o.x; cy += o.y; } tx = cx / enemies.length; ty = cy / enemies.length + h.lane * 0.4; }
-      const sd = steerDir(g, h, { x: tx, y: ty }); vx = sd.x * 0.75; vy = sd.y * 0.75;
+      const sd = steerDir(g, h, { x: clamp(tx, 40, A.width - 40), y: clamp(ty, 40, A.height - 40), spot: 1 }); vx = sd.x * 0.75; vy = sd.y * 0.75;
     }
     if (sprint && h.stam > 0.08) { h.stam = Math.max(0, (h.stam || 1) - dt * 0.32); h.sprint = true; } else { h.stam = Math.min(1, (h.stam === undefined ? 1 : h.stam) + dt * 0.22); h.sprint = false; }
     const l = Math.hypot(vx, vy); if (l > 1) { vx /= l; vy /= l; }

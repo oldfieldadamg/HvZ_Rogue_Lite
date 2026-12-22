@@ -272,10 +272,10 @@ function buildField(nav, x, y) {
 }
 
 function getField(g, target) {
-  let f = g.fields.get(target);
-  const cell = navCell(g.nav, target.x, target.y);
+  const cell = navCell(g.nav, target.x, target.y), key = target.spot ? cell : target;   // V17: a made-up spot is shared by map cell, not rebuilt every frame
+  let f = g.fields.get(key);
   if ((!f || (f.cell !== cell && g.t - f.t > 0.35) || g.t - f.t > 1.2) && g.navBudget > 0) {
-    g.navBudget--; f = { dist: buildField(g.nav, target.x, target.y), cell, t: g.t, used: g.t }; g.fields.set(target, f);
+    g.navBudget--; f = { dist: buildField(g.nav, target.x, target.y), cell, t: g.t, used: g.t }; g.fields.set(key, f);
   }
   if (f) f.used = g.t;
   return f || null;
@@ -380,6 +380,12 @@ function rollType(g, self) {
   return pickWeighted(w);
 }
 
+// V17: every zombie is born with every field it will ever use, in the same order. Browsers run code over same-shaped
+// objects several times faster; adding fields later (in a different order per zombie) was the big late-game slowdown.
+// New per-zombie field? Add it here too, as undefined.
+function zombieObj(x, y) {
+  return { x, y, face: rand(0, 6.28), wa: rand(0, 6.28), wt: rand(0.5, 2), idle: false, ox: 0, oy: 0, type: undefined, r: undefined, hp: undefined, maxHp: undefined, speed: undefined, reach: undefined, shield: undefined, state: undefined, rest: undefined, gone: undefined, stun: undefined, stunImmune: undefined, flash: undefined, caneT: undefined, dead: undefined, plantT: undefined, outT: undefined, swing: undefined, boomT: undefined, wiggle: undefined, spitCd: undefined, wind: undefined, lurk: undefined, tucked: undefined, burstT: undefined, swipeT: undefined, sapO: undefined, sapT: undefined, noTag: undefined, flags: undefined, escN: undefined, pers: undefined, last: undefined, brainT: undefined, lcd: undefined, px: undefined, py: undefined, pside: undefined, mode: undefined, modeT: undefined, target: undefined, lurkCd: undefined, escort: undefined, escIdx: undefined, slot: undefined, gagT: undefined, hidden: undefined, seenT: undefined, boomer: undefined, circleT: undefined, orbA: undefined, bcd: undefined, lw: undefined, lgx: undefined, lgy: undefined, lt: undefined, ls: undefined, col: undefined, side: undefined, shoutT: undefined, tauntAt: undefined, stag: undefined, flagAt: undefined, debug: undefined, name: undefined, turned: undefined, tauntT: undefined, frozen: undefined, slowT: undefined, zchk: undefined, team: undefined, hunter: undefined, elite: undefined, conga: undefined, route: undefined, ct: undefined, cs: undefined, ci: undefined, t0: undefined, bobbing: undefined, lx: undefined, ly: undefined, wp: undefined, lx0: undefined, ly0: undefined, fa: undefined, moving: undefined };
+}
 function initZombie(z, type) {
   const def = CONFIG.zombies.types[type];
   z.type = type; z.r = def.radius; z.hp = def.hp; z.maxHp = def.hp; z.speed = def.speed;
@@ -392,7 +398,7 @@ function initZombie(z, type) {
 
 function spawnZombie(g, minD, maxD, type) {
   const Z = CONFIG.zombies;
-  const z = { x: 0, y: 0, face: rand(0, 6.28), wa: rand(0, 6.28), wt: rand(0.5, 2), idle: false, ox: 0, oy: 0 };
+  const z = zombieObj(0, 0);
   initZombie(z, type || rollType(g, null));
   const pos = freeSpot(g, g.p.x, g.p.y, minD == null ? Z.spawnMinDist : minD, maxD == null ? Z.spawnMaxDist : maxD, z.r);
   z.x = pos.x; z.y = pos.y;
@@ -783,21 +789,21 @@ function updateZombies(g, dt) {
     z.x += vx * dt; z.y += vy * dt;
   }
   // separation so the horde doesn't collapse into one dot
-  const zs = g.zombies, n = zs.length;
-  for (let i = 0; i < n; i++) {
-    const a = zs[i]; if (a.dead || a.state === 'out' || a.state === 'circling') continue;
-    for (let j = i + 1; j < n; j++) {
-      const b = zs[j]; if (b.dead || b.state === 'out' || b.state === 'circling') continue;
-      const dx = b.x - a.x, dy = b.y - a.y, min = (a.r + b.r) * 0.9;
-      if (dx > min || dx < -min || dy > min || dy < -min) continue;
-      const d2 = dx * dx + dy * dy;
-      if (d2 >= min * min || d2 === 0) continue;
-      const d = Math.sqrt(d2), push = (min - d) * 0.5 / d;
-      if (a.state === 'planted') { b.x += dx * push * 2; b.y += dy * push * 2; }
-      else if (b.state === 'planted') { a.x -= dx * push * 2; a.y -= dy * push * 2; }
-      else { a.x -= dx * push; a.y -= dy * push; b.x += dx * push; b.y += dy * push; }
-    }
+  // V17: worked out on plain number arrays, then written back (same result, much cheaper with a big horde)
+  const L = []; for (const z of g.zombies) if (!z.dead && z.state !== 'out' && z.state !== 'circling') L.push(z);
+  const n = L.length, X = new Float64Array(n), Y = new Float64Array(n), R = new Float64Array(n), PL = new Uint8Array(n);
+  for (let i = 0; i < n; i++) { const z = L[i]; X[i] = z.x; Y[i] = z.y; R[i] = z.r; PL[i] = z.state === 'planted' ? 1 : 0; }
+  for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+    const dx = X[j] - X[i], dy = Y[j] - Y[i], min = (R[i] + R[j]) * 0.9;
+    if (dx > min || dx < -min || dy > min || dy < -min) continue;
+    const d2 = dx * dx + dy * dy;
+    if (d2 >= min * min || d2 === 0) continue;
+    const d = Math.sqrt(d2), push = (min - d) * 0.5 / d;
+    if (PL[i]) { X[j] += dx * push * 2; Y[j] += dy * push * 2; }
+    else if (PL[j]) { X[i] -= dx * push * 2; Y[i] -= dy * push * 2; }
+    else { X[i] -= dx * push; Y[i] -= dy * push; X[j] += dx * push; Y[j] += dy * push; }
   }
+  for (let i = 0; i < n; i++) { L[i].x = X[i]; L[i].y = Y[i]; }
   for (const z of g.zombies) if (!z.dead) resolve(g, z);
 }
 
@@ -1607,7 +1613,7 @@ function tagHuman(g, h, byPlayer) {
 
 function convertHuman(g, h) {
   h.dead = true;
-  const z = { x: h.x, y: h.y, face: rand(0, 6.28), wa: rand(0, 6.28), wt: rand(0.5, 2), idle: false, ox: 0, oy: 0 };
+  const z = zombieObj(h.x, h.y);
   initZombie(z, rollType(g, null));
   g.zombies.push(z); g.converts++;
   if (h.name) {                                      // a squad-mate keeps their name as a zombie, and holds a grudge
@@ -1773,7 +1779,7 @@ function updateGame(g, dt, inp) {
   updateZombies(g, dt);
   updateZanta(g, dt);
   updateTurned(g, dt);
-  if (typeof updateBosses === 'function') { updateBosses(g, dt); if (g.phase === 1 && !g.zdtm) updateKrampus(g, dt); }
+  if (typeof updateBosses === 'function') { updateBosses(g, dt); if (!g.zdtm && (g.phase === 1 || g.krampus)) updateKrampus(g, dt); }   // V17: once he is here he finishes the job, even if you turned
   if (g.zdtm && typeof zdtmUpdateHumans === 'function') zdtmUpdateHumans(g, dt); else updateHumans(g, dt);
   updateNoises(g, dt);
   if (typeof updateStage === 'function') updateStage(g, dt);

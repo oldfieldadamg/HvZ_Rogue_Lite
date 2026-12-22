@@ -27,7 +27,8 @@ function step(g, sec, inp, keep) {
 const wander = (i) => ({ ...idle, mx: Math.cos(i / 90), my: Math.sin(i / 70), sprint: i % 300 < 60 });
 const C = run('CONFIG');
 const base = (char, mode) => { const r = run('defaultRun()'); r.mode = mode || 'normal'; r.char = char || 'survivor'; const ch = C.meta.characters.find((c) => c.id === r.char); r.special = ch.special; r.mods = Object.assign({}, r.mods, ch.mods || {}); r.start = Object.assign({}, r.start, ch.start || {}); return r; };
-const safe = (name, fn) => { try { fn(); } catch (e) { check(name + ' (no exception)', false, e.stack.split('\n').slice(0, 4).join(' | ')); } };
+const [SI, SN] = (process.env.SHARD || '0/1').split('/').map(Number); let partN = 0; const part = () => partN++ % SN === SI;   // tests/all.js runs a suite in parallel parts
+const safe = (name, fn) => { if (!part()) return; try { fn(); } catch (e) { check(name + ' (no exception)', false, e.stack.split('\n').slice(0, 4).join(' | ')); } };
 
 // ---- Z Creds from the sweep ----
 safe('creds', () => {
@@ -189,6 +190,68 @@ safe('krampus cutscene', () => {
   g.krampus = null; run('summonKrampus')(g);
   check('second Krampus: no cutscene', !g.cut);
 });
+// V17: KrampuZ always leaves the map, even with you on his heels, and never leaves a victim stuck in the sack
+safe('krampus never gets stuck', () => {
+  const setup = (x, y) => {
+    const g = run('newGame')(run('defaultRun()')); g.cut = null; g.mode = 'playing'; g.zombies = []; g.krampusN = 1; g.krampusAt = 1e9; g.p.invuln = 1e9;
+    const v = g.humans[0]; v.x = x; v.y = y; g.p.x = Math.min(3170, x + 200); g.p.y = y;
+    g.krampus = { big: true, boss: 'krampus', name: 'KRAMPUZ', x: x + 10, y, r: 24, hp: 1, maxHp: 1, stun: 0, flash: 0, act: 'hunt', victim: v, sayT: 0, face: 0 };
+    return { g, v };
+  };
+  let stuck = 0, n = 0, quick = 0; const uk = run('updateKrampus');
+  for (let x = 300; x < 3200; x += 650) for (let y = 250; y < 2000; y += 500) {
+    const { g } = setup(x, y), k = g.krampus, p = g.p; n++;
+    let i = 0;
+    for (; i < 60 * 40 && g.krampus; i++) {
+      uk(g, 1 / 60);
+      const d = Math.hypot(k.x - p.x, k.y - p.y) || 1; if (d > 40) { p.x += (k.x - p.x) / d * 190 / 60; p.y += (k.y - p.y) / d * 190 / 60; }
+    }
+    if (g.krampus) stuck++; else if (i < 60 * 4) quick++;
+  }
+  check('KrampuZ always leaves the map while you chase him', stuck === 0, stuck + '/' + n + ' stuck');
+  check('...and you get a fair chance to save them (4s or more)', quick === 0, quick + '/' + n + ' too quick');
+  const a = setup(1600, 1000); step(a.g, 0.2); const carried = a.v.state === 'snatched';
+  a.g.phase = 2; a.g.p.hp = 1e9; for (let i = 0; i < 60 * 40 && a.g.krampus; i++) step(a.g, 1 / 60);
+  check('he finishes the job after you turn (nobody is left in the sack)', carried && !a.g.krampus && a.v.state !== 'snatched', [carried, !!a.g.krampus, a.v.state].join(' '));
+  const b = setup(1600, 1000); b.g.krampus = null; for (const h of b.g.humans) h.vip = true; b.v.vip = false; b.g.humans[1].trapped = true;
+  const kk = run('summonKrampus')(b.g); check('KrampuZ never takes the VIP or the trapped mate', kk && kk.victim === b.v);
+  run('Run').start(base('survivor')); run('Run').s.idx = 1; const g3 = run('Run').makeGame(); g3.cut = null; const v3 = g3.humans[0];
+  v3.state = 'snatched'; v3.krampused = true; g3.krampus = { x: 10, y: 10, r: 24, act: 'carry', victim: v3 };
+  run('startSweep')(g3, false);
+  check('a dart sweep frees whoever was in the sack', v3.state === 'active' && !v3.krampused, v3.state);
+});
+// V17: the conga line is one line that snakes round the map
+safe('conga snake', () => {
+  const g = run('newGame()'); g.t = 100; g.p.invuln = 1e9; g.p.eff.cloak = 1e9; g.congaT = 1e9; g.krampusAt = 1e9; run('startConga')(g);
+  const line = g.zombies.filter((z) => z.conga), lead = line.find((z) => z.ci === 0), quad = new Set(); let turn = 0, last = null, jump = 0, gapBad = 0, inside = 0, frames = 0; const uc = run('updateConga');
+  for (let i = 0; i < 60 * 70 && line.some((z) => !z.dead); i++) {
+    const px = lead.x, py = lead.y; for (const z of line) if (!z.dead) uc(g, z, 1 / 60); g.t += 1 / 60;
+    if (lead.dead) continue;
+    frames++; quad.add((lead.x < 1600 ? 0 : 1) + (lead.y < 1000 ? 0 : 2));
+    const mv = Math.hypot(lead.x - px, lead.y - py); if (i && mv > 12) jump++;
+    const h = Math.atan2(lead.y - py, lead.x - px); if (last !== null) turn += Math.abs(Math.atan2(Math.sin(h - last), Math.cos(h - last))); last = h;
+    for (let k = 1; k < 6; k++) if (Math.hypot(line[k].x - line[k - 1].x, line[k].y - line[k - 1].y) > 75) gapBad++;
+    if (g.obstacles.some((o) => o.shape === 'circle' && Math.hypot(lead.x - o.x, lead.y - o.y) < o.r)) inside++;
+  }
+  check('the conga line snakes round the whole map', quad.size === 4 && turn > 6.28, quad.size + ' quarters, turned ' + turn.toFixed(1));
+  check('...as one line, without jumping', gapBad < frames * 0.05 && jump < frames * 0.02, 'gaps ' + gapBad + ', jumps ' + jump + ' of ' + frames);
+  check('...never through a tree, and it leaves', inside === 0 && line.every((z) => z.dead), inside);
+});
+// V17: Hold the Line cover never walls a zone in
+safe('hold cover', () => {
+  const blocked = run('blockedAt'); let bad = 0, few = 0, n = 0;
+  for (let i = 0; i < 12; i++) {
+    run('Run').start(base('survivor')); run('Run').s.idx = 2; const g = run('Run').makeGame(); g.scn = null; run('scnStart')(g, 'hold');
+    for (const z of g.scn.zones) {
+      n++; let open = 0;                             // walk out from the middle in 24 directions
+      for (let k = 0; k < 24; k++) { const a = k / 24 * 6.283; let ok = true; for (let d = 0; d < 230 && ok; d += 8) if (blocked(g, z.x + Math.cos(a) * d, z.y + Math.sin(a) * d, 16)) ok = false; if (ok) open++; }
+      if (open < 5) bad++;
+      if (g.obstacles.filter((o) => Math.hypot(o.bx + o.bw / 2 - z.x, o.by + o.bh / 2 - z.y) < z.r + 90).length < 3) few++;
+    }
+  }
+  check('Hold the Line zones always have ways in and out', bad === 0, bad + '/' + n + ' closed in');
+  check('...and at least 3 pieces of cover', few === 0, few + '/' + n + ' bare');
+});
 safe('long', () => {
   for (const idx of [1, 2, 3]) {
     run('Run').start(base('survivor')); run('Run').s.idx = idx;
@@ -207,4 +270,4 @@ safe('zdtm standalone', () => {
   check('standalone ZTDM round plays 2 min', true, g.mode + ' red ' + g.humans.filter((h) => h.team === 'red').length + ' blue ' + g.humans.filter((h) => h.team === 'blue').length + ' z ' + g.zombies.length);
 });
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
-process.exit(fail ? 1 : 0);
+process.exitCode = fail ? 1 : 0;   // (not process.exit: that can cut off the output)

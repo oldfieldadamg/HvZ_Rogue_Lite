@@ -27,7 +27,8 @@ function step(g, sec, inp, keep) {
 const wander = (i) => ({ ...idle, mx: Math.cos(i / 90), my: Math.sin(i / 70), sprint: i % 300 < 60 });
 const C = run('CONFIG');
 const base = (char, mode) => { const r = run('defaultRun()'); r.mode = mode || 'normal'; r.char = char || 'survivor'; const ch = C.meta.characters.find((c) => c.id === r.char); r.special = ch.special; r.mods = Object.assign({}, r.mods, ch.mods || {}); r.start = Object.assign({}, r.start, ch.start || {}); return r; };
-const safe = (name, fn) => { try { fn(); } catch (e) { check(name + ' (no exception)', false, e.stack.split('\n').slice(0, 4).join(' | ')); } };
+const [SI, SN] = (process.env.SHARD || '0/1').split('/').map(Number); let partN = 0; const part = () => partN++ % SN === SI;   // tests/all.js runs a suite in parallel parts
+const safe = (name, fn) => { if (!part()) return; try { fn(); } catch (e) { check(name + ' (no exception)', false, e.stack.split('\n').slice(0, 4).join(' | ')); } };
 
 
 // a bot that walks to the objective marker and stands there
@@ -171,4 +172,4 @@ safe('exclusive', () => {
 });
 
 console.log(pass + ' passed, ' + fail + ' failed');
-process.exit(fail ? 1 : 0);
+process.exitCode = fail ? 1 : 0;   // (not process.exit: that can cut off the output)

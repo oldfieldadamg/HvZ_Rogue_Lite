@@ -118,7 +118,7 @@ const QR = {
   draw(ctx, text, cx, cy, w) {
     if (this._t !== text) { this._t = text; this._m = this.make(text); }
     const M = this._m; if (!M) return;
-    const n = M.length + 8, k = w / n, x0 = cx - w / 2, y0 = cy - w / 2;
+    const n = M.length + 8, k = Math.max(1, Math.floor(w / n)); w = k * n; const x0 = Math.round(cx - w / 2), y0 = Math.round(cy - w / 2);   // whole-pixel squares scan best
     ctx.fillStyle = '#fff'; ctx.fillRect(x0, y0, w, w); ctx.fillStyle = '#000';
     for (let y = 0; y < M.length; y++) for (let x = 0; x < M.length; x++) if (M[y][x]) ctx.fillRect(Math.floor(x0 + (x + 4) * k), Math.floor(y0 + (y + 4) * k), Math.ceil(k), Math.ceil(k));
   },

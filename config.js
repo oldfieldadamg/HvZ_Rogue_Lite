@@ -214,7 +214,7 @@ const CONFIG = {
     lamps: { count: 14, hp: 1, respawnSec: 25,
              drops: { cocoa: 3, magnet: 1.4, freeze: 1.1, miracle: 0.5, coins: 3, gem: 3 } },
     pickups: { cocoaSpeedSec: 4, freezeSec: 5, miracleRadius: 700, coinBag: 15 },
-    conga: { firstSec: 130, everySec: [95, 140], length: 18, speed: 170 },
+    conga: { firstSec: 130, everySec: [95, 140], length: 18, speed: 170, gap: 32, snake: 70, snakeLen: 620 },   // snake: how far it weaves, over how long a stretch
   },
 
   // Zombies mutter. Lines are picked by what the zombie is doing. Add your club's inside jokes here.
@@ -340,7 +340,7 @@ const CONFIG = {
     supply:  { name: 'Supply Run', crates: 4, slow: 0.75, goal: 'Carry 4 supply crates back to base' },
     rescue:  { name: 'Rescue', breakSec: 6, goal: 'Break the barricade around your trapped squad-mate' },
     escort:  { name: 'Escort', followR: 230, speed: 46, dist: 1700, goal: 'Walk the VIP to safety - they only move while you are close' },
-    hold:    { name: 'Hold the Line', zones: 3, needSec: 45, cover: 6, ringR: 150, waveEvery: 12, waveN: 6, goal: 'Hold 3 zones in a row, 45 seconds each (the clock only runs inside the ring)' },
+    hold:    { name: 'Hold the Line', zones: 3, needSec: 45, cover: 6, coverGap: 44, ringR: 150, waveEvery: 12, waveN: 6, goal: 'Hold 3 zones in a row, 45 seconds each (the clock only runs inside the ring)' },
     extract: { name: 'Extraction', sec: 240, goal: 'Reach the van before time runs out' },
     fires:   { name: 'Signal Fires', n: 3, holdSec: 5, waveN: 10, goal: 'Light 3 flares - stand still next to each one' },
   },
@@ -396,6 +396,7 @@ const CONFIG = {
     footprints: true,      // footprints in the snow
     low: 0,                // low effects: no snowfall/footprints, fewer particles. Switches on by itself if a phone struggles (autoLowFps).
     autoLowFps: 38,
+    edgePad: 110,          // how far the view slides past the map edge
   },
   haptics: { on: 1 },      // phone vibration on tags, socks, specials (Android; iPhone browsers don't support it)
 
@@ -536,7 +537,7 @@ const CONFIG = {
     joinUrl: 'oldfieldadamg.github.io/HvZ_Rogue_Lite',           // e.g. 'yourname.github.io/hvz' (blank = this page's address)
   },
 
-  version: 'V16',
+  version: 'V17',
 
   leaderboard: {
     stats: 1,               // also send anonymous run stats (no name) to <remoteUrl>/runs, for balancing: see ?stats

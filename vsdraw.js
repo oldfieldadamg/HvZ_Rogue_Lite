@@ -182,13 +182,14 @@ function drawInventory(ctx, g, x, y) {
 function drawChestArrows(ctx, g) {
   const targets = g.chests.map((c) => [c.x, c.y, '#ffd166']);
   for (const z of g.zombies) if (z.elite) targets.push([z.x, z.y, '#ffb36b']);
-  for (const [x, y, col] of targets) {
+  if (g.krampus && g.krampus.act === 'carry') targets.push([g.krampus.x, g.krampus.y, '#ff3b3b', 'sock']);   // V17: chase him down
+  for (const [x, y, col, icon] of targets) {
     const sx = (x - UI.camX) * UI.z, sy = (y - UI.camY) * UI.z;
     if (sx > 0 && sy > 0 && sx < UI.w && sy < UI.h) continue;
     const cx = UI.w / 2, cy = UI.h / 2, a = Math.atan2(sy - cy, sx - cx), m = 30 * UI.s;
     const k = Math.min((UI.w / 2 - m) / Math.abs(Math.cos(a) || 1e-6), (UI.h / 2 - m) / Math.abs(Math.sin(a) || 1e-6));
     ctx.save(); ctx.translate(cx + Math.cos(a) * k, cy + Math.sin(a) * k);
-    drawIcon(ctx, 'chest', 0, 0, 18 * UI.s); ctx.rotate(a);
+    drawIcon(ctx, icon || 'chest', 0, 0, 18 * UI.s); ctx.rotate(a);
     ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(20 * UI.s, 0); ctx.lineTo(12 * UI.s, -6 * UI.s); ctx.lineTo(12 * UI.s, 6 * UI.s); ctx.fill(); ctx.restore();
   }
 }
