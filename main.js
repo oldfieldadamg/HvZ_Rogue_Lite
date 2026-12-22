@@ -142,6 +142,8 @@
     navigator.serviceWorker.register('sw.js').catch(() => { /* offline mode unavailable */ });
   }
 
+  // ?3d: the three.js test stage (Classic, Snowy Backyard). Nothing of it is loaded without the link.
+  if (params.has('3d')) { const add = (src, next) => { const s = document.createElement('script'); s.src = src; s.onload = next; document.head.appendChild(s); }; add('lib/three.min.js', () => add('world3d.js', () => { UI.has3d = true; })); }
   let slowT = 0;
   function frame(now) { tick(now); requestAnimationFrame(frame); }
   function tick(now) {
@@ -210,7 +212,7 @@
       if (!paused && !(typeof Dev !== 'undefined' && Dev.open)) {
         const mv = Input.move();
         let aim = null;
-        if (!Input.isTouch && Input.mouse.seen) aim = { x: UI.camX + Input.mouse.x / UI.z, y: UI.camY + Input.mouse.y / UI.z };
+        if (!Input.isTouch && Input.mouse.seen) aim = UI.p3 ? World3D.groundAt(Input.mouse.x, Input.mouse.y) : { x: UI.camX + Input.mouse.x / UI.z, y: UI.camY + Input.mouse.y / UI.z };
         // V17: a slow frame is caught up in up to 3 steps (never more than 0.05s each), so a dip in fps is not slow motion.
         // If the game logic itself is what's slow, don't pile more on.
         const steps = rawDt > 0.05 && (UI.updMs || 0) < 9 ? Math.min(3, Math.ceil(rawDt / 0.05)) : 1, sdt = steps > 1 ? Math.min(rawDt, 0.15) / steps : dt;
@@ -242,7 +244,8 @@
         Music.setIntensity(Math.max(game.J || 0, Math.min(1, near / 14), game.t / 600 * 0.6));
         Music.setBoss(!!(game.zanta || game.bossMusic || (game.story && game.bosses && game.bosses.some((b) => b.stageBoss && !b.dead))) && game.phase === 1);
       }
-      drawWorldPixel(ctx, game);
+      const v3 = UI.has3d && World3D.can(game);
+      if (v3) { ctx.clearRect(0, 0, UI.w, UI.h); World3D.draw(ctx, game); } else { if (UI.p3) World3D.hide(); drawWorldPixel(ctx, game); }
       drawLabels(ctx, game);             // names + speech, sharp, on top of the night lighting
       drawHUD(ctx, game, !Input.isTouch);
       if (game.mode === 'levelup') drawLevelUp(ctx, game);

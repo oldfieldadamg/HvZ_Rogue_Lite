@@ -184,7 +184,7 @@ function drawChestArrows(ctx, g) {
   for (const z of g.zombies) if (z.elite) targets.push([z.x, z.y, '#ffb36b']);
   if (g.krampus && g.krampus.act === 'carry') targets.push([g.krampus.x, g.krampus.y, '#ff3b3b', 'sock']);   // V17: chase him down
   for (const [x, y, col, icon] of targets) {
-    const sx = (x - UI.camX) * UI.z, sy = (y - UI.camY) * UI.z;
+    const [sx, sy] = worldToScreen(x, y);
     if (sx > 0 && sy > 0 && sx < UI.w && sy < UI.h) continue;
     const cx = UI.w / 2, cy = UI.h / 2, a = Math.atan2(sy - cy, sx - cx), m = 30 * UI.s;
     const k = Math.min((UI.w / 2 - m) / Math.abs(Math.cos(a) || 1e-6), (UI.h / 2 - m) / Math.abs(Math.sin(a) || 1e-6));

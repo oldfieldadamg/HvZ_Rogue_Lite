@@ -133,6 +133,7 @@ const BLASTERS = (function () {
   }
   return {
     has: (id) => !!MAPS[id],
+    map: (id) => MAPS[id] && { rows: MAPS[id].rows, gx: MAPS[id].gx, gy: MAPS[id].gy, pal: P },   // for the 3D view
     // (x, y) = hand position, a = aim angle, k = pixel scale, kick = 0..1 recoil
     draw(ctx, id, x, y, a, k, kick, firing) {
       if (!MAPS[id]) return;

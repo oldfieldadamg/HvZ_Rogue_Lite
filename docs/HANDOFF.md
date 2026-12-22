@@ -73,3 +73,12 @@ Read this first, then README.md (Versions table and per-version notes) and chang
 - The user is usage-limited: batch the work, test with the Node suites, do at most one browser check, keep messages short.
 - The user often works over Remote Control. Send screenshots and files with SendUserFile.
 - Give the links after each release.
+
+## three.js test stage (branch `3d-test-stage`, NOT published)
+- Open with `?3d` (Classic, Snowy Backyard only; every other mode keeps the 2D view). Without the link nothing 3D is loaded.
+- `world3d.js` only reads the game object and draws it. `lib/three.min.js` is three.js 0.188, bundled with esbuild from just the parts used (MIT, licence beside it).
+- Hooks: `UI.p3` in `worldToScreen` (bossdraw.js), mouse aim and the draw call (main.js), chest arrows (vsdraw.js); `Sprites.look`, `BLASTERS.map`. If WebGL fails it falls back to 2D.
+- Seen working once at 1280x720 on a desktop: 58 draw calls, about 398k triangles, no console errors.
+- Still to do: phone-size look, big horde / bosses / Zanta / turned-zombie views, mouse aim check, 2D vs 3D frame times, a real phone, `sw.js` (three.min.js and world3d.js are not in FILES, so offline 3D is not guaranteed), a version/changelog decision, then publish.
+- Look notes from the first picture: brighter than the 2D night, light pools near white, people are small on screen.
+- Browser-pane trap: `localhost:8137` kept running an old `blasters.js` even after a forced refetch. Use `127.0.0.1:8137`.

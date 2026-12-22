@@ -153,6 +153,14 @@ const Sprites = (function () {
       const sc = scale || (b.boss === 'gingerbread' && b.gen ? (b.gen === 1 ? 2 : 1.5) : B.scale);
       blit(ctx, get(B.kind, name, flash ? FLASH : B.pal, dir.d, fr), b.x, b.y + (fr ? -2 : 0) - (b.lift || 0), sc, dir.flip, b.r * 1.0);
     },
+    // the plain colours of a character, for the 3D view (kind: h = human, z = zombie, b = boss, zanta)
+    look(kind, id, extra) {
+      if (kind === 'h') return Object.assign({}, HUMAN, CHARS[id] || {});
+      if (kind === 'b') return Object.assign({}, (BOSS[id] || BOSS.zena).pal);
+      if (kind === 'zanta') return Object.assign({}, ZANTA);
+      const def = CONFIG.zombies.types[id], skin = (def && def.color) || '#6fbf4f';
+      return Object.assign({}, ZOMBIE, { z: skin, s: skin }, ZTYPE[id] || {}, extra === 'out' ? OUT : {});
+    },
     // standalone icon for menus
     icon(ctx, charId, x, y, scale) {
       const e = { x, y, r: 10 };
