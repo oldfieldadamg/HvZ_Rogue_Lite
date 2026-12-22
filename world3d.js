@@ -331,7 +331,7 @@ const World3D = (function () {
   function watch(dt) {
     if (C0.visual.low && quality > 0) { quality = 0; applyQuality(); return; }
     if (UI.fps && UI.fps < 45) slow += dt; else slow = Math.max(0, slow - dt * 0.4);
-    if (slow > 3 && quality > 0) { quality--; slow = 0; applyQuality(); try { localStorage.setItem(QKEY, JSON.stringify({ q: quality, t: Date.now() })); } catch (e) { /* private mode */ } }
+    if (slow > 3 && quality > 0) { quality--; slow = 0; applyQuality(); if (UI.fps > 8) try { localStorage.setItem(QKEY, JSON.stringify({ q: quality, t: Date.now() })); } catch (e) { /* private mode */ } }
   }
 
   let frameN = 0, runG = null;
