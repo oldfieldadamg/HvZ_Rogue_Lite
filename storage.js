@@ -39,7 +39,7 @@ const Store = {
       mode: entry.mode === 'upgrades' ? 'upgrades' : 'hardcore',   // two boards: runs with upgrades vs hardcore
       char: entry.char || 'survivor',
       stage: String(entry.stage || 'yard').slice(0, 12),
-      date: Date.now(), v: CONFIG.version,
+      date: Date.now(), v: CONFIG.version, theme: typeof Theme === 'undefined' || Theme.xmas ? 'xmas' : 'normal',
     };
     if (!entry.kind && entry.pts !== undefined) e.pts = Math.round(entry.pts);   // V16: classic ranks by points
     if (entry.kind === 'run' || entry.kind === 'zdtm') {   // V10: runs rank by score
@@ -64,7 +64,7 @@ const Store = {
   // a copy running on this computer (localhost) is a test: it reads the shared board but never writes to it
   isLocalTest() { return typeof location !== 'undefined' && /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) && !/[?&]remote/.test(location.search); },
   send(path, body) {
-    if (!this.hasRemote() || this.isLocalTest() || (typeof Dev !== 'undefined' && Dev.on)) return;   // ?dev games never post
+    if (!this.hasRemote() || this.isLocalTest() || (path !== 'bugs' && typeof Dev !== 'undefined' && Dev.on)) return;   // dev games never post (bug reports still do)
     const d = this.load(); d.outbox = (d.outbox || []).concat([{ path, body }]).slice(-60); this.save(d);
     this.flush();
   },
@@ -78,11 +78,15 @@ const Store = {
       .then((r) => {
         this.flushing = false;
         if (!r.ok && r.status !== 400 && r.status !== 401 && r.status !== 403) return;   // server trouble: try later
-        const d = this.load(); d.outbox = (d.outbox || []).slice(1); this.save(d);   // sent (or refused for good)
+        const d = this.load(); d.outbox = (d.outbox || []).slice(1);                 // sent (or refused for good)
+        if (item.path === 'bugs') { this.bugState = r.ok ? 'sent' : 'held'; if (!r.ok && r.status !== 400) d.bugHeld = (d.bugHeld || []).concat([item]).slice(-3); }   // the server doesn't take reports yet: keep it for the next visit
+        this.save(d);
         this.flush();
       })
       .catch(() => { this.flushing = false; });
   },
+  // Bug reports the server refused earlier get another try each time the game is opened
+  retryBugs() { const d = this.load(); if (!(d.bugHeld || []).length || this.isLocalTest()) return; d.outbox = (d.outbox || []).concat(d.bugHeld).slice(-60); d.bugHeld = []; this.save(d); },
   pending() { return (this.load().outbox || []).length; },
 
   fetchRemote() {

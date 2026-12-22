@@ -9,34 +9,48 @@ const BLASTERS = (function () {
     k: '#14121c', K: '#2a2838', b: '#2e6fd8', B: '#1f4e9e', w: '#eef2f7', W: '#c9d2de', o: '#ff7a1a', O: '#c75a0c',
     g: '#3a9a4a', G: '#2a6e35', s: '#b8c0cc', S: '#7d8794', y: '#ffd21a', Y: '#e8f23a', p: '#2a2340', P: '#45386a',
     c: '#5cf2ff', r: '#c8102e', R: '#8a0a1e', d: '#3b3f46', D: '#2a2d33', h: '#6b4a2a', e: '#d62828', t: '#ffffff',
-    v: '#9a5bd6', V: '#6e3ba3', m: '#1c1c22', a: '#b4b8b0', l: '#6fbcee', n: '#2b36c4', N: '#1b2388',
+    v: '#9a5bd6', V: '#6e3ba3', m: '#1c1c22', a: '#b4b8b0', l: '#6fbcee', T: '#12a9cc', q: '#0b84a3', z: '#b9a4f4', Z: '#9484d6', x: '#5c6d88', n: '#2b36c4', N: '#1b2388',
   };
   // gx, gy = where the hand holds it (grip)
   const MAPS = {
-    // OFD Meowser (ZTDM): little flywheel "broomhandle" pistol - box mag in front of the trigger,
-    // black body, orange top rail and muzzle, round grip raked back.
-    meowser: { gx: 3, gy: 5, rows: [
-      '...kkkkkkkkkkk.....',
-      '..koooooooooooookoo',
-      '..kmmmmmmmmmmmmmkoo',
-      '..kmmkyykmmmmmmk...',
-      '..kmmkyyk.kkkkk....',
-      '.kmmk.kkSk.........',
-      'kmmmk..Sk..........',
-      'kmmk...............',
-      'kkk................'] },
-    // Worker Seagull (ZTDM): purple springer carbine - long body, priming handle on top, stock, orange tip.
-    seagull: { gx: 9, gy: 5, rows: [
-      '.........kkkkkk..............',
-      '........kSSSSSSk.............',
-      'kkkk...kkkkkkkkkkkkkkkkkkkkoo',
-      'kVVvkkkvvvvvvvvvvvvvvvvvvvvoo',
-      'kVvvvvvvvvvVVVVVVVVVVvvvvvkoo',
-      '.kkkvvvkkvvvkkkkkkkkkkkkkkk..',
-      '....kkkkSkvvk................',
-      '.......kSkVVk................',
-      '..........kVVk...............',
-      '..........kkkk...............'] },
+    // OFD Meowser (V19, from the photo): broomhandle pistol - teal frame with the beavertail and square mag well, black
+    // "GO MEOW" top and barrel, white side plate, orange sights, trigger and muzzle, and a clear orange Worker Talon mag.
+    meowser: { gx: 2, gy: 10, s: 0.78, rows: [
+      '......oo...............',
+      '.....kkkkk...kkkk..oo..',
+      '....kkkkkkoookSkSkkkkoo',
+      '...kkkkkkkkkkkkkkkkSkoo',
+      '..kwwwwwwwwwwwwwkkSkSoo',
+      '..kkkwwwwwwwwwkwkkkkko.',
+      '.TkkkwwwwwwwwwwwkkkkO..',
+      'TTkkkTTTTTwwwwwT.......',
+      '..TTTTTTTTTTTTT........',
+      '..TTTo.qTTTTq..........',
+      '..kTTo.qTTTTq..........',
+      '.kkkTTTTTTTTq..........',
+      '.kSk....oOoo...........',
+      '.kkk....ooOo...........',
+      'kSk.....oOoo...........',
+      'kkk......ooOo..........',
+      'kk.......oOoo..........'] },
+    // Worker Seagull (V19, from the photo): lavender body and stock tube, blue-grey rail, black sights and red dot,
+    // foregrip, curved mag, grip and skeleton stock, long clear orange tip.
+    seagull: { gx: 11, gy: 10, s: 0.88, rows: [
+      '...................k..................',
+      '...........kk...kkkk...........kk.....',
+      '...........kkxxxkkkkkxxxxxxxxxxkkx....',
+      'kk.......zzzzzzzzzzzzzzzzzzzzzzzzzz...',
+      'kkzzzzzzzzzzzzzzzzzzkkkkkzzzxxxxxzzooooo',
+      'kkzzzzzzzzzzzzzzzzzzzzzzzzzzzxSxSzzooooo',
+      'kkkZZZZZZZzzzzzzzzzzzzZZZZZZZZZZZZZ...',
+      '.kkk.....zzzzxzzzzzz.........kkkk.....',
+      '..kkk....zkkz.xzzzzz.........kkk......',
+      '...kkk...kkkz..zkkkk.........kkk......',
+      '....kkk..kkkzzzzkkkk........kkk.......',
+      '....kkk..kkk.....kkkk.................',
+      '....kk...kkk.....kkkk.................',
+      '........xxxx......kkkk................',
+      '..................kkkk................'] },
     // Jolt (V18, from the photo): all orange, black JOLT on the barrel, grey trigger inside the
     // loop guard, NERF badge on the grip and the black priming T-handle out of the bottom. Tiny.
     jolt: { gx: 4, gy: 8, s: 0.75, rows: [
@@ -145,7 +159,7 @@ const BLASTERS = (function () {
   // MOAB barrels spin: a second frame with the barrel bands shifted
   MAPS.moab2 = { gx: MAPS.moab.gx, gy: MAPS.moab.gy, rows: MAPS.moab.rows.map((r, j) => (j >= 3 && j <= 7 ? r.replace(/[sS]/g, (ch, i) => ((i + j) % 2 ? 's' : 'S')) : r)) };
   // V18: the photo blasters get a thin dark outline all round, so the white and grey ones stand out on snow
-  for (const id of ['jolt', 'outlaw', 'stryfe', 'fdl3']) {
+  for (const id of ['jolt', 'outlaw', 'stryfe', 'fdl3', 'meowser', 'seagull']) {
     const m = MAPS[id], W = Math.max(...m.rows.map((r) => r.length)) + 2, src = ['.'.repeat(W)].concat(m.rows.map((r) => ('.' + r).padEnd(W, '.')), ['.'.repeat(W)]);
     m.plain = { rows: m.rows, gx: m.gx, gy: m.gy }; m.gx++; m.gy++;
     m.rows = src.map((r, j) => r.replace(/\./g, (ch, i) => ([[i - 1, j], [i + 1, j], [i, j - 1], [i, j + 1]].some(([a, b]) => src[b] && src[b][a] && src[b][a] !== '.') ? 'k' : '.')));

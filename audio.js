@@ -68,6 +68,22 @@ const Music = {
       'C5:.5 C5:.5 B4:.5 A4:.5 G4:.5 G4:.75 F4:.25 E4:.5 C5:.5 C5:.5 B4:.5 A4:.5 G4:.5 G4:.75 F4:.25 E4:.5 ' +
       'E4:.5 E4:.5 E4:.5 E4:.5 E4:.25 F4:.25 G4:1.5 F4:.25 E4:.25 D4:.5 D4:.5 D4:.5 D4:.25 E4:.25 F4:1.5 E4:.25 D4:.25 ' +
       'C4:.5 C5:1 A4:.5 G4:.75 F4:.25 E4:.5 F4:.5 E4:1 D4:1 C4:4' },
+    // V19, normal theme: original EDM tracks. Eight bars over a chord loop, played four times over: a quiet build, the
+    // beat dropping in, the full thing, and a breakdown (see edm() below).
+    foam: { name: 'Foam Party', bpm: 128, bar: 4, lead: 'super', edm: true, drums: true, prog: ['Am', 'F', 'C', 'G'], notes:
+      'A4:.75 C5:.75 E5:.5 D5:.5 C5:.5 A4:1 F4:.75 A4:.75 C5:.5 E5:.5 D5:.5 C5:1 G4:.75 C5:.75 E5:.5 G5:.5 E5:.5 C5:1 B4:.75 D5:.75 G5:.5 F5:.5 D5:.5 B4:1 ' +
+      'A5:.75 E5:.75 C5:.5 D5:.5 E5:.5 A4:1 A5:.75 F5:.75 C5:.5 D5:.5 F5:.5 A4:1 G5:.75 E5:.75 C5:.5 D5:.5 E5:.5 G4:1 G5:.5 F5:.5 D5:.5 B4:.5 G4:1 R:1' },
+    fullauto: { name: 'Full Auto', bpm: 140, bar: 4, lead: 'super', edm: true, drums: true, prog: ['Em', 'C', 'G', 'D'], notes:
+      'E5:.5 E5:.5 R:.5 E5:.5 D5:.5 E5:.5 G5:.5 E5:.5 C5:.5 C5:.5 R:.5 C5:.5 B4:.5 C5:.5 E5:.5 G5:.5 D5:.5 D5:.5 R:.5 D5:.5 B4:.5 D5:.5 G5:.5 B5:.5 A5:.5 F#5:.5 D5:.5 F#5:.5 A4:1 R:1 ' +
+      'B5:.5 B5:.5 R:.5 A5:.5 G5:.5 E5:.5 D5:.5 E5:.5 G5:.5 G5:.5 R:.5 E5:.5 C5:.5 D5:.5 E5:1 D5:.5 B4:.5 D5:.5 G5:.5 B5:1 A5:1 F#5:1 A5:1 D5:2' },
+    nightshift: { name: 'Night Shift', bpm: 124, bar: 4, lead: 'super', edm: true, drums: true, prog: ['Dm', 'Bb', 'F', 'C'], notes:
+      'D5:1.5 F5:.5 E5:1 C5:1 D5:1.5 Bb4:.5 F4:2 A4:1.5 C5:.5 F5:1 E5:1 G5:1 E5:1 C5:2 D5:.5 F5:.5 A5:1 G5:.5 F5:.5 E5:1 F5:1 D5:1 Bb4:2 C5:.5 F5:.5 A5:1 G5:1 F5:1 E5:1 G5:1 C5:2' },
+    flywheel: { name: 'Flywheel', bpm: 132, bar: 4, lead: 'super', edm: true, drums: true, prog: ['Gm', 'Eb', 'Bb', 'F'], notes:
+      'G4:.5 Bb4:.5 D5:.5 G5:.5 F5:.5 D5:.5 Bb4:.5 D5:.5 Eb5:.5 Bb4:.5 G4:.5 Bb4:.5 Eb5:1 D5:1 D5:.5 F5:.5 Bb5:.5 F5:.5 D5:.5 F5:.5 Bb4:1 C5:.5 F5:.5 A5:.5 F5:.5 C5:1 A4:1 ' +
+      'G5:.75 G5:.75 F5:.5 D5:1 Bb4:1 G5:.75 G5:.75 Eb5:.5 Bb4:2 F5:.75 F5:.75 D5:.5 Bb4:1 D5:1 C5:1 A4:1 F4:2' },
+    lastdart: { name: 'Last Dart', bpm: 126, bar: 4, lead: 'super', edm: true, drums: true, prog: ['Cm', 'Ab', 'Eb', 'Bb'], notes:
+      'C5:.5 Eb5:.5 G5:1 F5:.5 Eb5:.5 D5:1 C5:.5 Eb5:.5 Ab5:1 G5:1 Eb5:1 Bb4:.5 Eb5:.5 G5:1 F5:.5 G5:.5 Eb5:1 D5:.5 F5:.5 Bb5:1 F5:2 ' +
+      'G5:1 Eb5:1 C5:1 D5:1 Eb5:1 C5:1 Ab4:2 G5:1 F5:1 Eb5:1 Bb4:1 D5:1 F5:1 Bb4:2' },
     // ZTDM: an original heavy track - chugging E minor riff, double-kick drums, a distorted lead
     doom: { name: 'Bandana Rip (ZTDM)', bpm: 172, key: 'Em', bar: 4, lead: 'guitar', drums: true, heavy: true, notes:
       'E3:.5 E3:.5 G3:.5 E3:.5 A3:.5 E3:.5 Bb3:.5 A3:.5 E3:.5 E3:.5 G3:.5 E3:.5 D4:.5 C4:.5 B3:1 ' +
@@ -122,10 +138,10 @@ const Music = {
   },
 
   init() {
-    for (const id in this.SONGS) { const s = this.SONGS[id]; s.id = id; s.seq = this.parse(s.notes); s.chords = this.harmonize(s); this.songs[id] = s; }
+    for (const id in this.SONGS) { const s = this.SONGS[id]; s.id = id; s.seq = this.parse(s.notes); s.chords = s.prog ? this.progression(s) : this.harmonize(s); this.songs[id] = s; }
     // V13: the music is its own radio, decoupled from the game: every song in a shuffled loop, no stage
     // playlists, boss switches or tempo changes (those caused the glitches)
-    this.playlist = Object.keys(this.songs).sort(() => Math.random() - 0.5);
+    this.playlist = this.themed();
     this.song = this.songs[this.playlist[0]];
     this.off = !!Store.load().musicOff;
     const unlock = () => { this.start(); this.iosUnlock(); };
@@ -136,6 +152,15 @@ const Music = {
       if (!this.ctx) return;
       if (document.hidden) this.ctx.suspend(); else if (this.ctx.state !== 'running') this.ctx.resume();
     });
+  },
+  // carols at Christmas, EDM otherwise (the ZTDM metal track plays in both)
+  themed() { const x = typeof Theme === 'undefined' || Theme.xmas; return Object.keys(this.songs).filter((id) => id === 'doom' || !this.songs[id].edm === x).sort(() => Math.random() - 0.5); },
+  retheme() { if (!Object.keys(this.songs).length) return; this.playlist = this.themed(); this.plIdx = 0; this.pass = 0; this.switchTo(this.playlist[0]); },
+  // 'Am F C G' -> one chord per bar, for as long as the tune is
+  progression(s) {
+    const N = { C: 0, D: 2, Eb: 3, E: 4, F: 5, G: 7, Ab: 8, A: 9, Bb: 10, B: 11 }, bars = Math.ceil(s.seq.reduce((a, n) => a + n.beats, 0) / s.bar), out = [];
+    for (let i = 0; i < bars; i++) { const c = s.prog[i % s.prog.length], m = /m$/.test(c); out.push([N[m ? c.slice(0, -1) : c], m ? 'm' : 'M', 1]); }
+    return out;
   },
   // iOS: the game is 'ambient' audio, so the phone's silent switch mutes it (and it mixes with the player's
   // own music). The context can be 'interrupted' (calls, Siri): resume it on every tap.
@@ -198,8 +223,11 @@ const Music = {
     this.timer = setInterval(() => this.tick(), 100);
   },
 
+  // V19: called by the timer AND by every drawn frame. Phones hold timers back while a heavy page (3D) keeps drawing,
+  // which left the sound effects (played from the frame) going and the music silent.
   tick() {
     if (!this.ctx) return;
+    const now0 = performance.now(); if (now0 - (this.tickAt || -1e9) < 90) return; this.tickAt = now0;
     if (this.ctx.state !== 'running') {               // suspended / interrupted (calls, other apps): keep asking to resume
       const now = performance.now();
       if (!document.hidden && this.ctx.state !== 'closed' && now - (this.resumeAt || 0) > 800) { this.resumeAt = now; const pr = this.ctx.resume(); if (pr && pr.catch) pr.catch(() => {}); }
@@ -208,10 +236,32 @@ const Music = {
     this.applyVolume();
     let guard = 0;
     if (this.nextT < this.ctx.currentTime - 1) this.nextT = this.ctx.currentTime + 0.05;   // came back from a long pause: rejoin
-    try {                                             // a full second of notes queued ahead: slow frames can't starve it
-      while (this.nextT < this.ctx.currentTime + 1.0 && guard++ < 96) this.step();
+    try {                                             // two seconds of notes queued ahead: slow frames can't starve it
+      while (this.nextT < this.ctx.currentTime + 2.0 && guard++ < 96) this.step();
     } catch (e) {                                     // a bad note must never stop the music for good
-      this.song = this.songs[this.playlist[0]] || this.songs.jingle; this.noteIdx = 0; this.nextT = this.ctx.currentTime + 0.3;
+      this.song = this.songs[this.playlist[0]] || this.songs.jingle; this.noteIdx = 0; this.pass = 0; this.nextT = this.ctx.currentTime + 0.3;
+    }
+  },
+
+  // One melody note of an EDM track plus everything under it. pass 0 = build, 1 = drop, 2 = full (lead an octave up), 3 = breakdown.
+  edm(song, n, t, dur, spb) {
+    const P = this.pass || 0, beatOn = P === 1 || P === 2;
+    if (n.midi !== null) this.voice(P === 0 || P === 3 ? 'arp' : 'super', n.midi + (P === 2 ? 0 : -12) + (P === 0 || P === 3 ? 12 : 0), t, dur, beatOn ? 0.42 : 0.2);
+    // half-beats on a fixed grid (notes may start between them)
+    for (let h = Math.ceil(this.songBeat * 2 - 1e-6); h < (this.songBeat + n.beats) * 2 - 1e-6; h++) {
+      const beat = h / 2, tt = t + (beat - this.songBeat) * spb, bar = Math.floor(beat / 4 + 1e-6), inBar = beat - bar * 4, ch = song.chords[bar % song.chords.length];
+      const root = 48 + ch[0] - (ch[0] > 6 ? 12 : 0), third = ch[1] === 'M' ? 4 : 3, on = h % 2 === 0;
+      if (inBar === 0) this.chord(root + 12, third, tt, spb * 3.8, beatOn ? 0.035 : 0.055);
+      if (beatOn) {
+        if (on) this.kick(tt, 0.62); else this.voice('bass', root - 12, tt, spb * 0.46, 0.62);    // four on the floor, the bass answers off the beat
+        if (on && (inBar === 1 || inBar === 3)) this.snare(tt, 0.2);
+        this.hat(tt, on ? 0.03 : 0.075);
+      } else {
+        if (on && inBar === 0) this.voice('bass', root - 12, tt, spb * 3, 0.4);
+        if (P === 0 && bar >= 6) this.snare(tt, 0.05 + 0.02 * (beat - 24));                        // the roll into the drop
+        else if (!on) this.hat(tt, 0.03);
+      }
+      if (P !== 0 || bar >= 4) for (const q of [0, 0.25]) this.voice('arp', root + 24 + [0, third, 7, 12][(h * 2 + (q ? 1 : 0)) % 4], tt + q * spb, spb * 0.2, beatOn ? 0.07 : 0.05);
     }
   },
 
@@ -219,6 +269,8 @@ const Music = {
 
   step() {
     const song = this.song, spb = 60 / this.tempo();
+    if (song.edm && this.noteIdx >= song.seq.length && (this.pass = (this.pass || 0) + 1) < 4) this.noteIdx = 0;   // the next section of the same track
+    else if (this.noteIdx >= song.seq.length) this.pass = 0;
     if (this.noteIdx >= song.seq.length) {            // song over: short pause, next carol in the playlist
       if (!this.boss) { this.plIdx = (this.plIdx + 1) % this.playlist.length; this.song = this.songs[this.playlist[this.plIdx]]; }
       this.noteIdx = 0; this.nextT += spb * 2; return;
@@ -226,6 +278,7 @@ const Music = {
     if (this.noteIdx === 0) this.songBeat = -(song.pickup || 0);
     const n = song.seq[this.noteIdx++], t = this.nextT, dur = n.beats * spb;
     const lead = this.boss ? 'brass' : song.lead;
+    if (song.edm) { this.edm(song, n, t, dur, spb); this.songBeat += n.beats; this.nextT += dur; return; }
     if (n.midi !== null) this.voice(lead, n.midi + (lead === 'chip' ? 12 : 0), t, dur, 0.45);
     // accompaniment: walk through the half-beats this note covers
     const I = this.intensity, drums = (song.drums || this.boss) && (I > 0.12 || this.boss);
@@ -285,6 +338,12 @@ const Music = {
       const lfo = c.createOscillator(), lg = c.createGain(); lfo.frequency.value = 5; lg.gain.value = f * 0.006; lfo.connect(lg); lg.connect(o.frequency); lfo.start(t); lfo.stop(t + len + 0.1);
       const o2 = c.createOscillator(), g2 = c.createGain(); o2.type = 'triangle'; o2.frequency.value = f * 2; g2.gain.value = 0.12; o2.connect(g2); g2.connect(g); o2.start(t); o2.stop(t + len + 0.1);
       o.connect(g); o.start(t); o.stop(t + len + 0.1);
+    } else if (kind === 'super') {                      // EDM lead: three detuned saws with a fast filter sweep
+      const len = Math.max(0.1, dur * 0.9), lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 3;
+      lp.frequency.setValueAtTime(900, t); lp.frequency.exponentialRampToValueAtTime(4200, t + 0.03); lp.frequency.exponentialRampToValueAtTime(1500, t + len);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vel * 0.2, t + 0.01); g.gain.setValueAtTime(vel * 0.15, t + len * 0.7); g.gain.exponentialRampToValueAtTime(0.0001, t + len + 0.05);
+      lp.connect(g); this.out(g, true);
+      for (const det of [-14, 0, 14]) { const o = c.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; o.detune.value = det; o.connect(lp); o.start(t); o.stop(t + len + 0.08); }
     } else if (kind === 'brass') {
       const len = Math.max(0.1, dur * 0.95);
       const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 2;
@@ -386,6 +445,8 @@ const Sfx = {
       case 'freeze': tone('sine', 2000, 400, 0.6, 0.1); noise('highpass', 5000, 0.5, 0.1); break;
       case 'crash': noise('highpass', 2500, 0.25, 0.25); tone('square', 1800, 600, 0.12, 0.05); break;
       case 'stomp': tone('sine', 90, 30, 0.45, 0.3); noise('lowpass', 300, 0.35, 0.35); break;
+      case 'fire': noise('highpass', 3200, 0.9, 0.22); noise('bandpass', 700, 0.7, 0.2, 0.1); break;          // battery venting
+      case 'boom': noise('lowpass', 420, 0.7, 0.6); tone('sine', 120, 32, 0.6, 0.35); noise('bandpass', 1600, 0.2, 0.25); break;
       case 'empty': tone('square', 1600, 0, 0.02, 0.06); tone('square', 1600, 0, 0.02, 0.06, 0.12); break;   // dry-fire click click
       case 'dartpick': tone('triangle', 1500 + Math.random() * 300, 0, 0.03, 0.04); break;
       case 'zanta': tone('sawtooth', 110, 55, 1.0, 0.2); tone('square', 82, 41, 1.0, 0.12); break;

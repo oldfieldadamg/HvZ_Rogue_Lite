@@ -28,6 +28,29 @@ function updateNoises(g, dt) {
   g.marks = g.marks.filter((m) => m.t > 0 && !m.e.dead);
 }
 
+// V19: where the humans are. Zombies with nobody in sight walk this way (and only charge once they see someone).
+// It is the nearest human, but people in company count as closer than a straggler, so the horde heads for the GROUP.
+function humanGroup(g, z) {
+  if (g.sweep) return null;
+  if (g.hgAt === undefined || g.t - g.hgAt > 0.7 || g.t < g.hgAt) {
+    const L = g.humans.filter((h) => !h.dead && h.state === 'active' && !h.trapped); if (g.phase === 1 && !(g.p.eff.cloak > 0)) L.push(g.p);
+    g.hgAt = g.t; g.hg = L.map((h) => { let n = 0; for (const o of L) if (o !== h && (o.x - h.x) ** 2 + (o.y - h.y) ** 2 < 320 * 320) n++; return { h, n: Math.min(n, 5) }; });
+  }
+  let best = null, bs = Infinity;
+  for (const q of g.hg) {
+    if (q.h.dead || (q.h.state && q.h.state !== 'active') || (q.h === g.p && (g.phase !== 1 || g.p.eff.cloak > 0))) continue;
+    const s = Math.hypot(q.h.x - z.x, q.h.y - z.y) - q.n * 160; if (s < bs) { bs = s; best = q.h; }
+  }
+  return best;
+}
+// the person a lost survivor heads for once you have turned: whoever has the most company (everyone picks the same one)
+function rallyHuman(g, act) {
+  if (g.rhAt !== undefined && g.t - g.rhAt < 1.2 && g.rh && !g.rh.dead && g.rh.state === 'active') return g.rh;
+  let best = null, bn = -1; g.rhAt = g.t;
+  for (const h of act) { let n = h === g.rh ? 0.5 : 0; for (const o of act) if (o !== h && (o.x - h.x) ** 2 + (o.y - h.y) ** 2 < 340 * 340) n++; if (n > bn) { bn = n; best = h; } }
+  return (g.rh = best);
+}
+
 // ------------------------------------------------------------------ zombies ----
 // Decides how an active zombie moves this frame. Returns { vx, vy, want } (want = facing angle).
 function zombieBrain(g, z, def, dt, scale) {
@@ -115,7 +138,16 @@ function zombieBrain(g, z, def, dt, scale) {
     if (d < 30 || z.modeT <= 0) { z.mode = 'wander'; z.wt = rand(0.8, 2); z.idle = true; }
     else { dir = steerDir(g, z, z.last); sp *= z.mode === 'investigate' ? 0.9 : 0.8; want = Math.atan2(dir.y, dir.x); }
   }
-  if (!dir) {                                          // wander: loose herds, stopping to look around
+  const grp = dir ? null : humanGroup(g, z);
+  if (grp) {                                           // V19: nobody in sight, but they know where the humans are: shamble that way, with the odd stop to sniff the air
+    z.wt -= dt;
+    if (z.wt <= 0) { z.idle = Math.random() < AI.seekPause; z.wt = z.idle ? rand(0.5, 1.4) : rand(2.5, 5); z.wa = rand(-0.5, 0.5); }
+    dir = steerDir(g, z, grp);
+    const c = Math.cos(z.wa), s = Math.sin(z.wa), fx = dir.x * c - dir.y * s, fy = dir.x * s + dir.y * c;   // each at a slightly different angle: a loose pack, not a queue
+    if (Math.abs(z.wa) <= 0.5 && !blockedAt(g, z.x + fx * (z.r + 18), z.y + fy * (z.r + 18))) dir = { x: fx, y: fy };
+    sp *= z.idle ? 0 : z.type === 'basic' || z.type === 'fast' ? AI.seekSpeed : AI.seekSpecial;
+    want = Math.atan2(dir.y, dir.x);
+  } else if (!dir) {                                   // nobody left to find: loose herds, stopping to look around
     z.wt -= dt;
     if (z.wt <= 0) {
       z.wt = rand(1.5, 3.5); z.idle = Math.random() < 0.45; z.wa = rand(0, 6.28);
@@ -183,7 +215,7 @@ function demonBrain(g, z, def, dt, scale) {
 function jackBrain(g, z, def, dt, scale) {
   z.wt -= dt;
   if (z.wt <= 0) {
-    z.wt = rand(0.6, 1.6); const pr = nearestPrey(g, z.x, z.y, 700);
+    z.wt = rand(0.6, 1.6); const pr = nearestPrey(g, z.x, z.y, 700) || humanGroup(g, z);
     z.wa = pr && Math.random() < 0.45 ? Math.atan2(pr.y - z.y, pr.x - z.x) + rand(-0.6, 0.6) : rand(0, 6.283);
     z.idle = Math.random() < 0.2;
   }
@@ -370,6 +402,7 @@ function updateHumans(g, dt) {
     } else if (helper && helper !== p && Math.random() < dt * 0.6) say(g, helper.x, helper.y - 22, need === p ? "I'm coming!" : 'Hold on!', '#cfe6ff');
   }
   g.callT = (g.callT || 3) - dt;
+  const rally = g.phase === 1 ? null : rallyHuman(g, act);
   if (g.phase === 1) squadRunoff(g, act, dt);
 
   for (const h of g.humans) {
@@ -419,8 +452,8 @@ function updateHumans(g, dt) {
       let ax = (h.x - best.x) / (d || 1), ay = (h.y - best.y) / (d || 1);
       if (g.phase === 1) {
         const pd = Math.hypot(p.x - h.x, p.y - h.y);
-        if (pd > 180) { ax += (p.x - h.x) / pd * 0.45; ay += (p.y - h.y) / pd * 0.45; }
-      }
+        if (pd > 180) { const q = pd > 300 ? steerDir(g, h, p) : { x: (p.x - h.x) / pd, y: (p.y - h.y) / pd }, k = pd > 300 ? 0.95 : 0.45; ax += q.x * k; ay += q.y * k; }   // V19: cut off from you, they work their way back while dodging
+      } else if (rally && rally !== h && (rally.x - h.x) ** 2 + (rally.y - h.y) ** 2 > 200 * 200) { const q = steerDir(g, h, rally); ax += q.x * 0.6; ay += q.y * 0.6; }
       vx = ax - ay * h.side * 0.6; vy = ay + ax * h.side * 0.6;
       const l = Math.hypot(vx, vy) || 1; vx /= l; vy /= l;
       sprint = d < 130;
@@ -436,11 +469,13 @@ function updateHumans(g, dt) {
       const ax = h.rushTo ? h.rushTo.x : vip ? vip.x : p.x, ay = h.rushTo ? h.rushTo.y : vip ? vip.y : p.y, sr = h.rushTo ? 30 : vip ? 85 + (h.slotR % 60) : h.slotR;
       const sx = ax + Math.cos(h.slotA) * sr + h.jx, sy = ay + Math.sin(h.slotA) * sr + h.jy, sd = Math.hypot(sx - h.x, sy - h.y);
       if (h.pauseT > 0 && sd < 110) h.pauseT -= dt;
-      else if (sd > 14) { const k = clamp(sd / 110, 0.22, 1); const q = sd > 60 && !segClear(g, h.x, h.y, sx, sy, h.r) ? steerDir(g, h, h.rushTo || vip || p) : { x: (sx - h.x) / sd, y: (sy - h.y) / sd }; vx = q.x * k; vy = q.y * k; sprint = sd > 280; }
+      else if (sd > 14) { const k = clamp(sd / 110, 0.22, 1); const q = sd > 60 && !segClear(g, h.x, h.y, sx, sy, h.r) ? steerDir(g, h, h.rushTo || vip || p) : { x: (sx - h.x) / sd, y: (sy - h.y) / sd }; vx = q.x * k; vy = q.y * k; sprint = sd > 260; }
     } else {                                            // you turned: the survivors huddle and roam
       h.wt -= dt;
+      const rd = rally && rally !== h ? Math.hypot(rally.x - h.x, rally.y - h.y) : 0;
       if (h.wt <= 0) { h.wa = rand(0, 6.28); h.wt = rand(1, 3); }
-      vx = Math.cos(h.wa) * 0.45; vy = Math.sin(h.wa) * 0.45;
+      if (rd > 150) { const q = steerDir(g, h, rally); vx = q.x * 0.95; vy = q.y * 0.95; sprint = rd > 420; }   // V19: separated: get back to the others
+      else { const k = rally === h ? 0.28 : 0.45; vx = Math.cos(h.wa) * k; vy = Math.sin(h.wa) * k; }
     }
     // stamina
     if (sprint && h.stam > 0.08 && (vx || vy)) { h.stam = Math.max(0, h.stam - dt * 0.32); h.sprint = true; }

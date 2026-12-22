@@ -580,7 +580,7 @@ function plantBoomer(g, z, byPlayer) {
 function damageEnemy(g, e, dmg, byPlayer) {
   if (e.dead) return;
   if (e.team && !e.type && !e.big) { if (typeof zdtmTagHuman === 'function') zdtmTagHuman(g, e, byPlayer ? g.p : null); return; }   // ZTDM: an enemy human
-  if (g.zdtm && !e.big && e.state === 'active') { stunEnemy(e, CONFIG.zdtm.zombieStunSec, 2); e.flash = 0.1; if (byPlayer) sfx(g, 'hit'); return; }   // ZTDM: darts only stun zombies
+  if (g.zdtm && !e.big) { zdtmZombieHit(g, e, byPlayer); return; }
   if (e.big) {
     if (e.hidden || e.air) return;
     e.hp -= dmg; e.flash = 0.1; if (byPlayer) sfx(g, 'hit');
@@ -589,7 +589,7 @@ function damageEnemy(g, e, dmg, byPlayer) {
     e.dead = true;
     if (!e.zanta) { if (typeof bossDown === 'function') bossDown(g, e, byPlayer); return; }
     g.zanta = null; g.zantaDead = true;
-    banner(g, 'ZANTA IS DOWN!', '#ffd166', 4);
+    banner(g, CONFIG.zanta.name.toUpperCase() + ' IS DOWN!', '#ffd166', 4);
     for (let i = 0; i < 12; i++) g.gems.push({ x: e.x + rand(-30, 30), y: e.y + rand(-30, 30), xp: 5 });
     return;
   }
@@ -770,7 +770,7 @@ function updateZombies(g, dt) {
           z.wind -= dt;
           if (z.wind <= 0) {
             const a = Math.atan2(prey.y - z.y, prey.x - z.x);
-            g.balls.push({ x: z.x, y: z.y, vx: Math.cos(a) * SP.ballSpeed, vy: Math.sin(a) * SP.ballSpeed, life: 2.2, spin: 0 });
+            g.balls.push({ x: z.x, y: z.y, vx: Math.cos(a) * SP.ballSpeed, vy: Math.sin(a) * SP.ballSpeed, life: 2.2, spin: 0, dist: Math.hypot(prey.x - z.x, prey.y - z.y) });
             z.spitCd = SP.cooldownSec * rand(0.8, 1.2);
           }
         }
@@ -815,8 +815,8 @@ function spawnZanta(g) {
   // start in the corner farthest from the player
   const cx = p.x < A.width / 2 ? A.width - 160 : 160, cy = p.y < A.height / 2 ? A.height - 160 : 160;
   const pos = freeSpot(g, cx, cy, 0, 120, Zc.radius);
-  g.zanta = { zanta: true, big: true, name: 'Zanta', x: pos.x, y: pos.y, r: Zc.radius, hp: Zc.hp, maxHp: Zc.hp, speed: Zc.speed, stun: 0, flash: 0, wa: 0, wt: 1, idle: false };
-  banner(g, 'ZANTA APPROACHES! Take him down.', '#ff4d4d', 4); introduce(g, 'zanta');
+  g.zanta = { zanta: true, big: true, name: CONFIG.zanta.name, x: pos.x, y: pos.y, r: Zc.radius, hp: Zc.hp, maxHp: Zc.hp, speed: Zc.speed, stun: 0, flash: 0, wa: 0, wt: 1, idle: false };
+  banner(g, CONFIG.words.zantaIn, '#ff4d4d', 4); introduce(g, 'zanta');
   return g.zanta;
 }
 function updateZanta(g, dt) {
@@ -825,6 +825,10 @@ function updateZanta(g, dt) {
   const z = g.zanta; if (!z) return;
   z.flash = Math.max(0, z.flash - dt);
   if (z.stun > 0) { z.stun -= dt; return; }
+  if (Zc.taunt && (z.sayT = (z.sayT === undefined ? 1.2 : z.sayT) - dt) <= 0) {   // The Dean has things to say
+    z.sayT = rand(Zc.sayEvery[0], Zc.sayEvery[1]);
+    if (Math.hypot(z.x - g.p.x, z.y - g.p.y) < 750) say(g, z.x, z.y - z.r * 2.4 - 26, pick(Zc.taunt), '#ff6b6b');
+  }
   const prey = nearestPrey(g, z.x, z.y, 1e5);
   const tx = prey ? prey.x : null, ty = prey ? prey.y : null;
   let vx = 0, vy = 0;
@@ -878,7 +882,7 @@ function updatePresents(g, dt) {
     g.spDropT = rand(CONFIG.specials.everySec[0], CONFIG.specials.everySec[1]);
     const pos = freeSpot(g, p.x, p.y, 220, 520, 14);
     g.presents.push({ x: pos.x, y: pos.y, kind: 'special', life: CONFIG.specials.lifeSec, bob: 0 });
-    banner(g, g.special ? 'A gold star gift appeared - level up your special!' : 'A gold star gift appeared - grab it for a SPECIAL MOVE!', '#ffd166', 3);
+    banner(g, CONFIG.words.star + (g.special ? ' - level up your special!' : ' - grab it for a SPECIAL MOVE!'), '#ffd166', 3);
     if (!g.special) introduce(g, 'special');
   }
   for (let i = g.presents.length - 1; i >= 0; i--) {
@@ -1239,14 +1243,16 @@ function becomeZombie(g, byZanta) {
   p.hp = P.zombieHp; p.downed = 0; p.invuln = 0; p.needBase = true; p.hideT = 0; p.respT = 0; p.stunT = 0; p.carrying = null; sfx(g, 'tag'); buzz(g, 350);
   g.gems = []; g.presents = []; g.grenades = []; g.bullets = [];
   if (g.story) {                                     // a run: keep going as a zombie for points, or rage quit
-    g.storyEndWhy = (byZanta ? 'Zanta' : nameTag(g.turnedBy)) + ' tagged you';
+    g.storyEndWhy = (byZanta ? CONFIG.zanta.name : nameTag(g.turnedBy)) + ' tagged you';
     if (g.scn && g.scn.carrying) { g.scn.carrying.state = 'ground'; g.scn.carrying = null; }
     g.mode = 'turnpick'; g.turnpick = { t: 0 };
     return;
   }
-  banner(g, (byZanta ? 'ZANTA TAGGED YOU! ' : 'TAGGED! ') + 'Get out of sight and far away, or hit RESPAWN AT BASE.', '#7bdc7b', 4);
-  if (!g.zdtm && g.t >= CONFIG.run.durationSec) endRun(g, false, byZanta ? 'Zanta got you in overtime.' : 'Tagged in overtime.');
+  banner(g, (byZanta ? CONFIG.zanta.name.toUpperCase() + ' TAGGED YOU! ' : 'TAGGED! ') + 'Get out of sight and far away, or hit RESPAWN AT BASE.', '#7bdc7b', 4);
+  if (!g.zdtm && g.t >= CONFIG.run.durationSec) endRun(g, false, byZanta ? CONFIG.zanta.name + ' got you in overtime.' : 'Tagged in overtime.');
 }
+// a boss's name on screen (the theme may put someone else in for a Christmas boss)
+function bossName(id, stageIdx) { if (typeof Theme !== 'undefined') id = Theme.bossFor(id, stageIdx); return id === 'zanta' ? CONFIG.zanta.name : (CONFIG.bosses[id] && CONFIG.bosses[id].name) || id; }
 function nameTag(id) { const B = CONFIG.bosses[id]; return B ? B.name : id === 'squad-mate' ? 'A turned squad-mate' : id ? 'A ' + id + (CONFIG.zombies.types[id] ? ' zombie' : '') : 'A zombie'; }
 // ---- shop items you carry (one of each) ----
 function hasItem(g, id) { return !!(g.p.items && g.p.items.includes(id)); }
@@ -1301,6 +1307,57 @@ function pickUpDarts(g, dt) {
   }
   if (got) { g.pickN = (g.pickN || 0) + got; if (g.t - (g.pickSfxAt || -9) > 0.1) { g.pickSfxAt = g.t; sfx(g, 'dartpick'); } }
   if (g.pickN && g.t - (g.pickSayAt || -9) > 0.8) { say(g, p.x, p.y - 30, '+' + g.pickN, '#9bd1ff'); g.pickN = 0; g.pickSayAt = g.t; }
+}
+
+// V19 Scavenger: any dart on the ground (yours or not) goes straight into the magazine. While reloading, each one saves some time.
+function scavenge(g) {
+  const S = CONFIG.vs.passives.scavenger, lv = g.inv && g.inv.p.scavenger, p = g.p; if (!lv || isNinja(g) || g.sweep) return;
+  const b = CONFIG.blasters[p.blaster], mag = magOf(g, b), R = p.r + S.reach + S.reachPerLevel * (lv - 1), R2 = R * R;
+  const top = mag + Math.max(lv, Math.round(mag * S.overPerLevel * lv)), pool = poolOf(b), cap = pool === 'balls' ? CONFIG.ammo.maxBalls : CONFIG.ammo.maxDarts;
+  let got = 0;
+  for (let i = g.darts.length - 1; i >= 0; i--) {
+    const d = g.darts[i];
+    if (!!d.ball !== !!b.ball || (d.x - p.x) ** 2 + (d.y - p.y) ** 2 > R2 || (d.vx || 0) ** 2 + (d.vy || 0) ** 2 > 3600) continue;
+    if (g.ammoLim && carried(g, pool) >= cap) break;
+    if (p.reloadT > 0) { p.reloadT = Math.max(0.01, p.reloadT - p.reloadTotal * (S.reloadCut + S.cutPerLevel * (lv - 1))); if (g.ammoLim) p[pool]++; }   // it still counts towards your darts in hardcore
+    else if (p.ammo < top) p.ammo++;
+    else if (g.ammoLim) p[pool]++;
+    else break;                                       // full: leave the rest for later
+    g.darts.splice(i, 1); got++;
+  }
+  if (!got) return;
+  g.pickN = (g.pickN || 0) + got; if (g.t - (g.pickSfxAt || -9) > 0.1) { g.pickSfxAt = g.t; sfx(g, 'dartpick'); }
+  if (!g.ammoLim && g.t - (g.pickSayAt || -9) > 0.8) { say(g, p.x, p.y - 30, '+' + g.pickN, '#9bd1ff'); g.pickN = 0; g.pickSayAt = g.t; }
+}
+
+// V19 lipo fire: the battery starts burning, you throw it as far as you can and put in a fresh one (= a normal reload)
+function lipoFire(g) {
+  const L = CONFIG.lipo, p = g.p, b = CONFIG.blasters[p.blaster];
+  const e = nearestEnemy(g, p.x, p.y, 500), a = e ? Math.atan2(e.y - p.y, e.x - p.x) : Math.atan2(p.dy || 0, p.dx || 1);
+  let d = L.range; while (d > 40 && blockedAt(g, p.x + Math.cos(a) * d, p.y + Math.sin(a) * d)) d -= 15;   // not into a wall
+  (g.lipos = g.lipos || []).push({ x: p.x, y: p.y, x0: p.x, y0: p.y, tx: p.x + Math.cos(a) * d, ty: p.y + Math.sin(a) * d, z: 0, t: 0 });
+  p.reloadTotal = Math.max(0.05, b.reload * g.mods.reload); p.reloadT = p.reloadTotal; p.jamT = 0;
+  say(g, p.x, p.y - 36, pick(L.shout), '#ff8a3c'); banner(g, 'LIPO FIRE!', '#ff8a3c', 1.8); sfx(g, 'fire'); buzz(g, 60); g.lipoN = (g.lipoN || 0) + 1;
+}
+function updateLipo(g, dt) {
+  const L = CONFIG.lipo, p = g.p;
+  if (g.lipoAt === undefined) g.lipoAt = g.story && g.storyIdx >= 1 && !isNinja(g) && Math.random() < L.chance ? g.t + rand(L.atSec[0], L.atSec[1]) : Infinity;
+  if (g.phase === 1 && g.t >= g.lipoAt && !g.sweep && L.guns.includes(CONFIG.blasters[p.blaster].id) && p.reloadT <= 0 && p.jamT <= 0 && !(p.stunT > 0) && !(p.dualT > 0)) { g.lipoAt = Infinity; lipoFire(g); }
+  if (!g.lipos || !g.lipos.length) return;
+  for (const q of g.lipos) {
+    q.t += dt; const k = Math.min(1, q.t / L.throwSec);
+    q.x = q.x0 + (q.tx - q.x0) * k; q.y = q.y0 + (q.ty - q.y0) * k; q.z = Math.sin(k * Math.PI) * 46;
+    if (Math.random() < dt * 40) puff(g, q.x + rand(-4, 4), q.y - q.z - 6, pick(['#ff8a3c', '#ffd166', '#ff4d2a', '#8a8a8a']), 1, 50, 0.5);
+    if (q.t < L.throwSec + L.burnSec) continue;
+    q.dead = true; sfx(g, 'boom'); shake(g, 7); buzz(g, 80);
+    puff(g, q.x, q.y, '#ff8a3c', 22, 260, 0.6); puff(g, q.x, q.y, '#ffd166', 14, 180, 0.5); puff(g, q.x, q.y, '#6a6a6a', 14, 110, 1.1);
+    g.blasts.push({ x: q.x, y: q.y, r: 74, t: 0.4, max: 0.4, fire: true });
+    // a couple of people nearby have opinions
+    const near = (o) => (o.x - p.x) ** 2 + (o.y - p.y) ** 2 < 520 * 520, hs = g.humans.filter((h) => h.state === 'active' && !h.dead && near(h)), zs = g.zombies.filter((z) => z.state === 'active' && !z.dead && near(z));
+    if (hs.length) { const h = pick(hs); say(g, h.x, h.y - h.r - 14, pick(L.human), '#cfe6ff'); }
+    if (zs.length) { const z = pick(zs); say(g, z.x, z.y - z.r - 14, pick(L.zombie), '#bfe9a6'); }
+  }
+  g.lipos = g.lipos.filter((q) => !q.dead);
 }
 
 function pickUpSocks(g, dt) {                      // thrown socks fly back to you from pickup range
@@ -1545,6 +1602,7 @@ function updateHumanPlayer(g, dt, inp) {
     if (gem.vac || d < P.magnetRadius * g.mods.magnet) { const s = CONFIG.xp.gemMagnetSpeed * dt * (gem.vac ? 2.6 : 1); gem.x += dx / (d || 1) * s; gem.y += dy / (d || 1) * s; }
     if (d < p.r + 8) { g.gems.splice(i, 1); addXp(g, gem.xp); sfx(g, 'gem'); }
   }
+  if (!g.sweep) scavenge(g);
   if (g.ammoLim) pickUpDarts(g, dt);
   pickUpSocks(g, dt);
   updatePresents(g, dt);
@@ -1661,7 +1719,7 @@ function pickChoices(g) {
     if (!nb.minLevel || g.level >= nb.minLevel) add('blaster', nb.name, nb.id === 'moab' ? 'The Mother Of All Blasters: ' + nb.mag + ' rounds, ' + Math.round(1 / nb.cooldown) + ' darts a second' : 'Blaster upgrade: ' + nb.mag + ' rounds per magazine');
   }
   if (p.sockLvl < CONFIG.sock.maxLevel) add('sock', p.sockLvl ? 'Sock Grenade Lv ' + (p.sockLvl + 1) : 'Sock Grenade', p.sockLvl ? 'Bigger blast, more damage, faster' : U.sock.desc);
-  if (p.caneLvl < CONFIG.cane.maxLevel) add('cane', p.caneLvl ? 'Candy Cane Lv ' + (p.caneLvl + 1) : 'Candy Cane', p.caneLvl ? 'Longer reach, more damage' : U.cane.desc);
+  if (p.caneLvl < CONFIG.cane.maxLevel) add('cane', p.caneLvl ? CONFIG.words.cane + ' Lv ' + (p.caneLvl + 1) : CONFIG.words.cane, p.caneLvl ? 'Longer reach, more damage' : U.cane.desc);
   if (tagsLeft(g) < CONFIG.player.maxTags) { if (!p.antidote) add('antidote'); if (!p.armor) add('armor'); }
   add('cloak'); add('speed'); add('rapid'); add('shield');
   if (!isNinja(g)) {                                  // V14 blaster mods
@@ -1784,7 +1842,7 @@ function updateGame(g, dt, inp) {
   if (g.zdtm && typeof zdtmUpdateHumans === 'function') zdtmUpdateHumans(g, dt); else updateHumans(g, dt);
   updateNoises(g, dt);
   if (typeof updateStage === 'function') updateStage(g, dt);
-  updateGrenades(g, dt);
+  updateGrenades(g, dt); updateLipo(g, dt);
   updateBalls(g, dt);
   updateBullets(g, dt);
   if (typeof vsUpdate === 'function') vsUpdate(g, dt);
@@ -1802,7 +1860,7 @@ function updateGame(g, dt, inp) {
   const dur = CONFIG.run.durationSec;
   if (g.story || g.zdtm) { /* a run's stages end on their own terms (run.js / zdtm.js) */ }
   else if (g.phase === 1 && g.t >= dur && (!g.zantaSpawned || g.zantaDead)) {
-    endRun(g, true, g.zantaSpawned ? 'You survived the full 10 minutes and took down Zanta.' : 'You survived the full 10 minutes.');
+    endRun(g, true, g.zantaSpawned ? 'You survived the full 10 minutes and took down ' + CONFIG.zanta.name + '.' : 'You survived the full 10 minutes.');
   } else if (g.phase === 2 && g.t >= dur) {
     endRun(g, false, 'Time ran out while you were a zombie.');
   } else if (g.phase === 2 && g.humans.length === 0) {

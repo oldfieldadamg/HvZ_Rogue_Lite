@@ -44,14 +44,18 @@ function scnStart(g, id) {
     const f = far(); S.goal = freeSpot(g, f.x, f.y, 0, 200, 40);
   } else if (id === 'hold') {
     // V14: three zones in a row, each with gift-box cover around it (the sapper's favourite snack)
+    // V19: a zone goes where there is room: most of the 24 straight ways out of it are clear before any cover is put down
+    const ways = (z) => { let n = 0; for (let k = 0; k < 24; k++) { let ok = true; for (let d = 0; d < 230 && ok; d += 8) if (blockedAt(g, z.x + Math.cos(k / 24 * 6.283) * d, z.y + Math.sin(k / 24 * 6.283) * d, 16)) ok = false; if (ok) n++; } return n; };
     S.zones = []; let from = p;
-    for (let i = 0; i < C.zones; i++) { const z = freeSpot(g, from.x, from.y, i ? 650 : 380, i ? 900 : 620, 60); z.r = C.ringR; S.zones.push(z); from = z; }
+    for (let i = 0; i < C.zones; i++) { let z = null, zw = -1; for (let k = 0; k < 12 && zw < 14; k++) { const q = freeSpot(g, from.x, from.y, i ? 650 : 380, i ? 900 : 620, 60), w = S.zones.some((o) => Math.hypot(o.x - q.x, o.y - q.y) < 420) ? 0 : ways(q); if (w > zw) { z = q; zw = w; } } z.r = C.ringR; S.zones.push(z); from = z; }
     for (const z of S.zones) for (let k = 0; k < C.cover; k++) for (let tries = 0; tries < 8; tries++) {
       // V17: evenly spread just outside the ring (the middle stays clear to dodge in), never close enough to anything to wall you in
       const a = (k + 0.5) / C.cover * 6.283 + rand(-0.12, 0.12) * (1 + tries), rr = z.r + rand(5, 35), horiz = Math.abs(Math.cos(a)) < 0.6, w = horiz ? 90 : 26, h = horiz ? 26 : 90;
       const cx = z.x + Math.cos(a) * rr, cy = z.y + Math.sin(a) * rr, o = { kind: 'gifts', shape: 'rect', x: cx - w / 2, y: cy - h / 2, w, h };
-      o.bx = o.x; o.by = o.y; o.bw = w; o.bh = h; if (!g.obstacles.some((q) => rectNear(o, q, C.coverGap))) { g.obstacles.push(o); break; }
+      o.bx = o.x; o.by = o.y; o.bw = w; o.bh = h; if (!g.obstacles.some((q) => rectNear(o, q, C.coverGap))) { g.obstacles.push(o); (z.cv = z.cv || []).push(o); break; }
     }
+    // still too few ways out: take away the piece of cover that opens up the most
+    for (const z of S.zones) { for (let w = ways(z); w < 6 && z.cv && z.cv.length > 3;) { let best = null; for (const o of z.cv) { const all = g.obstacles; g.obstacles = all.filter((q) => q !== o); const n = ways(z); g.obstacles = all; if (!best || n > best.n) best = { o, n }; } g.obstacles.splice(g.obstacles.indexOf(best.o), 1); z.cv.splice(z.cv.indexOf(best.o), 1); w = best.n; } delete z.cv; }
     g.nav = buildNav(g.obstacles); g.fields.clear();
     S.zi = 0; S.ring = S.zones[0]; S.held = 0; S.total = 0; S.waveT = 4;
   } else if (id === 'extract') {

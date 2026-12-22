@@ -200,7 +200,6 @@ function drawSeed(ctx, el) {
 function drawSeedEdit(ctx) {
   backdrop(ctx);
   const s = UI.s, cx = UI.w / 2, E = Seed.edit, sc = CONFIG.scenarios, defs = Seed.stageDefs();
-  const bn = (id) => id === 'zanta' ? 'Zanta' : (CONFIG.bosses[id] && CONFIG.bosses[id].name) || id;
   const code = Seed.encode(E), wide = UI.w > 760 * s, colX = wide ? cx - 150 * s : cx;
   text(ctx, 'Z13 EVENT SEED EDITOR', cx, 30 * s, 24, CONFIG.theme.gold, 'center');
   text(ctx, 'Event runs: no Workshop upgrades, only the characters below. Stage 0 is always the ZTDM match.', cx, 54 * s, 11, '#cfe6ff', 'center', false);
@@ -209,7 +208,7 @@ function drawSeedEdit(ctx) {
   defs.forEach((d, i) => {
     text(ctx, 'STAGE ' + (i + 1) + ': ' + stageById(d.stage).name, colX, y, 13, '#fff', 'center'); y += 20 * s;
     button(ctx, 'se:scn:' + i, sc[E.stages[i].scn].name, colX - (bw / 2 + 5) * s, y, bw, 28, '#2c6e49', 12);
-    button(ctx, 'se:boss:' + i, bn(E.stages[i].boss), colX + (bw / 2 + 5) * s, y, bw, 28, '#8a2a2a', 12); y += 36 * s;
+    button(ctx, 'se:boss:' + i, bossName(E.stages[i].boss, i + 1), colX + (bw / 2 + 5) * s, y, bw, 28, '#8a2a2a', 12); y += 36 * s;
   });
   text(ctx, 'CHARACTERS ALLOWED', colX, y, 13, '#fff', 'center'); y += 18 * s;
   const all = CONFIG.meta.characters, per = Math.max(2, Math.min(4, Math.floor((Math.min(UI.w, 460 * s) / s - 10) / 106))), cw = 98;

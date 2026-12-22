@@ -10,6 +10,11 @@ const Sprites = (function () {
 
   // ---- heads (10 rows) ----
   const HUMAN_HEAD = ['.......w', '.....kkh', '....khhh', '...khhhh', '..kwwwww', '..kwwwww', '..ksssss', '..ksesss', '..ksssss', '...ksssd'];
+  // V19, normal theme: no Santa hats. BARE = hair, CAP = a cap in the character's own hat colours, GRAD = The Dean
+  const BARE_HEAD = ['........', '........', '....kkkk', '...kqqqq', '..kqqqqq', '..kqqqqq', '..kqssss', '..ksesss', '..ksssss', '...ksssd'];
+  const CAP_HEAD = ['........', '........', '....kkkk', '...khhhh', '..khhhhh', '..kwwwww', '..ksssss', '..ksesss', '..ksssss', '...ksssd'];
+  const GRAD_HEAD = ['........', '..kkkkkk', 'kkhhhhhh', '..kkhhhh', '..khhhhh', '..kqqqqq', '..kqssss', '..ksesss', '..ksssss', '...kqqqd'];
+  const HEADS = { h: HUMAN_HEAD, hb: BARE_HEAD, hc: CAP_HEAD, hg: GRAD_HEAD };
   const ZOMBIE_HEAD = ['.....q.q', '....kqqq', '...kqqqq', '..kbbbbb', '..kbbbbb', '..kzzzzz', '..kzezzz', '..kzzzzz', '...kzzdd', '...kzzzz'];
   // ---- body (7 rows) and legs ----
   // 'n' = the orange bandana tied round one upper arm (humans), 'N' = its knot tail sticking out
@@ -26,7 +31,7 @@ const Sprites = (function () {
     return '..k' + skin.repeat(7) + mark + skin.repeat(3) + 'k.';
   }
   function build(kind, dir) {
-    const head = (kind === 'h' ? HUMAN_HEAD : ZOMBIE_HEAD).slice();
+    const head = (HEADS[kind] || ZOMBIE_HEAD).slice(); if (HEADS[kind]) kind = 'h';
     const skin = kind === 'h' ? 's' : 'z', eyeRow = kind === 'h' ? 7 : 6, mouthRow = kind === 'h' ? 9 : 8;
     let h = rows(head);
     if (dir === 'u') {
@@ -98,6 +103,14 @@ const Sprites = (function () {
   };
   const FLASH = {}; for (const k of Object.keys(HUMAN).concat(Object.keys(ZOMBIE))) FLASH[k] = k === 'k' ? '#555' : '#ffffff';
 
+  // ---- normal theme ----
+  // who wears a cap in their own colours; everybody else shows their hair
+  const CAPS = { ninja: 1, sniper: 1, engineer: 1, invictus: 1, ddw: 1, ofd: 1, ally3: 1 };
+  const HAIR = { survivor: '#6b4423', ally0: '#2a1c14', ally1: '#8a5a2c', ally2: '#c98a3a' };
+  const headFor = (id) => (Theme.xmas ? 'h' : CAPS[id] ? 'hc' : 'hb');
+  const DEAN = Object.assign({}, HUMAN, { s: '#8fcf6a', q: '#c9ccd4', d: '#2a0c0c', e: '#ff2b2b', h: '#1b1b26', H: '#101018', w: '#ffd166', c: '#2a2348', C: '#1a1530', a: '#2a2348', n: '#ffd166', N: '', u: '#ffd166', p: '#1a1530', o: '#111' });
+  const CAMPUZ = Object.assign({}, HUMAN, { s: '#8fcf6a', q: '#3a2a1a', d: '#2a0c0c', e: '#ff2b2b', h: '#1d3a6a', H: '#14284a', w: '#ffd166', c: '#c9d6ea', C: '#8ea4c8', a: '#c9d6ea', n: '#ffd166', N: '', u: '#22252e', p: '#1d2a4a', o: '#111' });
+
   const palCache = {};
   function pal(name, base, over) { return palCache[name] || (palCache[name] = Object.assign({}, base, over)); }
 
@@ -126,13 +139,15 @@ const Sprites = (function () {
 
   return {
     W, H,
+    reset() { for (const k in cache) delete cache[k]; for (const k in palCache) delete palCache[k]; },   // the theme changed
+    headFor,
     // human-shaped body (player, allies, zanta, menu icons)
     human(ctx, e, charId, angle, opts) {
       opts = opts || {};
       const dir = dirOf(angle), fr = walkFrame(e);
       const name = 'h:' + charId + (opts.band ? ':' + opts.band : '') + (opts.flash ? ':f' : '');
-      const p = opts.flash ? FLASH : pal(name, HUMAN, Object.assign({}, CHARS[charId] || {}, TEAMBAND[opts.band] || {}));
-      blit(ctx, get('h', name, p, dir.d, fr), e.x, e.y + (fr ? -1 : 0), opts.scale || scaleFor(e.r), dir.flip, e.r * 1.0);
+      const p = opts.flash ? FLASH : pal(name, HUMAN, Object.assign({}, CHARS[charId] || {}, TEAMBAND[opts.band] || {}, !Theme.xmas && HAIR[charId] ? { q: HAIR[charId] } : {}));
+      blit(ctx, get(headFor(charId), name, p, dir.d, fr), e.x, e.y + (fr ? -1 : 0), opts.scale || scaleFor(e.r), dir.flip, e.r * 1.0);
     },
     zombie(ctx, z, typeName, angle, o) {
       o = o || {};
@@ -145,20 +160,21 @@ const Sprites = (function () {
     },
     zanta(ctx, z, angle, flash) {
       const fr = walkFrame(z), dir = dirOf(z.fa !== undefined ? z.fa : Math.PI / 2), name = 'zanta' + (flash ? 'f' : '');
-      blit(ctx, get('h', name, flash ? FLASH : pal(name, ZANTA, {}), dir.d, fr), z.x, z.y + (fr ? -2 : 0), 4, dir.flip, z.r * 1.0);
+      blit(ctx, get(Theme.xmas ? 'h' : 'hg', name, flash ? FLASH : pal(name, Theme.xmas ? ZANTA : DEAN, {}), dir.d, fr), z.x, z.y + (fr ? -2 : 0), 4, dir.flip, z.r * 1.0);
     },
     boss(ctx, b, angle, flash, scale) {
-      const B = BOSS[b.boss]; if (!B) return;
+      const guard = !Theme.xmas && b.boss === 'krampus', B = guard ? { kind: 'hc', scale: 3, pal: CAMPUZ } : BOSS[b.boss]; if (!B) return;
       const fr = walkFrame(b), dir = dirOf(angle), name = 'boss:' + b.boss + (flash ? ':f' : '');
       const sc = scale || (b.boss === 'gingerbread' && b.gen ? (b.gen === 1 ? 2 : 1.5) : B.scale);
-      blit(ctx, get(B.kind, name, flash ? FLASH : B.pal, dir.d, fr), b.x, b.y + (fr ? -2 : 0) - (b.lift || 0), sc, dir.flip, b.r * 1.0);
+      blit(ctx, get(B.kind === 'h' && !Theme.xmas ? 'hc' : B.kind, name, flash ? FLASH : B.pal, dir.d, fr), b.x, b.y + (fr ? -2 : 0) - (b.lift || 0), sc, dir.flip, b.r * 1.0);
     },
     // the plain colours of a character, for the 3D view (kind: h = human, z = zombie, b = boss, zanta)
     look(kind, id, extra) {
       extra = extra || ''; const band = extra.includes('red') ? 'red' : extra.includes('blue') ? 'blue' : null;
-      if (kind === 'h') return Object.assign({}, HUMAN, CHARS[id] || {}, TEAMBAND[band] || {});
+      if (kind === 'h') return Object.assign({}, HUMAN, CHARS[id] || {}, TEAMBAND[band] || {}, !Theme.xmas && HAIR[id] ? { q: HAIR[id] } : {});
+      if (kind === 'b' && id === 'krampus' && !Theme.xmas) return Object.assign({}, CAMPUZ);
       if (kind === 'b') return Object.assign({}, (BOSS[id] || BOSS.zena).pal);
-      if (kind === 'zanta') return Object.assign({}, ZANTA);
+      if (kind === 'zanta') return Object.assign({}, Theme.xmas ? ZANTA : DEAN);
       const def = CONFIG.zombies.types[id], skin = (def && def.color) || '#6fbf4f';
       return Object.assign({}, ZOMBIE, { z: skin, s: skin }, ZTYPE[id] || {}, extra.includes('out') ? OUT : {}, TEAMZ[band] || {});
     },

@@ -100,7 +100,7 @@ function zdtmUpdate(g, dt, inp) {
   if (g.zdT >= Z.extrasFromSec && !R.extras) { R.extras = true; banner(g, 'The zombies are getting nasty...', '#9be37b', 2.5); }
   if (g.zdT >= Z.tankAt && !R.heavy) {
     R.heavy = true; banner(g, 'A TANK AND A BOOMER JOIN THE HORDE!', '#ff4d4d', 3); sfx(g, 'announce');
-    for (const t of ['tank', 'boomer']) { const z = spawnZombie(g, 0, 0, t), q = freeSpot(g, g.base.x, g.base.y, 0, 120, z.r); z.x = q.x; z.y = q.y; z.zchk = true; }
+    for (const t of ['tank', 'boomer']) { const z = zdSpecial(g, t), q = freeSpot(g, g.base.x, g.base.y, 0, 120, z.r); z.x = q.x; z.y = q.y; z.zchk = true; }
   }
   // the round runs until every human is turned (the last human standing wins it for their team) or time runs out
   const r = zdCount(g, 'red'), b = zdCount(g, 'blue');
@@ -110,7 +110,7 @@ function zdtmUpdate(g, dt, inp) {
   // one team wiped out: the horde closes in on the survivors (a boomer after 30 s, two tanks 45 s after that)
   if (R.lastCalled && R.lastAt === undefined) R.lastAt = g.zdT;
   if (R.lastAt !== undefined) {
-    const since = g.zdT - R.lastAt, drop = (types, msg) => { banner(g, msg, '#ff4d4d', 3); sfx(g, 'announce'); for (const t of types) { const z = spawnZombie(g, 0, 0, t); z.hunter = true; const _u = z, q = freeSpot(g, g.base.x, g.base.y, 0, 160, z.r); z.x = q.x; z.y = q.y; z.zchk = true; } };
+    const since = g.zdT - R.lastAt, drop = (types, msg) => { banner(g, msg, '#ff4d4d', 3); sfx(g, 'announce'); for (const t of types) { const z = zdSpecial(g, t); z.hunter = true; const q = freeSpot(g, g.base.x, g.base.y, 0, 160, z.r); z.x = q.x; z.y = q.y; z.zchk = true; } };
     if (since >= Z.lastBoomerSec && !R.lastBoomer) { R.lastBoomer = true; drop(['boomer'], 'A BOOMER IS COMING FOR THE LAST ONES STANDING!'); }
     if (since >= Z.lastBoomerSec + Z.lastTanksSec && !R.lastTanks) { R.lastTanks = true; drop(['tank', 'tank'], 'TWO TANKS! FINISH THEM!'); }
   }
@@ -171,14 +171,26 @@ function zdtmTagHuman(g, h, by) {
   if (mine) { g.zdTags++; g.tally++; say(g, h.x, h.y - 30, 'TAGGED! +' + CONFIG.story.score.zdtmTag, TEAM[g.p.team].color); buzz(g, 30); }
 }
 
+// V19: a zombie that's shot, socked or hit is OUT and comes back by the normal rules, like in every other mode.
+// A boomer plants. The usual exceptions stand: tanks and Jack only flinch, sappers and the Demon don't care.
+function zdtmZombieHit(g, z, byPlayer) {
+  if (z.dead || z.state !== 'active') return;
+  const def = CONFIG.zombies.types[z.type]; z.flash = 0.1; if (byPlayer) sfx(g, 'hit');
+  if (def.sapper || def.demon) return;
+  if (def.immortal) { z.stun = Math.max(z.stun, 0.4); return; }
+  if (def.plants) { plantBoomer(g, z, false); return; }
+  goOut(g, z); if (byPlayer) sfx(g, 'out'); grumble(g, z);
+}
+// a zombie dropped in by the match (tank, boomer): on top of the head-count, so the population limit never removes it
+function zdSpecial(g, type) { const z = spawnZombie(g, 0, 0, type); z.debug = true; return z; }
+
 // one sub-step of a team dart
 function zdtmBulletStep(g, b) {
-  const p = g.p, Z = CONFIG.zdtm;
+  const p = g.p;
   for (const z of g.zombies) {
     if (z.state !== 'active' || z.stun > 0 || (z.x - b.x) ** 2 + (z.y - b.y) ** 2 > (z.r + 4) ** 2) continue;   // darts pass through a stunned zombie
     if (shieldBlocks(z, b.x, b.y)) { deflect(g, b, z); return; }
-    if (CONFIG.zombies.types[z.type].immortal) { z.stun = Math.max(z.stun, 0.4); } else stunEnemy(z, Z.zombieStunSec, 1);
-    stagger(z, b); b.dead = true; return;
+    stagger(z, b); b.dead = true; zdtmZombieHit(g, z, b.owner === 'p'); return;
   }
   for (const h of g.humans) {
     if (h.dead || h.state !== 'active' || h.team === b.team || h === b.src || (h.x - b.x) ** 2 + (h.y - b.y) ** 2 > (h.r + 4) ** 2) continue;
@@ -195,11 +207,11 @@ function zdtmBulletStep(g, b) {
   }
 }
 
-// a sock blast: turns humans of the other team, stuns zombies
+// a sock blast: turns humans of the other team, puts zombies out
 function zdtmSockBlast(g, gr, r) {
-  const p = g.p, team = gr.team || (gr.src && gr.src.team) || p.team, Z = CONFIG.zdtm;
+  const p = g.p, team = gr.team || (gr.src && gr.src.team) || p.team;
   g.blasts.push({ x: gr.x, y: gr.y, r, t: 0.35, max: 0.35 }); sfx(g, 'sock'); shake(g, 3);
-  for (const z of g.zombies) if (z.state === 'active' && (z.x - gr.x) ** 2 + (z.y - gr.y) ** 2 < (r + z.r) ** 2) { if (!CONFIG.zombies.types[z.type].immortal) stunEnemy(z, Z.zombieStunSec, 1); }
+  for (const z of g.zombies) if (z.state === 'active' && (z.x - gr.x) ** 2 + (z.y - gr.y) ** 2 < (r + z.r) ** 2) zdtmZombieHit(g, z, !!gr.mine);
   for (const h of g.humans) if (!h.dead && h.state === 'active' && h.team !== team && (h.x - gr.x) ** 2 + (h.y - gr.y) ** 2 < (r + h.r) ** 2) zdtmTagHuman(g, h, gr.mine ? p : gr.src);
   if (g.phase === 1 && p.team !== team && (p.x - gr.x) ** 2 + (p.y - gr.y) ** 2 < (r + p.r) ** 2) { g.tagBy = 'enemy'; tagPlayer(g, false); }
 }

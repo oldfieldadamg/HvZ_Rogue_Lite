@@ -10,12 +10,13 @@ A Christmas-themed survivors rogue-lite (Vampire Survivors style) based on Human
 
 ## Versions
 
-Current version: **V18**. In the game, returning players get a **WHAT'S NEW** popup the first time they open a new
-version; the **V18 - WHAT'S NEW** button (top right of the title screen) shows it again, with every older version below.
+Current version: **V19**. In the game, returning players get a **WHAT'S NEW** popup the first time they open a new
+version; the **V19 - WHAT'S NEW** button (top right of the title screen) shows it again, with every older version below.
 
 | Version | Date | Highlights | Details |
 |---|---|---|---|
-| **V18** | 2026-12-22 | Blasters redrawn from photos (Jolt, Outlaw, Stryfe, FDL-3), three.js 3D version of the whole game behind `?3d`, ZTDM phone score fix, no snow indoors | [V18](#v18-real-blasters-and-a-3d-version) |
+| **V19** | 2026-12-22 | Normal mode beside Christmas mode, SETTINGS on the title screen, dev menu in every version, bug reports, Terra-Scout, Scavenger, lipo fire, CampuZ Zecurity and The Dean, ZTDM Boomer and group-finding AI, Meowser and Seagull from photos, 3D textures and throw arcs | [V19](#v19-normal-mode-settings-and-bug-reports) |
+| V18 | 2026-12-22 | Blasters redrawn from photos (Jolt, Outlaw, Stryfe, FDL-3), three.js 3D version of the whole game behind `?3d`, ZTDM phone score fix, no snow indoors | [V18](#v18-real-blasters-and-a-3d-version) |
 | V17 | 2026-12-22 | Big-horde slowdown fixed, KrampuZ never freezes, squad-mates path around cover, camera slides past the edge, snaking conga line, Hold the Line cover, QR on the plain projector board | [V17](#v17-smoother-nights-krampuz-fixed) |
 | V16 | 2026-12-18 | Classic scored in points (time + Brains + bosses + win), one random 5:00 mini boss then Zanta, rotation borders fixed, name tip spacing | - |
 | V15 | 2026-12-18 | Z13 EVENT seeds (short checked codes, no upgrades, allowed characters), event link + QR, Z13 EVENT leaderboard, best score per player on every board, boss by 5:00 | [V15](#v15-z13-event-seeds) |
@@ -40,7 +41,7 @@ version; the **V18 - WHAT'S NEW** button (top right of the title screen) shows i
 1. Add an entry to the top of `CHANGELOG` in `changelog.js` (player-facing, short bullets).
 2. Bump `CONFIG.version` in `config.js` (this is what triggers the popup) and `CACHE` in `sw.js` (so phones fetch the new files).
 3. Add a row to the table above and a `## Vxx` section below.
-4. Run `node tests/all.js` (all three suites, split across CPU cores, about 2 minutes), then push to `main`.
+4. Run `node tests/all.js` (all four suites, split across CPU cores, about 2 minutes), then push to `main`.
 
 ## Play
 
@@ -228,6 +229,19 @@ Push to GitHub, then Settings -> Pages -> "Deploy from a branch" -> `main` / roo
 - **Run stats**: every finished run sends anonymous numbers (no name) to the database's `runs` list:
   stage, mode, character, survival time, what turned you, level-up picks, special, phone or not, FPS.
   Open **`stats.html`** to see what is killing people and which picks work. Needs the `runs` rule (EVENT.md).
+
+## V19: normal mode, settings and bug reports
+
+**Two themes, one game.** SETTINGS > Christmas mode. It is on from December 1 to January 1 and off for the rest of the year, unless the player picks. Both themes share rules and leaderboards; each score records its theme.
+- The tables in `config.js` and `stages.js` are the Christmas version. `theme.js` lays the normal names, bosses and looks over them and can put everything back. `themedraw.js` draws the normal scenery.
+- Normal mode: The Backyard, Mud Bowl, Dart Factory, Dark Woods and Mall Parking Lot; The Dean instead of Zanta; CampuZ Zecurity (golf cart) instead of KrampuZ; no Mall Santa, Gingerbread Man or Snowball Flinger; five EDM tracks.
+- **SETTINGS** (`options.js`) on the title screen and in the pause menu: Christmas, 3D, music, sounds, vibration, low effects, dev menu. 3D switches without a reload.
+- **Dev menu in every version.** The NEW tab holds everything this version added. A run it was on for never posts scores, stats or Brains, and turning it off puts all game rules back.
+- **REPORT A BUG** sends a small picture, the comment (400 characters) and technical details, no name, to `bugs` in Firebase. **Needs the new `bugs` rule from EVENT.md.** Until then reports wait on the phone. A copy on localhost never sends.
+- **Terra-Scout** follows you for 6 to 10 s and returns after its cooldown (Battalion: three). In Christmas mode it is still the Nutcracker. **Scavenger:** 5 levels, both modes. **Lipo fire:** rare, campaign stages 2 to 4, only for Stryfe, FDL-3, Proton Pack and MOAB; harmless.
+- **AI:** zombies far from everyone head for the human group, separated squad-mates walk back to it, ZTDM gets its Boomer. Expect a busier horde than V18 at the same difficulty.
+- **3D:** one 128-pixel texture made in code covers wood, leaves, brick and grit. Dodge balls and socks arc. The music clock now also runs from the frame loop.
+- **Hold the Line** zones are placed in the open and away from each other.
 
 ## V18: real blasters, and a 3D version
 

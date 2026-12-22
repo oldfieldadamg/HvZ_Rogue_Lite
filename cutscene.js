@@ -16,7 +16,7 @@ function cutKrampus(g, k, v) {
   if (g.phase !== 1 || activeHumans(g) <= 1 || cutSeen(g, 'krampus')) return false;
   const a = Math.atan2(k.y - v.y, k.x - v.x), A = CONFIG.arena;
   k.x = clamp(v.x + Math.cos(a) * 340, 30, A.width - 30); k.y = clamp(v.y + Math.sin(a) * 340, 30, A.height - 30);
-  g.cut = { kind: 'krampus', t: 0, dur: 7, k, v, fx: v.x, fy: v.y, zoom: 1.7, caption: 'KRAMPUZ', sub: 'is coming for ' + (v.name || 'someone') + '...' };
+  g.cut = { kind: 'krampus', t: 0, dur: 7, k, v, fx: v.x, fy: v.y, zoom: 1.7, caption: CONFIG.words.krampus, sub: 'is coming for ' + (v.name || 'someone') + '...' };
   sfx(g, 'zanta'); shake(g, 0);
   return true;
 }
@@ -42,11 +42,11 @@ function updateCut(g, dt) {
     if (!k) { g.cut = null; return; }
     updateKrampus(g, dt);
     if (!c.said && c.t > 0.6) { c.said = true; say(g, k.x, k.y - k.r - 26, nameLine(pick(CONFIG.krampus.taunt), (c.v && c.v.name) || 'you'), '#ff4d4d'); }
-    if (k.act === 'carry' && !c.grabAt) { c.grabAt = c.t; c.sub = (c.v.name || 'They') + ' is going in the sack!'; }
+    if (k.act === 'carry' && !c.grabAt) { c.grabAt = c.t; c.sub = (c.v.name || 'They') + CONFIG.words.krIn; }
     const tx = (k.x + c.v.x) / 2, ty = (k.y + c.v.y) / 2, q = Math.min(1, dt * 3);
     c.fx += (tx - c.fx) * q; c.fy += (ty - c.fy) * q;
     watch(k.x, k.y);
-    if ((c.grabAt && c.t - c.grabAt > 1.8) || c.t > c.dur) { g.cut = null; banner(g, 'KRAMPUZ took ' + (c.v.name || 'a squad-mate') + '! Stay out of his way.', '#ff8a8a', 3); }
+    if ((c.grabAt && c.t - c.grabAt > 1.8) || c.t > c.dur) { g.cut = null; banner(g, CONFIG.words.krampus + ' took ' + (c.v.name || 'a squad-mate') + '! Stay out of his way.', '#ff8a8a', 3); }
   } else if (c.kind === 'final') {
     const h = c.h;
     h.face = (h.face || 0) + dt * (c.t < 1.1 ? 14 : 3);   // the spin

@@ -3,10 +3,10 @@
 // Network first (so a new version shows up as soon as there is signal), falling back to the cached copy
 // when the network is down or too slow. The shared leaderboard (Firebase, another site) is not touched here:
 // storage.js keeps unsent scores in an outbox and sends them later.
-const CACHE = 'hvz-z13-v18';
-const FILES = ['./', 'index.html', 'manifest.json', 'config.js', 'storage.js', 'meta.js', 'settings.js', 'audio.js', 'input.js',
-  'game.js', 'ai.js', 'stages.js', 'vs.js', 'bosses.js', 'scenarios.js', 'run.js', 'cutscene.js', 'zdtm.js', 'rundraw.js', 'sprites.js', 'blasters.js', 'vsdraw.js', 'bossdraw.js',
-  'stagedraw.js', 'render.js', 'menus.js', 'changelog.js', 'qr.js', 'dev.js', 'main.js', 'assets/z13-logo.jpg', 'assets/icon-192.png', 'assets/icon-512.png', 'assets/icon-maskable-512.png', 'manifest-dev.json', 'manifest-event.json'];
+const CACHE = 'hvz-z13-v19';
+const FILES = ['./', 'index.html', 'manifest.json', 'config.js', 'theme.js', 'storage.js', 'meta.js', 'settings.js', 'audio.js', 'input.js',
+  'game.js', 'ai.js', 'stages.js', 'vs.js', 'bosses.js', 'scenarios.js', 'run.js', 'cutscene.js', 'zdtm.js', 'rundraw.js', 'sprites.js', 'blasters.js', 'themedraw.js', 'vsdraw.js', 'bossdraw.js',
+  'stagedraw.js', 'render.js', 'menus.js', 'changelog.js', 'qr.js', 'dev.js', 'options.js', 'main.js', 'assets/z13-logo.jpg', 'assets/icon-192.png', 'assets/icon-512.png', 'assets/icon-maskable-512.png', 'manifest-dev.json', 'manifest-event.json'];
 // V18: the 3D view (?3d). Fetched after the game itself, and a failure here never blocks the 2D game.
 const FILES3D = ['lib/three.min.js', 'world3d-guns.js', 'world3d-env.js', 'world3d.js', 'manifest-3d.json'];
 

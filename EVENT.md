@@ -60,12 +60,24 @@ Updating later is just `git push`. Phones pick it up on reload.
            ".write": "!data.exists()",
            ".validate": "newData.hasChildren(['sec','v']) && newData.child('sec').isNumber() && newData.child('sec').val() >= 0 && newData.child('sec').val() <= 3600"
          }
+       },
+       "bugs": {
+         ".read": false,
+         "$id": {
+           ".write": "!data.exists() && newData.exists()",
+           ".validate": "newData.hasChildren(['v','date','msg']) && newData.child('v').isString() && newData.child('v').val().length <= 12 && newData.child('date').isNumber() && newData.child('msg').isString() && newData.child('msg').val().length <= 400 && (!newData.child('shot').exists() || (newData.child('shot').isString() && newData.child('shot').val().length <= 130000)) && (!newData.child('info').exists() || (newData.child('info').isString() && newData.child('info').val().length <= 5000))",
+           "$other": { ".validate": "$other === 'v' || $other === 'date' || $other === 'msg' || $other === 'shot' || $other === 'info'" }
+         }
        }
      }
    }
    ```
    `".indexOn": ["sec"]` lets the board download only the top 300 runs instead of everything.
    `runs` holds the anonymous run stats (no names) that `stats.html` reads.
+   `bugs` (V19) holds the bug reports from REPORT A BUG: anyone can add one, nobody can read them through the game or the
+   web. Only you see them, in the console under **Data -> bugs** (`msg` = the comment, `shot` = the picture: paste it into a
+   browser address bar, `info` = version, map, phone, sound). Delete old ones there. Until this rule is published, reports wait
+   on the player's phone (the last three) and are sent later.
 4. Copy the database URL shown at the top of the Data tab (looks like
    `https://clubz13-hvz-default-rtdb.firebaseio.com`) into `config.js`:
    ```js

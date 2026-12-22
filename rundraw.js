@@ -255,7 +255,8 @@ function drawRunEnd(ctx, g) {
   for (const [k, v] of rows) { text(ctx, k, cx - lw / 2, y, 16, '#cfe6ff', 'left', false); text(ctx, v, cx + lw / 2, y, 16, '#fff', 'right'); y += 26 * s; }
   y += 10 * s;
   text(ctx, 'SCORE  ' + (r.score || 0), cx, y, 34, '#ffd166', 'center'); y += 40 * s;
-  if (r.brains) { text(ctx, '+' + r.brains.earned + ' Brains banked   (total ' + r.brains.total + ')', cx, y, 18, '#ff9ecb', 'center'); y += 28 * s; }
+  if (r.dev) { text(ctx, 'Dev menu was used: this run is not scored', cx, y, 15, '#ff9a9a', 'center'); y += 28 * s; }
+  else if (r.brains) { text(ctx, '+' + r.brains.earned + ' Brains banked   (total ' + r.brains.total + ')', cx, y, 18, '#ff9ecb', 'center'); y += 28 * s; }
   if (Settings.tampered()) text(ctx, 'Custom settings are on - this score does NOT count toward the leaderboard', cx, y, 12, '#ff5a5a', 'center');
   else text(ctx, 'Saved to the CAMPAIGN leaderboard' + (Store.hasRemote() && r.score > 0 ? ' (shared)' : ' (this device)'), cx, y, 12, CONFIG.theme.gold, 'center', false); y += 30 * s;
   if (!zd && Seed.code) {                             // save this campaign's seed to play it again or share it

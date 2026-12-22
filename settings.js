@@ -32,9 +32,9 @@ const Settings = {
     { path: 'zombies.types.tank.stunSec', label: 'Tank: stun time (s)', step: 0.5, min: 0.5, max: 20 },
     { group: 'Run' },
     { path: 'run.durationSec', label: 'Run length (s)', step: 60, min: 60, max: 3600 },
-    { path: 'run.zantaSpawnSec', label: 'Zanta arrives (s)', step: 30, min: 0, max: 3600 },
-    { path: 'zanta.hp', label: 'Zanta health', step: 50, min: 50, max: 5000 },
-    { path: 'zanta.speed', label: 'Zanta speed', step: 5, min: 10, max: 200 },
+    { path: 'run.zantaSpawnSec', label: 'Zanta / The Dean arrives (s)', step: 30, min: 0, max: 3600 },
+    { path: 'zanta.hp', label: 'Zanta / The Dean health', step: 50, min: 50, max: 5000 },
+    { path: 'zanta.speed', label: 'Zanta / The Dean speed', step: 5, min: 10, max: 200 },
     { group: 'Player and humans' },
     { path: 'player.zombieSpeed', label: 'Player speed as zombie', step: 5, min: 60, max: 450 },
     { path: 'player.speed', label: 'Player speed', step: 10, min: 60, max: 400 },
@@ -133,6 +133,11 @@ const Settings = {
   tampered() {
     for (const p in this.defaults) if (!/^(audio|visual|haptics|intros|lighting)\./.test(p) && this.getPath(p) !== this.defaults[p]) return true;
     return false;
+  },
+  // the dev menu was switched off: rules back to normal, the player's sound and looks stay
+  untamper() {
+    for (const p in this.defaults) if (!/^(audio|visual|haptics|intros|lighting)\./.test(p)) this.setPath(p, this.defaults[p]);
+    this.persist();
   },
   persist() {
     const out = {};

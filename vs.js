@@ -29,11 +29,13 @@ function vsChoices(g, add) {
   const V = CONFIG.vs, wFull = weaponCount(g) >= V.maxWeapons, pFull = passiveCount(g) >= V.maxPassives;
   for (const id in V.weapons) {
     const W = V.weapons[id], lv = g.inv.w[id] || 0;
+    if (W.off) continue;                              // not in this theme
     if (lv >= W.max || (lv === 0 && wFull)) continue;
     add('w:' + id, lv ? W.name + ' Lv ' + (lv + 1) : 'NEW: ' + W.name, lv ? W.up : W.desc, 1.1);
   }
   for (const id in V.passives) {
     const P = V.passives[id], lv = g.inv.p[id] || 0;
+    if (P.noNinja && g.char && g.char.ninja) continue;   // no blaster, nothing to load
     if (lv >= P.max || (lv === 0 && pFull)) continue;
     add('p:' + id, lv ? P.name + ' Lv ' + (lv + 1) : P.name, P.desc + evoHint(g, id), 1);
   }
@@ -44,7 +46,7 @@ function evoHint(g, pid) {
   const e = CONFIG.vs.evolutions.find((x) => x.passive === pid);
   return e && hasWeapon(g, e.weapon) ? ' Max both to evolve your ' + weaponName(e.weapon) + '.' : '';
 }
-function weaponName(id) { return id === 'sock' ? 'Sock Grenade' : id === 'cane' ? 'Candy Cane' : CONFIG.vs.weapons[id].name; }
+function weaponName(id) { return id === 'sock' ? 'Sock Grenade' : id === 'cane' ? CONFIG.words.cane : CONFIG.vs.weapons[id].name; }
 
 // returns true if it handled the id
 function vsApply(g, id) {
@@ -65,7 +67,7 @@ function rerollChoices(g) { if (g.mode !== 'levelup' || g.rerolls <= 0 || g.spCh
 function skipLevel(g) {
   if (g.mode !== 'levelup' || g.skips <= 0 || g.spChoice) return;
   g.skips--; g.coins += CONFIG.vs.coins.skipCoins; g.choices = null; g.mode = 'playing'; g.banishMode = false;
-  say(g, g.p.x, g.p.y - 30, '+' + CONFIG.vs.coins.skipCoins + ' candy coins', '#ffd166');
+  say(g, g.p.x, g.p.y - 30, '+' + CONFIG.vs.coins.skipCoins + ' ' + CONFIG.words.coins, '#ffd166');
 }
 function toggleBanish(g) { if (g.mode === 'levelup' && g.banishes > 0 && !g.spChoice) g.banishMode = !g.banishMode; }
 function banishChoice(g, i) {
@@ -111,7 +113,7 @@ function chestItem(g) {
   // 2. level up something you own
   const opts = [];
   if (!isWeaponMax(g, 'sock') && hasWeapon(g, 'sock')) opts.push(['sock', 'Sock Grenade']);
-  if (!isWeaponMax(g, 'cane') && hasWeapon(g, 'cane')) opts.push(['cane', 'Candy Cane']);
+  if (!isWeaponMax(g, 'cane') && hasWeapon(g, 'cane')) opts.push(['cane', CONFIG.words.cane]);
   for (const id in g.inv.w) if (!isWeaponMax(g, id)) opts.push(['w:' + id, CONFIG.vs.weapons[id].name]);
   for (const id in g.inv.p) if (g.inv.p[id] < CONFIG.vs.passives[id].max) opts.push(['p:' + id, CONFIG.vs.passives[id].name]);
   if (opts.length) {
@@ -120,7 +122,7 @@ function chestItem(g) {
     return { title: name, desc: 'Level up!' };
   }
   g.coins += 25;
-  return { title: 'Candy Coins', desc: '+25 candy coins' };
+  return { title: CONFIG.words.coinTitle, desc: '+25 ' + CONFIG.words.coins };
 }
 function closeChest(g) { if (g.mode === 'chest' && g.chestOpen && g.chestOpen.t > 0.8) { g.chestOpen = null; g.mode = 'playing'; } }
 
@@ -153,13 +155,13 @@ function hitLamps(g, x, y, r) {             // darts / socks / canes break lamps
 function applyPickup(g, kind) {
   const p = g.p, V = CONFIG.vs.pickups;
   sfx(g, { freeze: 'freeze', miracle: 'miracle', coin1: 'coin', coins: 'coin' }[kind] || 'pickup');
-  if (kind === 'cocoa') { p.stam = CONFIG.player.stamina.max * g.mods.stamina; p.exh = false; p.eff.speed = Math.max(p.eff.speed, V.cocoaSpeedSec); say(g, p.x, p.y - 28, 'Hot cocoa! Full stamina', '#ffb36b'); }
-  else if (kind === 'magnet') { g.vacuum = 1.5; say(g, p.x, p.y - 28, 'Tinsel magnet!', '#7bdcb5'); }
+  if (kind === 'cocoa') { p.stam = CONFIG.player.stamina.max * g.mods.stamina; p.exh = false; p.eff.speed = Math.max(p.eff.speed, V.cocoaSpeedSec); say(g, p.x, p.y - 28, CONFIG.words.cocoa, '#ffb36b'); }
+  else if (kind === 'magnet') { g.vacuum = 1.5; say(g, p.x, p.y - 28, CONFIG.words.magnet, '#7bdcb5'); }
   else if (kind === 'freeze') {
     for (const z of g.zombies) if (z.state === 'active') { z.stun = Math.max(z.stun, V.freezeSec); z.frozen = V.freezeSec; }
     if (g.zanta) g.zanta.stun = Math.max(g.zanta.stun, V.freezeSec * 0.5);
     for (const b of g.bosses || []) if (!b.air) b.stun = Math.max(b.stun, V.freezeSec * 0.4);
-    banner(g, 'SNOW GLOBE! Everything freezes!', '#bfe8ff', 2); g.frostT = V.freezeSec; shake(g, 3);
+    banner(g, CONFIG.words.freeze, '#bfe8ff', 2); g.frostT = V.freezeSec; shake(g, 3);
   } else if (kind === 'miracle') {
     let n = 0;
     for (const z of g.zombies) {
@@ -168,10 +170,10 @@ function applyPickup(g, kind) {
       if (z.elite) { damageEnemy(g, z, z.hp, true); continue; }
       z.hp = 0; reward(g, z, true); if (z.conga) z.dead = true; else goOut(g, z); n++;
     }
-    banner(g, 'CHRISTMAS MIRACLE! ' + n + ' bandanas off!', '#fff3a0', 2.5); g.flashT = 0.6; shake(g, 8);
+    banner(g, CONFIG.words.miracle + ' ' + n + ' bandanas off!', '#fff3a0', 2.5); g.flashT = 0.6; shake(g, 8);
     confetti(g, p.x, p.y, 120, 520, 1.2);
   } else if (kind === 'coin1') { g.coins++; }
-  else if (kind === 'coins') { g.coins += V.coinBag; say(g, p.x, p.y - 28, '+' + V.coinBag + ' candy coins', '#ffd166'); }
+  else if (kind === 'coins') { g.coins += V.coinBag; say(g, p.x, p.y - 28, '+' + V.coinBag + ' ' + CONFIG.words.coins, '#ffd166'); }
 }
 
 // ------------------------------------------------------------------ conga ----
@@ -290,24 +292,33 @@ function updateVsWeapons(g, dt) {
   } else g.auraR = 0;
   if (g.auraPulse) g.auraPulse = Math.max(0, g.auraPulse - dt * 3);
 
-  // Nutcracker Sentry
+  // Nutcracker Sentry (stands guard) / Terra-Scout (V19, normal theme: S.follow - a little tank that drives along with you)
   const nl = g.inv.w.sentry || 0;
   if (nl) {
     const S = V.sentry;
     g.sentryT -= dt;
+    if (S.follow && g.sentries.length) g.sentryT = Math.max(g.sentryT, 3);   // the old one leaves before the next one comes
     if (g.sentryT <= 0) {
       g.sentryT = Math.max(5, S.cooldown - S.cdPerLevel * (nl - 1));
       const n = g.evo.sentry ? 3 : 1;
       for (let i = 0; i < n; i++) {
         const a = i / n * 6.283 + rand(0, 1), d = n > 1 ? 60 : 0;
         const pos = { x: p.x + Math.cos(a) * d, y: p.y + Math.sin(a) * d };
-        g.sentries.push({ x: pos.x, y: pos.y, life: S.life + S.lifePerLevel * (nl - 1), t: 0, face: 0, pop: 0.3 });
+        g.sentries.push({ x: pos.x, y: pos.y, life: S.life + S.lifePerLevel * (nl - 1), t: 0, face: 0, pop: 0.3, slot: i, n, dir: 0, r: 9, tread: 0 });
       }
-      say(g, p.x, p.y - 30, 'Nutcracker on guard!', '#ffd166');
+      say(g, p.x, p.y - 30, CONFIG.words.sentry, '#ffd166');
     }
   }
   for (const s of g.sentries) {
     s.life -= dt; s.t -= dt; s.pop = Math.max(0, s.pop - dt);
+    if (V.sentry.follow) {                              // roll to your side (three of them: one each side, one behind)
+      const base = Math.atan2(p.dy, p.dx) + Math.PI, off = s.n > 1 ? (s.slot - 1) * 1.25 : 0.5, tx = p.x + Math.cos(base + off) * 46, ty = p.y + Math.sin(base + off) * 46;
+      const dx = tx - s.x, dy = ty - s.y, d = Math.hypot(dx, dy);
+      if (d > 6) {
+        const v = Math.min(d / dt, d > 260 ? 520 : 90 + d * 3.2), want = Math.atan2(dy, dx);
+        s.dir += angDiff(want, s.dir) * Math.min(1, dt * 9); s.x += dx / d * v * dt; s.y += dy / d * v * dt; s.tread += v * dt; resolve(g, s);
+      }
+    }
     if (s.t > 0) continue;
     const e = nearestEnemy(g, s.x, s.y, V.sentry.range);
     if (!e) { s.t = 0.2; continue; }

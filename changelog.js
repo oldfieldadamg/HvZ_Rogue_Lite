@@ -3,6 +3,19 @@
 // returning players see a "WHAT'S NEW" popup once per new version (title screen), and can reopen it any time.
 
 const CHANGELOG = [
+  { v: 'V19', date: '2026-12-22', title: 'Club Z13 Survivors: not just for Christmas', items: [
+    'NEW SETTINGS on the title screen: Christmas mode, 3D graphics, sound and the dev menu, all switchable without a new link.',
+    'NORMAL MODE: turn Christmas off for grass, mud and a dart factory, EDM music, The Dean, and CampuZ Zecurity in a golf cart. Christmas comes back by itself every December.',
+    'Terra-Scout: a little drone tank that follows you and shoots for a few seconds, then comes back later. Upgrade it to a battalion of three.',
+    'New power-up, SCAVENGER: darts you walk near go straight into your magazine.',
+    'SPICY PILLOW! Once in a while a flywheel blaster has a battery fire. Throw it far.',
+    'ZTDM: Boomers show up now. Zombies and specials always know where the humans are, and lost squad-mates come back to the group.',
+    'The OFD Meowser (with a Talon mag) and the Worker Seagull now look like the real blasters.',
+    '3D: wood, leaf and brick textures, dodge balls and socks fly in an arc, and the music should start on every phone.',
+    'Darts only glow where it is really dark.',
+    'REPORT A BUG on the title screen and the pause menu: a picture, your comment, and no name.',
+    'DEV MENU for everyone (in SETTINGS): try any stage, boss or weapon. Those runs are not scored.',
+  ] },
   { v: 'V18', date: '2026-12-22', title: 'Real blasters, and a 3D version', items: [
     'The Jolt, Outlaw, Stryfe and FDL-3 are redrawn to match the real blasters, and the top-left icon shows the one you are holding.',
     'NEW 3D VERSION to try: open the game link with ?3d at the end. Every map, mission, boss and mode, with the same rules, scores and progress.',

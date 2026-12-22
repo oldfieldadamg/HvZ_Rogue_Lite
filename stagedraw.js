@@ -2,12 +2,14 @@
 // Drawing for stages: ground textures, ice and conveyor zones, stage-specific obstacles, decor and lights.
 
 const _ground = {};
+function resetGroundArt() { for (const k in _ground) delete _ground[k]; }   // the theme changed
 function groundPattern(ctx, st) {
   if (_ground[st.id]) return _ground[st.id];
   const G = st.ground, c = document.createElement('canvas'); c.width = c.height = 256;
   const x = c.getContext('2d'), rng = mulberry32(st.seed + 3);
   x.fillStyle = G.base; x.fillRect(0, 0, 256, 256);
-  if (G.kind === 'snow') {
+  if (G.kind === 'grass') plainGround(x, G, rng);      // normal theme
+  else if (G.kind === 'snow') {
     x.fillStyle = G.dark; for (let i = 0; i < 40; i++) { x.beginPath(); x.arc(rng() * 256, rng() * 256, 1 + rng() * 2.5, 0, 6.3); x.fill(); }
     x.fillStyle = G.light; for (let i = 0; i < 30; i++) { x.beginPath(); x.arc(rng() * 256, rng() * 256, 1 + rng() * 2, 0, 6.3); x.fill(); }
   } else if (G.kind === 'planks') {
@@ -24,7 +26,7 @@ function groundPattern(ctx, st) {
     x.fillStyle = 'rgba(240,240,230,0.75)';                                                   // parking stall lines
     for (let k = 0; k < 256; k += 64) x.fillRect(k, 0, 4, 100);
     x.fillStyle = 'rgba(255,209,102,0.6)'; for (let k = 0; k < 256; k += 40) x.fillRect(k, 178, 22, 4); // centre dashes
-    x.fillStyle = 'rgba(255,255,255,0.22)'; for (let i = 0; i < 10; i++) { x.beginPath(); x.ellipse(rng() * 256, rng() * 256, 6 + rng() * 14, 3 + rng() * 5, rng() * 3, 0, 6.3); x.fill(); }   // slush
+    x.fillStyle = snowInk(0.22); for (let i = 0; i < 10; i++) { x.beginPath(); x.ellipse(rng() * 256, rng() * 256, 6 + rng() * 14, 3 + rng() * 5, rng() * 3, 0, 6.3); x.fill(); }   // slush
   } else if (G.kind === 'concrete') {
     for (let i = 0; i < 700; i++) { x.fillStyle = rng() < 0.5 ? G.dark : G.light; x.fillRect(rng() * 256, rng() * 256, 2, 2); }
     x.fillStyle = 'rgba(0,0,0,0.25)'; x.fillRect(0, 127, 256, 2); x.fillRect(127, 0, 2, 256);   // slab joints
@@ -36,9 +38,10 @@ function groundPattern(ctx, st) {
 
 function drawGround(ctx, g, t) {
   const A = CONFIG.arena, st = g.stage || stageById('yard');
-  ctx.fillStyle = st.id === 'yard' ? snowPattern : groundPattern(ctx, st); ctx.fillRect(0, 0, A.width, A.height);
+  ctx.fillStyle = st.id === 'yard' && st.ground.kind === 'snow' ? snowPattern : groundPattern(ctx, st); ctx.fillRect(0, 0, A.width, A.height);
   for (const z of g.zones || []) {
-    if (z.kind === 'ice') {
+    if (z.kind === 'ice' && !Theme.xmas) drawMud(ctx, z);
+    else if (z.kind === 'ice') {
       ctx.save(); ctx.beginPath(); ctx.ellipse(z.x, z.y, z.rx, z.ry, 0, 0, 6.3);
       ctx.fillStyle = '#7fb2da'; ctx.fill(); ctx.clip();
       const gr = ctx.createLinearGradient(z.x - z.rx, z.y - z.ry, z.x + z.rx, z.y + z.ry);
@@ -93,7 +96,7 @@ function drawStageObstacle(ctx, o, t) {
       const w = o.r * (1.35 - i * 0.28), y = o.y + o.r * 0.55 - i * o.r * 0.55, top = y - o.r * 0.85;
       ctx.fillStyle = i % 2 ? '#0d4a3a' : '#0a3a2e';
       ctx.beginPath(); ctx.moveTo(o.x - w, y); ctx.lineTo(o.x + w, y); ctx.lineTo(o.x, top); ctx.closePath(); ctx.fill();
-      ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.beginPath(); ctx.moveTo(o.x - w, y); ctx.lineTo(o.x - w * 0.3, y - 4); ctx.lineTo(o.x, top + 4); ctx.lineTo(o.x - w * 0.6, y - 2); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = Theme.xmas ? snowInk(0.85) : 'rgba(120,170,120,0.22)'; ctx.beginPath(); ctx.moveTo(o.x - w, y); ctx.lineTo(o.x - w * 0.3, y - 4); ctx.lineTo(o.x, top + 4); ctx.lineTo(o.x - w * 0.6, y - 2); ctx.closePath(); ctx.fill();
     }
     return true;
   }
@@ -101,7 +104,7 @@ function drawStageObstacle(ctx, o, t) {
     shadow(ctx, o.x + 4, o.y + o.r * 0.4, o.r * 1.1, 1);
     ctx.fillStyle = '#6b7480'; ctx.beginPath(); ctx.ellipse(o.x, o.y, o.r, o.r * 0.8, 0, 0, 6.3); ctx.fill();
     ctx.fillStyle = '#8a94a0'; ctx.beginPath(); ctx.ellipse(o.x - o.r * 0.25, o.y - o.r * 0.15, o.r * 0.6, o.r * 0.45, 0, 0, 6.3); ctx.fill();
-    ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.ellipse(o.x - o.r * 0.1, o.y - o.r * 0.55, o.r * 0.75, o.r * 0.3, 0, 0, 6.3); ctx.fill();
+    ctx.fillStyle = snowInk(1); ctx.beginPath(); ctx.ellipse(o.x - o.r * 0.1, o.y - o.r * 0.55, o.r * 0.75, o.r * 0.3, 0, 0, 6.3); ctx.fill();
     return true;
   }
   if (k === 'reeds') {
@@ -110,7 +113,7 @@ function drawStageObstacle(ctx, o, t) {
       ctx.strokeStyle = '#7a6a3a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(rx, ry + 6); ctx.lineTo(rx + sway, ry - 22); ctx.stroke();
       ctx.fillStyle = '#5a3a1a'; ctx.fillRect(rx + sway - 2, ry - 26, 4, 9);
     }
-    ctx.fillStyle = 'rgba(255,255,255,0.8)'; ctx.beginPath(); ctx.ellipse(o.x, o.y + 5, o.r * 0.9, o.r * 0.35, 0, 0, 6.3); ctx.fill();
+    ctx.fillStyle = snowInk(0.8); ctx.beginPath(); ctx.ellipse(o.x, o.y + 5, o.r * 0.9, o.r * 0.35, 0, 0, 6.3); ctx.fill();
     return true;
   }
   if (k === 'pillar') {
@@ -124,7 +127,7 @@ function drawStageObstacle(ctx, o, t) {
     ctx.fillStyle = 'rgba(10,25,50,0.25)'; ctx.fillRect(o.x + 6, o.y + 8, o.w, o.h);
     ctx.fillStyle = '#7a3b1c'; ctx.fillRect(o.x, o.y, o.w, o.h);
     ctx.fillStyle = '#5c2a12'; for (let y = 8; y < o.h; y += 10) ctx.fillRect(o.x, o.y + y, o.w, 2);
-    ctx.fillStyle = '#ffffff'; ctx.fillRect(o.x - 4, o.y - 6, o.w + 8, 12);                 // snowy roof
+    ctx.fillStyle = Theme.xmas ? '#ffffff' : '#4a5a46'; ctx.fillRect(o.x - 4, o.y - 6, o.w + 8, 12);                 // snowy roof
     ctx.fillStyle = '#3a1a08'; ctx.fillRect(o.x + o.w * 0.4, o.y + o.h * 0.45, o.w * 0.22, o.h * 0.55);   // door
     ctx.fillStyle = '#ffd98a'; ctx.fillRect(o.x + o.w * 0.12, o.y + o.h * 0.35, 12, 10);   // lit window
     ctx.fillStyle = '#9a9a9a'; ctx.fillRect(o.x + o.w - 16, o.y - 18, 7, 14);                // stovepipe
@@ -163,7 +166,7 @@ function drawStageObstacle(ctx, o, t) {
     ctx.fillStyle = '#1d2a38';                                     // windows
     if (horiz) { ctx.fillRect(o.x + o.w * 0.25, o.y + 6, o.w * 0.14, o.h - 12); ctx.fillRect(o.x + o.w * 0.62, o.y + 6, o.w * 0.12, o.h - 12); }
     else { ctx.fillRect(o.x + 6, o.y + o.h * 0.25, o.w - 12, o.h * 0.14); ctx.fillRect(o.x + 6, o.y + o.h * 0.62, o.w - 12, o.h * 0.12); }
-    ctx.fillStyle = 'rgba(255,255,255,0.92)';                      // snow on the roof
+    ctx.fillStyle = Theme.xmas ? snowInk(0.92) : 'rgba(255,255,255,0.14)';   // snow on the roof
     if (horiz) ctx.fillRect(o.x + o.w * 0.4, o.y + 5, o.w * 0.22, o.h - 10); else ctx.fillRect(o.x + 5, o.y + o.h * 0.4, o.w - 10, o.h * 0.22);
     ctx.fillStyle = flash ? '#ff3030' : '#ffe9a0';                 // lights
     if (horiz) { ctx.fillRect(o.x + o.w - 4, o.y + 4, 4, 8); ctx.fillRect(o.x + o.w - 4, o.y + o.h - 12, 4, 8); }
@@ -203,7 +206,7 @@ function drawV10Obstacle(ctx, o, t) {
     ctx.fillStyle = '#9a6234';
     const n = k === 'picnic' ? 5 : 3;
     for (let i = 0; i < n; i++) { if (horiz) ctx.fillRect(o.x + 2, o.y + 2 + i * (o.h - 4) / n, o.w - 4, (o.h - 4) / n - 3); else ctx.fillRect(o.x + 2 + i * (o.w - 4) / n, o.y + 2, (o.w - 4) / n - 3, o.h - 4); }
-    ctx.fillStyle = 'rgba(255,255,255,0.85)'; if (horiz) ctx.fillRect(o.x + o.w * 0.15, o.y + 2, o.w * 0.4, 5); else ctx.fillRect(o.x + 2, o.y + o.h * 0.15, 5, o.h * 0.4);
+    ctx.fillStyle = snowInk(0.85); if (horiz) ctx.fillRect(o.x + o.w * 0.15, o.y + 2, o.w * 0.4, 5); else ctx.fillRect(o.x + 2, o.y + o.h * 0.15, 5, o.h * 0.4);
     return true;
   }
   if (k === 'gazebo') {
@@ -211,7 +214,7 @@ function drawV10Obstacle(ctx, o, t) {
     ctx.fillStyle = '#e8e2d6'; ctx.beginPath(); for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283; ctx.lineTo(o.x + Math.cos(a) * o.r, o.y + Math.sin(a) * o.r); } ctx.closePath(); ctx.fill();
     ctx.fillStyle = '#b03a2e'; ctx.beginPath(); for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283; ctx.lineTo(o.x + Math.cos(a) * o.r * 0.92, o.y + Math.sin(a) * o.r * 0.92); } ctx.closePath(); ctx.fill();
     ctx.strokeStyle = '#7a2218'; ctx.lineWidth = 2; for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283; ctx.beginPath(); ctx.moveTo(o.x, o.y); ctx.lineTo(o.x + Math.cos(a) * o.r * 0.92, o.y + Math.sin(a) * o.r * 0.92); ctx.stroke(); }
-    ctx.fillStyle = 'rgba(255,255,255,0.8)'; ctx.beginPath(); ctx.ellipse(o.x - o.r * 0.2, o.y - o.r * 0.3, o.r * 0.5, o.r * 0.25, -0.4, 0, 6.3); ctx.fill();
+    ctx.fillStyle = snowInk(0.8); ctx.beginPath(); ctx.ellipse(o.x - o.r * 0.2, o.y - o.r * 0.3, o.r * 0.5, o.r * 0.25, -0.4, 0, 6.3); ctx.fill();
     disc(ctx, o.x, o.y, 6, '#ffd166');
     return true;
   }
@@ -233,7 +236,7 @@ function drawV10Obstacle(ctx, o, t) {
     sh(5, 7);
     ctx.strokeStyle = '#1e8f4e'; ctx.lineWidth = 4;
     for (let i = 0; i <= 4; i++) { ctx.beginPath(); ctx.moveTo(o.x + i * o.w / 4, o.y); ctx.lineTo(o.x + i * o.w / 4, o.y + o.h); ctx.stroke(); ctx.beginPath(); ctx.moveTo(o.x, o.y + i * o.h / 4); ctx.lineTo(o.x + o.w, o.y + i * o.h / 4); ctx.stroke(); }
-    ctx.fillStyle = 'rgba(255,255,255,0.7)'; ctx.fillRect(o.x, o.y, o.w, 4);
+    ctx.fillStyle = snowInk(0.7); ctx.fillRect(o.x, o.y, o.w, 4);
     return true;
   }
   if (k === 'crate' || k === 'ballcart' || k === 'mat') {
@@ -256,7 +259,7 @@ function drawV10Obstacle(ctx, o, t) {
     sh(5, 7);
     if (k === 'cpillar') { ctx.fillStyle = '#9a9ea4'; ctx.fillRect(o.x, o.y, o.w, o.h); ctx.fillStyle = '#e8b70a'; ctx.fillRect(o.x, o.y + o.h - 10, o.w, 10); ctx.fillStyle = '#1a1a1a'; for (let i = 0; i < o.w; i += 10) ctx.fillRect(o.x + i, o.y + o.h - 10, 5, 10); return true; }
     if (k === 'barrier') { ctx.fillStyle = '#c9c9c4'; ctx.fillRect(o.x, o.y, o.w, o.h); ctx.fillStyle = '#ff8a3c'; for (let i = 0; i < (horiz ? o.w : o.h); i += 24) horiz ? ctx.fillRect(o.x + i, o.y + 3, 10, o.h - 6) : ctx.fillRect(o.x + 3, o.y + i, o.w - 6, 10); return true; }
-    if (k === 'planter') { ctx.fillStyle = '#8a8478'; ctx.fillRect(o.x, o.y, o.w, o.h); ctx.fillStyle = '#2a4a22'; ctx.fillRect(o.x + 5, o.y + 5, o.w - 10, o.h - 10); ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.fillRect(o.x + 5, o.y + 5, o.w - 10, (o.h - 10) * 0.5); return true; }
+    if (k === 'planter') { ctx.fillStyle = '#8a8478'; ctx.fillRect(o.x, o.y, o.w, o.h); ctx.fillStyle = '#2a4a22'; ctx.fillRect(o.x + 5, o.y + 5, o.w - 10, o.h - 10); ctx.fillStyle = Theme.xmas ? snowInk(0.85) : 'rgba(120,190,90,0.35)'; ctx.fillRect(o.x + 5, o.y + 5, o.w - 10, (o.h - 10) * 0.5); return true; }
     ctx.fillStyle = '#5c6670'; ctx.fillRect(o.x, o.y, o.w, o.h);     // bleachers: stepped rows
     ctx.fillStyle = '#7a8692'; const n = 5; for (let i = 0; i < n; i++) horiz ? ctx.fillRect(o.x, o.y + i * o.h / n, o.w, o.h / n - 3) : ctx.fillRect(o.x + i * o.w / n, o.y, o.w / n - 3, o.h);
     return true;
@@ -264,7 +267,7 @@ function drawV10Obstacle(ctx, o, t) {
   if (k === 'statue') {
     shadow(ctx, o.x + 6, o.y + 8, o.r * 1.1, 1);
     disc(ctx, o.x, o.y, o.r, '#7d8690', '#5a626c'); disc(ctx, o.x, o.y, o.r * 0.55, '#4f6f62', '#3a5248');
-    ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.beginPath(); ctx.ellipse(o.x - 4, o.y - o.r * 0.3, o.r * 0.4, o.r * 0.18, 0, 0, 6.3); ctx.fill();
+    ctx.fillStyle = snowInk(0.85); ctx.beginPath(); ctx.ellipse(o.x - 4, o.y - o.r * 0.3, o.r * 0.4, o.r * 0.18, 0, 0, 6.3); ctx.fill();
     return true;
   }
   return false;
@@ -303,6 +306,6 @@ function stageLights(hole, glow, g, vis, t) {
     else if (o.kind === 'car' && o.alarmT > 0) {
       const f = Math.floor(t * 6) % 2;
       hole && hole(cx, cy, 160, 0.9); glow && glow(f ? '#ff3030' : '#3080ff', cx, cy, 120, 0.45);
-    } else if (o.cane) { glow && glow('#ff8a9a', o.x, o.y - o.r, o.r * 2, 0.12); }
+    } else if (o.cane && Theme.xmas) { glow && glow('#ff8a9a', o.x, o.y - o.r, o.r * 2, 0.12); }
   }
 }

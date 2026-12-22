@@ -1,7 +1,7 @@
 {
   "name": "HvZ Z13 EVENT",
   "short_name": "Z13 EVENT",
-  "description": "Club Z13's Humans vs Zombies Christmas survivors game.",
+  "description": "Club Z13's Humans vs Zombies survivors game.",
   "start_url": "./?event",
   "scope": "./",
   "display": "fullscreen",

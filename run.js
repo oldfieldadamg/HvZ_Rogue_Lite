@@ -131,9 +131,9 @@ const Seed = {
   stage(idx) { return this.plan && this.plan.stages[idx - 1]; },   // story idx 1..3 (0 is the ZTDM match)
   describe() {
     if (!this.plan) return 'No seed: a random campaign.';
-    const P = this.plan, sc = CONFIG.scenarios, bn = (id) => id === 'zanta' ? 'Zanta' : (CONFIG.bosses[id] && CONFIG.bosses[id].name) || id;
+    const P = this.plan, sc = CONFIG.scenarios;
     if (!P.event) return 'Same missions and bosses for everyone on this seed.';
-    return 'Z13 EVENT: ' + P.stages.map((s, i) => (i + 1) + ': ' + sc[s.scn].name + ' / ' + bn(s.boss)).join('   ') + '   No upgrades.';
+    return 'Z13 EVENT: ' + P.stages.map((s, i) => (i + 1) + ': ' + sc[s.scn].name + ' / ' + bossName(s.boss, i + 1)).join('   ') + '   No upgrades.';
   },
   random6() { this.roll(); },
   roll() { let c = ''; for (let i = 0; i < 6; i++) c += this.ABC[Math.floor(Math.random() * 32)]; this.set(c); this.random = true; },
@@ -246,7 +246,11 @@ function scnHint(g, dt) {
 
 // Isaac-style: the boss is drawn from the stage's pool, never announced in advance.
 function spawnStageBoss(g) {
-  const sd = Seed.stage(g.story.idx), id = g.devBoss || (sd ? sd.boss : pick(g.story.bosses));
+  const sd = Seed.stage(g.story.idx), S = Run.s; let id = g.devBoss || (sd ? sd.boss : pick(g.story.bosses));
+  if (typeof Theme !== 'undefined' && !Theme.xmas && !g.devBoss) {     // the normal version has fewer bosses: stand-ins, and never The Mod twice in one run
+    id = Theme.bossFor(id, g.story.idx);
+    if (S) { if (id === 'mod' && S.hadMod) id = 'oz'; if (id === 'mod') S.hadMod = true; }
+  }
   g.stageBossId = id; g.stageBossOn = true;
   if (id === 'zanta') spawnZanta(g);
   else if (id === 'oz') spawnOZ(g, { stageBoss: true });
@@ -264,7 +268,7 @@ function stageClear(g) {
   sfx(g, 'evolve'); buzz(g, 120);
   confetti(g, g.p.x, g.p.y, 80, 340, 1.1);
   const last = !s || s.idx >= CONFIG.story.stages.length - 1;
-  g.clear = { t: 0, pts: SC.stage + SC.boss, boss: g.stageBossId === 'zanta' ? 'Zanta' : (CONFIG.bosses[g.stageBossId] || {}).name || g.stageBossId,
+  g.clear = { t: 0, pts: SC.stage + SC.boss, boss: bossName(g.stageBossId, g.storyIdx),
     scn: g.scn ? CONFIG.scenarios[g.scn.id].name : '', kills: g.kills || 0, chests: g.credFound || 0, last, turned: g.phase === 2 };
   g.mode = 'clear';
 }

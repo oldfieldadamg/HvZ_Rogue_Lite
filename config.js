@@ -5,6 +5,13 @@
 // ---------------------------------------------------------------------------
 const CONFIG = {
   title: 'HvZ: Christmas Survivors',
+  // Wording used by the code in more than one place. This file is the CHRISTMAS version; theme.js holds what changes in the normal one.
+  words: {
+    coins: 'candy coins', coinTitle: 'Candy Coins', cane: 'Candy Cane',
+    cocoa: 'Hot cocoa! Full stamina', magnet: 'Tinsel magnet!', freeze: 'SNOW GLOBE! Everything freezes!', miracle: 'CHRISTMAS MIRACLE!',
+    sentry: 'Nutcracker on guard!', star: 'A gold star gift appeared', zantaIn: 'ZANTA APPROACHES! Take him down.',
+    krampus: 'KRAMPUZ', krampusName: 'KrampuZ', krDrop: 'ARG MY SACK!', krIn: ' is going in the sack!', krChase: 'sock',
+  },
 
   run: {
     durationSec: 600,      // 10 minute run
@@ -166,6 +173,7 @@ const CONFIG = {
     hearDist: 170,         // zombies notice humans this close even without line of sight
     lunge: true, lungeRange: 105, lungeWind: 0.3, lungeSec: 0.26, lungeSpeed: 2.7, stumbleSec: 0.4,
     allySprint: 1.45,
+    seekSpeed: 0.55, seekSpecial: 0.75, seekPause: 0.22,   // V19: zombies with nobody in sight walk toward the humans at this share of their speed
     // Later in the run zombies get sneaky: some duck behind cover, peek out, then rush you, and hunters
     // put on short little bursts of speed as they close in.
     sneak: { fromSec: 330, maxHiders: 6, chance: 0.3, waitSec: [3, 7], peekEvery: [1.1, 2.4], peekSec: 0.6, springDist: 230,
@@ -191,6 +199,8 @@ const CONFIG = {
       globe:   { name: 'Snow Globe', desc: '+10% XP.', max: 5, mods: { xp: 0.1 } },
       star:    { name: 'Tree Topper Star', desc: '+10% range.', max: 5, mods: { range: 0.1 } },
       hands:   { name: 'Elf Hands', desc: '-8% reload time.', max: 5, mods: { reload: 0.08 } },
+      scavenger: { name: 'Scavenger', desc: 'Walk over any dart on the ground: straight into your magazine. Levels: more reach, a few over the limit, faster reloads.', max: 5, mods: {}, noNinja: true,
+                   reach: 12, reachPerLevel: 13, overPerLevel: 0.06, reloadCut: 0.035, cutPerLevel: 0.01 },   // reloadCut: how much of a reload each dart saves
     },
     weapons: {
       snowball: { name: 'Snowball Flinger', desc: 'Lobs snowballs that splash and slow zombies.', up: 'More snowballs, more damage, faster.', max: 5,
@@ -364,7 +374,7 @@ const CONFIG = {
   },
   // ---- ZTDM: Red vs Blue, 10 v 10, plus a horde made of whoever gets tagged ----
   zdtm: {
-    roundSec: 300, perTeam: 10, convertSec: 2.5, zombieStunSec: 2.5,
+    roundSec: 300, perTeam: 10, convertSec: 2.5,
     extrasFromSec: 180, extraChance: 0.35,   // turned zombies sometimes come back with a noodle or shield
     tankAt: 210,                             // and a tank + a boomer join at 3:30
     npcSockEvery: [24, 38],                  // NPC humans throw socks, but fewer and slower than you
@@ -453,6 +463,7 @@ const CONFIG = {
   },
 
   zanta: {                 // zombie Santa boss
+    name: 'Zanta',
     hp: 400,
     speed: 60,
     radius: 36,
@@ -485,7 +496,7 @@ const CONFIG = {
     mod:     { title: 'THE MOD', lines: ['A referee who is NOT on your side.', '"RULE CHECK!" - a whistle, then every human in his sight freezes for 2 seconds. Get behind cover when he winds up!', 'He also calls "That\'s a tag!" on squad-mates near him.'] },
     oz:      { title: 'THE OZ', lines: ['One of your squad-mates was the Original Zombie all along.', 'Fast, and dodges darts. Keep shooting - every dodge has a cooldown.'] },
     mallsanta: { title: 'MALL SANTA', lines: ['Darts bounce off his big belly from the front. Flank him!', 'He rings his bell to call in waves of zombies.'] },
-    zdtm:    { title: 'ZTDM: RED vs BLUE', lines: ['Two human teams and one horde. A dart (or sock) from the OTHER team turns you.', 'No friendly fire. Human darts only STUN zombies.', 'A team wins the round when the other team is all zombies, or has fewer humans when time runs out.'] },
+    zdtm:    { title: 'ZTDM: RED vs BLUE', lines: ['Two human teams and one horde. A dart (or sock) from the OTHER team turns you.', 'No friendly fire. Zombies you hit are OUT until they respawn.', 'A team wins the round when the other team is all zombies, or has fewer humans when time runs out.'] },
     supersweep: { title: 'SUPER DART SWEEEEEEP!', lines: ['The campaign is over - this is your LAST CHANCE to score points!', '10 seconds with a huge pull: every dart you grab is worth more score.', 'Your bonus is the % of the map\'s darts you collect, up to +' + 15 + '% of your score.'] },
     sweep:   { title: 'DART SWEEP!', lines: ['10 seconds: grab as many darts off the floor as you can. Your squad is grabbing them too!', 'Darts turn into Z Creds for the shop. Hidden brown treasure chests hold a Cred each.'] },
   },
@@ -517,6 +528,16 @@ const CONFIG = {
   },
 
   // Level-up choices. 'weight' is how likely each card is to be offered.
+  // V19: a battery catches fire now and then (campaign, after the first stage). It costs you a normal reload and the
+  // explosion does nothing - for now.
+  lipo: {
+    guns: ['stryfe', 'fdl3', 'proton', 'moab'], chance: 0.3, atSec: [35, 160],      // chance per stage, and when
+    throwSec: 0.9, burnSec: 0.9, range: 190,
+    shout: ['SPICY PILLOW OUT!', 'LIPO FIRE!'],
+    human: ['Lipo noob', 'I forgot my lipo bag', 'This is why I run springers', 'Who charged that one?!', 'NOT ON THE GRASS!'],
+    zombie: ['Lipo noob', 'This is why I run springers', 'I forgot my lipo bag', 'Smells... spicy...', 'Brains... AND fireworks?'],
+  },
+
   upgrades: {
     blaster:  { weight: 3,   title: null,                   desc: 'Upgrade your blaster' }, // title filled from blasters[]
     sock:     { weight: 2.5, title: 'Sock Grenade',         desc: 'Lobbed stun grenade' },
@@ -537,7 +558,7 @@ const CONFIG = {
     joinUrl: 'oldfieldadamg.github.io/HvZ_Rogue_Lite',           // e.g. 'yourname.github.io/hvz' (blank = this page's address)
   },
 
-  version: 'V18',
+  version: 'V19',
 
   leaderboard: {
     stats: 1,               // also send anonymous run stats (no name) to <remoteUrl>/runs, for balancing: see ?stats

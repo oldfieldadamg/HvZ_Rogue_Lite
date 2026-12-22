@@ -47,10 +47,13 @@ const ICONS = {
   chest: { pal: { r: '#c8102e', y: '#ffd166', k: '#6b0a1a', w: '#ffffff' }, rows: [
     '...y..y...', '....yy....', 'rrrryyrrrr', 'rrrryyrrrr', 'kkkkyykkkk', 'rrrryyrrrr', 'rrrywwyrrr', 'rrrryyrrrr', 'rrrryyrrrr', 'kkkkkkkkkk'] },
 };
+ICONS.scavenger = { pal: { k: '#2b3442', o: '#ff7a1a', y: '#ffd166', g: '#39c46a', w: '#e9edf2' }, rows: [
+  '.o.......', '..o..g...', '..yo..g..', '...yo.yg.', '.k..yo.y.', 'kk...y..k', 'kwkkkkkwk', 'kkwkkkwkk', '.kkkkkkk.', '..kkkkk..'].map((r) => r + '.') };
 const _iconCache = {};
+function resetIcons() { for (const k in _iconCache) delete _iconCache[k]; }   // the theme changed
 function iconCanvas(id) {
   if (_iconCache[id]) return _iconCache[id];
-  const I = ICONS[id] || ICONS.star, c = document.createElement('canvas'); c.width = 10; c.height = 10;
+  const I = (!Theme.xmas && ICONS_PLAIN[id]) || ICONS[id] || ICONS.star, c = document.createElement('canvas'); c.width = 10; c.height = 10;
   const x = c.getContext('2d');
   I.rows.forEach((row, j) => { for (let i = 0; i < row.length; i++) { const col = I.pal[row[i]]; if (col) { x.fillStyle = col; x.fillRect(i, j, 1, 1); } } });
   return (_iconCache[id] = c);
@@ -67,14 +70,15 @@ const coinIcon = () => (UI.brains ? 'brain' : 'coin');   // a V10 run collects b
 function drawVsGround(ctx, g, vis, t) {
   if (g.auraR && g.phase === 1) {                     // ugly sweater aura: zigzag ring
     const p = g.p, r = g.auraR, k = g.auraPulse || 0;
-    ctx.globalAlpha = 0.16 + 0.18 * k; ctx.fillStyle = g.evo.aura ? '#ff4fa3' : '#2fae5e';
+    ctx.globalAlpha = 0.16 + 0.18 * k; ctx.fillStyle = Theme.xmas ? (g.evo.aura ? '#ff4fa3' : '#2fae5e') : g.evo.aura ? '#b8c62a' : '#8fae3a';   // (normal theme: hoodie stink)
     ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, 6.3); ctx.fill();
-    ctx.globalAlpha = 0.55 + 0.3 * k; ctx.lineWidth = 3; ctx.strokeStyle = '#c8102e'; ctx.beginPath();
+    ctx.globalAlpha = 0.55 + 0.3 * k; ctx.lineWidth = 3; ctx.strokeStyle = Theme.xmas ? '#c8102e' : '#6d8a22'; ctx.beginPath();
     const n = Math.max(28, Math.round(r / 3)) & ~1;
     for (let i = 0; i <= n; i++) { const a = i / n * 6.283 + t * 0.6, rr = r + (i % 2 ? 4 : -4); i ? ctx.lineTo(p.x + Math.cos(a) * rr, p.y + Math.sin(a) * rr) : ctx.moveTo(p.x + Math.cos(a) * rr, p.y + Math.sin(a) * rr); }
     ctx.stroke(); ctx.globalAlpha = 1;
   }
   for (const l of g.lamps) if (vis(l.x, l.y, 40)) {     // candy-cane lamp post
+    if (!Theme.xmas) { drawStreetLamp(ctx, l); continue; }
     shadow(ctx, l.x, l.y + 2, 7);
     for (let k = 0; k < 7; k++) { ctx.fillStyle = k % 2 ? '#c8102e' : '#ffffff'; ctx.fillRect(l.x - 2, l.y - 4 - k * 4, 4, 4); }
     ctx.fillStyle = '#2a2a3a'; ctx.fillRect(l.x - 5, l.y - 34, 10, 4);
@@ -94,6 +98,7 @@ function drawVsGround(ctx, g, vis, t) {
     drawIcon(ctx, 'chest', c.x, c.y - 4 + Math.sin(c.bob) * 3, 34);
   }
   for (const s of g.sentries) if (vis(s.x, s.y, 30)) {   // nutcracker
+    if (CONFIG.vs.weapons.sentry.follow) { drawScout(ctx, s); continue; }
     shadow(ctx, s.x, s.y + 6, 9);
     const k = 1 + s.pop * 1.5, blink = s.life < 1.5 && Math.floor(s.life * 8) % 2;
     if (!blink) drawIcon(ctx, 'sentry', s.x, s.y - 8, 26 * k);
@@ -163,7 +168,7 @@ function drawInventory(ctx, g, x, y) {
   if (g.p.sockLvl) items.push(['sock', g.p.sockLvl, g.evo.sock]);
   if (g.p.caneLvl) items.push(['cane', g.p.caneLvl, g.evo.cane]);
   for (const id in g.inv.w) items.push([id, g.inv.w[id], g.evo[id]]);
-  const pas = Object.keys(g.inv.p).map((id) => [id, g.inv.p[id], false]);
+  const pas = Object.keys(g.inv.p).map((id) => [passiveIcon(id), g.inv.p[id], false]);
   const row = (list, yy) => list.forEach(([id, lv, evo], i) => {
     const xx = x + i * (sz + gap);
     ctx.fillStyle = evo ? 'rgba(255,209,102,0.35)' : 'rgba(10,25,40,0.6)'; ctx.fillRect(xx, yy, sz, sz);
@@ -206,7 +211,8 @@ function drawLevelUpExtras(ctx, g) {
 }
 function choiceIcon(id) {
   if (id.startsWith('sp:')) return 'star';
-  if (id.startsWith('w:') || id.startsWith('p:')) return id.slice(2);
+  if (id.startsWith('p:')) return passiveIcon(id.slice(2));
+  if (id.startsWith('w:')) return id.slice(2);
   return { blaster: 'blaster', sock: 'sock', cane: 'cane', antidote: 'cocoa', armor: 'sweater', cloak: 'freeze', speed: 'boots', rapid: 'mittens', shield: 'star' }[id] || 'star';
 }
 

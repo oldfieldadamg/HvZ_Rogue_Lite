@@ -3,14 +3,14 @@
 Read this first, then README.md (Versions table and per-version notes) and changelog.js (newest entry on top).
 
 ## The game
-- Christmas, Vampire Survivors-style rogue-lite based on Humans vs Zombies, for the Club Z13 Nerf club in Detroit.
+- Vampire Survivors-style rogue-lite based on Humans vs Zombies, with a Christmas and a normal theme (V19), for the Club Z13 Nerf club in Detroit.
 - Static HTML/JS canvas game, no build step. It must work on phones.
 - Repo: https://github.com/oldfieldadamg/HvZ_Rogue_Lite (branch main). Pushing to main is the release; GitHub Pages serves it.
 - Live links:
   - `/` regular game
   - `?event` all Classic maps open
-  - `?dev` dev panel, sandbox, seed editor, Settings
-  - `?3d` the 3D version (V18)
+  - `?dev` dev panel, sandbox, seed editor (V19: also SETTINGS > Dev menu in every version)
+  - `?3d` the 3D version (V19: also SETTINGS > 3D graphics)
   - `?board` projector leaderboard
   - `?board&seed=Z13-XXXXXXX` projector with the event QR
   - `?event&seed=Z13-XXXXXXX` event player link
@@ -18,13 +18,16 @@ Read this first, then README.md (Versions table and per-version notes) and chang
 - Current event code: Z13-SD8NSB7 (Rescue/Zena, Supply/BFZ, Hold/Zanta; Survivor, Ninja, Sniper, Engineer; no upgrades).
 
 ## Code map
-- index.html loads plain global scripts, in this order: config, storage, meta, settings, audio, input, game, ai, stages, vs, bosses, scenarios, run, cutscene, zdtm, sprites, blasters, vsdraw, bossdraw, stagedraw, render, rundraw, menus, changelog, qr, dev, main.
+- index.html loads plain global scripts, in this order: config, theme, storage, meta, settings, audio, input, game, ai, stages, vs, bosses, scenarios, run, cutscene, zdtm, sprites, blasters, themedraw, vsdraw, bossdraw, stagedraw, render, rundraw, menus, changelog, qr, dev, options, main.
+- **Themes (V19):** `config.js`/`stages.js` hold the Christmas values. `Theme.set(on, save)` (theme.js) overlays the normal ones or restores them, then resets cached art (`Sprites.reset`, `resetGroundArt`, `resetIcons`, `World3D.retheme`, `Music.retheme`). Drawing code asks `Theme.xmas`; `snowInk(a)` is invisible in normal mode. Anything new needs a look in both themes.
+- **Dev menu rule (V19):** every new feature gets a button on the dev menu's NEW tab (dev.js `buttons`).
 - sw.js `FILES` mirrors that list. Add new files to both.
 - config.js holds almost all numbers. main.js has the frame loop and `act(id)` for every button.
-- Tests run in Node. **All three at once, split across CPU cores: `node tests/all.js`** (about 2 min; `node tests/all.js v10` runs one suite, about 40 s):
+- Tests run in Node. **All of them at once, split across CPU cores: `node tests/all.js`** (about 2 min; `node tests/all.js v10` runs one suite, about 40 s):
   - `node tests/v10.js` (92)
   - `node tests/v11.js` (56, about 2 min)
   - `node tests/sim.js` (125, about 2.5 min)
+  - `node tests/v19.js` (19: themes, Terra-Scout, Scavenger, lipo fire, ZTDM Boomer)
   - Known flaky tests (they pass on rerun): "Krampus grabs them", "ally reloads", the rescue bot, "FORM VOLTRON pulls the squad" (1 in 40 on V16 too), "The Demon's tag possesses" (seen once in 300+).
 - Browser preview: `.claude/launch.json` config "hvz" (port 8137). `window.__hvz` exposes game, act, begin and others. The service worker caches hard: unregister it and clear caches before testing.
 
@@ -35,6 +38,9 @@ Read this first, then README.md (Versions table and per-version notes) and chang
 - Push with `GIT_TERMINAL_PROMPT=0 timeout 90 git push origin main`. A plain push once hung.
 
 ## Still open
+- **V20 (agreed list, not started):** details in `docs/superpowers/specs/2026-12-22-v19-design.md`. Day/night; weather for stages 2 to 4 (rain, wind, heat wave, fog, Kansas tornadoes, Florida lightning, New England); snow as weather in normal mode; weather and time switches in SETTINGS and the dev menu.
+- **Firebase `bugs` rule (V19):** the user has to paste the rules from EVENT.md. Until then bug reports wait on players' phones.
+- **3D music (V19):** never reproduced on this PC. The fix (music clock also driven by the frame loop) is the likely cause; needs a phone to confirm.
 - **Firebase rule:** in the console, the `scores` .validate caps `sec` at 3600. It must be raised to 1000000 (EVENT.md already shows that). Campaign and V16 Classic points go in `sec`. Not yet confirmed done.
 - **QR codes:** the built-in generator (qr.js) has never been scanned on a real phone. Ask the user to confirm.
 - **Firebase test records:** two 0-point "Anonymous" records (`scores/-P95v9GAA81LZ89x_OyV`, `runs/-P95v9JqxY0eWRQbX17L`). Delete only on an explicit yes.
@@ -85,6 +91,7 @@ Read this first, then README.md (Versions table and per-version notes) and chang
 - Browser-pane trap: `localhost:8137` kept running old files even after a forced refetch. Use a server that sends `Cache-Control: no-store`, on another port.
 
 ## Rolling back
-- **Players:** the plain link is always the 2D game. Nothing to do.
-- **Switch 3D off for everyone:** delete the `if (params.has('3d'))` line in main.js, bump `CACHE` in sw.js, push.
+- **Players:** SETTINGS > 3D graphics OFF. The plain link starts in 2D until someone turns 3D on.
+- **Switch 3D off for everyone:** make `Options.want3d()` (options.js) return false, bump `CACHE` in sw.js, push.
+- **Back to V18 completely:** `git revert --no-edit v18..HEAD`, set `CACHE` in sw.js to a NEW name, push. V18 is the tag `v18`.
 - **Back to V17 completely:** `git revert --no-edit v17..HEAD`, then set `CACHE` in sw.js to a NEW name (phones only refresh on a new name) and push. V17 is the tag `v17`; the 3D work is also on the branch `3d-version`.

@@ -39,11 +39,15 @@ function drawNoodles(ctx, b, B, t, front) {
 }
 // Krampus the snatcher: drawn through obstacles, with a sack.
 function drawKrampus(ctx, k, t) {
+  if (!Theme.xmas) { drawGolfCart(ctx, k, t); drawSnatchLine(ctx, k, t); return; }
   shadow(ctx, k.x, k.y, k.r, 1.2);
   if (CONFIG.visual.sprites) Sprites.boss(ctx, k, k.face, false); else disc(ctx, k.x, k.y, k.r, '#5a3434', '#1a1212');
   const bx = k.x - Math.cos(k.face) * k.r * 0.9, by = k.y - k.r * 0.4;   // sack on his back
   ctx.fillStyle = '#7a5a3a'; ctx.strokeStyle = '#2a1a0e'; ctx.lineWidth = 2;
   ctx.beginPath(); ctx.ellipse(bx, by, k.r * 0.6, k.r * 0.75, 0, 0, 6.3); ctx.fill(); ctx.stroke();
+  drawSnatchLine(ctx, k, t);
+}
+function drawSnatchLine(ctx, k, t) {
   if (k.act === 'hunt' && k.victim) {                   // red line to his target
     ctx.globalAlpha = 0.35 + 0.2 * Math.sin(t * 10); ctx.strokeStyle = '#ff3b3b'; ctx.lineWidth = 2; ctx.setLineDash([8, 10]);
     ctx.beginPath(); ctx.moveTo(k.x, k.y); ctx.lineTo(k.victim.x, k.victim.y); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
@@ -51,7 +55,7 @@ function drawKrampus(ctx, k, t) {
 }
 
 // Fake boss for the explainer card.
-function fakeBoss(id) { const B = CONFIG.bosses[id] || Object.assign({ name: 'KRAMPUZ' }, CONFIG.krampus); return { big: true, boss: id, name: B.name, x: 0, y: 0, r: B.radius, hp: 1, maxHp: 1, stun: 0, flash: 0, face: Math.PI / 2, lift: 0 }; }
+function fakeBoss(id) { const B = CONFIG.bosses[id] || Object.assign({ name: CONFIG.words.krampus }, CONFIG.krampus); return { big: true, boss: id, name: B.name, x: 0, y: 0, r: B.radius, hp: 1, maxHp: 1, stun: 0, flash: 0, face: Math.PI / 2, lift: 0 }; }
 
 // Top-of-screen health bars: Zanta and every boss on the field.
 function drawBossBars(ctx, g) {

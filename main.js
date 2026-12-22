@@ -3,10 +3,11 @@
 (function () {
   const canvas = document.getElementById('c');
   const ctx = canvas.getContext('2d');
-  const nameEl = document.getElementById('name'), seedEl = document.getElementById('seed');
-  document.title = CONFIG.title;
+  const nameEl = document.getElementById('name'), seedEl = document.getElementById('seed'), bugEl = document.getElementById('bugtxt');
   Input.init(canvas);
   Settings.init();
+  Theme.init(); Dev.init();
+  document.title = CONFIG.title;
   Music.init();
   nameEl.value = Store.getName();
   Meta.use(Store.getName());
@@ -14,11 +15,11 @@
   nameEl.addEventListener('input', () => { Store.setName(nameEl.value); clearTimeout(nameTimer); nameTimer = setTimeout(() => Meta.use(nameEl.value), 500); });
 
   const params = new URLSearchParams(location.search);
-  if (params.has('event')) CONFIG.stages.unlockAll = 1;   // ?event = every stage open (club night)
+  if (params.has('event')) CONFIG.stages.unlockAll = 1;    // ?event = every stage open (club night)
   Seed.urlSeed = Seed.clean(params.get('seed') || '');      // ?seed=Z13-XXXXXXX: the event code, filled in for you (from the QR)
   let screen = params.has('board') ? 'board' : Changelog.shouldShow() ? 'news' : 'title';   // new version: WHAT'S NEW first
   const displayMode = params.has('board');   // ?board = projector / shared-screen mode
-  let game = null, paused = false, settingsReturn = 'title', boardMode = Seed.isEvent(Seed.urlSeed) ? 'event' : 'run', lastKind = 'story', zBestOf = 3;
+  let game = null, paused = false, settingsReturn = 'title', optReturn = 'title', bugReturn = 'title', bugAsk = false, boardMode = Seed.isEvent(Seed.urlSeed) ? 'event' : 'run', lastKind = 'story', zBestOf = 3;
   let last = performance.now(), boardTimer = 0;
 
   function begin(g) {
@@ -87,7 +88,7 @@
     else if (id === 'zgo' && game && game.zpick) zdtmPick(game, game.zpick.team, game.zpick.cls);
     else if (id.indexOf('shop:') === 0 && game) buyItem(game, id.slice(5));
     else if (id === 'shopdone' && game) leaveShop(game);
-    else if (id.indexOf('dev:') === 0 && typeof Dev !== 'undefined') Dev.act(id.slice(4), game, { begin, startStory, startZdtm });
+    else if (id.indexOf('dev:') === 0 && typeof Dev !== 'undefined') Dev.act(id.slice(4), game, { begin, startStory, startZdtm, act });
     else if (id === 'briefgo' && game) closeBrief(game);
     else if (id === 'clearok' && game) closeClear(game);
     else if (id === 'zcont' && game) turnChoice(game, true);
@@ -107,6 +108,12 @@
     else if (id === 'bm:up') boardMode = 'upgrades';
     else if (id === 'bm:hc') boardMode = 'hardcore';
     else if (id === 'title') { screen = 'title'; if (game) { Music.setBoss(false); Music.setPlaylist(stageById('yard').music); } game = null; paused = false; if (displayMode) history.replaceState(null, '', location.pathname); }
+    else if (id === 'options') { optReturn = screen; screen = 'options'; }
+    else if (id === 'optback') screen = optReturn;
+    else if (id.indexOf('opt:') === 0) Options.act(id.slice(4));
+    else if (id === 'bug') bugAsk = true;               // the picture is taken at the end of this frame
+    else if (id === 'bugsend') { bugEl.blur(); Bug.send(bugEl.value); if (Bug.state) bugEl.value = ''; }
+    else if (id === 'bugback') { bugEl.blur(); screen = bugReturn; }
     else if (id === 'settings') { settingsReturn = screen; screen = 'settings'; Settings.scroll = 0; }
     else if (id === 'music') Music.toggle();
     else if (id === 'sback') screen = settingsReturn;
@@ -137,20 +144,34 @@
   });
 
   if (screen === 'board') Store.fetchRemote();
-  Store.flush(); window.addEventListener('online', () => Store.flush());   // send scores that were saved offline
+  Store.retryBugs(); Store.flush(); window.addEventListener('online', () => Store.flush());   // send scores that were saved offline
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
     navigator.serviceWorker.register('sw.js').catch(() => { /* offline mode unavailable */ });
   }
 
   // ?3d: the three.js version of every stage. Nothing of it is loaded without the link, and if a file or WebGL
   // is missing the game simply stays 2D.
-  if (params.has('3d')) (function next(list) { if (!list.length) { UI.has3d = typeof World3D !== 'undefined'; return; } const s = document.createElement('script'); s.src = list[0]; s.onload = () => next(list.slice(1)); document.head.appendChild(s); })(['lib/three.min.js', 'world3d-guns.js', 'world3d-env.js', 'world3d.js']);
+  // V19: also switched on and off in SETTINGS, without reloading (Options.want3d is the saved choice; the link always means 3D).
+  UI.on3d = false; UI.load3d = '';
+  UI.set3d = (on) => {
+    UI.on3d = !!on;
+    if (!on) { UI.has3d = false; if (params.has('3d')) { params.delete('3d'); history.replaceState(null, '', location.pathname + (params.toString() ? '?' + params : '')); } return; }
+    if (typeof World3D !== 'undefined') { UI.has3d = true; return; }
+    if (UI.load3d === 'loading') return;
+    UI.load3d = 'loading';
+    (function next(list) {
+      if (!list.length) { UI.load3d = typeof World3D !== 'undefined' ? 'ok' : 'failed'; UI.has3d = UI.on3d && UI.load3d === 'ok'; if (UI.load3d === 'failed') UI.on3d = false; return; }
+      const s = document.createElement('script'); s.src = list[0]; s.onload = () => next(list.slice(1)); s.onerror = () => { UI.load3d = 'failed'; UI.on3d = false; }; document.head.appendChild(s);
+    })(['lib/three.min.js', 'world3d-guns.js', 'world3d-env.js', 'world3d.js']);
+  };
+  if (params.has('3d') || Options.want3d()) UI.set3d(true);
   let slowT = 0;
   function frame(now) { tick(now); requestAnimationFrame(frame); }
   function tick(now) {
     const rawDt = (now - last) / 1000;
     const dt = clamp(rawDt, 0, 0.05); last = now;   // never negative (rAF stamps can trail performance.now)
     if (rawDt > 0 && rawDt < 1) { UI.fms = (UI.fms || 1 / 60) * 0.95 + rawDt * 0.05; UI.fps = 1 / UI.fms; }   // V17: average the frame TIME (averaging fps hid the slow frames)
+    Music.tick();
     beginFrame(ctx, canvas); UI.dt = dt; UI.noGuns = !!(game && game.sweep && screen === 'game');
 
     const playing = screen === 'game' && game && game.mode === 'playing' && !paused;
@@ -164,9 +185,10 @@
     Input.captureMove = screen === 'game' && game && game.mode === 'playing' && !paused && !(typeof Dev !== 'undefined' && Dev.open);
     if (!Input.captureMove) { Input.joy = null; Input.fireId = null; }
     Input.scrollMode = screen === 'settings' || screen === 'news' || screen === 'workshop' || screen === 'chars' || screen === 'stages';
-    if (Input.scrollDy) { Settings.scroll += Input.scrollDy; Input.scrollDy = 0; }
+    if (Dev.open) Input.scrollMode = true;
+    if (Input.scrollDy) { if (Dev.open) Dev.scroll += Input.scrollDy; else Settings.scroll += Input.scrollDy; Input.scrollDy = 0; }
 
-    if (UI.p3 && screen !== 'game') World3D.hide();
+    if (UI.p3 && screen !== 'game' && screen !== 'bug') World3D.hide();
     if (screen === 'title') {
       drawTitle(ctx, nameEl);
       if (typeof Dev !== 'undefined' && Dev.open) nameEl.style.display = 'none';
@@ -187,6 +209,8 @@
     if (screen === 'stages') drawStages(ctx);
 
     if (screen === 'settings') drawSettings(ctx, !!game);
+    if (screen === 'options') Options.draw(ctx);
+    if (screen === 'bug') Bug.draw(ctx, bugEl); else bugEl.style.display = 'none';
     if (screen === 'zsetup') drawZSetup(ctx);
     if (screen === 'news') { drawNews(ctx); if (Input.pressed.includes('escape') || Input.pressed.includes('enter')) act('newsok'); }
 
@@ -206,9 +230,9 @@
         else if (game.mode === 'levelup' && k === 'b') toggleBanish(game);
         else if (game.mode === 'chest') closeChest(game);
         else if (game.mode === 'intro' && (k === 'enter' || k === ' ' || k === 'escape')) closeIntro(game);
-        if (k === ']') skipTime(game, CONFIG.run.debugSkipSec);
-        if (k === 'l') debugLevelUp(game);
-        if (k === 'b' && DEBUG.stats) { if (Math.random() < 0.34) summonKrampus(game); else debugBoss(game, pick(['zena', 'bfz'])); }
+        if (k === ']' && Dev.on) skipTime(game, CONFIG.run.debugSkipSec);
+        if (k === 'l' && Dev.on) debugLevelUp(game);
+        if (k === 'b' && DEBUG.stats && Dev.on) { if (Math.random() < 0.34) summonKrampus(game); else debugBoss(game, pick(['zena', 'bfz'])); }
         if (game.mode === 'end' && (k === 'enter' || k === 'r')) { again(); break; }
       }
       if (!paused && !(typeof Dev !== 'undefined' && Dev.open)) {
@@ -228,12 +252,15 @@
       }
       if (game.mode === 'end' && game.result && !game.result.saved) {
         game.result.saved = true;
-        const R = game.result, kind = R.story ? 'run' : R.zdtm ? 'zdtm' : null;
+        const R = game.result; R.dev = !!(game.dev || (Run.s && Run.s.dev) || Dev.on);
+        if (!R.dev) {
+        const kind = R.story ? 'run' : R.zdtm ? 'zdtm' : null;
         Store.addScore({ name: nameEl.value.trim() || 'Anonymous', sec: R.humanSec, win: R.win, tagged: R.tally, mode: game.run.mode, char: game.run.char, stage: game.stage.id,
           pts: kind ? undefined : R.pts = Math.round(R.humanSec) + 2 * (game.coins || 0) + 150 * (game.bossKills || 0) + (game.zantaDead ? 500 : 0) + (R.win ? 250 : 0),   // V16 classic points
           kind, seed: kind === 'run' ? Seed.code : '', score: R.score, reached: R.story ? R.story.reached : 0, hard: R.story ? R.story.hard : false });
         game.result.brains = Meta.award(game);
         const st = runStats(game); st.touch = !!Input.isTouch; st.fps = Math.round(UI.fps || 0); st.low = CONFIG.visual.low ? 1 : 0; Store.postStats(st);
+        }
       }
       if (game.sfx && game.sfx.length) { for (const n of game.sfx) Sfx.play(n); game.sfx.length = 0; }
       if (game.buzz) { if (CONFIG.haptics.on && navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) { try { navigator.vibrate(game.buzz); } catch (e) { /* ignore */ } } game.buzz = 0; }
@@ -260,9 +287,13 @@
       if (game.mode === 'brief') drawBrief(ctx, game);
       if (game.mode === 'clear') drawClear(ctx, game);
       if (game.mode === 'turnpick') drawTurnPick(ctx, game);
-      if (paused && game.mode === 'playing') drawPause(ctx);
+      if (paused && game.mode === 'playing' && !bugAsk) drawPause(ctx);
     }
-    if (typeof Dev !== 'undefined' && Dev.on) Dev.draw(ctx, game, screen);
+    if (Dev.on && game && screen === 'game') { game.dev = true; if (Run.s && (game.story || game.zdtm)) Run.s.dev = true; }   // this run no longer counts, even if the dev menu goes off again
+    if (bugAsk) {                                      // V19: photograph what the player was looking at, then open the form
+      bugAsk = false; Bug.grab(UI.p3 && screen === 'game' && World3D.canvas ? [World3D.canvas, canvas] : [canvas]); Bug.collect(game, screen); bugReturn = screen; screen = 'bug'; UI.buttons = [];
+    }
+    if (Dev.on) { Dev.tick(game); Dev.draw(ctx, game, screen); }
 
     Input.endFrame();
   }

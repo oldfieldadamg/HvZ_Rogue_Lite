@@ -1,7 +1,7 @@
 {
-  "name": "HvZ Christmas 3D",
+  "name": "Club Z13 Survivors 3D",
   "short_name": "HvZ 3D",
-  "description": "Club Z13's Humans vs Zombies Christmas survivors game.",
+  "description": "Club Z13's Humans vs Zombies survivors game.",
   "start_url": "./?3d",
   "scope": "./",
   "display": "fullscreen",

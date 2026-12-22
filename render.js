@@ -69,8 +69,9 @@ function button(ctx, id, label, cx, cy, w, h, color, fs) {
 }
 function backdrop(ctx) {
   const g = ctx.createLinearGradient(0, 0, 0, UI.h);
-  g.addColorStop(0, '#0d2b45'); g.addColorStop(1, '#1d5a4a');
+  g.addColorStop(0, Theme.xmas ? '#0d2b45' : '#10192b'); g.addColorStop(1, Theme.xmas ? '#1d5a4a' : '#3a2348');
   ctx.fillStyle = g; ctx.fillRect(0, 0, UI.w, UI.h);
+  if (!Theme.xmas) { drawDartBackdrop(ctx); return; }
   const rng = mulberry32(99); ctx.fillStyle = 'rgba(255,255,255,0.7)';
   const tt = performance.now() / 1000;
   for (let i = 0; i < 70; i++) {
@@ -98,9 +99,9 @@ function drawTitle(ctx, nameEl) {
   let y = wide ? UI.h * 0.12 : UI.h * 0.08;
   const logo = (wide ? 70 : 84) * s;
   if (drawLogo(ctx, L, y + logo / 2, logo)) y += logo + 8 * s;
-  text(ctx, 'HvZ', L, y + 22 * s, wide ? 44 : 52, CONFIG.theme.gold, 'center'); y += 56 * s;
-  text(ctx, 'CHRISTMAS SURVIVORS', L, y, wide ? 24 : 28, '#fff', 'center'); y += 26 * s;
-  text(ctx, 'Club Z13  -  Detroit', L, y, 13, '#ff9ecb', 'center'); y += 22 * s;
+  text(ctx, Theme.xmas ? 'HvZ' : 'CLUB Z13', L, y + 22 * s, wide ? 44 : 52, CONFIG.theme.gold, 'center'); y += 56 * s;
+  text(ctx, Theme.xmas ? 'CHRISTMAS SURVIVORS' : 'SURVIVORS', L, y, wide ? 24 : 28, '#fff', 'center'); y += 26 * s;
+  text(ctx, Theme.xmas ? 'Club Z13  -  Detroit' : 'Humans vs Zombies  -  Detroit', L, y, 13, '#ff9ecb', 'center'); y += 22 * s;
   text(ctx, 'Z13 CAMPAIGN: a ZTDM match, then 3 stages - beat each boss.', L, y, 13, '#cfe6ff', 'center', false); y += 34 * s;
   text(ctx, 'Your name', L, y - 6 * s, 13, '#cfe6ff', 'center', false);
   nameEl.style.display = 'block';
@@ -117,6 +118,7 @@ function drawTitle(ctx, nameEl) {
     y = UI.h * 0.12;
   }
   button(ctx, 'news', CONFIG.version + " - WHAT'S NEW", UI.w - 78 * s, 22 * s, 140, 28, '#33506b', 11);
+  button(ctx, 'bug', 'REPORT A BUG', 66 * s, 22 * s, 116, 28, '#33506b', 11);
   const bx = R;
   button(ctx, 'story', 'Z13 CAMPAIGN', bx, y + 24 * s, 250, 50, CONFIG.theme.red); y += 56 * s;
   button(ctx, 'stages', 'CLASSIC', bx - 64 * s, y + 18 * s, 122, 36, '#8a2a3a', 14);   // Classic: pick a map first
@@ -125,9 +127,7 @@ function drawTitle(ctx, nameEl) {
   text(ctx, (hard ? 'Hardcore: no Brain upgrades, limited darts.  ' : '') + 'Playing as ' + ch.name + '  |  Brains: ' + (Meta.p ? Meta.p.brains : 0), bx, y + 4 * s, 12, hard ? '#ff9a9a' : '#bfe9a6', 'center', false); y += 18 * s;
   button(ctx, 'workshop', 'UPGRADES', bx - 64 * s, y + 18 * s, 122, 36, '#6b4a9a', 14);
   button(ctx, 'chars', 'CHARACTERS', bx + 64 * s, y + 18 * s, 122, 36, '#6b4a9a', 14); y += 42 * s;
-  const devOn = typeof Dev !== 'undefined' && Dev.on;    // V14: Settings is dev-only
-  if (devOn) { button(ctx, 'board', 'LEADERBOARD', bx - 64 * s, y + 18 * s, 122, 36, CONFIG.theme.green, 14); button(ctx, 'settings', 'SETTINGS', bx + 64 * s, y + 18 * s, 122, 36, '#33506b', 14); }
-  else button(ctx, 'board', 'LEADERBOARD', bx, y + 18 * s, 250, 36, CONFIG.theme.green, 14);
+  button(ctx, 'board', 'LEADERBOARD', bx - 64 * s, y + 18 * s, 122, 36, CONFIG.theme.green, 14); button(ctx, 'options', 'SETTINGS', bx + 64 * s, y + 18 * s, 122, 36, '#33506b', 14);   // V19: settings for everyone
   y += 46 * s;
   if (Settings.tampered()) {                          // leftover custom settings from an older version
     text(ctx, 'Custom settings are on - scores will NOT count toward the leaderboard', bx, y + 2 * s, 12, '#ff5a5a', 'center');
@@ -214,6 +214,7 @@ function drawBoard(ctx, displayMode, mode) {
 
 // ------------------------------------------------------------------ world --
 function hat(ctx, x, y, r, color) {
+  if (!Theme.xmas) return;
   ctx.fillStyle = color || CONFIG.theme.red;
   ctx.beginPath(); ctx.moveTo(x - r * 0.85, y - r * 0.35); ctx.lineTo(x + r * 0.85, y - r * 0.35); ctx.lineTo(x + r * 0.4, y - r * 1.9); ctx.closePath(); ctx.fill();
   ctx.fillStyle = '#fff'; ctx.fillRect(x - r * 0.9, y - r * 0.5, r * 1.8, r * 0.3);
@@ -282,6 +283,7 @@ function treeBulbs(o) {
 
 function drawObstacle(ctx, o, t) {
   if (o.temp !== undefined && o.temp < 2.5 && Math.floor(t * 8) % 2) ctx.globalAlpha = 0.45;
+  if (!Theme.xmas && drawPlainObstacle(ctx, o, t)) { ctx.globalAlpha = 1; return; }
   if (drawStageObstacle(ctx, o, t)) { ctx.globalAlpha = 1; return; }
   if (o.kind === 'tree') {
     shadow(ctx, o.x + o.r * 0.3, o.y + o.r * 0.55, o.r * 1.45, 1.1);
@@ -385,6 +387,7 @@ function dartsShape(ctx, list) {
 }
 
 function drawDecor(ctx, d) {
+  if (!Theme.xmas && drawPlainDecor(ctx, d)) return;
   if (drawStageDecor(ctx, d)) return;
   if (d.kind === 'mound') {
     ctx.fillStyle = 'rgba(120,150,185,0.25)'; ctx.beginPath(); ctx.ellipse(d.x + 3, d.y + 4, 26 * d.s, 11 * d.s, d.a * 0.2, 0, 6.3); ctx.fill();
@@ -403,7 +406,7 @@ function drawDecor(ctx, d) {
 }
 
 function drawPrints(ctx, g, vis) {
-  ctx.fillStyle = 'rgb(70,95,140)';                    // V17: plain little rects (they are only 1-3 game pixels), one alpha each
+  ctx.fillStyle = Theme.xmas ? 'rgb(70,95,140)' : 'rgb(45,36,22)';                    // V17: plain little rects (they are only 1-3 game pixels), one alpha each
   for (const f of g.prints) {
     const age = g.t - f.t; if (age > 28 || !vis(f.x, f.y, 6)) continue;
     const c = Math.abs(Math.cos(f.a)), sn = Math.abs(Math.sin(f.a)), w = f.r * (0.42 * c + 0.24 * sn), h = f.r * (0.42 * sn + 0.24 * c);
@@ -423,6 +426,8 @@ function glowSprite(hex) {
   if (!glowCache[hex]) glowCache[hex] = makeSprite(parseInt(hex.slice(1, 3), 16) + ',' + parseInt(hex.slice(3, 5), 16) + ',' + parseInt(hex.slice(5, 7), 16));
   return glowCache[hex];
 }
+// V19: darts on the floor only glow where it is really dark (not in the bright gym or factory, and never by daylight)
+function dartsGlow(g) { return CONFIG.lighting.darkness * ((g.stage && g.stage.dark) || 1) > 0.6; }
 function applyLighting(ctx, g, t, vis) {
   const L = CONFIG.lighting, D = Math.min(0.96, L.darkness * ((g.stage && g.stage.dark) || 1)); if (D <= 0) return;
   const cv = ctx.canvas, z = UI.z, dpr = UI.dpr, p = g.p;
@@ -436,7 +441,7 @@ function applyLighting(ctx, g, t, vis) {
   hole(p.x, p.y, L.playerRadius, 1);
   if (p.kick > 0.5) hole(p.x, p.y, L.playerRadius * 1.25, p.kick * 0.5);       // muzzle flash lights up a bit more
   for (const h of g.humans) if (vis(h.x, h.y, L.allyRadius)) hole(h.x, h.y, L.allyRadius, h.state === 'tagged' ? 0.4 : 0.9);
-  for (const o of g.obstacles) if (o.kind === 'tree' && !o.pine && !o.cane && vis(o.x, o.y, L.treeRadius)) hole(o.x, o.y - o.r * 0.6, L.treeRadius, 0.85);
+  for (const o of g.obstacles) if (o.kind === 'tree' && !o.pine && !o.cane && vis(o.x, o.y, L.treeRadius)) hole(o.x, o.y - o.r * 0.6, L.treeRadius, Theme.xmas ? 0.85 : 0.5);
   for (const pr of g.presents) if (vis(pr.x, pr.y, L.presentRadius)) hole(pr.x, pr.y, L.presentRadius, 0.9);
   for (const gem of g.gems) if (vis(gem.x, gem.y, 30)) hole(gem.x, gem.y, 30, 0.6);
   if (g.base) hole(g.base.x, g.base.y, CONFIG.player.baseRadius * 1.5, 0.9);
@@ -445,7 +450,7 @@ function applyLighting(ctx, g, t, vis) {
   for (const zb of g.zombies) if (vis(zb.x, zb.y, 40)) hole(zb.x, zb.y, zb.state === 'planted' ? 120 : 36, zb.state === 'planted' ? 0.9 : zb.tucked ? 0.08 : 0.4);
   if (g.zanta) hole(g.zanta.x, g.zanta.y, 190, 0.95);
   if (g.bosses) for (const b of g.bosses) if (!b.hidden && vis(b.x, b.y, 150)) hole(b.x, b.y, 150, 0.9);
-  if (g.ammoLim || g.zdtm || g.sweep) for (const d of g.darts) if ((d.mine || g.zdtm || g.sweep) && vis(d.x, d.y, 20)) hole(d.x, d.y, 16, 0.5);   // spent darts glint (ZTDM and sweeps: every dart)
+  if (dartsGlow(g) && (g.ammoLim || g.zdtm || g.sweep)) for (const d of g.darts) if ((d.mine || g.zdtm || g.sweep) && vis(d.x, d.y, 20)) hole(d.x, d.y, 16, 0.5);   // spent darts glint (ZTDM and sweeps: every dart)
   for (const bl of g.blasts) hole(bl.x, bl.y, bl.r * 2.2, 0.9 * (bl.t / bl.max));
   lc.globalAlpha = 1; lc.globalCompositeOperation = 'source-over';
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(lightCanvas, 0, 0);
@@ -455,7 +460,7 @@ function applyLighting(ctx, g, t, vis) {
   const glow = (c, x, y, r, a) => { ctx.globalAlpha = a; ctx.drawImage(glowSprite(c), x - r, y - r, r * 2, r * 2); };
   glow(p.eff.cloak > 0 ? '#4dd2ff' : '#ffc27a', p.x, p.y, p.eff.cloak > 0 ? 170 : 150, p.eff.cloak > 0 ? 0.3 : 0.13);
   if (p.kick > 0.3) glow('#ffd37a', p.x, p.y, 110, p.kick * 0.3);
-  for (const o of g.obstacles) if (o.kind === 'tree' && !o.pine && !o.cane && vis(o.x, o.y, 120)) {
+  if (Theme.xmas) for (const o of g.obstacles) if (o.kind === 'tree' && !o.pine && !o.cane && vis(o.x, o.y, 120)) {
     glow('#ffe2a0', o.x, o.y - o.r * 0.6, o.r * 2.4, 0.1);
     for (const b of treeBulbs(o)) glow(b.c, b.x, b.y, 20, 0.3 + 0.35 * (0.5 + 0.5 * Math.sin(t * 3 + b.ph)));
   }
@@ -473,7 +478,7 @@ function applyLighting(ctx, g, t, vis) {
 
 let flakes = null;
 function drawSnowfall(ctx, t) {
-  const n = CONFIG.visual.low ? 0 : CONFIG.visual.snowfall; if (!n) return;
+  const n = CONFIG.visual.low || !Theme.xmas ? 0 : CONFIG.visual.snowfall; if (!n) return;
   if (!flakes || flakes.length !== n) { const r = mulberry32(5); flakes = []; for (let i = 0; i < n; i++) flakes.push({ x: r(), y: r(), v: 20 + r() * 50, s: 0.8 + r() * 2.2, d: r() * 6.28 }); }
   ctx.setTransform(UI.dpr, 0, 0, UI.dpr, UI.dox, UI.doy); ctx.fillStyle = '#fff';
   for (const f of flakes) {
@@ -577,6 +582,7 @@ function drawPresent(ctx, pr) {
     ctx.fillStyle = '#fff'; ctx.font = 'bold 9px system-ui'; ctx.textAlign = 'center'; ctx.fillText('AMMO', pr.x, y + 6);
     return;
   }
+  if (!Theme.xmas) { drawPlainPresent(ctx, pr, y); return; }
   ctx.fillStyle = '#c8102e'; ctx.fillRect(pr.x - 12, y - 10, 24, 20);
   ctx.fillStyle = CONFIG.theme.gold; ctx.fillRect(pr.x - 2.5, y - 10, 5, 20); ctx.fillRect(pr.x - 12, y - 2.5, 24, 5);
   ctx.beginPath(); ctx.arc(pr.x - 4, y - 13, 4, 0, 6.3); ctx.arc(pr.x + 4, y - 13, 4, 0, 6.3); ctx.fill();
@@ -703,9 +709,9 @@ function drawWorld(ctx, g) {
   ctx.fillStyle = (g.stage && g.stage.outside) || T.outside; ctx.fillRect(0, 0, UI.w, UI.h);
   ctx.setTransform(UI.dpr * z, 0, 0, UI.dpr * z, -UI.camX * z * UI.dpr + UI.dox, -UI.camY * z * UI.dpr + UI.doy);
   drawGround(ctx, g, t);
-  // candy-stripe border
-  ctx.lineWidth = 14; ctx.strokeStyle = '#fff'; ctx.strokeRect(-7, -7, A.width + 14, A.height + 14);
-  ctx.strokeStyle = T.red; ctx.setLineDash([30, 30]); ctx.strokeRect(-7, -7, A.width + 14, A.height + 14); ctx.setLineDash([]);
+  // candy-stripe border (hazard tape when it isn't Christmas)
+  ctx.lineWidth = 14; ctx.strokeStyle = Theme.xmas ? '#fff' : '#1c1c20'; ctx.strokeRect(-7, -7, A.width + 14, A.height + 14);
+  ctx.strokeStyle = Theme.xmas ? T.red : '#e8a50a'; ctx.setLineDash([30, 30]); ctx.strokeRect(-7, -7, A.width + 14, A.height + 14); ctx.setLineDash([]);
 
   const L = UI.camX - 80, R = UI.camX + vw + 80, Tp = UI.camY - 80, B = UI.camY + vh + 80;
   const vis = (x, y, r) => x + r > L && x - r < R && y + r > Tp && y - r < B;
@@ -732,7 +738,7 @@ function drawWorld(ctx, g) {
   }
   const floor = [];
   for (const d of g.darts) if (vis(d.x, d.y, 10)) { if (d.ball) disc(ctx, d.x, d.y, 3.2, '#ffe600', '#a38900'); else floor.push(d); }
-  if (g.zdtm && floor.length) {                          // ZTDM floors are dark: a pale rim so darts on the ground stand out
+  if (g.zdtm && floor.length && dartsGlow(g)) {         // ZTDM floors are dark: a pale rim so darts on the ground stand out
     const L = CONFIG.darts.length / 2 + 1.5; ctx.lineCap = 'round'; ctx.lineWidth = CONFIG.darts.width + 3; ctx.strokeStyle = 'rgba(255,255,230,0.6)'; ctx.beginPath();
     for (const d of floor) { ctx.moveTo(d.x - Math.cos(d.a) * L, d.y - Math.sin(d.a) * L); ctx.lineTo(d.x + Math.cos(d.a) * L, d.y + Math.sin(d.a) * L); }
     ctx.stroke();
@@ -749,7 +755,7 @@ function drawWorld(ctx, g) {
   if (g.bosses) for (const b of g.bosses) if (vis(b.x, b.y, b.r + 200)) drawBoss(ctx, b, t);
   if (g.krampus && vis(g.krampus.x, g.krampus.y, 200)) drawKrampus(ctx, g.krampus, t);
 
-  for (const h of g.humans) if (vis(h.x, h.y, 20)) {
+  for (const h of g.humans) if (vis(h.x, h.y, 20) && !(h.state === 'snatched' && !Theme.xmas && CONFIG.visual.sprites)) {      // (in the golf cart: drawn with it)
     ctx.globalAlpha = h.state === 'tagged' ? 0.5 : 1;
     if (h.possessed) { ctx.fillStyle = 'rgba(176,77,255,' + (0.35 + 0.2 * Math.sin(t * 12)) + ')'; ctx.beginPath(); ctx.arc(h.x, h.y - 6, h.r + 10, 0, 6.3); ctx.fill(); }
     if (h.state !== 'snatched') shadow(ctx, h.x, h.y, h.r);
@@ -815,7 +821,11 @@ function drawWorld(ctx, g) {
       const len = CONFIG.cane.length + CONFIG.cane.lengthPerLevel * (p.caneLvl - 1);
       for (let k = 0; k < 2; k++) {
         const a = p.caneA + k * Math.PI, ex = p.x + Math.cos(a) * len, ey = p.y + Math.sin(a) * len;
-        ctx.lineCap = 'round'; ctx.lineWidth = 7; ctx.strokeStyle = '#fff'; ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(ex, ey); ctx.stroke();
+        ctx.lineCap = 'round'; ctx.lineWidth = 7; ctx.strokeStyle = Theme.xmas ? '#fff' : '#2b8fe0'; ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(ex, ey); ctx.stroke();
+        if (!Theme.xmas) {                               // Foam Sword: orange guard, a lighter core
+          const gx = p.x + Math.cos(a) * 17, gy = p.y + Math.sin(a) * 17; ctx.lineWidth = 2.5; ctx.strokeStyle = '#a9dcff'; ctx.beginPath(); ctx.moveTo(gx, gy); ctx.lineTo(ex, ey); ctx.stroke();
+          ctx.lineWidth = 5; ctx.strokeStyle = '#ff8a00'; ctx.beginPath(); ctx.moveTo(gx - Math.sin(a) * 7, gy + Math.cos(a) * 7); ctx.lineTo(gx + Math.sin(a) * 7, gy - Math.cos(a) * 7); ctx.stroke(); ctx.lineCap = 'butt'; continue;
+        }
         ctx.lineWidth = 7; ctx.strokeStyle = '#c8102e'; ctx.setLineDash([6, 8]); ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(ex, ey); ctx.stroke(); ctx.setLineDash([]);
         ctx.lineCap = 'butt';
       }
@@ -858,6 +868,11 @@ function drawWorld(ctx, g) {
   }
   for (const h of g.humans) if (h.stunT > 0 && vis(h.x, h.y, 20)) for (let k = 0; k < 3; k++) { const a = t * 5 + k * 2.1; ctx.fillStyle = '#ffd166'; ctx.fillRect(Math.round(h.x + Math.cos(a) * 12 - 2), Math.round(h.y - 24 + Math.sin(a) * 4 - 2), 4, 4); }
   drawVsAir(ctx, g, vis);
+  for (const q of g.lipos || []) if (vis(q.x, q.y, 60)) {     // V19: a burning battery, end over end
+    shadow(ctx, q.x, q.y + 3, 7); ctx.save(); ctx.translate(q.x, q.y - q.z); ctx.rotate(q.t < CONFIG.lipo.throwSec ? q.t * 12 : 0.3);
+    ctx.fillStyle = '#2b3b8a'; ctx.fillRect(-9, -5, 18, 10); ctx.fillStyle = '#e9edf2'; ctx.fillRect(-5, -5, 8, 10); ctx.fillStyle = '#d62828'; ctx.fillRect(9, -4, 5, 2); ctx.fillStyle = '#22252e'; ctx.fillRect(9, 2, 5, 2); ctx.restore();
+    for (let i = 0; i < 4; i++) { const h = 9 + 7 * Math.abs(Math.sin(t * 21 + i * 1.9)); ctx.fillStyle = i % 2 ? '#ffd166' : '#ff6a1a'; ctx.beginPath(); ctx.moveTo(q.x - 9 + i * 5, q.y - q.z - 3); ctx.lineTo(q.x - 6 + i * 5, q.y - q.z - 3 - h); ctx.lineTo(q.x - 3 + i * 5, q.y - q.z - 3); ctx.fill(); }
+  }
   for (const gr of g.grenades) {
     ctx.save(); ctx.translate(gr.x, gr.y); ctx.rotate(gr.life * 9);
     if (gr.butter) { ctx.fillStyle = '#ffe680'; ctx.fillRect(-9, -5, 18, 10); ctx.fillStyle = '#f2c94c'; ctx.fillRect(-9, 2, 18, 3); ctx.strokeStyle = '#a07a1a'; ctx.lineWidth = 1.5; ctx.strokeRect(-9, -5, 18, 10); }
@@ -866,7 +881,7 @@ function drawWorld(ctx, g) {
   }
   for (const bl of g.blasts) {
     const k = 1 - bl.t / bl.max;
-    ctx.globalAlpha = 0.5 * (1 - k); disc(ctx, bl.x, bl.y, bl.r * (0.3 + 0.7 * k), bl.fart ? '#9be37b' : '#fff', bl.fart ? '#5a8a2a' : '#c8102e'); ctx.globalAlpha = 1;
+    ctx.globalAlpha = 0.5 * (1 - k); disc(ctx, bl.x, bl.y, bl.r * (0.3 + 0.7 * k), bl.fart ? '#9be37b' : bl.fire ? '#ffb347' : '#fff', bl.fart ? '#5a8a2a' : bl.fire ? '#ff5a1a' : '#c8102e'); ctx.globalAlpha = 1;
   }
   for (const f of g.fx) if (vis(f.x, f.y, 6)) { ctx.globalAlpha = clamp(f.life / f.max, 0, 1); if (f.sq) { ctx.fillStyle = f.color; ctx.fillRect(Math.round(f.x - f.r), Math.round(f.y - f.r), Math.ceil(f.r * 2), Math.ceil(f.r * 2)); } else disc(ctx, f.x, f.y, f.r * (0.7 + 0.6 * (1 - f.life / f.max)), f.color); }
   ctx.globalAlpha = 1;
@@ -1108,7 +1123,8 @@ function drawEnd(ctx, g) {
   text(ctx, 'Humans tagged as a zombie: ' + r.tally, cx, y0 + 134 * s * sc, 18 * sc, '#9be37b', 'center');
   text(ctx, 'Zombies tagged by blasters: ' + g.kills, cx, y0 + 162 * s * sc, 16 * sc, '#cfe6ff', 'center', false);
   text(ctx, 'Saved to the ' + (g.run.mode === 'hardcore' ? 'HARDCORE' : 'UPGRADES') + ' leaderboard' + (Store.hasRemote() ? ' (shared)' : ' (this device)'), cx, y0 + 192 * s * sc, 14, CONFIG.theme.gold, 'center', false);
-  if (r.brains) text(ctx, '+' + r.brains.earned + ' Brains   (total ' + r.brains.total + ')', cx, y0 + 218 * s * sc, 20 * sc, '#ff9ecb', 'center');
+  if (r.dev) text(ctx, 'Dev menu was used: this run is not scored', cx, y0 + 218 * s * sc, 15 * sc, '#ff9a9a', 'center');
+  else if (r.brains) text(ctx, '+' + r.brains.earned + ' Brains   (total ' + r.brains.total + ')', cx, y0 + 218 * s * sc, 20 * sc, '#ff9ecb', 'center');
   if ((r.brains && r.brains.unlocked)) text(ctx, 'NEW STAGE UNLOCKED: ' + (r.brains && r.brains.unlocked), cx, y0 + 244 * s * sc, 16 * sc, '#7bf0a0', 'center');
   const by = wide ? UI.h / 2 - 66 * s : y0 + ((r.brains && r.brains.unlocked) ? 276 : 250) * s;
   if (wide) drawLogo(ctx, bx, by - 70 * s, 64 * s);
@@ -1122,11 +1138,13 @@ function drawPause(ctx) {
   ctx.fillStyle = 'rgba(8,20,35,0.8)'; ctx.fillRect(0, 0, UI.w, UI.h);
   const cx = UI.w / 2, s = UI.s, y = UI.h * 0.2;
   text(ctx, 'PAUSED', cx, y, 48, CONFIG.theme.gold, 'center');
-  button(ctx, 'resume', 'RESUME', cx, y + 90 * s, 260, 54, CONFIG.theme.green);
-  if (typeof Dev !== 'undefined' && Dev.on) button(ctx, 'settings', 'SETTINGS / DEBUG', cx, y + 160 * s, 260, 50, '#33506b');
-  button(ctx, 'restart', 'RESTART RUN', cx, y + 224 * s, 260, 50, CONFIG.theme.red);
-  button(ctx, 'title', 'QUIT TO MENU', cx, y + 288 * s, 260, 46, '#33506b');
-  text(ctx, 'Esc / P also resumes', cx, y + 342 * s, 13, '#9fc4e8', 'center', false);
+  const st = Math.min(1, (UI.h - y - 50 * s) / (330 * s)), at = (k) => y + k * s * st;      // short landscape phones: closer together
+  button(ctx, 'resume', 'RESUME', cx, at(80), 260, 50 * st, CONFIG.theme.green);
+  button(ctx, 'options', 'SETTINGS', cx, at(142), 260, 46 * st, '#33506b');
+  button(ctx, 'bug', 'REPORT A BUG', cx, at(198), 260, 46 * st, '#33506b');
+  button(ctx, 'restart', 'RESTART RUN', cx, at(254), 260, 46 * st, CONFIG.theme.red);
+  button(ctx, 'title', 'QUIT TO MENU', cx, at(310), 260, 46 * st, '#33506b');
+  text(ctx, 'Esc / P also resumes', cx, at(350), 13, '#9fc4e8', 'center', false);
 }
 
 function drawSettings(ctx, hasGame) {
@@ -1138,7 +1156,7 @@ function drawSettings(ctx, hasGame) {
   const items = [];
   let y = 0;
   Settings.defs.forEach((d, i) => {
-    if (d.needsGame) return;                         // the old debug actions live in the ?dev panel now
+    if (d.needsGame) return;                         // the old debug actions live in the DEV panel now
     const h = d.group ? headH : rowH;
     items.push({ d, i, y, h }); y += h;
   });

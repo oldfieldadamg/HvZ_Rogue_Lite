@@ -1,27 +1,56 @@
 // =====================================================================================================
-// DEV MODE: open the game with ?dev on the end of the link. A DEV button opens a panel of skips and
-// cheats for testing. Dev games never post to the shared leaderboard or stats.
+// DEV MENU: SETTINGS > Dev menu (V19: in every version), or ?dev on the end of the link. A DEV button opens a panel
+// of skips and cheats for testing. Any run it was on for is marked (g.dev) and never posts scores, stats or Brains.
 // =====================================================================================================
 const Dev = {
-  on: typeof location !== 'undefined' && /[?&]dev\b/.test(location.search),
-  open: false, tab: 'run', speed: 1, pick: { scn: null, boss: null },
-  TABS: ['run', 'zdtm', 'player', 'gear', 'spawn'],
+  on: false, open: false, tab: 'new', speed: 1, scroll: 0, maxScroll: 0, pick: { scn: null, boss: null },
+  TABS: ['new', 'run', 'zdtm', 'player', 'gear', 'items', 'spawn'],
 
-  init() {
-    if (!this.on) return;
-    CONFIG.meta.allChars = true;                     // every character to try
-    CONFIG.stages.unlockAll = true;
+  // main.js calls this once at the start: the link, or the switch in SETTINGS from last time
+  init() { if ((typeof location !== 'undefined' && /[?&]dev\b/.test(location.search)) || Store.load().dev) this.set(true); },
+  set(on, save) {
+    if (on !== this.on) {
+      if (on) { this.old = { chars: CONFIG.meta.allChars, stages: CONFIG.stages.unlockAll }; CONFIG.meta.allChars = true; CONFIG.stages.unlockAll = true; }   // everything to try
+      else {
+        CONFIG.meta.allChars = this.old.chars; CONFIG.stages.unlockAll = this.old.stages || /[?&]event\b/.test(location.search);
+        for (const k in DEBUG) DEBUG[k] = false;
+        this.open = false; this.speed = 1; Settings.untamper();          // and the rules of the game go back to normal
+        if (Meta.p && !Meta.owns(Meta.p.sel)) Meta.select('survivor');
+      }
+      this.on = on;
+    }
+    if (save) { const d = Store.load(); d.dev = on ? 1 : 0; Store.save(d); }
   },
 
   buttons(g) {
     const B = [], add = (id, label, col) => B.push({ id, label, col });
-    const st = CONFIG.story.stages;
-    if (this.tab === 'run') {
+    const st = CONFIG.story.stages, onCol = '#2c6e49', inv = g && g.inv, lvl = (kind, id) => (inv && inv[kind][id] ? '  Lv ' + inv[kind][id] : '');
+    if (this.tab === 'new') {                          // everything V19 added, in one place
+      add('theme', 'Christmas mode: ' + (Theme.xmas ? 'ON' : 'OFF'), Theme.xmas ? onCol : '#8a5a1a');
+      add('3d', '3D graphics: ' + (UI.on3d ? 'ON' : 'off'), UI.on3d ? onCol : '#3a4656');
+      add('w:sentry', CONFIG.vs.weapons.sentry.name + lvl('w', 'sentry')); add('evo:sentry', CONFIG.vs.evolutions.find((e) => e.weapon === 'sentry').name, '#6b4a9a');
+      add('p:scavenger', 'Scavenger +1' + lvl('p', 'scavenger')); add('litter', 'Drop 40 darts around me');
+      add('lipo', 'LIPO FIRE now', '#a8481a');
+      add('zantanow', 'Boss: ' + CONFIG.zanta.name); add('krampus', CONFIG.words.krampusName + ' (takes a squad-mate)');
+      add('zboomer', 'ZTDM: Boomer now' + (g && g.zdtm ? '' : ' (starts a match)')); add('spawn:boomer', 'Zombie: boomer');
+      CONFIG.blasters.forEach((b, i) => { if (['meowser', 'seagull'].includes(b.id)) add('gun:' + i, 'Blaster: ' + b.name, g && g.p.blaster === i ? onCol : '#34506e'); });
+      add('balls', 'Dodge balls now'); add('sock1', 'Throw a sock'); add('bug', 'Report a bug');
+      add('sandbox', 'SANDBOX: empty map', onCol);
+    } else if (this.tab === 'items') {                 // weapons, passives, evolutions and power-ups
+      add('up:sock', 'Sock Grenade' + (g && g.p.sockLvl ? '  Lv ' + g.p.sockLvl : '')); add('up:cane', CONFIG.words.cane + (g && g.p.caneLvl ? '  Lv ' + g.p.caneLvl : ''));
+      for (const id in CONFIG.vs.weapons) if (!CONFIG.vs.weapons[id].off) add('w:' + id, CONFIG.vs.weapons[id].name + lvl('w', id));
+      for (const e of CONFIG.vs.evolutions) if (!(CONFIG.vs.weapons[e.weapon] || {}).off) add('evo:' + e.weapon, 'EVO: ' + e.name, g && g.evo && g.evo[e.weapon] ? onCol : '#6b4a9a');
+      for (const id in CONFIG.vs.passives) add('p:' + id, CONFIG.vs.passives[id].name + lvl('p', id), '#1d6b8a');
+      for (const id of ['bcar', 'dtap', 'ext']) add('up:' + id, CONFIG.upgrades[id].title + (g && g.p[id] ? '  ' + (g.p[id] === true ? 'ON' : 'Lv ' + g.p[id]) : ''));
+      for (const id of ['speed', 'rapid', 'shield', 'cloak', 'antidote', 'armor']) add('pw:' + id, CONFIG.upgrades[id].title, '#3a4656');
+      for (const it of CONFIG.shop.items) add('item:' + it.id, 'Shop: ' + it.name, '#3a4656');
+      add('chest', 'Open a chest', '#8a5a1a');
+    } else if (this.tab === 'run') {
       st.forEach((d, i) => add('stage:' + i, 'Go to ' + (i + 1) + ': ' + (d.kind === 'zdtm' ? 'ZTDM' : stageById(d.stage).name), '#1d6b8a'));
       const all = (k) => [...new Set(st.flatMap((d) => d[k] || []))];
       const cur = { scenarios: all('scenarios'), bosses: all('bosses') };
       for (const id of cur.scenarios) add('scn:' + id, (this.pick.scn === id ? '> ' : '') + 'Objective: ' + CONFIG.scenarios[id].name, this.pick.scn === id ? '#2c6e49' : '#3a4656');
-      for (const id of cur.bosses) add('bossp:' + id, (this.pick.boss === id ? '> ' : '') + 'Boss: ' + (id === 'zanta' ? 'Zanta' : id === 'oz' ? 'The OZ' : (CONFIG.bosses[id] || {}).name || id), this.pick.boss === id ? '#2c6e49' : '#3a4656');
+      for (const id of cur.bosses) add('bossp:' + id, (this.pick.boss === id ? '> ' : '') + 'Boss: ' + (id === 'zanta' ? CONFIG.zanta.name : id === 'oz' ? 'The OZ' : (CONFIG.bosses[id] || {}).name || id), this.pick.boss === id ? '#2c6e49' : '#3a4656');
       if (g && g.story) {
         add('obj', 'Finish objective'); add('boss', 'Spawn boss now'); add('beat', 'Beat the boss');
         add('sweep', 'Skip to dart sweep'); add('shop', 'Skip to shop'); add('next', 'Skip to NEXT stage');
@@ -29,7 +58,7 @@ const Dev = {
       }
     } else if (this.tab === 'zdtm') {
       if (g && g.zdtm) { add('zwin', 'Win this round'); add('zlose', 'Lose this round'); add('znext', 'Next round now'); add('zend', 'End the match', '#8a2a2a'); }
-      add('zgo:3', 'New ZTDM match (best of 3)', '#1d6b8a');
+      add('zboomer', 'Boomer now'); add('zgo:3', 'New ZTDM match (best of 3)', '#1d6b8a');
     } else if (this.tab === 'player') {
       add('god', 'God mode: ' + (DEBUG.god ? 'ON' : 'off'), DEBUG.god ? '#2c6e49' : '#3a4656');
       add('tag', 'Get tagged now', '#8a2a2a');
@@ -48,7 +77,7 @@ const Dev = {
       for (const t of Object.keys(CONFIG.zombies.types)) add('spawn:' + t, 'Zombie: ' + t);
       add('elite', 'Elite zombie'); add('conga', 'Conga line');
       for (const id of Object.keys(CONFIG.bosses).filter((k) => k !== 'schedule' && k !== 'oz')) add('sboss:' + id, 'Boss: ' + (CONFIG.bosses[id].name || id));
-      add('oz', 'Boss: The OZ'); add('zantanow', 'Zanta'); add('krampus', 'KrampuZ'); add('ally', 'Squad-mate');
+      add('oz', 'Boss: The OZ'); add('zantanow', 'Boss: ' + CONFIG.zanta.name); add('krampus', CONFIG.words.krampusName); add('ally', 'Squad-mate');
       add('skip', 'Skip 1 minute');
     }
     return B;
@@ -63,30 +92,38 @@ const Dev = {
     if (!this.open) return;
     const pw = Math.min(UI.w - 16, 560 * s), px = UI.w / 2 - pw / 2, py = 10 * s, ph = by - 18 * s;
     ctx.fillStyle = 'rgba(10,14,22,0.94)'; rrect(ctx, px, py, pw, ph, 12 * s); ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#c8102e'; ctx.stroke();
-    text(ctx, 'DEV MODE  (scores are not posted)', px + pw / 2, py + 16 * s, 13, '#ff9a9a', 'center');
+    text(ctx, 'DEV MENU  (this run is not scored)', px + pw / 2, py + 16 * s, 13, '#ff9a9a', 'center');
     const tw = (pw - 16 * s) / this.TABS.length;
     this.TABS.forEach((t, i) => {
       const x = px + 8 * s + i * tw, y = py + 30 * s;
-      ctx.fillStyle = t === this.tab ? '#ffd166' : '#2a3442'; rrect(ctx, x + 2, y, tw - 4, 26 * s, 6 * s); ctx.fill();
-      text(ctx, t.toUpperCase(), x + tw / 2, y + 13 * s, 12, t === this.tab ? '#10202e' : '#cfe6ff', 'center');
+      ctx.fillStyle = t === this.tab ? '#c8102e' : '#2a3442'; rrect(ctx, x + 2, y, tw - 4, 26 * s, 6 * s); ctx.fill();
+      text(ctx, t.toUpperCase(), x + tw / 2, y + 13 * s, Math.min(12, tw / s / 5.2), t === this.tab ? '#ffffff' : '#cfe6ff', 'center');
       UI.buttons.push({ id: 'dev:tab:' + t, x: x + 2, y, w: tw - 4, h: 26 * s });
     });
     const cols = pw < 420 * s ? 2 : 3, cw = (pw - 16 * s) / cols, rh = 34 * s;
-    this.buttons(g).forEach((b, i) => {
-      const x = px + 8 * s + (i % cols) * cw, y = py + 64 * s + Math.floor(i / cols) * (rh + 4 * s);
-      if (y + rh > py + ph - 4 * s) return;
+    const B = this.buttons(g), top = py + 62 * s, bot = py + ph - 6 * s, all = Math.ceil(B.length / cols) * (rh + 4 * s);
+    this.maxScroll = Math.max(0, all - (bot - top)); this.scroll = clamp(this.scroll, 0, this.maxScroll);
+    if (this.maxScroll) { const h = bot - top, k = h / all; ctx.fillStyle = '#ffd166'; ctx.fillRect(px + pw - 5 * s, top + h * (this.scroll / all), 3 * s, h * k); }   // more below: drag or use the wheel
+    ctx.save(); ctx.beginPath(); ctx.rect(px, top, pw, bot - top); ctx.clip();
+    B.forEach((b, i) => {
+      const x = px + 8 * s + (i % cols) * cw, y = top + 2 * s + Math.floor(i / cols) * (rh + 4 * s) - this.scroll;
+      if (y + rh < top || y > bot) return;
       ctx.fillStyle = b.col || '#34506e'; rrect(ctx, x + 2, y, cw - 4, rh, 6 * s); ctx.fill();
       const lines = wrapLines(ctx, b.label, cw - 12 * s, 11 * s);
       lines.slice(0, 2).forEach((ln, k) => text(ctx, ln, x + cw / 2, y + rh / 2 + (k - (Math.min(2, lines.length) - 1) / 2) * 12 * s, 11, '#fff', 'center', false));
-      UI.buttons.push({ id: 'dev:' + b.id, x: x + 2, y, w: cw - 4, h: rh });
+      const y0 = Math.max(y, top), y1 = Math.min(y + rh, bot); if (y1 - y0 > 10 * s) UI.buttons.push({ id: 'dev:' + b.id, x: x + 2, y: y0, w: cw - 4, h: y1 - y0 });
     });
+    ctx.restore();
   },
 
   // H = { begin, startStory, startZdtm } from main.js
   act(id, g, H) {
     const [k, a] = id.split(':'), P = g && g.p;
     if (k === 'toggle') { this.open = !this.open; return; }
-    if (k === 'tab') { this.tab = a; return; }
+    if (k === 'tab') { this.tab = a; this.scroll = 0; return; }
+    if (k === 'theme' || k === '3d') { Options.act(k); return; }
+    if (k === 'bug') { this.open = false; H.act('bug'); return; }
+    if (k === 'zboomer' && !(g && g.zdtm && g.mode !== 'end')) { this.open = false; this.wantBoomer = true; H.startZdtm(3); return; }
     if (k === 'scn') { this.pick.scn = this.pick.scn === a ? null : a; return; }
     if (k === 'bossp') { this.pick.boss = this.pick.boss === a ? null : a; if (g) g.devBoss = this.pick.boss; return; }
     if (k === 'stage') { this.jump(+a, H); return; }
@@ -97,7 +134,7 @@ const Dev = {
     if (k === 'fast') { this.speed = this.speed === 3 ? 1 : 3; return; }
     if (k === 'reset') { Store.resetIntros(); const d = Store.load(); d.lastVer = ''; Store.save(d); if (g) g.introSeen = {}; return; }
     if (k === 'char') { const L = CONFIG.meta.characters, i = L.findIndex((c) => c.id === Meta.selected()); Meta.select(L[(i + 1) % L.length].id); banner(g || {}, 'Next run: ' + L[(i + 1) % L.length].name, '#ffd166', 2); return; }
-    if (!g || g.mode === 'end') return;
+    if (!g || g.mode === 'end' || !P) return;
     // flow actions close the panel; spawns and gear keep it open so you can add several in a row
     if (['tag', 'obj', 'boss', 'beat', 'sweep', 'shop', 'next', 'super', 'end', 'zwin', 'zlose', 'znext', 'zend'].includes(k)) this.open = false;
     if (k === 'tag') { DEBUG.god = false; P.invuln = 0; P.eff.shield = 0; P.eff.cloak = 0; P.martyrT = 0; P.antidote = false; P.armor = false; P.items = []; if (g.phase === 1) becomeZombie(g, false); }
@@ -128,6 +165,23 @@ const Dev = {
     }
     else if (k === 'znext' && g.zdtm) { if (g.zr.phase === 'live') { g.zdT = CONFIG.zdtm.roundSec; zdtmUpdate(g, 0.001, { mx: 0, my: 0 }); } g.zr.t = 0; }
     else if (k === 'zend' && g.zdtm) { const M = g.zdtm; M.over = true; M.winner = M.wins.red > M.wins.blue ? 'red' : M.wins.blue > M.wins.red ? 'blue' : 'draw'; g.zr.phase = 'post'; g.zr.t = 0; }
+    else if (k === 'zboomer' && g.zdtm) this.boomer(g);
+    else if (k === 'lipo' && g.phase === 1) { if (!CONFIG.lipo.guns.includes(CONFIG.blasters[P.blaster].id)) { P.blaster = CONFIG.blasters.findIndex((b) => b.id === 'stryfe'); P.ammo = magOf(g, CONFIG.blasters[P.blaster]); } P.reloadT = 0; lipoFire(g); this.open = false; }
+    else if (k === 'litter') for (let i = 0; i < 40; i++) { const an = Math.random() * 6.28, d = 60 + Math.random() * 220, x = P.x + Math.cos(an) * d, y = P.y + Math.sin(an) * d; if (!blockedAt(g, x, y)) g.darts.push({ x, y, a: an, ball: !!CONFIG.blasters[P.blaster].ball, color: CONFIG.blasters[P.blaster].color, vx: 0, vy: 0, spin: 0 }); }
+    else if (k === 'balls') { this.open = false; for (let i = 0; i < 8; i++) { const an = i / 8 * 6.283, x = P.x + Math.cos(an) * 300, y = P.y + Math.sin(an) * 300, v = CONFIG.zombies.types.spitter.spit.ballSpeed; g.balls.push({ x, y, vx: -Math.cos(an) * v, vy: -Math.sin(an) * v, life: 2.2, spin: 0 }); } }
+    else if (k === 'sock1' && g.phase === 1) { this.open = false; P.socks = Math.max(1, P.socks); throwSock(g, nearestEnemy(g, P.x, P.y, CONFIG.sock.range)); }
+    else if (k === 'w' && g.inv && CONFIG.vs.weapons[a]) { if ((g.inv.w[a] || 0) < CONFIG.vs.weapons[a].max) vsApply(g, id); }
+    else if (k === 'p' && g.inv && CONFIG.vs.passives[a]) { if ((g.inv.p[a] || 0) < CONFIG.vs.passives[a].max) vsApply(g, id); }
+    else if (k === 'evo' && g.inv) {
+      const e = CONFIG.vs.evolutions.find((x) => x.weapon === a); if (!e) return;
+      if (a === 'sock') P.sockLvl = CONFIG.sock.maxLevel; else if (a === 'cane') P.caneLvl = CONFIG.cane.maxLevel; else g.inv.w[a] = CONFIG.vs.weapons[a].max;
+      if (!g.inv.p[e.passive]) addPassive(g, e.passive);
+      g.evo[a] = true; g.sentryT = 0; banner(g, e.name.toUpperCase(), '#ffd166', 2);
+    }
+    else if (k === 'up') { if (a === 'sock') P.sockLvl = Math.min(CONFIG.sock.maxLevel, P.sockLvl + 1); else if (a === 'cane') P.caneLvl = Math.min(CONFIG.cane.maxLevel, P.caneLvl + 1); else if (a === 'dtap') P.dtap = !P.dtap; else P[a] = ((P[a] || 0) + 1) % 4; }
+    else if (k === 'pw' && g.phase === 1) applyPowerup(g, a);
+    else if (k === 'item') { P.items = P.items || []; P.items.push(a); }
+    else if (k === 'chest') { this.open = false; openChest(g); }
     else if (k === 'creds' && Run.s) Run.s.creds += 5;
     else if (k === 'gun' && g.phase === 1) { P.blaster = +a; P.ammo = typeof magOf === 'function' ? magOf(g, CONFIG.blasters[P.blaster]) : CONFIG.blasters[P.blaster].mag; P.reloadT = 0; P.jamT = 0; }
     else if (k === 'spec') { const sp = CONFIG.meta.characters.map((c) => c.special).find((x) => x.id === a); if (sp) { g.special = sp; g.spLvl = Math.max(1, g.spLvl || 1); P.spT = 0; } }
@@ -141,6 +195,13 @@ const Dev = {
     else if (k === 'ally') g.humans.push(makeHuman(g, 80, 160));
     else Settings.action(id, g);                     // the old Settings debug actions: spawn, skip, zanta, gear, cloak, moab, krampus
   },
+
+  boomer(g) {
+    if (g.zr.phase !== 'live') { this.wantBoomer = true; banner(g, 'Boomer comes when the round starts', '#ffd166', 2); return; }
+    const z = zdSpecial(g, 'boomer'), q = freeSpot(g, g.p.x, g.p.y, 280, 420, z.r); z.x = q.x; z.y = q.y; z.zchk = true; z.hunter = true; this.wantBoomer = false; banner(g, 'BOOMER!', '#ff4d4d', 2);
+  },
+  // once a frame while a game is on screen
+  tick(g) { if (this.wantBoomer && g && g.zdtm && g.zr && g.zr.phase === 'live' && g.mode === 'playing') this.boomer(g); },
 
   // SANDBOX: the current classic map with nobody on it - no horde, no squad, no events. Spawn what you want to watch.
   sandbox(H) {
@@ -160,10 +221,12 @@ const Dev = {
     if (!n) return;
     const s = Run.s, d = CONFIG.story.stages[n], old = d.scenarios;
     s.idx = n;
-    if (this.pick.scn && CONFIG.scenarios[this.pick.scn]) d.scenarios = [this.pick.scn];   // any objective on any map
+    if (this.pick.scn && CONFIG.scenarios[this.pick.scn]) {                                 // any objective on any map (the rolled seed has its own list)
+      d.scenarios = [this.pick.scn];
+      if (Seed.plan) Seed.plan = Object.assign({}, Seed.plan, { stages: Seed.plan.stages.map((x, i) => (i === n - 1 ? Object.assign({}, x, { scn: this.pick.scn }) : x)) });
+    }
     const g = Run.makeGame(); d.scenarios = old;
     if (this.pick.boss) g.devBoss = this.pick.boss;
     H.begin(g);
   },
 };
-Dev.init();

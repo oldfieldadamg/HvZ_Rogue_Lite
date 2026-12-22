@@ -1,7 +1,7 @@
 {
   "name": "HvZ Z13 DEV",
   "short_name": "Z13 DEV",
-  "description": "Club Z13's Humans vs Zombies Christmas survivors game.",
+  "description": "Club Z13's Humans vs Zombies survivors game.",
   "start_url": "./?dev",
   "scope": "./",
   "display": "fullscreen",
