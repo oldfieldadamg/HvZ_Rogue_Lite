@@ -427,14 +427,15 @@ function glowSprite(hex) {
   return glowCache[hex];
 }
 // V19: darts on the floor only glow where it is really dark (not in the bright gym or factory, and never by daylight)
-function dartsGlow(g) { return CONFIG.lighting.darkness * ((g.stage && g.stage.dark) || 1) > 0.6; }
+function dartsGlow(g) { return wxNight(g) * CONFIG.lighting.darkness * ((g.stage && g.stage.dark) || 1) > 0.6; }
 function applyLighting(ctx, g, t, vis) {
-  const L = CONFIG.lighting, D = Math.min(0.96, L.darkness * ((g.stage && g.stage.dark) || 1)); if (D <= 0) return;
+  const L = CONFIG.lighting, D = Math.min(0.96, wxNight(g) * L.darkness * ((g.stage && g.stage.dark) || 1)); if (D <= 0.02) return;
   const cv = ctx.canvas, z = UI.z, dpr = UI.dpr, p = g.p;
   if (!lightCanvas) { lightCanvas = document.createElement('canvas'); lightCtx = lightCanvas.getContext('2d'); lightSprite = makeSprite('255,255,255'); }
   if (lightCanvas.width !== cv.width || lightCanvas.height !== cv.height) { lightCanvas.width = cv.width; lightCanvas.height = cv.height; }
   const lc = lightCtx, world = [dpr * z, 0, 0, dpr * z, -UI.camX * z * dpr + UI.dox, -UI.camY * z * dpr + UI.doy];
   lc.setTransform(1, 0, 0, 1, 0, 0); lc.globalCompositeOperation = 'source-over'; lc.globalAlpha = 1;
+  if (wxNight(g) < 1) lc.clearRect(0, 0, lightCanvas.width, lightCanvas.height);     // by day last frame's shade must not pile up
   lc.fillStyle = 'rgba(6,12,34,' + D + ')'; lc.fillRect(0, 0, lightCanvas.width, lightCanvas.height);
   lc.setTransform(...world); lc.globalCompositeOperation = 'destination-out';
   const hole = (x, y, r, a) => { lc.globalAlpha = a; lc.drawImage(lightSprite, x - r, y - r, r * 2, r * 2); };
@@ -455,6 +456,7 @@ function applyLighting(ctx, g, t, vis) {
   lc.globalAlpha = 1; lc.globalCompositeOperation = 'source-over';
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(lightCanvas, 0, 0);
 
+  if (wxNight(g) < 0.5) { ctx.globalAlpha = 1; return; }     // by day nothing glows
   // coloured glows on top (additive)
   ctx.setTransform(...world); ctx.globalCompositeOperation = 'lighter';
   const glow = (c, x, y, r, a) => { ctx.globalAlpha = a; ctx.drawImage(glowSprite(c), x - r, y - r, r * 2, r * 2); };
@@ -478,7 +480,7 @@ function applyLighting(ctx, g, t, vis) {
 
 let flakes = null;
 function drawSnowfall(ctx, t) {
-  const n = CONFIG.visual.low || !Theme.xmas ? 0 : CONFIG.visual.snowfall; if (!n) return;
+  const n = CONFIG.visual.low || !Theme.xmas || drawSnowfall.off ? 0 : CONFIG.visual.snowfall; if (!n) return;
   if (!flakes || flakes.length !== n) { const r = mulberry32(5); flakes = []; for (let i = 0; i < n; i++) flakes.push({ x: r(), y: r(), v: 20 + r() * 50, s: 0.8 + r() * 2.2, d: r() * 6.28 }); }
   ctx.setTransform(UI.dpr, 0, 0, UI.dpr, UI.dox, UI.doy); ctx.fillStyle = '#fff';
   for (const f of flakes) {
@@ -743,6 +745,7 @@ function drawWorld(ctx, g) {
     for (const d of floor) { ctx.moveTo(d.x - Math.cos(d.a) * L, d.y - Math.sin(d.a) * L); ctx.lineTo(d.x + Math.cos(d.a) * L, d.y + Math.sin(d.a) * L); }
     ctx.stroke();
   }
+  drawWeatherGround(ctx, g, vis, t);
   dartsShape(ctx, floor);
   for (const pr of g.presents) if (vis(pr.x, pr.y, 30)) drawPresent(ctx, pr);
   if (g.sockDrops) for (const sd of g.sockDrops) if (vis(sd.x, sd.y, 20)) {      // your thrown socks, waiting to be picked up
@@ -750,13 +753,14 @@ function drawWorld(ctx, g) {
     drawIcon(ctx, 'sock', sd.x, sd.y - 2, 18);
   }
   drawVsGround(ctx, g, vis, t);
-  for (const zb of g.zombies) if (!zb.gone && vis(zb.x, zb.y, zb.r + 10)) drawZombie(ctx, zb, t);
+  for (const zb of g.zombies) if (!zb.gone && vis(zb.x, zb.y, zb.r + 10)) { if (zb.wxUp) { ctx.save(); ctx.translate(0, -zb.wxUp); drawZombie(ctx, zb, t); ctx.restore(); } else drawZombie(ctx, zb, t); }
   if (g.zanta) drawZanta(ctx, g.zanta, t);
   if (g.bosses) for (const b of g.bosses) if (vis(b.x, b.y, b.r + 200)) drawBoss(ctx, b, t);
   if (g.krampus && vis(g.krampus.x, g.krampus.y, 200)) drawKrampus(ctx, g.krampus, t);
 
   for (const h of g.humans) if (vis(h.x, h.y, 20) && !(h.state === 'snatched' && !Theme.xmas && CONFIG.visual.sprites)) {      // (in the golf cart: drawn with it)
-    ctx.globalAlpha = h.state === 'tagged' ? 0.5 : 1;
+    ctx.save(); if (h.wxUp) ctx.translate(0, -h.wxUp);
+    ctx.globalAlpha = h.state === 'tagged' ? 0.5 : h.wxSafe > g.t && Math.floor(t * 12) % 2 ? 0.5 : 1;
     if (h.possessed) { ctx.fillStyle = 'rgba(176,77,255,' + (0.35 + 0.2 * Math.sin(t * 12)) + ')'; ctx.beginPath(); ctx.arc(h.x, h.y - 6, h.r + 10, 0, 6.3); ctx.fill(); }
     if (h.state !== 'snatched') shadow(ctx, h.x, h.y, h.r);
     if (g.zdtm && h.team && h.state === 'active') teamRing(ctx, h.x, h.y, h.r, h.team, h.team === g.p.team && g.phase === 1, t);
@@ -771,12 +775,12 @@ function drawWorld(ctx, g) {
     disc(ctx, h.x, h.y, h.r, h.state === 'tagged' ? '#9fb4c8' : '#5aa9ff', '#1b4b8a'); shade(ctx, h.x, h.y, h.r); hat(ctx, h.x, h.y - h.r * 0.2, h.r * 0.8);
     }
     if (h.state === 'tagged') { ctx.strokeStyle = '#7bdc7b'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(h.x, h.y, h.r + 4, 0, 6.3 * clamp(1 - h.outT / CONFIG.humans.convertSec, 0, 1)); ctx.stroke(); }
-    ctx.globalAlpha = 1;
+    ctx.restore(); ctx.globalAlpha = 1;
   }
 
   // player (drawn at its pixel-snapped spot, the same one the camera is locked to)
   const realPX = p.x, realPY = p.y; p.x = snap(p.x); p.y = snap(p.y);
-  ctx.save();
+  ctx.save(); if (p.wxUp) ctx.translate(0, -p.wxUp);
   if (g.phase === 1) {
     if (p.invuln > 0 && Math.floor(t * 12) % 2) ctx.globalAlpha = 0.4;
     if (p.eff.cloak > 0) {
@@ -807,8 +811,8 @@ function drawWorld(ctx, g) {
     armsGun(ctx, p.x, p.y, p.r, pa, '#1f4d99', moab, '#ff8a00');
     disc(ctx, p.x, p.y, p.r, '#2a6fdb', '#fff'); shade(ctx, p.x, p.y, p.r); hat(ctx, p.x, p.y - p.r * 0.2, p.r * 0.9);
     }
-    if (p.stam !== undefined && p.stam < CONFIG.player.stamina.max * (g.mods.stamina || 1) - 0.5) {   // stamina ring under the feet
-      const k = p.stam / (CONFIG.player.stamina.max * (g.mods.stamina || 1));
+    if (p.stam !== undefined && p.stam < staminaMax(g) - 0.5) {   // stamina ring under the feet
+      const k = p.stam / (staminaMax(g));
       ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,0.45)'; ctx.beginPath(); ctx.arc(p.x, p.y, p.r + 9, 0, 6.3); ctx.stroke();
       ctx.strokeStyle = p.exh ? (Math.floor(t * 6) % 2 ? '#ff5050' : '#ffb36b') : k < 0.3 ? '#ffb36b' : '#7bf0a0';
       ctx.beginPath(); ctx.arc(p.x, p.y, p.r + 9, -Math.PI / 2, -Math.PI / 2 + 6.283 * k); ctx.stroke();
@@ -886,6 +890,7 @@ function drawWorld(ctx, g) {
   for (const f of g.fx) if (vis(f.x, f.y, 6)) { ctx.globalAlpha = clamp(f.life / f.max, 0, 1); if (f.sq) { ctx.fillStyle = f.color; ctx.fillRect(Math.round(f.x - f.r), Math.round(f.y - f.r), Math.ceil(f.r * 2), Math.ceil(f.r * 2)); } else disc(ctx, f.x, f.y, f.r * (0.7 + 0.6 * (1 - f.life / f.max)), f.color); }
   ctx.globalAlpha = 1;
   applyLighting(ctx, g, t, vis);
+  ctx.setTransform(UI.dpr * z, 0, 0, UI.dpr * z, -UI.camX * z * UI.dpr + UI.dox, -UI.camY * z * UI.dpr + UI.doy); drawWeatherAir(ctx, g, vis, t);
   if (DEBUG.hitboxes) {
     ctx.lineWidth = 1.5;
     for (const zb of g.zombies) if (vis(zb.x, zb.y, 60)) {
@@ -899,8 +904,10 @@ function drawWorld(ctx, g) {
     for (const o of g.obstacles) { ctx.strokeStyle = '#8800ff'; if (o.shape === 'circle') { ctx.beginPath(); ctx.arc(o.x, o.y, o.r, 0, 6.3); ctx.stroke(); } else ctx.strokeRect(o.x, o.y, o.w, o.h); }
   }
   // names, zombie !/? marks and speech are drawn by drawLabels (bossdraw.js) in screen space
+  drawSnowfall.off = g.wx && (Weather.wet(g) || g.wx.now === 'heat');
   if (!(g.stage && g.stage.indoor)) drawSnowfall(ctx, t);
-  if (CONFIG.lighting.darkness > 0) drawVignette(ctx);
+  UI.zw = z; drawWeatherScreen(ctx, g, t);
+  if (CONFIG.lighting.darkness * wxNight(g) > 0.25) drawVignette(ctx);
   ctx.setTransform(UI.dpr, 0, 0, UI.dpr, UI.dox, UI.doy);
   UI.zw = z; UI.z = z0;
 }
@@ -908,7 +915,7 @@ function drawWorld(ctx, g) {
 // -------------------------------------------------------------------- HUD --
 function drawHUD(ctx, g, showDebug) {
   const s = UI.s, p = g.p, dur = CONFIG.run.durationSec, T = CONFIG.theme;
-  drawVsScreenFx(ctx, g);
+  drawVsScreenFx(ctx, g); drawWeatherChip(ctx, g);
   if (g.phase === 1) drawChestArrows(ctx, g);
   const over = !g.story && !g.zdtm && g.t >= dur;
   // timer (a run shows its objective instead)
@@ -940,7 +947,7 @@ function drawHUD(ctx, g, showDebug) {
     text(ctx, 'Lv ' + g.level, 12, 20 * s, 16, '#fff');
     ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fillRect(12, 34 * s, bw, 8 * s);
     ctx.fillStyle = '#3ddc84'; ctx.fillRect(12, 34 * s, bw * clamp(g.xp / need, 0, 1), 8 * s);
-    const smax = CONFIG.player.stamina.max * (g.mods.stamina || 1), sk = clamp((p.stam === undefined ? smax : p.stam) / smax, 0, 1);
+    const smax = staminaMax(g), sk = clamp((p.stam === undefined ? smax : p.stam) / smax, 0, 1);
     ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fillRect(12, 44 * s, bw, 5 * s);
     ctx.fillStyle = p.exh ? '#ff6b6b' : p.dashT > 0 ? '#ffd166' : '#7bf0a0'; ctx.fillRect(12, 44 * s, bw * sk, 5 * s);
     if (p.exh || !narrow) text(ctx, p.exh ? 'WINDED' : Input.isTouch ? 'SPRINT: push stick to edge' : 'SHIFT sprint', 18 + bw, 46 * s, 10, p.exh ? '#ff6b6b' : 'rgba(207,230,255,0.75)', 'left', false);

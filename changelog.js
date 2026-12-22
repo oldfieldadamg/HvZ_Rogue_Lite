@@ -3,6 +3,15 @@
 // returning players see a "WHAT'S NEW" popup once per new version (title screen), and can reopen it any time.
 
 const CHANGELOG = [
+  { v: 'V20', date: '2026-12-22', title: 'Weather, and the sun comes up', items: [
+    'WEATHER in the campaign. Stages 2 and 3: rain (more jams), wind (darts drift: watch the arrow), heat wave (20% less stamina, sweat everywhere), fog, snow, or nothing if you are lucky.',
+    'Stage 4 gets serious. KANSAS: wind, and tornadoes every 45 seconds that pick up people and zombies. Nobody can be tagged on the ride, or for 3 seconds after it.',
+    'FLORIDA: rain and lightning. Get out of the yellow ring! Humans are stunned for 3 seconds but stay human, zombies are out.',
+    'NEW ENGLAND: Kansas, Florida or nothing. Wait a minute.',
+    'DAY AND NIGHT: some maps are now played in daylight.',
+    'Both can be switched off in SETTINGS. On an event code everyone gets the same weather.',
+    'DEV MENU: every kind of weather, day, night, tornadoes and lightning on the NEW and SPAWN tabs.',
+  ] },
   { v: 'V19', date: '2026-12-22', title: 'Club Z13 Survivors: not just for Christmas', items: [
     'NEW SETTINGS on the title screen: Christmas mode, 3D graphics, sound and the dev menu, all switchable without a new link.',
     'NORMAL MODE: turn Christmas off for grass, mud and a dart factory, EDM music, The Dean, and CampuZ Zecurity in a golf cart. Christmas comes back by itself every December.',

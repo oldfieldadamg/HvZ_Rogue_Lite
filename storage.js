@@ -39,7 +39,7 @@ const Store = {
       mode: entry.mode === 'upgrades' ? 'upgrades' : 'hardcore',   // two boards: runs with upgrades vs hardcore
       char: entry.char || 'survivor',
       stage: String(entry.stage || 'yard').slice(0, 12),
-      date: Date.now(), v: CONFIG.version, theme: typeof Theme === 'undefined' || Theme.xmas ? 'xmas' : 'normal',
+      date: Date.now(), v: CONFIG.version, theme: typeof Theme === 'undefined' || Theme.xmas ? 'xmas' : 'normal', wx: String(entry.wx || '').slice(0, 60),
     };
     if (!entry.kind && entry.pts !== undefined) e.pts = Math.round(entry.pts);   // V16: classic ranks by points
     if (entry.kind === 'run' || entry.kind === 'zdtm') {   // V10: runs rank by score

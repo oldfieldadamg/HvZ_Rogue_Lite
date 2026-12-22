@@ -11,6 +11,8 @@ const Options = {
     return [
       ['theme', 'Christmas mode', Theme.xmas ? 'ON' : 'OFF', Theme.xmas, 'Snow, Santa hats and carols - or grass, crates and EDM. New runs also get other bosses.'],
       ['3d', '3D graphics', UI.load3d === 'loading' ? 'LOADING' : UI.load3d === 'failed' ? 'NOT AVAILABLE' : UI.on3d ? 'ON' : 'OFF', UI.on3d, 'The same game in 3D. Turn it off if your phone gets hot or slow.'],
+      ['wx', 'Weather', Weather.on ? 'ON' : 'OFF', Weather.on, 'Campaign stages 2 to 4: rain, wind, heat, fog, tornadoes, lightning.'],
+      ['tod', 'Time of day', Weather.tod ? 'ON' : 'OFF', Weather.tod, 'Some maps by daylight. Off: always night.'],
       ['music', 'Music', Music.off ? 'OFF' : 'ON', !Music.off, ''],
       ['sfx', 'Sound effects', CONFIG.audio.sfx > 0 ? 'ON' : 'OFF', CONFIG.audio.sfx > 0, ''],
       ['vib', 'Vibration', CONFIG.haptics.on ? 'ON' : 'OFF', !!CONFIG.haptics.on, 'Android phones only.'],
@@ -21,6 +23,8 @@ const Options = {
   act(id) {
     if (id === 'theme') Theme.set(!Theme.xmas, true);
     else if (id === '3d') { UI.set3d(!UI.on3d); this.save('view3d', UI.on3d); }
+    else if (id === 'wx') { Weather.on = !Weather.on; this.save('wx', Weather.on ? 1 : 0); }
+    else if (id === 'tod') { Weather.tod = !Weather.tod; this.save('tod', Weather.tod ? 1 : 0); }
     else if (id === 'music') { if (!(CONFIG.audio.volume > 0)) this.setting('audio.volume', 35); Music.toggle(); }
     else if (id === 'sfx') { this.setting('audio.sfx', CONFIG.audio.sfx > 0 ? 0 : 55); Music.applyVolume(); }
     else if (id === 'vib') this.setting('haptics.on', CONFIG.haptics.on ? 0 : 1);

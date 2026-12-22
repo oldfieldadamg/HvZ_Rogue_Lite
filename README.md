@@ -10,11 +10,12 @@ A Christmas-themed survivors rogue-lite (Vampire Survivors style) based on Human
 
 ## Versions
 
-Current version: **V19**. In the game, returning players get a **WHAT'S NEW** popup the first time they open a new
-version; the **V19 - WHAT'S NEW** button (top right of the title screen) shows it again, with every older version below.
+Current version: **V20**. In the game, returning players get a **WHAT'S NEW** popup the first time they open a new
+version; the **V20 - WHAT'S NEW** button (top right of the title screen) shows it again, with every older version below.
 
 | Version | Date | Highlights | Details |
 |---|---|---|---|
+| **V20** | 2026-12-22 | Weather (rain, wind, heat wave, fog, snow, Kansas, Florida, New England) and day/night, in 2D and 3D, with switches in SETTINGS and dev menu buttons |
 | **V19** | 2026-12-22 | Normal mode beside Christmas mode, SETTINGS on the title screen, dev menu in every version, bug reports, Terra-Scout, Scavenger, lipo fire, CampuZ Zecurity and The Dean, ZTDM Boomer and group-finding AI, Meowser and Seagull from photos, 3D textures and throw arcs | [V19](#v19-normal-mode-settings-and-bug-reports) |
 | V18 | 2026-12-22 | Blasters redrawn from photos (Jolt, Outlaw, Stryfe, FDL-3), three.js 3D version of the whole game behind `?3d`, ZTDM phone score fix, no snow indoors | [V18](#v18-real-blasters-and-a-3d-version) |
 | V17 | 2026-12-22 | Big-horde slowdown fixed, KrampuZ never freezes, squad-mates path around cover, camera slides past the edge, snaking conga line, Hold the Line cover, QR on the plain projector board | [V17](#v17-smoother-nights-krampuz-fixed) |
@@ -229,6 +230,16 @@ Push to GitHub, then Settings -> Pages -> "Deploy from a branch" -> `main` / roo
 - **Run stats**: every finished run sends anonymous numbers (no name) to the database's `runs` list:
   stage, mode, character, survival time, what turned you, level-up picks, special, phone or not, FPS.
   Open **`stats.html`** to see what is killing people and which picks work. Needs the `runs` rule (EVENT.md).
+
+## V20: weather and time of day
+
+- Rules in `weather.js` (all numbers in `CONFIG.weather`), looks in `weatherdraw.js` (2D and screen effects) and `weather3` in `world3d.js`.
+- **When:** campaign stages 2 and 3 roll none, rain, wind, heat, fog or snow (snow only in normal mode); stage 4 rolls none, Kansas, Florida or New England. Every outdoor map rolls day or night. Classic keeps clear skies unless the dev menu picks one. Indoor maps have neither.
+- **Rain** jams 2.5x as often. **Wind** moves darts up to 20% of their flight off target. **Heat wave** takes 20% stamina. **Fog** hides what is far away.
+- **Kansas:** wind, two tornadoes every 45 s for 8 s. Riders can't be tagged or shot, nor for 3 s after the drop. Mission VIPs are never picked up.
+- **Florida:** rain, lightning every 30 s with a 3 s ring. Humans in it are stunned 3 s and can't be turned; zombies go out and respawn by the rules (tanks are stunned, as always). Florida ignores day and night.
+- **New England** switches between Kansas, Florida and nothing every minute.
+- **SETTINGS:** Weather and Time of day. A seed gives everyone the same weather, and a Z13 EVENT code ignores the two switches. Each score records its weather (`wx`).
 
 ## V19: normal mode, settings and bug reports
 

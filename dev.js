@@ -14,7 +14,7 @@ const Dev = {
       else {
         CONFIG.meta.allChars = this.old.chars; CONFIG.stages.unlockAll = this.old.stages || /[?&]event\b/.test(location.search);
         for (const k in DEBUG) DEBUG[k] = false;
-        this.open = false; this.speed = 1; Settings.untamper();          // and the rules of the game go back to normal
+        this.open = false; this.speed = 1; Weather.force = { kind: null, day: null }; Settings.untamper();          // and the rules of the game go back to normal
         if (Meta.p && !Meta.owns(Meta.p.sel)) Meta.select('survivor');
       }
       this.on = on;
@@ -25,7 +25,13 @@ const Dev = {
   buttons(g) {
     const B = [], add = (id, label, col) => B.push({ id, label, col });
     const st = CONFIG.story.stages, onCol = '#2c6e49', inv = g && g.inv, lvl = (kind, id) => (inv && inv[kind][id] ? '  Lv ' + inv[kind][id] : '');
-    if (this.tab === 'new') {                          // everything V19 added, in one place
+    const F = Weather.force, sky = () => {             // V20: weather and time of day (on the NEW and the SPAWN tab)
+      for (const k of Weather.KINDS) add('wx:' + k, 'Weather: ' + CONFIG.weather.names[k].toLowerCase(), F.kind === k ? onCol : '#1d6b8a');
+      add('tod:day', 'Day', F.day === true ? onCol : '#8a7a1a'); add('tod:night', 'Night', F.day === false ? onCol : '#2a3a6a'); add('wxauto', 'Weather + time: random again', F.kind || F.day !== null ? '#3a4656' : onCol);
+      add('tornado', 'Tornadoes now', '#6b5a3a'); add('bolt', 'Lightning now', '#8a7a1a');
+    };
+    if (this.tab === 'new') {                          // everything V20 and V19 added, in one place
+      sky();
       add('theme', 'Christmas mode: ' + (Theme.xmas ? 'ON' : 'OFF'), Theme.xmas ? onCol : '#8a5a1a');
       add('3d', '3D graphics: ' + (UI.on3d ? 'ON' : 'off'), UI.on3d ? onCol : '#3a4656');
       add('w:sentry', CONFIG.vs.weapons.sentry.name + lvl('w', 'sentry')); add('evo:sentry', CONFIG.vs.evolutions.find((e) => e.weapon === 'sentry').name, '#6b4a9a');
@@ -74,6 +80,7 @@ const Dev = {
     } else {
       add('sandbox', 'SANDBOX: empty map (' + stageById(Meta.stage()).name + ')', '#2c6e49');
       if (g && g.sandbox) add('clear', 'Clear everything', '#8a2a2a');
+      sky();
       for (const t of Object.keys(CONFIG.zombies.types)) add('spawn:' + t, 'Zombie: ' + t);
       add('elite', 'Elite zombie'); add('conga', 'Conga line');
       for (const id of Object.keys(CONFIG.bosses).filter((k) => k !== 'schedule' && k !== 'oz')) add('sboss:' + id, 'Boss: ' + (CONFIG.bosses[id].name || id));
@@ -122,6 +129,7 @@ const Dev = {
     if (k === 'toggle') { this.open = !this.open; return; }
     if (k === 'tab') { this.tab = a; this.scroll = 0; return; }
     if (k === 'theme' || k === '3d') { Options.act(k); return; }
+    if (k === 'wx' || k === 'tod' || k === 'wxauto') { if (k === 'wx') Weather.pick(g, a); else if (k === 'tod') Weather.pick(g, undefined, a === 'day'); else Weather.pick(g, null, null); if (g && g.p && Weather.indoor(g)) banner(g, 'No weather indoors - it starts on the next outdoor map', '#9fd8ff', 3); return; }
     if (k === 'bug') { this.open = false; H.act('bug'); return; }
     if (k === 'zboomer' && !(g && g.zdtm && g.mode !== 'end')) { this.open = false; this.wantBoomer = true; H.startZdtm(3); return; }
     if (k === 'scn') { this.pick.scn = this.pick.scn === a ? null : a; return; }
@@ -165,6 +173,7 @@ const Dev = {
     }
     else if (k === 'znext' && g.zdtm) { if (g.zr.phase === 'live') { g.zdT = CONFIG.zdtm.roundSec; zdtmUpdate(g, 0.001, { mx: 0, my: 0 }); } g.zr.t = 0; }
     else if (k === 'zend' && g.zdtm) { const M = g.zdtm; M.over = true; M.winner = M.wins.red > M.wins.blue ? 'red' : M.wins.blue > M.wins.red ? 'blue' : 'draw'; g.zr.phase = 'post'; g.zr.t = 0; }
+    else if ((k === 'tornado' || k === 'bolt') && g.wx) { this.open = false; if (k === 'tornado') Weather.twister(g); else Weather.aimBolt(g); }
     else if (k === 'zboomer' && g.zdtm) this.boomer(g);
     else if (k === 'lipo' && g.phase === 1) { if (!CONFIG.lipo.guns.includes(CONFIG.blasters[P.blaster].id)) { P.blaster = CONFIG.blasters.findIndex((b) => b.id === 'stryfe'); P.ammo = magOf(g, CONFIG.blasters[P.blaster]); } P.reloadT = 0; lipoFire(g); this.open = false; }
     else if (k === 'litter') for (let i = 0; i < 40; i++) { const an = Math.random() * 6.28, d = 60 + Math.random() * 220, x = P.x + Math.cos(an) * d, y = P.y + Math.sin(an) * d; if (!blockedAt(g, x, y)) g.darts.push({ x, y, a: an, ball: !!CONFIG.blasters[P.blaster].ball, color: CONFIG.blasters[P.blaster].color, vx: 0, vy: 0, spin: 0 }); }

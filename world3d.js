@@ -5,7 +5,7 @@
 // Everything that repeats is an instanced pool, so a horde of 150 costs about as many draw calls as one zombie.
 const World3D = (function () {
   const T = window.THREE, C0 = CONFIG;
-  const LOOK = { fov: 28, pitch: 0.94, zoom: 1.0, people: 1.28, night: 1 };   // pitch: 0 = level with the ground, 1.57 = straight down
+  const LOOK = { dayHemi: 3.3, daySun: 3.9, fov: 28, pitch: 0.94, zoom: 1.0, people: 1.28, night: 1 };   // pitch: 0 = level with the ground, 1.57 = straight down
   let R = null, cv = null, scene, cam, moon, lamp, flash, hemi, snow, ENV = null, env = null, GUNS = null, P = {}, bad = false, W = 0, H = 0, shown = false;
   const GH = 28;                                          // how high blasters are held (darts fly at this height)
   const PHONE = (navigator.maxTouchPoints || 0) > 1 && Math.min(screen.width, screen.height) < 900;
@@ -162,6 +162,7 @@ const World3D = (function () {
     P.ring2 = Pool(new T.RingGeometry(0.93, 1, 48).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ transparent: true, opacity: 0.88, depthWrite: false, side: T.DoubleSide }), 60, { order: 4 });   // solid colour, so gold and green stay readable on snow
     P.halo = Pool(new T.PlaneGeometry(2, 2).rotateX(-LOOK.pitch), add(P.glow.m.material.map), 420, { order: 6 });          // glows that face the camera
     P.beam = Pool(at(new T.CylinderGeometry(1, 1, 1, 8, 1, true), 0, 0.5, 0), add(null), 16, { order: 6 });
+    P.tor = Pool(sph(1, 14, 8), new T.MeshLambertMaterial({ transparent: true, opacity: 0.42, depthWrite: false }), 24, { order: 5 });
     P.puff = Pool(sph(1, 14, 10), add(null, { opacity: 0.55 }), 14, { order: 5 });
     P.icon = {};
   }
@@ -172,9 +173,12 @@ const World3D = (function () {
   }
 
   // the mood of the stage: sky, moonlight, how dark
+  let NG = 1, moodAt = 1, up3 = 0, snowCover = null;
   function mood(g) {
     const th = env.th, d = (g.stage.dark || 1) / LOOK.night, w = th.warm || 0, mix = (a, b) => new T.Color(a).lerp(new T.Color(b), Math.min(1, w)); scene.background.set(th.sky); scene.fog.color.set(th.sky);
     hemi.color.copy(mix('#7390e2', '#ffe0ba')); hemi.groundColor.copy(mix('#26305c', '#5a4030')); hemi.intensity = (g.stage.indoor ? 0.95 : 0.72) / d; moon.color.copy(mix('#9db8ff', '#ffe8c8')); moon.intensity = (g.stage.indoor ? 0.85 : 0.95) / d; env.lamp = g.stage.indoor ? 0.75 : 1;
+    const day = 1 - wxNight(g); NG = wxNight(g); moodAt = NG;           // V20: daylight
+    if (day > 0) { const to = (o, c) => o.lerp(new T.Color(c), day); to(scene.background, '#9cc4e6'); to(scene.fog.color, '#9cc4e6'); to(hemi.color, '#e6f1ff'); to(hemi.groundColor, '#8b8a72'); to(moon.color, '#fff1d0'); hemi.intensity += (LOOK.dayHemi - hemi.intensity) * day; moon.intensity += (LOOK.daySun - moon.intensity) * day; env.lamp *= 1 - day * 0.9; }
   }
 
   // ---- people ----
@@ -189,7 +193,7 @@ const World3D = (function () {
   // o: { hat: santa|dome|hood|band|none, arms: aim|zombie|up|idle|cheer, armband, eyes: human|glow, flash, dim, lift, lean, beard, horns, party }
   function person(x, z, a, size, L, walk, phase, o) {
     const q = o.dim === undefined ? 1 : o.dim, sw = Math.sin(phase * Math.PI) * 0.75 * walk, hop = Math.abs(Math.cos(phase * Math.PI)) * 1.6 * walk, lean = o.lean || 0;
-    size *= LOOK.people; B.x = x; B.z = z; B.y = (o.lift || 0); B.k = size; B.c = Math.cos(a); B.s = Math.sin(a);
+    size *= LOOK.people; B.x = x; B.z = z; B.y = (o.lift || 0) + up3; B.k = size; B.c = Math.cos(a); B.s = Math.sin(a);
     const pants = K(L.p, o), shoe = K(L.o || '#222222', o), shirt = K(L.c, o), slv = K(L.a, o), skin = K(L.s, o);
     part(P.leg, 0, 11, -3.2, sw, 1, 1, 1, pants, q); part(P.leg, 0, 11, 3.2, -sw, 1, 1, 1, pants, q); part(P.shoe, 0, 11, -3.2, sw, 1, 1, 1, shoe, q); part(P.shoe, 0, 11, 3.2, -sw, 1, 1, 1, shoe, q);
     B.y += hop * size;
@@ -218,7 +222,7 @@ const World3D = (function () {
   const HATS = { ninja: 'hood', sniper: 'dome', engineer: 'dome' };
   // normal theme: caps for the characters that wear one, hair for everybody else
   const hatFor = (id) => HATS[id] || (Theme.xmas ? 'santa' : Sprites.headFor(id) === 'hc' ? 'cap' : 'hair');
-  const glow = (c, x, z, r, k) => put(P.glow, x, 0.9, z, r, 1, r, 0, col(c), k), halo = (c, x, y, z, r, k) => put(P.halo, x, y, z, r, r, r, 0, col(c), k), ring = (c, x, z, r, k) => { k = k === undefined ? 0.9 : k; k > 0.6 ? put(P.ring2, x, 1.2, z, r, 1, r, 0, col(c), 1) : put(P.ring, x, 1.2, z, r, 1, r, 0, col(c), k); };
+  const glow = (c, x, z, r, k) => { if (NG > 0.15) put(P.glow, x, 0.9, z, r, 1, r, 0, col(c), (k === undefined ? 1 : k) * NG); }, halo = (c, x, y, z, r, k) => put(P.halo, x, y, z, r, r, r, 0, col(c), k), ring = (c, x, z, r, k) => { k = k === undefined ? 0.9 : k; k > 0.6 ? put(P.ring2, x, 1.2, z, r, 1, r, 0, col(c), 1) : put(P.ring, x, 1.2, z, r, 1, r, 0, col(c), k); };
   function stars(x, y, z, t, n) { y *= LOOK.people; for (let k = 0; k < n; k++) { const a = t * 5 + k * 6.283 / n; put(P.gem, x + Math.cos(a) * 13, y, z + Math.sin(a) * 13, 2.6, 2.6, 2.6, t * 3, col('#ffd166'), 1); } }
 
   function zombie(g, z, t) {
@@ -409,21 +413,37 @@ const World3D = (function () {
     cam.position.set(fx + shakeX, 10 + Math.sin(LOOK.pitch) * D, fy + Math.cos(LOOK.pitch) * D + shakeY); cam.lookAt(fx + shakeX, 10, fy + shakeY); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); scene.fog.near = D * 1.05; scene.fog.far = D * 1.05 + 1500;
     if (g !== runG) { runG = g; slow = 0; }
     crumbleTemps(g); UI.p3 = true; UI.zw = z; UI.camX = fx - w / z / 2; UI.camY = fy - h / z / 2; uPlayer.value.set(p.x, 18, p.y); uCam.value.copy(cam.position);
-    { let force = false; if (ENV.stale(g)) { env = ENV.build(g); mood(g); force = true; } const ty = Math.tan(LOOK.fov * Math.PI / 360); ENV.cull(cam, fx, fy, D, ty * w / h, ty, force); }
+    { let force = false; if (ENV.stale(g)) { env = ENV.build(g); mood(g); force = true; } else if (Math.abs(wxNight(g) - moodAt) > 0.004) mood(g); const ty = Math.tan(LOOK.fov * Math.PI / 360); ENV.cull(cam, fx, fy, D, ty * w / h, ty, force); }
     const vw = w / z / 2 + 170, up = h / z / 2 / Math.sin(LOOK.pitch) * 1.45 + 120, dn = h / z / 2 / Math.sin(LOOK.pitch) * 0.95 + 110, near = (x, y, r) => Math.abs(x - fx) < vw * (y < fy ? 1.25 : 1) + r && y > fy - up - r && y < fy + dn + r;
     const st = 1520 / 2048 * 4, mx = Math.round(fx / st) * st, mz = Math.round((fy - 120) / st) * st; moon.position.set(mx - 420, 880, mz - 330); moon.target.position.set(mx, 0, mz); moon.target.updateMatrixWorld();
     lamp.position.set(p.x, 120, p.y + 14); lamp.intensity = (p.eff.cloak > 0 ? 110 : 210) * env.lamp; lamp.color.set(p.eff.cloak > 0 ? '#7fdcff' : '#ffd6a0'); flash.position.set(p.x + Math.cos(p.aim || 0) * 34, 34, p.y + Math.sin(p.aim || 0) * 34); flash.intensity = p.kick > 0.3 && g.phase === 1 ? p.kick * 150 : 0;
-    { const q = snow.geometry.attributes.position, a = q.array, ox = fx - 800, oz = fy - 800; snow.visible = Theme.xmas && quality > 0 && C0.visual.snowfall > 0 && !g.stage.indoor; if (snow.visible) { for (let i = 0; i < a.length; i += 3) { a[i + 1] -= UI.dt * (55 + (i % 7) * 9); a[i] += UI.dt * (14 + Math.sin(t + i) * 10); if (a[i + 1] < 0) a[i + 1] += 600; let x = (a[i] - ox) % 1600; if (x < 0) x += 1600; a[i] = ox + x; let zz = (a[i + 2] - oz) % 1400; if (zz < 0) zz += 1400; a[i + 2] = oz + zz; } q.needsUpdate = true; } }
+    { const q = snow.geometry.attributes.position, a = q.array, ox = fx - 800, oz = fy - 800; snow.visible = (Theme.xmas ? !(g.wx && (Weather.wet(g) || g.wx.now === 'heat')) : !!g.wx && g.wx.now === 'snow') && quality > 0 && C0.visual.snowfall > 0 && !g.stage.indoor; if (snow.visible) { for (let i = 0; i < a.length; i += 3) { a[i + 1] -= UI.dt * (55 + (i % 7) * 9); a[i] += UI.dt * (14 + Math.sin(t + i) * 10); if (a[i + 1] < 0) a[i + 1] += 600; let x = (a[i] - ox) % 1600; if (x < 0) x += 1600; a[i] = ox + x; let zz = (a[i + 2] - oz) % 1400; if (zz < 0) zz += 1400; a[i + 2] = oz + zz; } q.needsUpdate = true; } }
     things(g, t, near); missions(g, t);
-    for (const zz of g.zombies) if (!zz.gone) { if (near(zz.x, zz.y, 40)) zombie(g, zz, t); else { zz.lx = zz.x; zz.ly = zz.y; } }
+    for (const zz of g.zombies) if (!zz.gone) { if (near(zz.x, zz.y, 40)) { up3 = zz.wxUp || 0; zombie(g, zz, t); up3 = 0; } else { zz.lx = zz.x; zz.ly = zz.y; } }
     if (g.zanta) { const q = g.zanta; person(q.x, q.y, q.fa !== undefined ? q.fa : 1.57, 1.9, look('zanta', ''), step(q), q.wp, { hat: Theme.xmas ? 'santa' : 'grad', arms: 'zombie', eyes: 'glow', beard: Theme.xmas, flash: q.flash > 0 ? 0.3 : 0, dim: q.stun > 0 ? 0.7 : 1, lean: 0.12 }); glow('#ff2b2b', q.x, q.y, 150, 0.6 + 0.15 * Math.sin(t * 4)); if (q.stun > 0) stars(q.x, 105, q.y, t, 4); }
     if (g.bosses) for (const b of g.bosses) if (!b.dead) boss(b, t);
     if (g.krampus) boss(g.krampus, t);
-    for (const q of g.humans) if (!q.dead && (near(q.x, q.y, 40) || q.state === 'snatched')) human(g, q, t);
-    player(g, p, t);
+    for (const q of g.humans) if (!q.dead && (near(q.x, q.y, 40) || q.state === 'snatched')) { up3 = q.wxUp || 0; human(g, q, t); up3 = 0; }
+    up3 = p.wxUp || 0; player(g, p, t); up3 = 0; weather3(g, t);
     for (const k in P) if (P[k].m) flush(P[k]); for (const k in P.guns) flush(P.guns[k]); for (const k in P.icon) flush(P.icon[k]);
     R.render(scene, cam);
     overlay(ctx, g, t);
+  }
+
+  // ---- V20 weather: scorch marks, warning rings, bolts, tornadoes, sweat, a cover of snow ----
+  function weather3(g, t) {
+    const W = g.wx; if (!W) return;
+    if (W.now === 'snow' && !snowCover) { snowCover = new T.Mesh(new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new T.MeshLambertMaterial({ color: '#eef4fb', transparent: true, opacity: 0.6, depthWrite: false })); snowCover.receiveShadow = true; scene.add(snowCover); }
+    if (snowCover) { snowCover.visible = W.now === 'snow'; snowCover.scale.set(C0.arena.width, 1, C0.arena.height); snowCover.position.set(C0.arena.width / 2, 0.42, C0.arena.height / 2); }
+    for (const c of W.chars) for (let i = 0; i < 3; i++) put(P.blob, c.x + i * 4, 0.6 + i * 0.05, c.y - i * 3, c.r * (1.3 - i * 0.3), 1, c.r * (1.3 - i * 0.3), c.a + i, WHITE, 1);
+    for (const s of W.sweat) put(P.ball, s.x, 0.7, s.y, s.r * 1.5, 0.5, s.r * 1.1, 0, col('#8fd2f5'), Math.min(1, s.t / 2));
+    for (const s of W.strikes) { const c = Math.floor(t * 8) % 2 ? '#fff3a0' : '#ffb800'; ring(c, s.x, s.y, s.r, 1); ring(c, s.x, s.y, Math.max(2, s.r * s.t / C0.weather.lightning.warnSec), 0.9); }
+    for (const b of W.bolts) { const q = boltPath(b); for (let i = 1; i < q.length; i++) stick(P.stick, q[i - 1][0], (i - 1) * 62, b.y, q[i][0], i * 62, b.y, 5 * b.t / 0.45 + 1, col('#e8f0ff'), 6); halo('#cfe0ff', b.x, 170, b.y, 150, b.t * 1.6); glow('#cfe0ff', b.x, b.y, 260, b.t * 2); }
+    for (const q of W.tor) {
+      const k = Math.min(1, q.t, C0.weather.tornado.sec - q.t + 0.2);
+      for (let i = 0; i < 7; i++) { const u = i / 6, r = (20 + 78 * u * u) * k; put(P.tor, q.x + Math.sin(t * 3 + i) * 12 * u, 14 + u * 190, q.y + Math.cos(t * 3 + i) * 12 * u, r, 17, r, 0, col('#9a8f7c')); }
+      for (let i = 0; i < 70; i++) { const u = (i / 70 + t * 0.25) % 1, r = (24 + 86 * u * u) * k, a = t * 8 + i * 2.4; put(P.fx, q.x + Math.cos(a) * r, 6 + u * 205, q.y + Math.sin(a) * r, 13, 3, 4, -a, col(i % 5 ? '#b5a98f' : '#5a4a34')); }
+    }
   }
 
   // ---- 2D bits that must stay readable: countdowns, stamina, flags ----
@@ -456,10 +476,11 @@ const World3D = (function () {
     if (g.decoy) txt('DECOY', g.decoy.x, g.decoy.y, 70, '#ff8a8a', 12);
     for (const h of g.humans) if (h.state === 'tagged') arc(h.x, h.y, h.r + 6, clamp(1 - h.outT / C0.humans.convertSec, 0, 1), '#7bdc7b');
     if (g.base) txt(g.zdtm ? 'ZOMBIE SPAWN' : 'ZOMBIE BASE', g.base.x, g.base.y, 0, '#a0ff82', 14);
-    const S = C0.player.stamina.max * (g.mods.stamina || 1), [a, b] = project(p.x, p.y, 0), r = (p.r + 9) * k, ell = (u, c) => { ctx.strokeStyle = c; ctx.lineWidth = 3.5; ctx.beginPath(); ctx.ellipse(a, b, r, r * Math.sin(LOOK.pitch), 0, -Math.PI / 2, -Math.PI / 2 + 6.283 * u); ctx.stroke(); };
+    const S = staminaMax(g), [a, b] = project(p.x, p.y, 0), r = (p.r + 9) * k, ell = (u, c) => { ctx.strokeStyle = c; ctx.lineWidth = 3.5; ctx.beginPath(); ctx.ellipse(a, b, r, r * Math.sin(LOOK.pitch), 0, -Math.PI / 2, -Math.PI / 2 + 6.283 * u); ctx.stroke(); };
     if (g.phase === 1 && p.stam !== undefined && p.stam < S - 0.5) { const u = p.stam / S; ell(1, 'rgba(0,0,0,0.4)'); ell(u, p.exh ? (Math.floor(t * 6) % 2 ? '#ff5050' : '#ffb36b') : u < 0.3 ? '#ffb36b' : '#7bf0a0'); }
     if (g.phase === 2 && p.needBase && p.hideT > 0) ell(clamp(p.hideT / (C0.player.respawnHideSec || 1.5), 0, 1), '#7bdc7b');
-    if (C0.lighting.darkness > 0) { ctx.save(); drawVignette(ctx); ctx.restore(); ctx.setTransform(UI.dpr, 0, 0, UI.dpr, UI.dox, UI.doy); }
+    drawWeatherScreen(ctx, g, t);
+    if (C0.lighting.darkness * NG > 0.25) { ctx.save(); drawVignette(ctx); ctx.restore(); ctx.setTransform(UI.dpr, 0, 0, UI.dpr, UI.dox, UI.doy); }
   }
 
   return {

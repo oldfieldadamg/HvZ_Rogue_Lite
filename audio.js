@@ -446,6 +446,11 @@ const Sfx = {
       case 'crash': noise('highpass', 2500, 0.25, 0.25); tone('square', 1800, 600, 0.12, 0.05); break;
       case 'stomp': tone('sine', 90, 30, 0.45, 0.3); noise('lowpass', 300, 0.35, 0.35); break;
       case 'fire': noise('highpass', 3200, 0.9, 0.22); noise('bandpass', 700, 0.7, 0.2, 0.1); break;          // battery venting
+      case 'thunder': noise('lowpass', 260, 2.2, 0.9); noise('highpass', 2200, 0.18, 0.4); tone('sine', 70, 28, 1.6, 0.4); noise('lowpass', 160, 2.2, 0.6, 0.5); break;
+      case 'rain': noise('highpass', 2600, 2.2, 0.05); break;
+      case 'wind': noise('bandpass', 420, 3.4, 0.16); break;
+      case 'twister': noise('lowpass', 340, 3, 0.55); tone('sawtooth', 58, 92, 2.6, 0.08); break;
+      case 'zap': [0, 0.12, 0.24].forEach((d) => tone('sawtooth', 1900, 700, 0.07, 0.05, d)); break;
       case 'boom': noise('lowpass', 420, 0.7, 0.6); tone('sine', 120, 32, 0.6, 0.35); noise('bandpass', 1600, 0.2, 0.25); break;
       case 'empty': tone('square', 1600, 0, 0.02, 0.06); tone('square', 1600, 0, 0.02, 0.06, 0.12); break;   // dry-fire click click
       case 'dartpick': tone('triangle', 1500 + Math.random() * 300, 0, 0.03, 0.04); break;

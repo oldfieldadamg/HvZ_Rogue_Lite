@@ -20,6 +20,7 @@ Read this first, then README.md (Versions table and per-version notes) and chang
 ## Code map
 - index.html loads plain global scripts, in this order: config, theme, storage, meta, settings, audio, input, game, ai, stages, vs, bosses, scenarios, run, cutscene, zdtm, sprites, blasters, themedraw, vsdraw, bossdraw, stagedraw, render, rundraw, menus, changelog, qr, dev, options, main.
 - **Themes (V19):** `config.js`/`stages.js` hold the Christmas values. `Theme.set(on, save)` (theme.js) overlays the normal ones or restores them, then resets cached art (`Sprites.reset`, `resetGroundArt`, `resetIcons`, `World3D.retheme`, `Music.retheme`). Drawing code asks `Theme.xmas`; `snowInk(a)` is invisible in normal mode. Anything new needs a look in both themes.
+- **Weather (V20):** `g.wx` (weather.js). `wx.light` 0 = day, 1 = night: anything that glows must respect `wxNight(g)`. `e.wxUp` = height of someone riding a tornado, `e.wxSafe` = protected until that game time. Tests without weather.js still run (guards in game.js).
 - **Dev menu rule (V19):** every new feature gets a button on the dev menu's NEW tab (dev.js `buttons`).
 - sw.js `FILES` mirrors that list. Add new files to both.
 - config.js holds almost all numbers. main.js has the frame loop and `act(id)` for every button.
@@ -27,7 +28,9 @@ Read this first, then README.md (Versions table and per-version notes) and chang
   - `node tests/v10.js` (92)
   - `node tests/v11.js` (56, about 2 min)
   - `node tests/sim.js` (125, about 2.5 min)
-  - `node tests/v19.js` (19: themes, Terra-Scout, Scavenger, lipo fire, ZTDM Boomer)
+  - `node tests/v20.js` (weather and day/night)
+  - `node tests/v19.js` (its ZTDM Boomer check is random and fails now and then, in V19 too).
+  - v19.js covers (19: themes, Terra-Scout, Scavenger, lipo fire, ZTDM Boomer)
   - Known flaky tests (they pass on rerun): "Krampus grabs them", "ally reloads", the rescue bot, "FORM VOLTRON pulls the squad" (1 in 40 on V16 too), "The Demon's tag possesses" (seen once in 300+).
 - Browser preview: `.claude/launch.json` config "hvz" (port 8137). `window.__hvz` exposes game, act, begin and others. The service worker caches hard: unregister it and clear caches before testing.
 

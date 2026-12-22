@@ -159,6 +159,7 @@ function newGame(run) {
   ammoInit(g);
   if (S && typeof storyInit === 'function') storyInit(g);
   if (ZD && typeof zdtmInit === 'function') zdtmInit(g);
+  if (typeof Weather !== 'undefined') Weather.begin(g);
   return g;
 }
 const isNinja = (g) => !!(g.char && g.char.ninja);
@@ -356,7 +357,7 @@ function buildDecor(g) {
 function angDiff(a, b) { const d = a - b; return Math.atan2(Math.sin(d), Math.cos(d)); }
 // 'big' = Zanta and the mid-run bosses (no zombie type, a health bar). A hidden or airborne boss can't be hit.
 const isTarget = (e) => !e.dead && (e.big ? !e.hidden && !e.air : e.state === 'active');
-const canTag = (e) => !e.dead && e.stun <= 0 && !e.noTag && !(e.gagT > 0) && (e.big ? !e.air : e.state === 'active' || e.state === 'planted');
+const canTag = (e) => !e.wxUp && !e.dead && e.stun <= 0 && !e.noTag && !(e.gagT > 0) && (e.big ? !e.air : e.state === 'active' || e.state === 'planted');
 // a stunned zombie is no threat: nobody aims at it or crowds it (squads used to pin one down and keep re-stunning it)
 const isThreat = (e) => !e.dead && (e.big || ((e.state === 'active' || e.state === 'planted') && !(e.stun > 0)));
 
@@ -385,13 +386,13 @@ function rollType(g, self) {
 // objects several times faster; adding fields later (in a different order per zombie) was the big late-game slowdown.
 // New per-zombie field? Add it here too, as undefined.
 function zombieObj(x, y) {
-  return { x, y, face: rand(0, 6.28), wa: rand(0, 6.28), wt: rand(0.5, 2), idle: false, ox: 0, oy: 0, type: undefined, r: undefined, hp: undefined, maxHp: undefined, speed: undefined, reach: undefined, shield: undefined, state: undefined, rest: undefined, gone: undefined, stun: undefined, stunImmune: undefined, flash: undefined, caneT: undefined, dead: undefined, plantT: undefined, outT: undefined, swing: undefined, boomT: undefined, wiggle: undefined, spitCd: undefined, wind: undefined, lurk: undefined, tucked: undefined, burstT: undefined, swipeT: undefined, sapO: undefined, sapT: undefined, noTag: undefined, flags: undefined, escN: undefined, pers: undefined, last: undefined, brainT: undefined, lcd: undefined, px: undefined, py: undefined, pside: undefined, mode: undefined, modeT: undefined, target: undefined, lurkCd: undefined, escort: undefined, escIdx: undefined, slot: undefined, gagT: undefined, hidden: undefined, seenT: undefined, boomer: undefined, circleT: undefined, orbA: undefined, bcd: undefined, lw: undefined, lgx: undefined, lgy: undefined, lt: undefined, ls: undefined, col: undefined, side: undefined, shoutT: undefined, tauntAt: undefined, stag: undefined, flagAt: undefined, debug: undefined, name: undefined, turned: undefined, tauntT: undefined, frozen: undefined, slowT: undefined, zchk: undefined, team: undefined, hunter: undefined, elite: undefined, conga: undefined, route: undefined, ct: undefined, cs: undefined, ci: undefined, t0: undefined, bobbing: undefined, lx: undefined, ly: undefined, wp: undefined, lx0: undefined, ly0: undefined, fa: undefined, moving: undefined };
+  return { x, y, wxSafe: 0, wxUp: 0, face: rand(0, 6.28), wa: rand(0, 6.28), wt: rand(0.5, 2), idle: false, ox: 0, oy: 0, type: undefined, r: undefined, hp: undefined, maxHp: undefined, speed: undefined, reach: undefined, shield: undefined, state: undefined, rest: undefined, gone: undefined, stun: undefined, stunImmune: undefined, flash: undefined, caneT: undefined, dead: undefined, plantT: undefined, outT: undefined, swing: undefined, boomT: undefined, wiggle: undefined, spitCd: undefined, wind: undefined, lurk: undefined, tucked: undefined, burstT: undefined, swipeT: undefined, sapO: undefined, sapT: undefined, noTag: undefined, flags: undefined, escN: undefined, pers: undefined, last: undefined, brainT: undefined, lcd: undefined, px: undefined, py: undefined, pside: undefined, mode: undefined, modeT: undefined, target: undefined, lurkCd: undefined, escort: undefined, escIdx: undefined, slot: undefined, gagT: undefined, hidden: undefined, seenT: undefined, boomer: undefined, circleT: undefined, orbA: undefined, bcd: undefined, lw: undefined, lgx: undefined, lgy: undefined, lt: undefined, ls: undefined, col: undefined, side: undefined, shoutT: undefined, tauntAt: undefined, stag: undefined, flagAt: undefined, debug: undefined, name: undefined, turned: undefined, tauntT: undefined, frozen: undefined, slowT: undefined, zchk: undefined, team: undefined, hunter: undefined, elite: undefined, conga: undefined, route: undefined, ct: undefined, cs: undefined, ci: undefined, t0: undefined, bobbing: undefined, lx: undefined, ly: undefined, wp: undefined, lx0: undefined, ly0: undefined, fa: undefined, moving: undefined };
 }
 function initZombie(z, type) {
   const def = CONFIG.zombies.types[type];
   z.type = type; z.r = def.radius; z.hp = def.hp; z.maxHp = def.hp; z.speed = def.speed;
   z.reach = def.reach || 0; z.shield = !!def.shield; z.state = 'active';
-  z.rest = false; z.gone = false; z.stun = 0; z.stunImmune = 0; z.flash = 0; z.caneT = 0; z.dead = false; z.plantT = 0; z.outT = 0;
+  z.wxSafe = 0; z.wxUp = 0; z.rest = false; z.gone = false; z.stun = 0; z.stunImmune = 0; z.flash = 0; z.caneT = 0; z.dead = false; z.plantT = 0; z.outT = 0;
   z.swing = rand(0, 6.28); z.boomT = rand(1, 3); z.wiggle = rand(0, 6.28); z.spitCd = rand(1.5, 3.5); z.wind = 0;
   z.lurk = null; z.tucked = false; z.burstT = 0; z.swipeT = 0; z.sapO = null; z.sapT = 0;
   z.noTag = !!def.sapper; z.flags = def.flags ? def.flags.slice() : null;
@@ -578,7 +579,7 @@ function plantBoomer(g, z, byPlayer) {
 }
 
 function damageEnemy(g, e, dmg, byPlayer) {
-  if (e.dead) return;
+  if (e.dead || e.wxSafe > g.t) return;              // (V20: up in a tornado, or just dropped)
   if (e.team && !e.type && !e.big) { if (typeof zdtmTagHuman === 'function') zdtmTagHuman(g, e, byPlayer ? g.p : null); return; }   // ZTDM: an enemy human
   if (g.zdtm && !e.big) { zdtmZombieHit(g, e, byPlayer); return; }
   if (e.big) {
@@ -918,7 +919,7 @@ function shoot(g, tx, ty) {
     if (!g.ammoLim || p[poolOf(b)] > 0) { p.reloadTotal = Math.max(0.05, b.reload * rapid * g.mods.reload); p.reloadT = p.reloadTotal; sfx(g, 'reload'); }
     else outOfDarts(g);
   }
-  if (b.jam && Math.random() < b.jam * b.count * CONFIG.player.jamScale * g.mods.jam) {                              // jam!
+  if (b.jam && Math.random() < b.jam * b.count * CONFIG.player.jamScale * g.mods.jam * (typeof Weather !== 'undefined' ? Weather.jam(g) : 1)) {                              // jam!
     p.jamT = p.jamTotal = CONFIG.player.jamFixSec; p.reloadT = 0;
     sfx(g, 'jam'); say(g, p.x, p.y - 34, 'Dart jam!', '#ff6b6b'); say(g, p.x, p.y - 56, 'Aww jam it!', '#ffb36b');
   }
@@ -1093,7 +1094,7 @@ function updateGrenades(g, dt) {
 }
 
 function updateBullets(g, dt) {
-  const A = CONFIG.arena, H = CONFIG.humans, p = g.p, es = enemies(g);
+  const A = CONFIG.arena, H = CONFIG.humans, p = g.p, es = enemies(g), wx = g.wx, drift = wx && wx.gust > 0 ? CONFIG.weather.windDrift * wx.gust : 0, wdx = drift && Math.cos(wx.dir), wdy = drift && Math.sin(wx.dir);   // V20: wind carries darts off
   for (const b of g.bullets) {
     if (b.dead) continue;
     b.life -= dt;
@@ -1102,6 +1103,7 @@ function updateBullets(g, dt) {
     for (let k = 0; k < n && !b.dead; k++) {
       b.lx = b.x; b.ly = b.y;
       b.x += b.vx * dt / n; b.y += b.vy * dt / n;
+      if (drift) { const m = Math.hypot(b.vx, b.vy) * drift * dt / n; b.x += wdx * m; b.y += wdy * m; }
       if (blockedAt(g, b.x, b.y)) { b.dead = true; b.cause = 'wall'; puff(g, b.lx, b.ly, '#ffffff', 3, 60, 0.3); if (typeof stageDartHit === 'function') stageDartHit(g, b.x, b.y); break; }
       if (b.owner === 'p' && g.lamps && g.lamps.length && hitLamps(g, b.x, b.y, 2)) { b.dead = true; break; }
       if (b.deflected) continue;
@@ -1207,6 +1209,7 @@ function deflect(g, b, e) {
 
 // -------------------------------------------------- player: phase 1 (human)
 function tagPlayer(g, byZanta) {
+  if (g.p.wxUp) return;
   const p = g.p, P = CONFIG.player;
   if (DEBUG.god || p.invuln > 0 || p.eff.shield > 0 || p.eff.cloak > 0 || p.martyrT > 0 || g.sweep) return;
   const martyr = () => {                             // shop Martyr: go out in a blaze of glory instead
@@ -1405,7 +1408,7 @@ function useSpecial(g, inp) {
   say(g, p.x, p.y - 40, sp.shout || sp.name.toUpperCase() + '!', '#ffd166');   // the shout, every time
   g.shoutT = 1.6; g.shout = sp.shout || sp.name.toUpperCase() + '!';
   if (sp.id === 'secondwind') {                      // the Survivor's fart: wind back, zombies gag and walk off
-    p.stam = CONFIG.player.stamina.max * (g.mods.stamina || 1); p.exh = false;
+    p.stam = typeof Weather !== 'undefined' ? staminaMax(g) : CONFIG.player.stamina.max * (g.mods.stamina || 1); p.exh = false;
     const R = 160 * pw;
     for (const z of g.zombies) {
       const d = Math.hypot(z.x - p.x, z.y - p.y);
@@ -1552,7 +1555,7 @@ function updateChatter(g, dt) {
 function staminaStep(g, p, dt, inp, canMove) {
   const S = CONFIG.player.stamina, moving = Math.hypot(inp.mx, inp.my) > 0.2 && canMove;
   if (p.stam === undefined) { p.stam = S.max; p.exh = false; p.stamIdle = 0; }
-  const max = S.max * (g.mods.stamina || 1);
+  const max = typeof Weather !== 'undefined' ? staminaMax(g) : S.max * (g.mods.stamina || 1); if (p.stam > max) p.stam = max;
   if (p.dashT > 0) { p.sprinting = moving; return moving ? S.sprintMult * 1.15 : 1; }   // Second Wind: free sprint
   const want = inp.sprint && moving && !p.exh && p.stam > 0 && !p.carrying;   // (no sprinting with a supply crate)
   if (want && !p.sprinting && g.char && g.char.sprintShout && g.t - (p.shoutAt || -9) > 4) { p.shoutAt = g.t; say(g, p.x, p.y - 34, g.char.sprintShout, '#ffd166'); }
@@ -1660,6 +1663,7 @@ function updateZombiePlayer(g, dt, inp) {
 
 // A tagged human walks away, then comes back as a zombie.
 function tagHuman(g, h, byPlayer) {
+  if (h.wxSafe > g.t) return;                        // V20: just out of a tornado, or struck by lightning: can't be turned
   h.state = 'tagged'; h.outT = CONFIG.humans.convertSec;
   const a = rand(0, 6.28); h.ox = Math.cos(a); h.oy = Math.sin(a);
   if (byPlayer) {
@@ -1831,7 +1835,7 @@ function updateGame(g, dt, inp) {
   if (g.story && typeof storyUpdate === 'function') { storyUpdate(g, dt, inp); if (g.mode !== 'playing' || g.cut) return; }
   if (g.zdtm && typeof zdtmUpdate === 'function') { zdtmUpdate(g, dt, inp); if (g.mode !== 'playing') return; }
   if (g.sweep) {                                     // dart sweep: blasters away, no fighting, just the scramble
-    updateZombies(g, dt); updateChatter(g, dt); updateFx(g, dt);
+    updateZombies(g, dt); updateChatter(g, dt); updateFx(g, dt); if (g.wx) Weather.calm(g);
     g.shake = Math.max(0, g.shake - dt * 22); g.zombies = g.zombies.filter((z) => !z.dead);
     return;
   }
@@ -1851,6 +1855,7 @@ function updateGame(g, dt, inp) {
   for (const b of g.beams) b.t -= dt;
   g.beams = g.beams.filter((b) => b.t > 0);
   if (g.obstacles.some((o) => o.temp)) { for (const o of g.obstacles) if (o.temp) o.temp -= dt; g.obstacles = g.obstacles.filter((o) => !o.temp || o.temp > 0); }
+  if (g.wx) Weather.update(g, dt);
   g.J = juiceLevel(g);
   updateDarts(g, dt);
   updateFx(g, dt);
