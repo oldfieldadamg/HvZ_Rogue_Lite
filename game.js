@@ -328,6 +328,7 @@ const DECOR_MIX = {
   shop: [['sawdust', 0.45], ['bolt', 0.3], ['block', 0.25]],
   lot: [['slush', 0.45], ['oil', 0.25], ['cart', 0.12], ['mound', 0.18]],
   forest: [['mound', 0.35], ['bush', 0.35], ['mushroom', 0.15], ['stake', 0.15]],
+  warehouse: [['oil', 0.4], ['bolt', 0.4], ['sawdust', 0.2]], garage: [['oil', 0.5], ['slush', 0.3], ['bolt', 0.2]], gym: [['scuff', 0.85], ['bolt', 0.15]],   // V18: no snow indoors
 };
 function buildDecor(g) {
   const A = CONFIG.arena, sid = (g.stage && g.stage.id) || 'yard', rng = mulberry32(((g.stage && g.stage.seed) || A.seed) + 7), out = [];

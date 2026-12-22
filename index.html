@@ -11,12 +11,12 @@
   <link rel="icon" href="assets/z13-logo.jpg">
   <link rel="manifest" href="manifest.json">
   <script>
-    // ?dev and ?event get their own home-screen app (own manifest, start link and name), so installing them keeps the link
+    // ?dev, ?event and ?3d get their own home-screen app (own manifest, start link and name), so installing them keeps the link
     (function () {
-      var q = location.search, k = /[?&]dev\b/.test(q) ? 'dev' : /[?&]event\b/.test(q) ? 'event' : null;
+      var q = location.search, k = /[?&]dev\b/.test(q) ? 'dev' : /[?&]event\b/.test(q) ? 'event' : /[?&]3d\b/.test(q) ? '3d' : null;
       if (!k) return;
       document.querySelector('link[rel=manifest]').href = 'manifest-' + k + '.json';
-      document.querySelector('meta[name=apple-mobile-web-app-title]').content = k === 'dev' ? 'Z13 DEV' : 'Z13 EVENT';
+      document.querySelector('meta[name=apple-mobile-web-app-title]').content = { dev: 'Z13 DEV', event: 'Z13 EVENT', '3d': 'HvZ 3D' }[k];
     })();
   </script>
   <meta name="theme-color" content="#0d2b45">

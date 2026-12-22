@@ -142,8 +142,9 @@
     navigator.serviceWorker.register('sw.js').catch(() => { /* offline mode unavailable */ });
   }
 
-  // ?3d: the three.js test stage (Classic, Snowy Backyard). Nothing of it is loaded without the link.
-  if (params.has('3d')) { const add = (src, next) => { const s = document.createElement('script'); s.src = src; s.onload = next; document.head.appendChild(s); }; add('lib/three.min.js', () => add('world3d.js', () => { UI.has3d = true; })); }
+  // ?3d: the three.js version of every stage. Nothing of it is loaded without the link, and if a file or WebGL
+  // is missing the game simply stays 2D.
+  if (params.has('3d')) (function next(list) { if (!list.length) { UI.has3d = typeof World3D !== 'undefined'; return; } const s = document.createElement('script'); s.src = list[0]; s.onload = () => next(list.slice(1)); document.head.appendChild(s); })(['lib/three.min.js', 'world3d-guns.js', 'world3d-env.js', 'world3d.js']);
   let slowT = 0;
   function frame(now) { tick(now); requestAnimationFrame(frame); }
   function tick(now) {
@@ -165,6 +166,7 @@
     Input.scrollMode = screen === 'settings' || screen === 'news' || screen === 'workshop' || screen === 'chars' || screen === 'stages';
     if (Input.scrollDy) { Settings.scroll += Input.scrollDy; Input.scrollDy = 0; }
 
+    if (UI.p3 && screen !== 'game') World3D.hide();
     if (screen === 'title') {
       drawTitle(ctx, nameEl);
       if (typeof Dev !== 'undefined' && Dev.open) nameEl.style.display = 'none';

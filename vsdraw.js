@@ -168,7 +168,9 @@ function drawInventory(ctx, g, x, y) {
     const xx = x + i * (sz + gap);
     ctx.fillStyle = evo ? 'rgba(255,209,102,0.35)' : 'rgba(10,25,40,0.6)'; ctx.fillRect(xx, yy, sz, sz);
     ctx.strokeStyle = evo ? '#ffd166' : 'rgba(255,255,255,0.4)'; ctx.lineWidth = 1; ctx.strokeRect(xx + 0.5, yy + 0.5, sz - 1, sz - 1);
-    drawIcon(ctx, id, xx + sz / 2, yy + sz / 2 - 1, sz * 0.8);
+    const gun = id === 'blaster' && typeof BLASTERS !== 'undefined' && CONFIG.blasters[g.p.blaster] && CONFIG.blasters[g.p.blaster].id;
+    if (gun && BLASTERS.has(gun)) BLASTERS.icon(ctx, gun, xx + sz / 2, yy + sz / 2, sz - 3, sz - 3);   // V18: the blaster you hold
+    else drawIcon(ctx, id, xx + sz / 2, yy + sz / 2 - 1, sz * 0.8);
     if (id !== 'blaster') text(ctx, evo ? '★' : '' + lv, xx + sz - 3 * s, yy + sz - 5 * s, 9, evo ? '#ffd166' : '#fff', 'right');
   });
   row(items, y); if (pas.length) row(pas, y + sz + gap);

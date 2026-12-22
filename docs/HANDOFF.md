@@ -10,6 +10,7 @@ Read this first, then README.md (Versions table and per-version notes) and chang
   - `/` regular game
   - `?event` all Classic maps open
   - `?dev` dev panel, sandbox, seed editor, Settings
+  - `?3d` the 3D version (V18)
   - `?board` projector leaderboard
   - `?board&seed=Z13-XXXXXXX` projector with the event QR
   - `?event&seed=Z13-XXXXXXX` event player link
@@ -21,7 +22,7 @@ Read this first, then README.md (Versions table and per-version notes) and chang
 - sw.js `FILES` mirrors that list. Add new files to both.
 - config.js holds almost all numbers. main.js has the frame loop and `act(id)` for every button.
 - Tests run in Node. **All three at once, split across CPU cores: `node tests/all.js`** (about 2 min; `node tests/all.js v10` runs one suite, about 40 s):
-  - `node tests/v10.js` (88)
+  - `node tests/v10.js` (92)
   - `node tests/v11.js` (56, about 2 min)
   - `node tests/sim.js` (125, about 2.5 min)
   - Known flaky tests (they pass on rerun): "Krampus grabs them", "ally reloads", the rescue bot, "FORM VOLTRON pulls the squad" (1 in 40 on V16 too), "The Demon's tag possesses" (seen once in 300+).
@@ -74,11 +75,16 @@ Read this first, then README.md (Versions table and per-version notes) and chang
 - The user often works over Remote Control. Send screenshots and files with SendUserFile.
 - Give the links after each release.
 
-## three.js test stage (branch `3d-test-stage`, NOT published)
-- Open with `?3d` (Classic, Snowy Backyard only; every other mode keeps the 2D view). Without the link nothing 3D is loaded.
-- `world3d.js` only reads the game object and draws it. `lib/three.min.js` is three.js 0.188, bundled with esbuild from just the parts used (MIT, licence beside it).
-- Hooks: `UI.p3` in `worldToScreen` (bossdraw.js), mouse aim and the draw call (main.js), chest arrows (vsdraw.js); `Sprites.look`, `BLASTERS.map`. If WebGL fails it falls back to 2D.
-- Seen working once at 1280x720 on a desktop: 58 draw calls, about 398k triangles, no console errors.
-- Still to do: phone-size look, big horde / bosses / Zanta / turned-zombie views, mouse aim check, 2D vs 3D frame times, a real phone, `sw.js` (three.min.js and world3d.js are not in FILES, so offline 3D is not guaranteed), a version/changelog decision, then publish.
-- Look notes from the first picture: brighter than the 2D night, light pools near white, people are small on screen.
-- Browser-pane trap: `localhost:8137` kept running an old `blasters.js` even after a forced refetch. Use `127.0.0.1:8137`.
+## The 3D version (`?3d`, live since V18)
+- `/?3d` shows every map and mode in three.js. The plain link is the 2D game and loads nothing 3D. Combine freely: `?dev&3d`, `?event&3d`.
+- Files: `world3d.js` (camera, light, people, bosses, missions, effects, quality steps), `world3d-env.js` (the 11 maps and what is around them), `world3d-guns.js` (blaster models), `lib/three.min.js` (three.js 0.188, bundled with esbuild from just the parts used; MIT, licence beside it). main.js loads them in that order only with `?3d`.
+- The 3D view only READS the game object. New map: add a `THEME` and obstacle kinds in world3d-env.js. New boss: `Sprites.look` plus `BOSSLOOK`/`BOSSSIZE` in world3d.js. New mission: `missions()` and the label block in world3d.js.
+- Hooks in the 2D code: `UI.p3` in `worldToScreen`/`drawLabels` (bossdraw.js), mouse aim and the draw call (main.js), chest arrows (vsdraw.js), `crumbleTemps` (rundraw.js: barricades age in the draw code, so both views call it), `Sprites.look`, `BLASTERS.map`.
+- WebGL missing or lost: it falls back to 2D, and comes back to 3D if the phone restores WebGL.
+- Checked in the desktop app's browser at 1280x720, 812x375 and 375x812: all 11 maps, 6 missions, all bosses, the campaign start to finish. About 2-3 ms a frame with 100 zombies on this PC. **Not yet tried on a real phone.**
+- Browser-pane trap: `localhost:8137` kept running old files even after a forced refetch. Use a server that sends `Cache-Control: no-store`, on another port.
+
+## Rolling back
+- **Players:** the plain link is always the 2D game. Nothing to do.
+- **Switch 3D off for everyone:** delete the `if (params.has('3d'))` line in main.js, bump `CACHE` in sw.js, push.
+- **Back to V17 completely:** `git revert --no-edit v17..HEAD`, then set `CACHE` in sw.js to a NEW name (phones only refresh on a new name) and push. V17 is the tag `v17`; the 3D work is also on the branch `3d-version`.

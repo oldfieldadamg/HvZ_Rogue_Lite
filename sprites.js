@@ -155,11 +155,12 @@ const Sprites = (function () {
     },
     // the plain colours of a character, for the 3D view (kind: h = human, z = zombie, b = boss, zanta)
     look(kind, id, extra) {
-      if (kind === 'h') return Object.assign({}, HUMAN, CHARS[id] || {});
+      extra = extra || ''; const band = extra.includes('red') ? 'red' : extra.includes('blue') ? 'blue' : null;
+      if (kind === 'h') return Object.assign({}, HUMAN, CHARS[id] || {}, TEAMBAND[band] || {});
       if (kind === 'b') return Object.assign({}, (BOSS[id] || BOSS.zena).pal);
       if (kind === 'zanta') return Object.assign({}, ZANTA);
       const def = CONFIG.zombies.types[id], skin = (def && def.color) || '#6fbf4f';
-      return Object.assign({}, ZOMBIE, { z: skin, s: skin }, ZTYPE[id] || {}, extra === 'out' ? OUT : {});
+      return Object.assign({}, ZOMBIE, { z: skin, s: skin }, ZTYPE[id] || {}, extra.includes('out') ? OUT : {}, TEAMZ[band] || {});
     },
     // standalone icon for menus
     icon(ctx, charId, x, y, scale) {

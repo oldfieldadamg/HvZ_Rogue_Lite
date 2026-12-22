@@ -52,6 +52,10 @@ function drawRunGround(ctx, g, vis, t) {
     if (b.boss === 'mod' && b.act === 'warn') { const k = b.actT / CONFIG.bosses.mod.warnSec; ctx.strokeStyle = 'rgba(255,255,255,' + (0.4 + 0.4 * Math.sin(t * 30)) + ')'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(b.x, b.y, 60 + 600 * k, 0, 6.3); ctx.stroke(); }
     if (b.boss === 'mallsanta') { ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(b.x, b.y, b.r + 10, b.face - b.shieldArc, b.face + b.shieldArc); ctx.stroke(); }
   }
+  crumbleTemps(g);
+}
+// also called by the 3D view, so barricades last equally long in both
+function crumbleTemps(g) {
   for (const o of g.obstacles) if (o.temp) { o.temp -= UI.dt; }   // temporary barricades crumble
   if (g.obstacles.some((o) => o.temp !== undefined && o.temp <= 0)) { g.obstacles = g.obstacles.filter((o) => !(o.temp !== undefined && o.temp <= 0)); g.nav = buildNav(g.obstacles); g.fields.clear(); }
 }
@@ -68,15 +72,15 @@ function crate(ctx, x, y, glint) {
 
 // ------------------------------------------------------------------ HUD ----
 function drawRunTop(ctx, g) {
-  const s = UI.s, cx = UI.w / 2, narrow = UI.w < 560;
+  const s = UI.s, cx = UI.w / 2, narrow = UI.w < 560, gap = (narrow ? 20 : 60) * s;   // V18: on an upright phone the ZTDM score stays clear of the sprint bar and the minimap
   if (g.zdtm) {
     const M = g.zdtm, R = g.zr || {}, left = Math.max(0, CONFIG.zdtm.roundSec - (g.zdT || 0));
     text(ctx, fmtTime(left), cx, 24 * s, 30, left < 30 ? '#ff6b6b' : '#fff', 'center');
     const r = zdCount(g, 'red'), b = zdCount(g, 'blue');
-    text(ctx, 'RED ' + M.wins.red, cx - 60 * s, 52 * s, 16, TEAM.red.color, 'right');
-    text(ctx, (g.awfuls ? 'AWFULS' : 'ROUND ' + M.round), cx, 52 * s, 12, '#ffd166', 'center');
-    text(ctx, M.wins.blue + ' BLUE', cx + 60 * s, 52 * s, 16, TEAM.blue.color, 'left');
-    text(ctx, r + ' left', cx - 60 * s, 70 * s, 11, '#ffc0c0', 'right', false); text(ctx, b + ' left', cx + 60 * s, 70 * s, 11, '#c0d4ff', 'left', false);
+    text(ctx, 'RED ' + M.wins.red, cx - gap, 52 * s, 16, TEAM.red.color, 'right');
+    text(ctx, (g.awfuls ? 'AWFULS' : 'ROUND ' + M.round), cx, (narrow ? 86 : 52) * s, 12, '#ffd166', 'center');
+    text(ctx, M.wins.blue + ' BLUE', cx + gap, 52 * s, 16, TEAM.blue.color, 'left');
+    text(ctx, r + ' left', cx - gap, 70 * s, 11, '#ffc0c0', 'right', false); text(ctx, b + ' left', cx + gap, 70 * s, 11, '#c0d4ff', 'left', false);
     if (R.phase === 'pre') text(ctx, '' + Math.ceil(R.t), cx, UI.h * 0.42, 80, '#ffd166', 'center');
     return;
   }

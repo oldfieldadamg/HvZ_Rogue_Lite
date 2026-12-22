@@ -111,7 +111,7 @@ function drawLabels(ctx, g) {
   const bigs = (g.bosses || []).slice(); if (g.zanta) bigs.push(g.zanta);
   for (const b of bigs) {
     if (b.hidden) continue;
-    const [sx, sy] = worldToScreen(b.x, b.y - b.r * 2.2 - (b.lift || 0) - 8);
+    const [sx, sy] = UI.p3 ? World3D.overHead(b) : worldToScreen(b.x, b.y - b.r * 2.2 - (b.lift || 0) - 8);
     if (!on(sx, sy)) continue;
     const bw = 64 * k;
     ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(sx - bw / 2, sy + 9 * k, bw, 5 * k);
@@ -120,7 +120,7 @@ function drawLabels(ctx, g) {
   }
   // zombie "!" (spotted you) and "?" (lost you)
   for (const m of g.marks || []) {
-    const e = m.e, kk = 1 - m.t / 0.9, [sx, sy] = worldToScreen(e.x, e.y - e.r - 16 - Math.min(1, kk * 5) * 6);
+    const e = m.e, kk = 1 - m.t / 0.9, [sx, sy] = UI.p3 ? World3D.project(e.x, e.y, 62 * e.r / 13 + Math.min(1, kk * 5) * 6) : worldToScreen(e.x, e.y - e.r - 16 - Math.min(1, kk * 5) * 6);
     if (!on(sx, sy)) continue;
     ctx.globalAlpha = Math.min(1, m.t * 3); ctx.font = 'bold ' + Math.round(18 * k) + 'px system-ui'; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = '#102030';
     ctx.strokeText(m.ch, sx, sy); ctx.fillStyle = m.color; ctx.fillText(m.ch, sx, sy); ctx.globalAlpha = 1;

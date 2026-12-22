@@ -3,6 +3,13 @@
 // returning players see a "WHAT'S NEW" popup once per new version (title screen), and can reopen it any time.
 
 const CHANGELOG = [
+  { v: 'V18', date: '2026-12-22', title: 'Real blasters, and a 3D version', items: [
+    'The Jolt, Outlaw, Stryfe and FDL-3 are redrawn to match the real blasters, and the top-left icon shows the one you are holding.',
+    'NEW 3D VERSION to try: open the game link with ?3d at the end. Every map, mission, boss and mode, with the same rules, scores and progress.',
+    'Prefer the classic look? Nothing changed: the normal link is still the 2D game.',
+    'ZTDM on a phone: the red and blue score is no longer hidden behind the sprint bar.',
+    'The warehouse, garage and gym no longer have snow and bushes on the floor.',
+  ] },
   { v: 'V17', date: '2026-12-22', title: 'Smoother nights, KrampuZ fixed', items: [
     'Big hordes run much smoother, and a short stutter no longer turns the whole game into slow motion.',
     'KrampuZ no longer freezes when you chase him. He always heads off the map, with an arrow and a minimap dot so you can hunt him down.',

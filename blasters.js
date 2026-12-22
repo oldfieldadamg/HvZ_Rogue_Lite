@@ -1,16 +1,15 @@
 'use strict';
 // Pixel-art foam blasters, drawn in the hands at the aim angle (muzzle points right in the maps).
-// Looks are based on the real thing: Nerf Jolt (stubby blue single-shot with the orange pull tab),
-// Dart Zone Outlaw (hammer revolver with a 6-dart cylinder), Nerf Stryfe (white/blue flywheel SMG
-// with the hump and a vertical mag), Project FDL-3 (long 3D-printed galaxy-purple rifle with an
-// OLED screen), Proton Pack (Rival-ball hopper backpack + hose into a chunky Rival blaster) and
+// Looks are based on photos of the real thing: Nerf Jolt (little orange single-shot with the black pull
+// handle), Dart Zone Max Outlaw (red and grey revolver), Nerf Stryfe (blue, light blue and grey camo with
+// white grip), Project FDL-3 (3D-printed in orange and deep blue), Proton Pack (Rival-ball hopper backpack + hose into a chunky Rival blaster) and
 // the MOAB (multi-barrel minigun with a drum, motor box and orange carry handle).
 const BLASTERS = (function () {
   const P = {
     k: '#14121c', K: '#2a2838', b: '#2e6fd8', B: '#1f4e9e', w: '#eef2f7', W: '#c9d2de', o: '#ff7a1a', O: '#c75a0c',
     g: '#3a9a4a', G: '#2a6e35', s: '#b8c0cc', S: '#7d8794', y: '#ffd21a', Y: '#e8f23a', p: '#2a2340', P: '#45386a',
     c: '#5cf2ff', r: '#c8102e', R: '#8a0a1e', d: '#3b3f46', D: '#2a2d33', h: '#6b4a2a', e: '#d62828', t: '#ffffff',
-    v: '#9a5bd6', V: '#6e3ba3', m: '#1c1c22',
+    v: '#9a5bd6', V: '#6e3ba3', m: '#1c1c22', a: '#b4b8b0', l: '#6fbcee', n: '#2b36c4', N: '#1b2388',
   };
   // gx, gy = where the hand holds it (grip)
   const MAPS = {
@@ -38,55 +37,78 @@ const BLASTERS = (function () {
       '.......kSkVVk................',
       '..........kVVk...............',
       '..........kkkk...............'] },
-    // Jolt: stubby blue body, white top stripe, orange priming handle out the back,
-    // grey trigger, dark grip with the orange tab, orange barrel ring.
-    jolt: { gx: 4, gy: 5, rows: [
-      '...kkkkkkkkk...',
-      'ookbwwwwwwwbkoo',
-      'oOkbbbbbbbbbbOo',
-      '..kBBsbbbbBBkoo',
-      '...kBsSkkkkkk..',
-      '...kKK.Sk......',
-      '..kKKk.k.......',
-      '..kOOk.........',
-      '..kkk..........'] },
-    // Outlaw: red/white revolver - hammer, slotted white top slide, big red cylinder,
-    // grey grip raked back, orange muzzle.
-    outlaw: { gx: 3, gy: 6, rows: [
-      '...kk..................',
-      '..kRRkkkkkkkkkkkkkkkk..',
-      '..kwwwwkwkwkwkwwwwwwwko',
-      '.kkRRRRRRRwwwwwwwwwwwoo',
-      '.kWRkRkRkRRkkkkkkkkkkoo',
-      '..kWRRRRRRk............',
-      '..kWWkRSRk.............',
-      '..kWWk.kk..............',
-      '.kWWk..................',
-      '.kWWk..................',
-      '.kkk...................'] },
-    // Stryfe: white/blue flywheel blaster - grey top rail, orange jam door, grey trigger,
-    // dark grip and the straight vertical mag ahead of it, orange muzzle.
-    stryfe: { gx: 4, gy: 6, rows: [
-      '......kkkkkkkk..........',
-      '.....kSSSSSSSSk.........',
-      'kkkkkbbbbbbbbbbbbbbbbkoo',
-      'kwwwwwwwwwwwwwwwwwwwwwoo',
-      'kbBwwwwwoOowwwwwwwbbbkoo',
-      '.kbbbbkSkbbbkddkbbbbbk..',
-      '..kbbk.Sk...kDdk........',
-      '..kKKk......kDdk........',
-      '..kKKk......kDdk........',
-      '..kkk.......kkkk........'] },
-    fdl3: { gx: 11, gy: 5, rows: [
-      '...........YYYYYYYY..........',
-      'ppp.......pPPPcPPPPpppppppp..',
-      'pPPppppppppPPPPPPPPPPPPPPPPkk',
-      'pPYPPPPPPPPPPPPPPPPPPPPPPPPPk',
-      'pppp..ppppPPPPPPPYYYYYYYPPPk.',
-      '.pp.....ppPPYkp.kSSk.........',
-      '........ppPpp...kSSk.........',
-      '.........ppp....kSSk.........',
-      '................kkkk.........'] },
+    // Jolt (V18, from the photo): all orange, black JOLT on the barrel, grey trigger inside the
+    // loop guard, NERF badge on the grip and the black priming T-handle out of the bottom. Tiny.
+    jolt: { gx: 4, gy: 8, s: 0.75, rows: [
+      '...OooO.......o.',
+      '...ooooooooooooo',
+      '...oooookokokkoo',
+      '...OoooooooooOOo',
+      '...ooooOsSs..o..',
+      '...ooooOsSs..o..',
+      '..ooooo.sSs..o..',
+      '..okkkoooooooO..',
+      '..kokkoO........',
+      '.ooooooo........',
+      '.oooooO.........',
+      '.oOoooooO.......',
+      'kkOoooooO.......',
+      '..kkkkkkk.......',
+      '..kk....kk......',
+      '.kkk.....k......',
+      'kkkkk...........'] },
+    // Outlaw (V18): Dart Zone Max revolver - red top slide, side panel and cylinder, light grey frame with
+    // the slotted barrel shroud, grey hammer, orange trigger and orange muzzle.
+    outlaw: { gx: 3, gy: 9, s: 0.95, rows: [
+      '....WWrrrrrrrrrrrrrrr.o.',
+      '...WwWWWWrrrrrrrrrrrroo.',
+      'SSWWWWWWWRrrrrRkwkwkWooo',
+      '...rrrrrrRrrrrRwkwkwWooo',
+      '...rwrwrrRrrrrRWkWkWWoo.',
+      '...rrrrrrRrrrrRWWWWWWW..',
+      '...WWWWWooRRRRWWrrrrrr..',
+      '..WWWWWWWWWWWWW.RRRRRR..',
+      '..WWWWooWW.WW...........',
+      '.WSWSWoo.W.SW...........',
+      '.SWSWSWWWW..............',
+      'WSWSW...................',
+      'SWSWW...................',
+      'WWWW....................'] },
+    // Stryfe (V18): blue / light blue / grey camo with the white stripe, white grip and stock lug,
+    // orange jam door, orange trigger, light blue mag well, orange barrel and lower rail.
+    stryfe: { gx: 3, gy: 9, rows: [
+      '....wwwwwww.............',
+      'www.aaaabbboooooo.ww....',
+      'wwwaaaaabbboOoOobaaaa...',
+      'wwwbaaaabbbbbbbbbaaaabb.',
+      '...bwwwwwbbbbbbbwwwaabbo',
+      '...bbbbbwwwwwwwwbbbaaboo',
+      '.wwwwbbbbbblllwwwbbbbooo',
+      '.wwwwoo.wwllllbbwwbbbbo.',
+      '..www.o.wwlkklbbaaaaoo..',
+      '.wwwwwwwwolllabooooo....',
+      '.wWw......lwaab.........',
+      '.wWww.....wlaab.........',
+      'wWww......bbbbb.........',
+      'www.....................'] },
+    // FDL-3 (V18): 3D-printed in orange and deep blue - long orange top rail, orange side box and front plates,
+    // blue body, grip and angled fore-grip, orange skeleton guard and orange mag.
+    fdl3: { gx: 3, gy: 8, rows: [
+      '....o..kooooooooooooooooo...',
+      '..nnnnnnnnnnnnnooooooooooo..',
+      '..nnnnnnnNnNnNnooOoOoooooooo',
+      'nnoooooooooooooooooooooooooo',
+      'nnoOOOOOOOOOOOonnnnnnnnooooo',
+      'n.oooooooooooooooooonnnnnnoo',
+      '.nnnnnnoooonnnnoooooooooooo.',
+      '..nnnno..nonnnnoooooooooo.n.',
+      '..nnnno.nnonnnnnnnnnnnnnnn..',
+      '..nnnoooooonnnnnnnnnnnnnn...',
+      '..nnn.....ono..oooooo.nnn...',
+      '.nnnn....oo....oOOOOo.nn....',
+      '.nnn....oo.....oOOOOo.......',
+      '.nnnoooooo.....oooooo.......',
+      '.nn............ooooooo......'] },
     proton: { gx: 7, gy: 6, rows: [
       '......ddddddddd.........',
       '....ddDDDDDDDDDdd.......',
@@ -112,7 +134,7 @@ const BLASTERS = (function () {
       '..........ddddd...................'] },
   };
   // Every foam blaster has an orange tip: paint the last 2 pixels of each row that reaches the muzzle.
-  for (const id of ['fdl3', 'proton', 'moab']) {
+  for (const id of ['proton', 'moab']) {
     const m = MAPS[id], W = Math.max(...m.rows.map((r) => r.length));
     m.rows = m.rows.map((r) => {
       const last = r.replace(/\.+$/, '').length;
@@ -122,6 +144,12 @@ const BLASTERS = (function () {
   }
   // MOAB barrels spin: a second frame with the barrel bands shifted
   MAPS.moab2 = { gx: MAPS.moab.gx, gy: MAPS.moab.gy, rows: MAPS.moab.rows.map((r, j) => (j >= 3 && j <= 7 ? r.replace(/[sS]/g, (ch, i) => ((i + j) % 2 ? 's' : 'S')) : r)) };
+  // V18: the photo blasters get a thin dark outline all round, so the white and grey ones stand out on snow
+  for (const id of ['jolt', 'outlaw', 'stryfe', 'fdl3']) {
+    const m = MAPS[id], W = Math.max(...m.rows.map((r) => r.length)) + 2, src = ['.'.repeat(W)].concat(m.rows.map((r) => ('.' + r).padEnd(W, '.')), ['.'.repeat(W)]);
+    m.plain = { rows: m.rows, gx: m.gx, gy: m.gy }; m.gx++; m.gy++;
+    m.rows = src.map((r, j) => r.replace(/\./g, (ch, i) => ([[i - 1, j], [i + 1, j], [i, j - 1], [i, j + 1]].some(([a, b]) => src[b] && src[b][a] && src[b][a] !== '.') ? 'k' : '.')));
+  }
   const cache = {};
   function canvas(id) {
     if (cache[id]) return cache[id];
@@ -138,7 +166,7 @@ const BLASTERS = (function () {
     draw(ctx, id, x, y, a, k, kick, firing) {
       if (!MAPS[id]) return;
       const mid = id === 'moab' && firing && Math.floor(performance.now() / 45) % 2 ? 'moab2' : id;
-      const m = MAPS[mid], cv = canvas(mid);
+      const m = MAPS[mid], cv = canvas(mid); k *= m.s || 1;
       ctx.save(); ctx.translate(x, y); ctx.rotate(a);
       if (Math.cos(a) < 0) ctx.scale(1, -1);         // keep it upright when aiming left
       ctx.translate(-(kick || 0) * 3, 0);
@@ -146,8 +174,13 @@ const BLASTERS = (function () {
       ctx.drawImage(cv, -m.gx * k, -m.gy * k, cv.width * k, cv.height * k);
       ctx.restore();
     },
+    // side view fitted into a w x h box, centred (HUD)
+    icon(ctx, id, x, y, w, h) {
+      const cv = canvas(id), k = Math.min(w / cv.width, h / cv.height), o = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(cv, x - cv.width * k / 2, y - cv.height * k / 2, cv.width * k, cv.height * k); ctx.imageSmoothingEnabled = o;
+    },
     // muzzle position (for flashes)
-    muzzle(id, x, y, a, k) { const m = MAPS[id]; if (!m) return { x, y }; const L = (Math.max(...m.rows.map((r) => r.length)) - m.gx) * k; return { x: x + Math.cos(a) * L, y: y + Math.sin(a) * L }; },
+    muzzle(id, x, y, a, k) { const m = MAPS[id]; if (!m) return { x, y }; k *= m.s || 1; const L = (Math.max(...m.rows.map((r) => r.length)) - m.gx) * k; return { x: x + Math.cos(a) * L, y: y + Math.sin(a) * L }; },
   };
 })();
 

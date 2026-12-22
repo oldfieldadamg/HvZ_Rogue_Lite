@@ -10,12 +10,13 @@ A Christmas-themed survivors rogue-lite (Vampire Survivors style) based on Human
 
 ## Versions
 
-Current version: **V17**. In the game, returning players get a **WHAT'S NEW** popup the first time they open a new
-version; the **V17 - WHAT'S NEW** button (top right of the title screen) shows it again, with every older version below.
+Current version: **V18**. In the game, returning players get a **WHAT'S NEW** popup the first time they open a new
+version; the **V18 - WHAT'S NEW** button (top right of the title screen) shows it again, with every older version below.
 
 | Version | Date | Highlights | Details |
 |---|---|---|---|
-| **V17** | 2026-12-22 | Big-horde slowdown fixed, KrampuZ never freezes, squad-mates path around cover, camera slides past the edge, snaking conga line, Hold the Line cover, QR on the plain projector board | [V17](#v17-smoother-nights-krampuz-fixed) |
+| **V18** | 2026-12-22 | Blasters redrawn from photos (Jolt, Outlaw, Stryfe, FDL-3), three.js 3D version of the whole game behind `?3d`, ZTDM phone score fix, no snow indoors | [V18](#v18-real-blasters-and-a-3d-version) |
+| V17 | 2026-12-22 | Big-horde slowdown fixed, KrampuZ never freezes, squad-mates path around cover, camera slides past the edge, snaking conga line, Hold the Line cover, QR on the plain projector board | [V17](#v17-smoother-nights-krampuz-fixed) |
 | V16 | 2026-12-18 | Classic scored in points (time + Brains + bosses + win), one random 5:00 mini boss then Zanta, rotation borders fixed, name tip spacing | - |
 | V15 | 2026-12-18 | Z13 EVENT seeds (short checked codes, no upgrades, allowed characters), event link + QR, Z13 EVENT leaderboard, best score per player on every board, boss by 5:00 | [V15](#v15-z13-event-seeds) |
 | V14 | 2026-12-18 | Event seeds + dev seed editor, KrampuZ + sock-bomb rescue, Hold the Line 3 zones, Super BCAR / Double Tap / Extendos, escort ring, ZTDM countdown lock + chatter, boomers leave, player name, Settings dev-only, dev gear tab | [V14](#v14-krampuz-hold-the-line-zones-new-blaster-mods) |
@@ -227,6 +228,17 @@ Push to GitHub, then Settings -> Pages -> "Deploy from a branch" -> `main` / roo
 - **Run stats**: every finished run sends anonymous numbers (no name) to the database's `runs` list:
   stage, mode, character, survival time, what turned you, level-up picks, special, phone or not, FPS.
   Open **`stats.html`** to see what is killing people and which picks work. Needs the `runs` rule (EVENT.md).
+
+## V18: real blasters, and a 3D version
+
+**Play it in 3D:** https://oldfieldadamg.github.io/HvZ_Rogue_Lite/?3d (the normal link is still the 2D game)
+
+- **3D view:** three.js draws every map, mission, boss and mode. It only reads the game, so rules, scores, seeds and progress are the same in both. HUD, menus and names are the 2D ones on top.
+- **Nothing 3D is loaded without `?3d`.** If WebGL or a file is missing, the game stays 2D.
+- **Slow phones:** the 3D view steps its quality down by itself (resolution, shadows, snowfall) and remembers that for a week.
+- **Blasters:** Jolt, Outlaw, Stryfe and FDL-3 redrawn from photos, as pixel art (`blasters.js`) and as 3D models (`world3d-guns.js`). The HUD icon shows the blaster you hold.
+- **Also fixed:** the ZTDM score was hidden behind the sprint bar on upright phones; the indoor ZTDM maps had snow and bushes on the floor.
+- **Roll back:** see "Rolling back" in `docs/HANDOFF.md`. The V17 release is tagged `v17`.
 
 ## V17: smoother nights, KrampuZ fixed
 

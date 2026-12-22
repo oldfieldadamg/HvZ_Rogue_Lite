@@ -279,6 +279,7 @@ function drawStageDecor(ctx, d) {
     ctx.stroke(); return true;
   }
   if (k === 'sawdust') { ctx.fillStyle = 'rgba(240,200,140,0.5)'; ctx.beginPath(); ctx.ellipse(d.x, d.y, 16 * d.s, 7 * d.s, d.a, 0, 6.3); ctx.fill(); return true; }
+  if (k === 'scuff') { ctx.fillStyle = 'rgba(60,35,15,0.22)'; ctx.beginPath(); ctx.ellipse(d.x, d.y, 15 * d.s, 1.6 * d.s, d.a, 0, 6.3); ctx.fill(); return true; }
   if (k === 'bolt') { disc(ctx, d.x, d.y, 3 * d.s, '#9aa0a8', '#5a6068'); return true; }
   if (k === 'block') { ctx.fillStyle = ['#c8102e', '#2b6fd8', '#ffd166', '#1e8f4e'][Math.floor(d.a) % 4]; ctx.fillRect(d.x - 5, d.y - 5, 10, 10); ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.fillRect(d.x - 5, d.y - 5, 10, 3); return true; }
   if (k === 'slush') { ctx.fillStyle = 'rgba(200,210,220,0.45)'; ctx.beginPath(); ctx.ellipse(d.x, d.y, 18 * d.s, 8 * d.s, d.a, 0, 6.3); ctx.fill(); return true; }
