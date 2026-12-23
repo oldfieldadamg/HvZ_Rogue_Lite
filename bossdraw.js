@@ -81,35 +81,33 @@ function pillLabel(ctx, str, x, y, size, color, bg) {
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = color; ctx.fillText(str, x, y + 0.5);
   ctx.textBaseline = 'alphabetic';
 }
+// V25: in a big fight the names and shouts used to pile up until you couldn't see the zombies. Now nothing is written over
+// something else: the most important label wins, the others fade out until there is room again.
+const Tidy = {
+  shown: new WeakMap(), boxes: [],
+  start() { this.boxes.length = 0; },
+  hits(x, y, w, h) { for (const b of this.boxes) if (Math.abs(x - b[0]) * 2 < w + b[2] && Math.abs(y - b[1]) * 2 < h + b[3]) return true; return false; },
+  // How visible is this label (0 to 1)? Takes the space if there is any. A label that is already on screen may overlap a little, so it doesn't flicker.
+  see(o, x, y, w, h, always, quick) {
+    const was = this.shown.get(o) || 0, k = was > 0.5 ? 0.78 : 1, ok = always || !this.hits(x, y, w * k, h * k), a = clamp(was + (ok ? 1 : -1) * UI.dt * (quick ? 14 : 6), 0, 1);
+    if (ok) this.boxes.push([x, y, w, h]); this.shown.set(o, always ? 1 : a); return always ? 1 : a;
+  },
+};
+function tidyPill(ctx, o, str, x, y, size, color, bg, always) {
+  ctx.font = 'bold ' + size + 'px system-ui, Arial, sans-serif';
+  const a = Tidy.see(o, x, y, ctx.measureText(str).width + size, size * 1.4, always); if (a < 0.03) return;
+  const was = ctx.globalAlpha; ctx.globalAlpha = was * a; pillLabel(ctx, str, x, y, size, color, bg); ctx.globalAlpha = was;
+}
 function drawLabels(ctx, g) {
-  const z = UI.z, k = clamp(z, 0.85, 1.4), W = UI.w, H = UI.h;
+  Tidy.start();
+  const z = UI.z, k = clamp(z, 0.85, 1.4), W = UI.w, H = UI.h, p = g.p;
   const on = (sx, sy) => sx > -80 && sx < W + 80 && sy > -40 && sy < H + 40;
   // squad names: under each ally, in a dark pill so they read over snow and at night
-  const nameSize = Math.round((Input.isTouch ? 12 : 12) * k);
+  const nameSize = Math.round(12 * k), under = (o) => { const q = worldToScreen(o.x, o.y + o.r + 10); q[1] += nameSize * 0.6; return q; };
+  const teamCol = (t) => (t === 'red' ? 'rgba(110,16,20,0.85)' : 'rgba(16,40,110,0.85)');
   {                                                    // your own name, under you (team-coloured in ZTDM)
-    const [sx, sy] = worldToScreen(g.p.x, g.p.y + g.p.r + 10);
-    const tb = g.zdtm && g.p.team ? (g.p.team === 'red' ? 'rgba(110,16,20,0.85)' : 'rgba(16,40,110,0.85)') : 'rgba(60,40,0,0.8)';
-    if (on(sx, sy)) pillLabel(ctx, (g.playerName || 'You'), sx, sy + nameSize * 0.6, nameSize, '#ffd166', tb);
-  }
-  for (const h of g.humans) {
-    if (!h.name || h.state !== 'active') continue;
-    const [sx, sy] = worldToScreen(h.x, h.y + h.r + 10);
-    if (!on(sx, sy)) continue;
-    const st = h.stunT > 0 ? ' (stunned)' : h.reloadT > 0 ? ' (reload)' : '';
-    const col = h.stunT > 0 ? '#ffb36b' : h.reloadT > 0 ? '#ffd166' : h.rogue ? '#ffc58a' : '#eaf4ff';
-    const tb = g.zdtm && h.team ? (h.team === 'red' ? 'rgba(110,16,20,0.85)' : 'rgba(16,40,110,0.85)') : null;   // ZTDM: the pill is the team colour
-    pillLabel(ctx, h.name + st, sx, sy + nameSize * 0.6, nameSize, col, tb);
-  }
-  // turned squad-mates keep their names (green), and tagged ones walking off show theirs (grey)
-  for (const zz of g.zombies) {
-    if (!zz.name || zz.dead || zz.state === 'out' || zz.tucked) continue;
-    const [sx, sy] = worldToScreen(zz.x, zz.y + zz.r + 10);
-    if (on(sx, sy)) pillLabel(ctx, zz.name, sx, sy + nameSize * 0.6, nameSize, '#9be37b', 'rgba(8,30,12,0.8)');
-  }
-  for (const h of g.humans) {
-    if (!h.name || h.state !== 'tagged') continue;
-    const [sx, sy] = worldToScreen(h.x, h.y + h.r + 10);
-    if (on(sx, sy)) pillLabel(ctx, h.name + ' (tagged)', sx, sy + nameSize * 0.6, nameSize, '#b8c4cf');
+    const [sx, sy] = under(p);
+    if (on(sx, sy)) tidyPill(ctx, p, g.playerName || 'You', sx, sy, nameSize, '#ffd166', g.zdtm && p.team ? teamCol(p.team) : 'rgba(60,40,0,0.8)', true);
   }
   // boss names + a small bar over their heads
   const bigs = (g.bosses || []).slice(); if (g.zanta) bigs.push(g.zanta);
@@ -120,7 +118,7 @@ function drawLabels(ctx, g) {
     const bw = 64 * k;
     ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(sx - bw / 2, sy + 9 * k, bw, 5 * k);
     ctx.fillStyle = b.zanta ? '#ff3b3b' : '#ff7a2a'; ctx.fillRect(sx - bw / 2, sy + 9 * k, bw * clamp(b.hp / b.maxHp, 0, 1), 5 * k);
-    pillLabel(ctx, b.name, sx, sy, Math.round(13 * k), '#ff9a9a', 'rgba(40,6,10,0.8)');
+    tidyPill(ctx, b, b.name, sx, sy, Math.round(13 * k), '#ff9a9a', 'rgba(40,6,10,0.8)', true);
   }
   // zombie "!" (spotted you) and "?" (lost you)
   for (const m of g.marks || []) {
@@ -129,12 +127,29 @@ function drawLabels(ctx, g) {
     ctx.globalAlpha = Math.min(1, m.t * 3); ctx.font = 'bold ' + Math.round(18 * k) + 'px system-ui'; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = '#102030';
     ctx.strokeText(m.ch, sx, sy); ctx.fillStyle = m.color; ctx.fillText(m.ch, sx, sy); ctx.globalAlpha = 1;
   }
-  // speech and pop-up text
-  const fs = Math.round(15 * k);
-  for (const f of g.floaters) {
+  // speech and pop-up text: events first (nearest first), small talk only where there is room. The same shout close by is written once.
+  const fs = Math.round(15 * k), said = [], talk = (f) => f.color === '#bfe9a6' || f.color === '#cfe6ff', far = (o) => (o.x - p.x) ** 2 + (o.y - p.y) ** 2;
+  const shout = (f) => {
     const [sx, sy] = worldToScreen(f.x, f.y);
-    if (!on(sx, sy)) continue;
-    ctx.globalAlpha = Math.min(1, f.t * 2); ctx.font = 'bold ' + fs + 'px system-ui'; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.lineJoin = 'round'; ctx.strokeStyle = '#0b1622';
+    if (!on(sx, sy)) return;
+    if (said.some((o) => o[0] === f.text && Math.abs(o[1] - sx) < 170 * k && Math.abs(o[2] - sy) < 130 * k)) return;
+    ctx.font = 'bold ' + fs + 'px system-ui'; const a = Tidy.see(f, sx, sy - fs * 0.35, ctx.measureText(f.text).width, fs * 1.1, false, true); if (a < 0.03) return;
+    said.push([f.text, sx, sy]);
+    ctx.globalAlpha = Math.min(1, f.t * 2) * a; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.lineJoin = 'round'; ctx.strokeStyle = '#0b1622';
     ctx.strokeText(f.text, sx, sy); ctx.fillStyle = f.color; ctx.fillText(f.text, sx, sy); ctx.globalAlpha = 1;
+  };
+  g.floaters.filter((f) => !talk(f)).sort((a, b) => far(a) - far(b)).forEach(shout);
+  // names: whoever needs help first, then who is on screen already, then the nearest. Yellow = reloading.
+  const list = [];
+  for (const h of g.humans) {
+    if (!h.name || h.dead) continue;
+    if (h.state === 'tagged') list.push([h, h.name + ' (tagged)', '#b8c4cf', undefined, 3]);
+    else if (h.state === 'active') list.push([h, h.name + (h.stunT > 0 ? ' (stunned)' : ''), h.stunT > 0 ? '#ffb36b' : h.reloadT > 0 ? '#ffd166' : h.rogue ? '#ffc58a' : '#eaf4ff', g.zdtm && h.team ? teamCol(h.team) : undefined, h.stunT > 0 ? 0 : 1]);
   }
+  // turned squad-mates keep their names (green)
+  for (const zz of g.zombies) if (zz.name && !zz.dead && zz.state !== 'out' && !zz.tucked) list.push([zz, zz.name, '#9be37b', 'rgba(8,30,12,0.8)', 2]);
+  for (const l of list) l.push(l[4] * 1e9 - ((Tidy.shown.get(l[0]) || 0) > 0.5 ? 5e8 : 0) + Math.min(4e8, far(l[0])));
+  list.sort((a, b) => a[5] - b[5]);
+  for (const [o, str, col, bg] of list) { const [sx, sy] = under(o); if (on(sx, sy)) tidyPill(ctx, o, str, sx, sy, nameSize, col, bg); }
+  g.floaters.filter(talk).forEach(shout);
 }
