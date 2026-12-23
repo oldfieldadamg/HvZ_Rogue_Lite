@@ -82,7 +82,7 @@
       else if (k === 'char') { const i = E.chars.indexOf(a); if (i >= 0) E.chars.splice(i, 1); else E.chars.push(a); }
       else if (k === 'salt') E.salt = (E.salt + 1 + Math.floor(Math.random() * 30)) % 32;   // same rules, fresh code = a fresh event board
       else if (k === 'use') { seedEl.value = Seed.encode(E); Seed.set(seedEl.value); screen = 'seed'; }
-      else if (k === 'copy' || k === 'link') { try { navigator.clipboard.writeText(k === 'link' ? Seed.link(Seed.encode(E)) : Seed.encode(E)); Seed.copied = performance.now(); Seed.copiedWhat = k; } catch (e) { /* no clipboard */ } }
+      else if (k === 'copy' || k === 'link') { try { navigator.clipboard.writeText(k === 'link' ? Seed.link(Seed.encode(E)) : Seed.encode(E)).catch(() => { /* not allowed */ }); Seed.copied = performance.now(); Seed.copiedWhat = k; } catch (e) { /* no clipboard */ } }
       else if (k === 'board') window.open(location.pathname + '?board&seed=' + Seed.encode(E), '_blank');
       else if (k === 'back') screen = 'seed';
     }
@@ -114,7 +114,7 @@
     else if (id === 'workshop' || id === 'chars') { Meta.use(nameEl.value); screen = id; Settings.scroll = 0; }
     else if (id === 'stages') { Meta.use(nameEl.value); screen = 'stages'; Settings.scroll = 0; }
     else if (id.indexOf('stage:') === 0) { Meta.selectStage(id.slice(6)); startRun(); }   // Classic: pick a map and go
-    else if (id === 'homeapp') { if (deferredInstall) { deferredInstall.prompt(); deferredInstall = null; } else screen = 'homeapp'; }
+    else if (id === 'homeapp') { if (deferredInstall) { Promise.resolve(deferredInstall.prompt()).catch(() => { screen = 'homeapp'; }); deferredInstall = null; } else screen = 'homeapp'; }
     else if (id === 'homeback') screen = 'title';
     else if (id.indexOf('buy:') === 0) Meta.buy(id.slice(4));
     else if (id.indexOf('char:') === 0) { const c = id.slice(5); if (Meta.owns(c)) Meta.select(c); else Meta.unlock(c); }

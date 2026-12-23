@@ -96,13 +96,14 @@ function drawTitle(ctx, nameEl) {
   const s = UI.s, wide = UI.w > UI.h * 1.25 && UI.h < 620;   // short landscape phone: two columns
   const hard = Meta.mode === 'hardcore', ch = Meta.charDef(Meta.selected()), st = stageById(Meta.stage());
   const L = wide ? UI.w * 0.3 : UI.w / 2, R = wide ? UI.w * 0.7 : UI.w / 2;
-  let y = wide ? UI.h * 0.12 : UI.h * 0.08;
-  const logo = (wide ? 70 : 84) * s;
+  const tight = !wide && UI.h < 660 * s + (Resume.peek() ? 60 * s : 0);         // V25: small upright phones: less air, so the last button stays on the screen
+  let y = wide ? UI.h * 0.12 : tight ? 40 * s : UI.h * 0.08;
+  const logo = (wide ? 70 : tight ? 48 : 84) * s;
   if (drawLogo(ctx, L, y + logo / 2, logo)) y += logo + 8 * s;
   text(ctx, Theme.xmas ? 'HvZ' : 'CLUB Z13', L, y + 22 * s, wide ? 44 : 52, CONFIG.theme.gold, 'center'); y += 56 * s;
   text(ctx, Theme.xmas ? 'CHRISTMAS SURVIVORS' : 'SURVIVORS', L, y, wide ? 24 : 28, '#fff', 'center'); y += 26 * s;
   text(ctx, Theme.xmas ? 'Club Z13  -  Detroit' : 'Humans vs Zombies  -  Detroit', L, y, 13, '#ff9ecb', 'center'); y += 22 * s;
-  text(ctx, 'Z13 CAMPAIGN: a ZTDM match, then 3 stages - beat each boss.', L, y, 13, '#cfe6ff', 'center', false); y += 34 * s;
+  text(ctx, 'Z13 CAMPAIGN: a ZTDM match, then 3 stages - beat each boss.', L, y, wide && UI.w < 640 ? 10.5 : 13, '#cfe6ff', 'center', false); y += 34 * s;
   text(ctx, 'Your name', L, y - 6 * s, 13, '#cfe6ff', 'center', false);
   nameEl.style.display = 'block';
   nameEl.style.left = (UI.ox + L - 110 * s) + 'px'; nameEl.style.top = (UI.oy + y + 4 * s) + 'px';

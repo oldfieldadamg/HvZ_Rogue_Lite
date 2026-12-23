@@ -142,7 +142,7 @@ const Seed = {
   save(code) {
     const l = [code].concat(this.saved().filter((c) => c !== code)).slice(0, 8);
     try { localStorage.setItem('hvzSeeds', JSON.stringify(l)); } catch (e) { /* storage full or blocked */ }
-    try { navigator.clipboard.writeText(code); } catch (e) { /* no clipboard */ }
+    try { navigator.clipboard.writeText(code).catch(() => { /* not allowed */ }); } catch (e) { /* no clipboard */ }
   },
   // the run config with the seed's rules applied: event = no Workshop upgrades, one of the allowed characters
   runConfig() {
