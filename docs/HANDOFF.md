@@ -21,6 +21,7 @@ Read this first, then README.md (Versions table and per-version notes) and chang
 - index.html loads plain global scripts, in this order: config, theme, storage, meta, settings, audio, input, game, ai, stages, vs, bosses, scenarios, run, cutscene, zdtm, sprites, blasters, themedraw, vsdraw, bossdraw, stagedraw, render, rundraw, menus, changelog, qr, dev, options, main.
 - **Themes (V19):** `config.js`/`stages.js` hold the Christmas values. `Theme.set(on, save)` (theme.js) overlays the normal ones or restores them, then resets cached art (`Sprites.reset`, `resetGroundArt`, `resetIcons`, `World3D.retheme`, `Music.retheme`). Drawing code asks `Theme.xmas`; `snowInk(a)` is invisible in normal mode. Anything new needs a look in both themes.
 - **Weather (V20):** `g.wx` (weather.js). `wx.light` 0 = day, 1 = night: anything that glows must respect `wxNight(g)`. `e.wxUp` = height of someone riding a tornado, `e.wxSafe` = protected until that game time. Tests without weather.js still run (guards in game.js).
+- **Models (V21):** see "The 3D version". `z.sk` (0 to 2) picks a basic zombie's look, `h.look`/`h.char` a human's.
 - **Dev menu rule (V19):** every new feature gets a button on the dev menu's NEW tab (dev.js `buttons`).
 - sw.js `FILES` mirrors that list. Add new files to both.
 - config.js holds almost all numbers. main.js has the frame loop and `act(id)` for every button.
@@ -41,7 +42,7 @@ Read this first, then README.md (Versions table and per-version notes) and chang
 - Push with `GIT_TERMINAL_PROMPT=0 timeout 90 git push origin main`. A plain push once hung.
 
 ## Still open
-- **V20 (agreed list, not started):** details in `docs/superpowers/specs/2026-12-22-v19-design.md`. Day/night; weather for stages 2 to 4 (rain, wind, heat wave, fog, Kansas tornadoes, Florida lightning, New England); snow as weather in normal mode; weather and time switches in SETTINGS and the dev menu.
+- **V21 on phones:** the new models cost about 2 to 3 ms more a frame with 150 zombies on this PC and more draw calls. Nobody has tried it on a phone yet.
 - **Firebase `bugs` rule (V19):** the user has to paste the rules from EVENT.md. Until then bug reports wait on players' phones.
 - **3D music (V19):** never reproduced on this PC. The fix (music clock also driven by the frame loop) is the likely cause; needs a phone to confirm.
 - **Firebase rule:** in the console, the `scores` .validate caps `sec` at 3600. It must be raised to 1000000 (EVENT.md already shows that). Campaign and V16 Classic points go in `sec`. Not yet confirmed done.
@@ -86,14 +87,15 @@ Read this first, then README.md (Versions table and per-version notes) and chang
 
 ## The 3D version (`?3d`, live since V18)
 - `/?3d` shows every map and mode in three.js. The plain link is the 2D game and loads nothing 3D. Combine freely: `?dev&3d`, `?event&3d`.
-- Files: `world3d.js` (camera, light, people, bosses, missions, effects, quality steps), `world3d-env.js` (the 11 maps and what is around them), `world3d-guns.js` (blaster models), `lib/three.min.js` (three.js 0.188, bundled with esbuild from just the parts used; MIT, licence beside it). main.js loads them in that order only with `?3d`.
-- The 3D view only READS the game object. New map: add a `THEME` and obstacle kinds in world3d-env.js. New boss: `Sprites.look` plus `BOSSLOOK`/`BOSSSIZE` in world3d.js. New mission: `missions()` and the label block in world3d.js.
+- Files: `world3d.js` (camera, light, people, bosses, missions, effects, quality steps), `world3d-env.js` (the 11 maps and what is around them), `world3d-guns.js` (blaster models), `world3d-models.js` (V21 characters, generated), `lib/three.min.js` (three.js 0.188, bundled with esbuild from just the parts used; MIT, licence beside it). main.js loads them in that order only with `?3d`.
+- The 3D view only READS the game object. New map: add a `THEME` and obstacle kinds in world3d-env.js. New character or boss: add its look to `art/chibi.py` and `art/export-models.py`, run `bash art/export-models.sh`, and give a boss a `BOSSSIZE` in world3d.js. `person(id, ...)` draws any model by its id; `chr(id, part)` makes the instanced pool the first time it is needed. New mission: `missions()` and the label block in world3d.js.
 - Hooks in the 2D code: `UI.p3` in `worldToScreen`/`drawLabels` (bossdraw.js), mouse aim and the draw call (main.js), chest arrows (vsdraw.js), `crumbleTemps` (rundraw.js: barricades age in the draw code, so both views call it), `Sprites.look`, `BLASTERS.map`.
 - WebGL missing or lost: it falls back to 2D, and comes back to 3D if the phone restores WebGL.
 - Checked in the desktop app's browser at 1280x720, 812x375 and 375x812: all 11 maps, 6 missions, all bosses, the campaign start to finish. About 2-3 ms a frame with 100 zombies on this PC. **Not yet tried on a real phone.**
 - Browser-pane trap: `localhost:8137` kept running old files even after a forced refetch. Use a server that sends `Cache-Control: no-store`, on another port.
 
 ## Rolling back
+- **Back to V20 completely:** `git revert --no-edit v20..HEAD`, set `CACHE` in sw.js to a NEW name, push. V20 is the tag `v20`.
 - **Players:** SETTINGS > 3D graphics OFF. The plain link starts in 2D until someone turns 3D on.
 - **Switch 3D off for everyone:** make `Options.want3d()` (options.js) return false, bump `CACHE` in sw.js, push.
 - **Back to V18 completely:** `git revert --no-edit v18..HEAD`, set `CACHE` in sw.js to a NEW name, push. V18 is the tag `v18`.

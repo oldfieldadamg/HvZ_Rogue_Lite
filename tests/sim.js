@@ -335,7 +335,7 @@ if (part()) {
   const C = run('CONFIG');
   check('zombie speed bursts are mild and late', C.ai.sneak.burstMult <= 1.2 && C.ai.sneak.burstFromSec >= 420, C.ai.sneak.burstMult + ' @' + C.ai.sneak.burstFromSec);
   const B = C.blasters, pr = B.find((b) => b.id === 'proton'), mo = B.find((b) => b.id === 'moab'), st = B.find((b) => b.id === 'stryfe');
-  check('Proton Pack and MOAB are slow to reload', pr.reload >= 5 && mo.reload >= 7 && st.reload < pr.reload, pr.reload + ' / ' + mo.reload);
+  check('the Proton Pack is slow to reload, the MOAB is one magazine', pr.reload >= 5 && mo.oneMag && st.reload < pr.reload, pr.reload);
   // squad never shares the player's name
   let clash = 0;
   for (let i = 0; i < 25; i++) { const g = run('newGame()'); g.playerName = 'tim'; step(g, 0.1); if (g.humans.some((h) => (h.name || '').toLowerCase() === 'tim')) clash++; }
@@ -401,10 +401,9 @@ if (part()) {
   g.bullets.push({ x: ally.x, y: ally.y, vx: 0, vy: 0, life: 0.5, dmg: 1, pierce: 0, owner: 'p', hit: [] }); run('updateGame')(g, 1 / 60, idle);
   check('a mercy shot takes the possessed human out', !ally.possessed && ally.state !== 'active', ally.state);
   g.zombies.length = 0;
-  // Jack Sparrow: stun him, steal 4 flags, booty
-  const jk = mkZ(g, g.p.x + 300, g.p.y, 'jack'); jk.state = 'active';
-  let n = 0; for (let i = 0; i < 400 && jk.flags.length; i++) { jk.stun = 1; jk.x = g.p.x + 10; jk.y = g.p.y; g.p.invuln = 0; step(g, 1 / 60); n++; }
-  check("touching a stunned Jack Sparrow steals all his flags", jk.flags.length === 0 && g.bootyBrains > 0 && g.phase === 1, jk.flags.length + ' left, booty ' + g.bootyBrains);
+  // Jack Sparrow: his rum quest is in v21.js; stunning still works
+  const jk = mkZ(g, g.p.x + 300, g.p.y, 'jack'); jk.state = 'active'; run('damageEnemy')(g, jk, 1, true);
+  check('darts stun Jack Sparrow for 3.5 s', Math.abs(jk.stun - 3.5) < 0.01, jk.stun);
   g.zombies.length = 0; g.p.invuln = 999;
   // Krampus snatches a squad-mate (never you), unstoppable
   step(g, 0.1); const k = run('summonKrampus')(g);

@@ -68,7 +68,6 @@ const Settings = {
     { path: 'blasters.4.mag', label: 'Proton Pack: magazine', step: 50, min: 50, max: 2000 },
     { path: 'blasters.4.reload', label: 'Proton Pack: reload (s)', step: 0.5, min: 0.1, max: 15 },
     { path: 'blasters.5.mag', label: 'MOAB: magazine', step: 100, min: 100, max: 5000 },
-    { path: 'blasters.5.reload', label: 'MOAB: reload (s)', step: 0.5, min: 0.1, max: 20 },
     { path: 'blasters.5.minLevel', label: 'MOAB: offered from level', step: 1, min: 1, max: 60 },
     { group: 'Visuals' },
     { path: 'lighting.darkness', label: 'Night darkness (0 = day)', step: 0.05, min: 0, max: 0.95 },

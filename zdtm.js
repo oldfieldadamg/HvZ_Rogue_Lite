@@ -100,7 +100,7 @@ function zdtmUpdate(g, dt, inp) {
   if (g.zdT >= Z.extrasFromSec && !R.extras) { R.extras = true; banner(g, 'The zombies are getting nasty...', '#9be37b', 2.5); }
   if (g.zdT >= Z.tankAt && !R.heavy) {
     R.heavy = true; banner(g, 'A TANK AND A BOOMER JOIN THE HORDE!', '#ff4d4d', 3); sfx(g, 'announce');
-    for (const t of ['tank', 'boomer']) { const z = zdSpecial(g, t), q = freeSpot(g, g.base.x, g.base.y, 0, 120, z.r); z.x = q.x; z.y = q.y; z.zchk = true; }
+    for (const t of ['tank', 'boomer']) zdJoin(g, t, 120, false);
   }
   // the round runs until every human is turned (the last human standing wins it for their team) or time runs out
   const r = zdCount(g, 'red'), b = zdCount(g, 'blue');
@@ -110,7 +110,7 @@ function zdtmUpdate(g, dt, inp) {
   // one team wiped out: the horde closes in on the survivors (a boomer after 30 s, two tanks 45 s after that)
   if (R.lastCalled && R.lastAt === undefined) R.lastAt = g.zdT;
   if (R.lastAt !== undefined) {
-    const since = g.zdT - R.lastAt, drop = (types, msg) => { banner(g, msg, '#ff4d4d', 3); sfx(g, 'announce'); for (const t of types) { const z = zdSpecial(g, t); z.hunter = true; const q = freeSpot(g, g.base.x, g.base.y, 0, 160, z.r); z.x = q.x; z.y = q.y; z.zchk = true; } };
+    const since = g.zdT - R.lastAt, drop = (types, msg) => { banner(g, msg, '#ff4d4d', 3); sfx(g, 'announce'); for (const t of types) zdJoin(g, t, 160, true); };
     if (since >= Z.lastBoomerSec && !R.lastBoomer) { R.lastBoomer = true; drop(['boomer'], 'A BOOMER IS COMING FOR THE LAST ONES STANDING!'); }
     if (since >= Z.lastBoomerSec + Z.lastTanksSec && !R.lastTanks) { R.lastTanks = true; drop(['tank', 'tank'], 'TWO TANKS! FINISH THEM!'); }
   }
@@ -172,16 +172,22 @@ function zdtmTagHuman(g, h, by) {
 }
 
 // V19: a zombie that's shot, socked or hit is OUT and comes back by the normal rules, like in every other mode.
-// A boomer plants. The usual exceptions stand: tanks and Jack only flinch, sappers and the Demon don't care.
+// A boomer plants. The usual exceptions stand: tanks and Jack are only stunned, sappers and the Demon don't care.
 function zdtmZombieHit(g, z, byPlayer) {
   if (z.dead || z.state !== 'active') return;
   const def = CONFIG.zombies.types[z.type]; z.flash = 0.1; if (byPlayer) sfx(g, 'hit');
   if (def.sapper || def.demon) return;
-  if (def.immortal) { z.stun = Math.max(z.stun, 0.4); return; }
+  if (def.immortal) { stunEnemy(z, def.stunSec, def.stunSec); return; }
   if (def.plants) { plantBoomer(g, z, false); return; }
   goOut(g, z); if (byPlayer) sfx(g, 'out'); grumble(g, z);
 }
 // a zombie dropped in by the match (tank, boomer): on top of the head-count, so the population limit never removes it
+// V21: only one Boomer at a time. Is there one already? Then it just gets sent after the survivors.
+function zdJoin(g, type, near, hunter) {
+  const b = type === 'boomer' && g.zombies.find((z) => z.type === 'boomer' && !z.dead && !z.rest);
+  if (b) { if (hunter) b.hunter = true; return b; }
+  const z = zdSpecial(g, type), q = freeSpot(g, g.base.x, g.base.y, 0, near, z.r); z.x = q.x; z.y = q.y; z.zchk = true; if (hunter) z.hunter = true; return z;
+}
 function zdSpecial(g, type) { const z = spawnZombie(g, 0, 0, type); z.debug = true; return z; }
 
 // one sub-step of a team dart
@@ -268,8 +274,16 @@ function zdtmUpdateHumans(g, dt) {
     } else if (live) {                                      // push up my lane toward the other team
       const enemies = g.humans.filter((o) => !o.dead && o.state === 'active' && o.team !== h.team);
       if (g.phase === 1 && p.team !== h.team) enemies.push(p);
-      let tx = h.team === 'red' ? A.width - 300 : 300, ty = A.height / 2 + h.lane;
+      let tx = 0, ty = 0;
       if (enemies.length) { let cx = 0, cy = 0; for (const o of enemies) { cx += o.x; cy += o.y; } tx = cx / enemies.length; ty = cy / enemies.length + h.lane * 0.4; }
+      else {                                                // V21: nobody left to push at: keep moving round the map, away from the zombies (they used to line up along one wall and run on the spot)
+        if (!h.roam || (h.roamT -= dt) <= 0 || Math.hypot(h.roam.x - h.x, h.roam.y - h.y) < 70) {
+          let best = null, bs = -1;
+          for (let k = 0; k < 4; k++) { const q = freeSpot(g, rand(160, A.width - 160), rand(160, A.height - 160), 0, 120, h.r); let s = 1e9; for (const o of g.zombies) if (isThreat(o)) s = Math.min(s, Math.hypot(o.x - q.x, o.y - q.y)); s = Math.min(s, 900) + rand(0, 200); if (s > bs) { bs = s; best = q; } }
+          h.roam = { x: best.x, y: best.y, spot: 1 }; h.roamT = rand(5, 9);
+        }
+        tx = h.roam.x; ty = h.roam.y;
+      }
       const sd = steerDir(g, h, { x: clamp(tx, 40, A.width - 40), y: clamp(ty, 40, A.height - 40), spot: 1 }); vx = sd.x * 0.75; vy = sd.y * 0.75;
     }
     if (sprint && h.stam > 0.08) { h.stam = Math.max(0, (h.stam || 1) - dt * 0.32); h.sprint = true; } else { h.stam = Math.min(1, (h.stam === undefined ? 1 : h.stam) + dt * 0.22); h.sprint = false; }

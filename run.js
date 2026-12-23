@@ -44,7 +44,7 @@ const Run = {
     const p = g.p, s = this.s;
     s.carry = {
       mods: g.mods, level: g.level, xp: g.xp, inv: g.inv, evo: g.evo, special: g.special, spLvl: g.spLvl, sk: g.sk,
-      blaster: p.blaster, sockLvl: p.sockLvl, caneLvl: p.caneLvl, antidote: p.antidote, armor: p.armor, items: (p.items || []).slice(), bonusSocks: p.bonusSocks || 0,
+      blaster: p.blaster, prevBl: p.prevBl, ammo: p.ammo, sockLvl: p.sockLvl, caneLvl: p.caneLvl, antidote: p.antidote, armor: p.armor, items: (p.items || []).slice(), bonusSocks: p.bonusSocks || 0,
       rerolls: g.rerolls, skips: g.skips, banishes: g.banishes, banished: g.banished, picks: g.picks, darts: p.darts, balls: p.balls, gotBalls: g.gotBalls,
       squad: g.humans.filter((h) => !h.dead && h.state === 'active' && h.name && !h.vip).map((h) => h.name),
     };
@@ -55,10 +55,11 @@ const Run = {
     g.level = c.level; g.xp = c.xp; if (c.inv) g.inv = c.inv; if (c.evo) g.evo = c.evo; g.sk = c.sk;
     if (c.special) { g.special = c.special; g.spLvl = c.spLvl || 1; }
     p.blaster = c.blaster; p.ammo = magOf(g, CONFIG.blasters[p.blaster]); p.sockLvl = c.sockLvl; p.caneLvl = c.caneLvl;
+    p.prevBl = c.prevBl; if (CONFIG.blasters[p.blaster].oneMag) p.ammo = Math.min(p.ammo, c.ammo);      // the MOAB comes along with what is left in it
     p.antidote = c.antidote; p.armor = c.armor || p.armor; p.items = c.items.slice(); p.bonusSocks = c.bonusSocks;
     p.socks = sockCarry(g);
     ['rerolls', 'skips', 'banishes', 'banished', 'picks'].forEach((k) => { if (c[k] !== undefined) g[k] = c[k]; });
-    if (g.ammoLim && c.darts !== undefined) { p.darts = c.darts; p.balls = c.balls || 0; g.gotBalls = c.gotBalls; p.ammo = 0; loadFromPool(g, magOf(g, CONFIG.blasters[p.blaster])); }
+    if (g.ammoLim && c.darts !== undefined) { p.darts = c.darts; p.balls = c.balls || 0; g.gotBalls = c.gotBalls; p.ammo = 0; loadFromPool(g, CONFIG.blasters[p.blaster].oneMag ? c.ammo : magOf(g, CONFIG.blasters[p.blaster])); }
     // surviving squad-mates keep their names; the rest are fresh faces (reinforcements)
     c.squad.forEach((n, i) => { if (g.humans[i]) g.humans[i].wantName = n; });
     this.applyStageStart(g);

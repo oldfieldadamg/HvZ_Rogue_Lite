@@ -7,6 +7,15 @@ function drawWeatherGround(ctx, g, vis, t) {
   if (W.now === 'snow') { ctx.fillStyle = 'rgba(236,243,250,0.5)'; ctx.fillRect(0, 0, CONFIG.arena.width, CONFIG.arena.height); }
   for (const c of W.chars) if (vis(c.x, c.y, c.r * 2)) { const gr = ctx.createRadialGradient(c.x, c.y, 4, c.x, c.y, c.r); gr.addColorStop(0, 'rgba(12,9,8,.85)'); gr.addColorStop(0.55, 'rgba(24,17,12,.6)'); gr.addColorStop(1, 'rgba(30,20,12,0)'); ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(c.x, c.y, c.r, 0, 6.3); ctx.fill(); ctx.strokeStyle = 'rgba(8,6,5,.6)'; ctx.lineWidth = 3; for (let i = 0; i < 7; i++) { const a = c.a + i * 0.9; ctx.beginPath(); ctx.moveTo(c.x + Math.cos(a) * c.r * 0.4, c.y + Math.sin(a) * c.r * 0.4); ctx.lineTo(c.x + Math.cos(a + 0.12) * c.r * 1.15, c.y + Math.sin(a + 0.12) * c.r * 1.15); ctx.stroke(); } }
   ctx.fillStyle = '#7cc8ee'; for (const s of W.sweat) if (vis(s.x, s.y, 5)) { ctx.globalAlpha = Math.min(0.75, s.t / 3); ctx.beginPath(); ctx.ellipse(s.x, s.y, s.r * 1.4, s.r, 0, 0, 6.3); ctx.fill(); } ctx.globalAlpha = 1;
+  for (const c of W.pets || []) if (vis(c.x, c.y, 40)) drawCritter(ctx, c, t);
+}
+function drawCritter(ctx, c, t) {                                           // V21: seen from above, nose to the right
+  const box = (x, y, w, h, col) => { ctx.fillStyle = col; ctx.fillRect(x, y, w, h); };
+  ctx.save(); ctx.translate(Math.round(c.x), Math.round(c.y - (c.hop > 0 ? Math.sin(c.hop / 0.35 * 3.14) * 12 : 0))); ctx.rotate(c.a);
+  if (c.kind === 'frog') { box(-5, -4, 9, 8, '#4f9a3a'); box(c.hop > 0 ? -11 : -7, -7, 6, 3, '#3a7a2a'); box(c.hop > 0 ? -11 : -7, 4, 6, 3, '#3a7a2a'); box(3, -4, 3, 3, '#e8f0a0'); box(3, 1, 3, 3, '#e8f0a0'); }
+  else if (c.kind === 'gator') { const w = Math.sin(t * 3) * 3; box(-34, -2 + w, 16, 5, '#3c5a2e'); box(-20, -8, 26, 16, '#4a6d38'); for (let i = 0; i < 4; i++) box(-17 + i * 6, -2, 3, 4, '#33502a'); for (const x of [-16, 0]) for (const y of [-12, 8]) box(x, y, 6, 4, '#3c5a2e'); const o = c.snap > 0 ? 4 : 0; box(6, -6 - o, 20, 6, '#4a6d38'); box(6, o, 20, 6, '#4a6d38'); if (o) box(6, -5, 17, 10, '#c86a6a'); box(6, -7 - o, 4, 3, '#ffe066'); box(6, 4 + o, 4, 3, '#ffe066'); }
+  else { const l = Math.sin(t * 26) * 3; box(-8, -4, 14, 8, '#2c2622'); box(-7 + l, -6, 3, 3, '#2c2622'); box(-7 - l, 3, 3, 3, '#2c2622'); box(3 - l, -6, 3, 3, '#2c2622'); box(3 + l, 3, 3, 3, '#2c2622'); box(5, -4, 7, 8, '#3a322c'); box(11, -1, 3, 3, '#0c0a09'); box(-12, -1 + l * 0.5, 5, 2, '#2c2622'); box(4, -5, 2, 10, '#d23b3b'); }
+  ctx.restore();
 }
 function drawWeatherAir(ctx, g, vis, t) {                                  // drawn after the night, so warnings and bolts are bright
   const W = g.wx; if (!W) return;

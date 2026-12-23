@@ -9,7 +9,7 @@ CONFIG.weather = {
   rainJam: 2.5,                                      // x the blaster's normal jam chance
   windDrift: 0.2,                                    // a dart ends up as much as this share of its flight off target
   heatStamina: 0.8, sweatEvery: 0.35, sweatSec: 6,
-  tornado: { every: 45, sec: 8, count: 2, speed: 130, r: 85, carrySec: 3, safeSec: 3, max: 12 },
+  tornado: { every: 45, sec: 8, count: 2, speed: 130, r: 85, carrySec: 3, safeSec: 3, max: 12, dogChance: 0.35 },
   lightning: { every: 30, warnSec: 3, r: 150, stunSec: 3, near: 650 },
   switchSec: 60,                                     // New England
   names: { none: 'CLEAR SKIES', rain: 'RAIN', wind: 'WIND', heat: 'HEAT WAVE', fog: 'FOG', snow: 'SNOW', kansas: 'KANSAS', florida: 'FLORIDA', newengland: 'NEW ENGLAND' },
@@ -75,6 +75,7 @@ const Weather = {
     if (W.now === 'florida' && (W.litT -= dt) <= 0) { W.litT = C.lightning.every; this.aimBolt(g); }
     for (const s of W.strikes) if ((s.t -= dt) <= 0) this.strike(g, s); W.strikes = W.strikes.filter((s) => s.t > 0);
     for (const b of W.bolts) b.t -= dt; W.bolts = W.bolts.filter((b) => b.t > 0);
+    Critters.update(g, dt);
   },
 
   // ---- tornadoes: pick people and zombies up, move them, drop them; nobody can be hit on the ride or for 3 s after it
@@ -112,6 +113,7 @@ const Weather = {
         e.lx = e.x; e.ly = e.y; e.wxSafe = g.t + 0.3; if (e === p) p.invuln = Math.max(p.invuln, 0.3); return true;
       });
     }
+    for (const q of W.tor) if (q.t <= 0 && Math.random() < T.dogChance) Critters.dog(g, q.x, q.y);
     W.tor = W.tor.filter((q) => q.t > 0);
   },
 
@@ -131,3 +133,37 @@ const Weather = {
   },
 };
 function staminaMax(g) { return CONFIG.player.stamina.max * (g.mods.stamina || 1) * (g.wx && g.wx.now === 'heat' ? CONFIG.weather.heatStamina : 1); }
+
+// V21: harmless wildlife. Frogs in the Mud Bowl, frogs and gators in Florida weather, and now and then a tornado sets
+// down a small dog that barks and runs off.   g.wx.pets = [{ kind, x, y, a, t, hop, snap }]
+const Critters = {
+  add(g, kind, x, y) { const L = g.wx.pets = g.wx.pets || []; if (L.length >= 16) return null; const c = { kind, x, y, a: rand(0, 6.283), t: rand(0.3, 3), hop: 0, snap: 0, life: 8, say: 0 }; L.push(c); return c; },
+  spread(g, kind, n) { const A = CONFIG.arena; for (let i = 0; i < n; i++) { const q = freeSpot(g, rand(120, A.width - 120), rand(120, A.height - 120), 0, 120, 14); this.add(g, kind, q.x, q.y); } },
+  dog(g, x, y) { const c = this.add(g, 'dog', x, y); if (!c) return; c.t = 1.4; c.a = Math.atan2(y - g.p.y, x - g.p.x); say(g, x, y - 20, 'Arf! Arf!', '#ffe6c0'); },
+  update(g, dt) {
+    const W = g.wx, p = g.p;
+    if (W.petsFor !== W.now) {                        // the weather changed (or the stage just began)
+      W.petsFor = W.now; W.pets = (W.pets || []).filter((c) => c.kind === 'dog');
+      const mud = g.stage && g.stage.id === 'lake' && typeof Theme !== 'undefined' && !Theme.xmas;
+      if (W.now === 'florida') { this.spread(g, 'frog', 6); this.spread(g, 'gator', 3); } else if (mud && Math.random() < 0.7) this.spread(g, 'frog', 4 + Math.floor(Math.random() * 6));
+    }
+    if (!W.pets.length) return;
+    for (const c of W.pets) {
+      const dx = c.x - p.x, dy = c.y - p.y, d = Math.hypot(dx, dy); c.t -= dt; c.snap = Math.max(0, c.snap - dt); c.say -= dt;
+      let v = 0;
+      if (c.kind === 'frog') {
+        if (c.hop > 0) { c.hop -= dt; v = 130; }
+        else if (c.t <= 0 || (d < 70 && c.t < 2.6)) { c.hop = 0.35; c.t = d < 70 ? 0.5 : rand(1.2, 4); c.a = d < 90 ? Math.atan2(dy, dx) + rand(-0.5, 0.5) : rand(0, 6.283); if (d < 420 && c.say <= 0 && Math.random() < 0.25) { c.say = 6; say(g, c.x, c.y - 14, 'ribbit', '#a8e08a'); } }
+      } else if (c.kind === 'gator') {
+        if (c.t <= 0) { c.t = rand(2, 6); c.walk = Math.random() < 0.6; c.a += rand(-1, 1); }
+        if (c.walk) v = 26;
+        if (d < 75 && c.say <= 0) { c.say = 4; c.snap = 0.7; c.a = Math.atan2(-dy, -dx); say(g, c.x, c.y - 18, 'SNAP!', '#a8e08a'); }      // all show, no bite
+        if (c.snap > 0) v = 0;
+      } else {                                        // the dog: barks, then it is off
+        c.life -= dt; if (c.t <= 0) { v = 210; if (c.say <= 0) { c.say = 1.6; say(g, c.x, c.y - 18, 'Arf!', '#ffe6c0'); } }
+      }
+      if (v) { const nx = c.x + Math.cos(c.a) * v * dt, ny = c.y + Math.sin(c.a) * v * dt; if (blockedAt(g, nx + Math.cos(c.a) * 12, ny + Math.sin(c.a) * 12)) c.a += 1.9; else { c.x = nx; c.y = ny; } }
+    }
+    W.pets = W.pets.filter((c) => c.kind !== 'dog' || c.life > 0);
+  },
+};

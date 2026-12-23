@@ -44,6 +44,8 @@ const ICONS = {
     '....w.....', '..w.w.w...', '...www....', 'wwwwbwwww.', '...www....', '..w.w.w...', '....w.....', '..........', '..........', '..........'] },
   miracle: { pal: { y: '#fff3a0', w: '#ffffff', o: '#ffd166' }, rows: [
     '....w.....', '.o..w..o..', '..o.w.o...', '...yyy....', 'wwwywyww..', '...yyy....', '..o.w.o...', '.o..w..o..', '....w.....', '..........'] },
+  rum: { pal: { g: '#2f6b3a', d: '#1d4526', k: '#6b4423', w: '#f2ead8', b: '#1c1c22', o: '#ffd166' }, rows: [
+    '....kk....', '....gg....', '....gg....', '...gggd...', '..ggggdd..', '..wwwwww..', '..wbwbww..', '..wwwwww..', '..gggodd..', '..gggddd..'] },
   chest: { pal: { r: '#c8102e', y: '#ffd166', k: '#6b0a1a', w: '#ffffff' }, rows: [
     '...y..y...', '....yy....', 'rrrryyrrrr', 'rrrryyrrrr', 'kkkkyykkkk', 'rrrryyrrrr', 'rrrywwyrrr', 'rrrryyrrrr', 'rrrryyrrrr', 'kkkkkkkkkk'] },
 };
@@ -97,6 +99,7 @@ function drawVsGround(ctx, g, vis, t) {
     shadow(ctx, c.x, c.y + 10, 16);
     drawIcon(ctx, 'chest', c.x, c.y - 4 + Math.sin(c.bob) * 3, 34);
   }
+  if (g.rum && vis(g.rum.x, g.rum.y, 60)) { const R = g.rum; if (!R.held) shadow(ctx, R.x, R.y + 10, 10); drawIcon(ctx, 'rum', R.x, R.y - (R.held ? 46 : 6) + Math.sin(R.bob) * 3, 28); }
   for (const s of g.sentries) if (vis(s.x, s.y, 30)) {   // nutcracker
     if (CONFIG.vs.weapons.sentry.follow) { drawScout(ctx, s); continue; }
     shadow(ctx, s.x, s.y + 6, 9);
@@ -123,15 +126,6 @@ function drawZombieExtra(ctx, z, t) {
     ctx.strokeStyle = '#e6d6a8'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(z.x, z.y - z.r - 12, 7, -1.57, -1.57 + 6.283 * k); ctx.stroke();
   }
   if (ty === 'sapper' && z.state === 'active') { ctx.fillStyle = '#8a8a8a'; ctx.fillRect(z.x + 6, z.y - 10, 3, 14); ctx.fillStyle = '#c0c0c0'; ctx.fillRect(z.x + 3, z.y - 12, 9, 4); }   // crowbar
-  if (ty === 'jack' && z.state === 'active') {
-    ctx.fillStyle = '#7a2a2a'; ctx.fillRect(z.x - 10, z.y - z.r * 2.15, 20, 5);   // bandana-hat
-    if (z.flags) z.flags.forEach((c, i) => {            // booty flags on his belt
-      const fx = z.x - 12 + i * 8, fy = z.y - 2, wv = Math.sin(t * 6 + i) * 2;
-      ctx.fillStyle = '#3a2a12'; ctx.fillRect(fx, fy - 2, 1.5, 12);
-      ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(fx + 1.5, fy - 2); ctx.lineTo(fx + 8 + wv, fy + 1); ctx.lineTo(fx + 1.5, fy + 4); ctx.fill();
-    });
-    if (z.stun > 0 && z.flags && z.flags.length) { ctx.fillStyle = '#ffd166'; ctx.font = 'bold 11px system-ui, Arial'; ctx.textAlign = 'center'; ctx.fillText('GRAB A FLAG!', z.x, z.y + z.r + 14); }
-  }
   if (z.swipeT > 0) {                                    // tank's after-stun swipe
     ctx.globalAlpha = 0.7; ctx.strokeStyle = '#ff3b3b'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(z.x, z.y, z.r + 16, (z.face || 0) - 1.1, (z.face || 0) + 1.1); ctx.stroke(); ctx.globalAlpha = 1;
   }
@@ -148,7 +142,7 @@ function drawZombieExtra(ctx, z, t) {
 }
 function vsLights(hole, glow, g, vis, t) {
   for (const l of g.lamps) if (vis(l.x, l.y, 140)) hole(l.x, l.y - 30, 140, 0.9);
-  for (const c of g.chests) hole(c.x, c.y, 120, 0.95);
+  for (const c of g.chests) hole(c.x, c.y, 120, 0.95); if (g.rum) hole(g.rum.x, g.rum.y, 110, 0.9);
   for (const z of g.zombies) if (z.elite && vis(z.x, z.y, 80)) hole(z.x, z.y, 80, 0.8);
   if (glow) {
     for (const l of g.lamps) if (vis(l.x, l.y, 60)) glow('#ffe9a0', l.x, l.y - 38, 50, 0.35 + 0.1 * Math.sin(l.flick * 9));
@@ -188,6 +182,7 @@ function drawInventory(ctx, g, x, y) {
 // arrows to off-screen chests (and the elite carrying one)
 function drawChestArrows(ctx, g) {
   const targets = g.chests.map((c) => [c.x, c.y, '#ffd166']);
+  if (g.rum) { if (!g.rum.held) targets.push([g.rum.x, g.rum.y, '#7bf0a0', 'rum']); else for (const z of g.zombies) if (z.type === 'jack' && z.state === 'active') targets.push([z.x, z.y, '#7bf0a0', 'rum']); }   // V21
   for (const z of g.zombies) if (z.elite) targets.push([z.x, z.y, '#ffb36b']);
   if (g.krampus && g.krampus.act === 'carry') targets.push([g.krampus.x, g.krampus.y, '#ff3b3b', 'sock']);   // V17: chase him down
   for (const [x, y, col, icon] of targets) {

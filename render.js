@@ -624,20 +624,21 @@ function drawZombie(ctx, z, t) {
       ctx.beginPath(); ctx.arc(z.x, z.y, def.ringR, 0, 6.3); ctx.stroke(); ctx.setLineDash([]);
     }
     if (!out) {
-      const a = z.swing, L = z.r + def.reach;
-      ctx.lineCap = 'round'; ctx.lineWidth = 6; ctx.strokeStyle = '#7a4b1a';
-      ctx.beginPath(); ctx.moveTo(z.x - Math.cos(a) * 8, z.y - Math.sin(a) * 8); ctx.lineTo(z.x + Math.cos(a) * L, z.y + Math.sin(a) * L); ctx.stroke();
-      disc(ctx, z.x + Math.cos(a) * L, z.y + Math.sin(a) * L, 6, '#ff7a00', '#7a2d00'); ctx.lineCap = 'butt';
+      // V21: marches with the staff upright like a drum major, spins with it held out while booming; a skull on top
+      const a = z.swing, L = z.r + def.staff, boom = z.state === 'planted', hx = z.x + Math.cos(z.face) * 4 + 11, pump = Math.sin(t * 7) * 3;
+      const x1 = boom ? z.x - Math.cos(a) * 8 : hx, y1 = boom ? z.y - Math.sin(a) * 8 : z.y + 12 + pump, x2 = boom ? z.x + Math.cos(a) * L : hx, y2 = boom ? z.y + Math.sin(a) * L : z.y - 40 + pump;
+      ctx.lineCap = 'round'; ctx.lineWidth = 5; ctx.strokeStyle = '#7a4b1a'; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); ctx.lineCap = 'butt';
+      disc(ctx, x2, y2, 7, '#efe9d6', '#5a5140'); ctx.fillStyle = '#efe9d6'; ctx.fillRect(x2 - 4, y2 + 4, 8, 5); ctx.fillStyle = '#1a1512'; ctx.fillRect(x2 - 4, y2 - 2, 3, 4); ctx.fillRect(x2 + 1, y2 - 2, 3, 4);
     }
   }
-  if (CONFIG.visual.sprites) Sprites.zombie(ctx, z, z.type, z.face, { out, flash: z.flash > 0, band: z.team });
+  if (CONFIG.visual.sprites) Sprites.zombie(ctx, z, z.type, z.face, { out, bare: z.stun > 0, flash: z.flash > 0, band: z.type === 'tank' ? null : z.team });
   else {
   disc(ctx, z.x, z.y, z.r, z.flash > 0 ? '#fff' : (out ? '#8aa386' : def.color), '#244a22');
   shade(ctx, z.x, z.y, z.r);
   const e = z.r * 0.32;
   disc(ctx, z.x - e, z.y - z.r * 0.1, z.r * 0.17, '#1a1a1a'); disc(ctx, z.x + e, z.y - z.r * 0.1, z.r * 0.17, '#1a1a1a');
   if (z.type === 'tank') { ctx.fillStyle = CONFIG.theme.red; ctx.fillRect(z.x - z.r, z.y + z.r * 0.4, z.r * 2, z.r * 0.28); }
-  if (!out) bandana(ctx, z);                       // orange bandana = still in play
+  if (!out && !(z.stun > 0)) bandana(ctx, z);                       // orange bandana = still in play
   }
   if (z.shield) {
     const arc = def.shieldArc;

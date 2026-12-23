@@ -30,7 +30,14 @@ const Dev = {
       add('tod:day', 'Day', F.day === true ? onCol : '#8a7a1a'); add('tod:night', 'Night', F.day === false ? onCol : '#2a3a6a'); add('wxauto', 'Weather + time: random again', F.kind || F.day !== null ? '#3a4656' : onCol);
       add('tornado', 'Tornadoes now', '#6b5a3a'); add('bolt', 'Lightning now', '#8a7a1a');
     };
-    if (this.tab === 'new') {                          // everything V20 and V19 added, in one place
+    if (this.tab === 'new') {                          // everything V21, V20 and V19 added, in one place
+      const T21 = (id, label) => add('spawn:' + id, label, '#6b4a9a');
+      add('lineup', 'MODEL LINE-UP (everybody, frozen)', onCol); add('freeze', 'Freeze: ' + (this.speed < 0.01 ? 'ON' : 'off'), this.speed < 0.01 ? onCol : '#3a4656');
+      add('rum', 'Jack + his rum near me', '#6b4a9a'); T21('tank', 'Tank (orange vest)'); T21('fast', 'Fast zombie (new run)'); T21('boomer', 'Boomer (skull staff)');
+      add('ninja', 'Sock Ninja, 3 socks', '#6b4a9a');
+      CONFIG.blasters.forEach((b, i) => { if (['proton', 'moab'].includes(b.id)) add('gun:' + i, 'Blaster: ' + b.name + ' (touch FIRE)', g && g.p.blaster === i ? onCol : '#34506e'); });
+      add('pet:frog', 'Frogs', '#6b4a9a'); add('pet:gator', 'Gator', '#6b4a9a'); add('pet:dog', 'Dog', '#6b4a9a');
+      add('zwipe', 'ZTDM: one team wiped out' + (g && g.zdtm ? '' : ' (in a match)'), '#6b4a9a');
       sky();
       add('theme', 'Christmas mode: ' + (Theme.xmas ? 'ON' : 'OFF'), Theme.xmas ? onCol : '#8a5a1a');
       add('3d', '3D graphics: ' + (UI.on3d ? 'ON' : 'off'), UI.on3d ? onCol : '#3a4656');
@@ -38,7 +45,7 @@ const Dev = {
       add('p:scavenger', 'Scavenger +1' + lvl('p', 'scavenger')); add('litter', 'Drop 40 darts around me');
       add('lipo', 'LIPO FIRE now', '#a8481a');
       add('zantanow', 'Boss: ' + CONFIG.zanta.name); add('krampus', CONFIG.words.krampusName + ' (takes a squad-mate)');
-      add('zboomer', 'ZTDM: Boomer now' + (g && g.zdtm ? '' : ' (starts a match)')); add('spawn:boomer', 'Zombie: boomer');
+      add('zboomer', 'ZTDM: Boomer now' + (g && g.zdtm ? '' : ' (starts a match)'));
       CONFIG.blasters.forEach((b, i) => { if (['meowser', 'seagull'].includes(b.id)) add('gun:' + i, 'Blaster: ' + b.name, g && g.p.blaster === i ? onCol : '#34506e'); });
       add('balls', 'Dodge balls now'); add('sock1', 'Throw a sock'); add('bug', 'Report a bug');
       add('sandbox', 'SANDBOX: empty map', onCol);
@@ -137,6 +144,8 @@ const Dev = {
     if (k === 'stage') { this.jump(+a, H); return; }
     if (k === 'zgo') { this.open = false; H.startZdtm(+a); return; }
     if (k === 'sandbox') { this.open = false; this.sandbox(H); return; }
+    if (k === 'lineup') { this.open = false; this.lineup(H); return; }
+    if (k === 'freeze') { this.speed = this.speed < 0.01 ? 1 : 0.0001; return; }
     if (k === 'god') { DEBUG.god = !DEBUG.god; return; }
     if (k === 'slow') { this.speed = this.speed === 0.3 ? 1 : 0.3; return; }
     if (k === 'fast') { this.speed = this.speed === 3 ? 1 : 3; return; }
@@ -175,6 +184,10 @@ const Dev = {
     else if (k === 'zend' && g.zdtm) { const M = g.zdtm; M.over = true; M.winner = M.wins.red > M.wins.blue ? 'red' : M.wins.blue > M.wins.red ? 'blue' : 'draw'; g.zr.phase = 'post'; g.zr.t = 0; }
     else if ((k === 'tornado' || k === 'bolt') && g.wx) { this.open = false; if (k === 'tornado') Weather.twister(g); else Weather.aimBolt(g); }
     else if (k === 'zboomer' && g.zdtm) this.boomer(g);
+    else if (k === 'rum') { this.open = false; g.jackDone = false; const z = spawnZombie(g, 260, 340, 'jack'), q = freeSpot(g, P.x, P.y, 110, 180, 16); z.debug = true; g.rum = { x: q.x, y: q.y, held: false, bob: 0 }; }
+    else if (k === 'pet' && g.wx) for (let i = 0; i < (a === 'frog' ? 4 : 1); i++) { const q = freeSpot(g, P.x, P.y, 90, 200, 14); if (a === 'dog') Critters.dog(g, q.x, q.y); else Critters.add(g, a, q.x, q.y); }
+    else if (k === 'ninja' && g.phase === 1) { g.run.char = 'ninja'; P.socks = 3; banner(g, 'SOCK NINJA', '#ffd166', 2); }
+    else if (k === 'zwipe' && g.zdtm && g.zr.phase === 'live') { this.open = false; const foe = otherTeam(g.zdtm.team); for (const h of g.humans) if (h.team === foe && !h.dead && h.state === 'active') h.state = 'tagged'; }
     else if (k === 'lipo' && g.phase === 1) { if (!CONFIG.lipo.guns.includes(CONFIG.blasters[P.blaster].id)) { P.blaster = CONFIG.blasters.findIndex((b) => b.id === 'stryfe'); P.ammo = magOf(g, CONFIG.blasters[P.blaster]); } P.reloadT = 0; lipoFire(g); this.open = false; }
     else if (k === 'litter') for (let i = 0; i < 40; i++) { const an = Math.random() * 6.28, d = 60 + Math.random() * 220, x = P.x + Math.cos(an) * d, y = P.y + Math.sin(an) * d; if (!blockedAt(g, x, y)) g.darts.push({ x, y, a: an, ball: !!CONFIG.blasters[P.blaster].ball, color: CONFIG.blasters[P.blaster].color, vx: 0, vy: 0, spin: 0 }); }
     else if (k === 'balls') { this.open = false; for (let i = 0; i < 8; i++) { const an = i / 8 * 6.283, x = P.x + Math.cos(an) * 300, y = P.y + Math.sin(an) * 300, v = CONFIG.zombies.types.spitter.spit.ballSpeed; g.balls.push({ x, y, vx: -Math.cos(an) * v, vy: -Math.sin(an) * v, life: 2.2, spin: 0 }); } }
@@ -207,6 +220,7 @@ const Dev = {
 
   boomer(g) {
     if (g.zr.phase !== 'live') { this.wantBoomer = true; banner(g, 'Boomer comes when the round starts', '#ffd166', 2); return; }
+    for (const o of g.zombies) if (o.type === 'boomer') o.dead = true;
     const z = zdSpecial(g, 'boomer'), q = freeSpot(g, g.p.x, g.p.y, 280, 420, z.r); z.x = q.x; z.y = q.y; z.zchk = true; z.hunter = true; this.wantBoomer = false; banner(g, 'BOOMER!', '#ff4d4d', 2);
   },
   // once a frame while a game is on screen
@@ -221,6 +235,16 @@ const Dev = {
     DEBUG.god = true; this.tab = 'spawn';
     H.begin(g);
     banner(g, 'SANDBOX - open DEV > SPAWN to add units (god mode on)', '#7bf0a0', 4);
+  },
+
+  // V21: every character once, side by side, standing still
+  lineup(H) {
+    this.sandbox(H); const g = H.game ? H.game() : window.__hvz.game, A = CONFIG.arena, X = g.p.x = A.width / 2, Y = g.p.y = A.height / 2, put = (o, x, y) => { o.x = X + x; o.y = Y + y; o.face = Math.PI / 2; return o; };
+    g.obstacles = []; g.p.dx = 0; g.p.dy = 1; g.p.aim = Math.PI / 2;
+    Object.keys(CONFIG.zombies.types).forEach((t, i) => { const z = put(spawnZombie(g, 100, 300, t), -400 + i * 80, -110); z.debug = true; });
+    CONFIG.meta.characters.concat([0, 1, 2, 3]).forEach((c, i) => { const h = makeHuman(g, 100, 300); if (c.id) h.char = c.id; else { h.char = undefined; h.look = i; } g.humans.push(put(h, -400 + i * 80, 110)); });
+    ['zena', 'mod', 'gingerbread', 'oz', 'krampus', 'bfz', 'mallsanta'].forEach((id, i) => { if (CONFIG.bosses[id]) { const b = spawnBoss(g, id, {}); if (b) put(b, -420 + i * 140, -260); } });
+    this.speed = 0.0001;
   },
 
   // Start a run straight at stage n (the chosen objective and boss, if any)

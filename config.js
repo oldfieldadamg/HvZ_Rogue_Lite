@@ -60,9 +60,9 @@ const CONFIG = {
     { id: 'outlaw', jam: 0.02,  name: 'Dart Zone Outlaw', damage: 1.5, cooldown: 0.38, mag: 5,   reload: 1.0, count: 1, spread: 0,    jitter: 0.02, speed: 560, range: 420, pierce: 0, color: '#fb8500' },
     { id: 'stryfe', jam: 0.012,  name: 'Stryfe',           damage: 1.5, cooldown: 0.25, mag: 14,  reload: 1.5, count: 1, spread: 0,    jitter: 0.05, speed: 580, range: 450, pierce: 0, color: '#ff6b35' },
     { id: 'fdl3', jam: 0.006,    name: 'FDL-3',            damage: 2,   cooldown: 0.16, mag: 22,  reload: 2.0, count: 1, spread: 0,    jitter: 0.06, speed: 620, range: 480, pierce: 1, color: '#e63946' },
-    { id: 'proton', jam: 0.0008, loud: true,   name: 'Proton Pack',      damage: 2.5, cooldown: 0.10, mag: 500, reload: 5.5, count: 2, spread: 0.10, jitter: 0.05, speed: 660, range: 560, pierce: 3, color: '#ffe600', ball: true },  // yellow Rival balls
-    // MOAB (Mother Of All Blasters): 1000-round minigun, 50 darts per second. Offered from level 'minLevel'.
-    { id: 'moab', jam: 0.0003, loud: true,     name: 'MOAB',             damage: 1.5, cooldown: 0.02, mag: 1000, reload: 8.0, count: 1, spread: 0, jitter: 0.12, speed: 700, range: 520, pierce: 1, color: '#d62828', minLevel: 10 },
+    { id: 'proton', jam: 0.0008, loud: true,   name: 'Proton Pack',      damage: 2.5, cooldown: 0.10, mag: 500, reload: 5.5, count: 2, spread: 0.10, jitter: 0.05, speed: 660, range: 560, pierce: 3, color: '#ffe600', ball: true, manual: true },  // yellow Rival balls
+    // MOAB (Mother Of All Blasters): ONE magazine of 500, 50 darts per second, then back to the blaster before it (oneMag). manual: fires only while you hold FIRE. Offered from level 'minLevel'.
+    { id: 'moab', jam: 0.0003, loud: true,     name: 'MOAB',             damage: 1.5, cooldown: 0.02, mag: 500, reload: 8.0, count: 1, spread: 0, jitter: 0.12, speed: 700, range: 520, pierce: 1, color: '#d62828', minLevel: 10, manual: true, oneMag: true },
     // ZTDM classes only (never offered as upgrades). Same reload, same 22-round mag.
     // OFD Meowser: small Mauser-shaped flywheel pistol - fast, sprays, short range.
     { id: 'meowser', zdtm: true, jam: 0.008, name: 'OFD Meowser',     damage: 1.5, cooldown: 0.17, mag: 22, reload: 2.2, count: 1, spread: 0, jitter: 0.13, speed: 560, range: 330, pierce: 0, color: '#ff7a1a' },
@@ -148,12 +148,12 @@ const CONFIG = {
                  spit: { range: 520, minRange: 150, cooldownSec: 4.5, ballSpeed: 330, stunSec: 5 },
                  announce: 'SPITTERS lob dodgeballs! A hit stuns you until a human touches you.' },
       // Boomer: one hit and it plants for 'plantSec'. Tagged-out zombies run to it, circle it, and respawn instantly.
-      boomer: { hp: 1, speed: 72,  radius: 15, xp: 4, color: '#d9a21b', fromSec: 300, weight: 0.8, max: 3, reach: 42,
+      boomer: { hp: 1, speed: 72,  radius: 15, xp: 4, color: '#d9a21b', fromSec: 300, weight: 0.8, max: 3, staff: 42, keepOff: 95, slingSec: 0.45, slingMult: 3.2,
                 plants: true, plantSec: 15, restSec: 30, circleSec: 1.0, range: 900, ringR: 75,
                 announce: 'BOOMER! Stop it or it will respawn the horde around it.' },
       // Tank: cannot be eliminated, only stunned (3s). When a stun wears off it ALWAYS gets one step and a swipe.
       tank:   { hp: 1, speed: 55,  radius: 20, xp: 0, color: '#3d7a37', fromSec: 420, weight: 0.6, max: 3,
-                immortal: true, stunSec: 3, stunImmuneSec: 0.35, swipeSec: 0.35, swipeReach: 24, lungeMult: 3.2, shout: 'TANK!', shoutEvery: 1,
+                immortal: true, stunSec: 3, stunImmuneSec: 0.35, swipeSec: 0.35, swipeReach: 24, lungeMult: 3.2, shout: 'TANK!',
                 announce: 'TANKS! They cannot be eliminated - only stunned. Keep moving.' },
       // Sapper: can't be stunned and can't tag. Walks to a piece of cover, tears it down, then is done.
       sapper: { hp: 1, speed: 78, radius: 12, xp: 2, color: '#9a8a4a', fromSec: 240, weight: 0.5, max: 2, sapper: true, sapSec: 2.2,
@@ -161,10 +161,10 @@ const CONFIG = {
       // The Demon: can't be stunned. Its tag POSSESSES a squad-mate, who turns on the other humans.
       demon:  { hp: 1, speed: 86, radius: 13, xp: 5, color: '#a33a3a', fromSec: 300, weight: 0.35, max: 1, demon: true, possessSec: 10,
                 announce: 'THE DEMON! Keep your squad away from it.' },
-      // Jack Sparrow: a tank that stumbles about asking where the rum went. Stun him, then grab his 4 flags.
+      // Jack Sparrow: a tank that stumbles about asking where the rum went. Bring him the bottle of rum: chest, Brains, and he leaves.
       jack:   { hp: 1, speed: 50, radius: 18, xp: 0, color: '#7fa86a', fromSec: 450, weight: 0.5, max: 1, immortal: true, stunSec: 3.5, stunImmuneSec: 1,
-                swipeSec: 0.4, swipeReach: 18, jack: true, flags: ['#e63946', '#ffd166', '#3b9bff', '#7bdc7b'], bootyBrains: 50,
-                announce: 'JACK SPARROW! Stun him and steal all 4 flags for booty.' },
+                swipeSec: 0.4, swipeReach: 18, jack: true, rumBrains: 100, rumReach: 46,
+                announce: 'JACK SPARROW! Find his rum and bring it to him.' },
     },
   },
 
@@ -298,7 +298,7 @@ const CONFIG = {
     characters: [
       { id: 'survivor', name: 'Survivor', cost: 0, desc: 'Plain old human with a plain old blaster.',
         mods: {}, special: { id: 'secondwind', name: 'Second Wind', cd: 12, shout: '*PFFFRRRT*', desc: 'A mighty fart: full stamina, and nearby zombies are stunned, gag and walk away.' } },
-      { id: 'ninja', name: 'Sock Ninja', cost: 250, desc: 'Socks only - no blasters. Throws his 10 socks by himself. Go pick them back up!',
+      { id: 'ninja', name: 'Sock Ninja', cost: 250, desc: 'Socks only - no blasters. 10 socks, and he throws when you press SOCK. Go pick them back up!',
         ninja: true, mods: { speed: 1.1 }, start: { sock: 1 }, special: { id: 'sockstorm', name: 'Sock Storm', cd: 14, shout: 'SOCK STORM!', desc: 'Throw a ring of 8 stunning socks around you (they vanish - your 10 are safe).' } },
       { id: 'sniper', name: 'Sniper', cost: 400, desc: 'Hits hard from far away, but fires slowly.',
         mods: { dmg: 1.4, range: 1.5, fire: 0.75 }, special: { id: 'snipe', name: 'Overwatch Shot', cd: 10, shout: 'OVERWATCH!', desc: 'A piercing beam that hits everything in a long line.' } },
@@ -366,7 +366,7 @@ const CONFIG = {
       { id: 'rapid',    name: 'Rapid Fire',   desc: 'Double fire rate for 10 seconds.', noNinja: true },
       { id: 'socks',    name: 'Sock Bundle',  passive: true, desc: '+2 socks on top of your normal ones, until thrown.' },
       { id: 'magnet',   name: 'Dart Magnet',  desc: 'Pulls in every dart on the map.', noNinja: true },
-      { id: 'riot',     name: 'Riot Armor',   passive: true, desc: 'Blocks one hit from a special: Tank swipe, Boomer, Noodle.' },
+      { id: 'riot',     name: 'Riot Armor',   passive: true, desc: 'Blocks one hit from a special: Tank swipe, Noodle.' },
       { id: 'reroll',   name: 'Reroll Token', passive: true, desc: '+1 reroll on the level-up screen.' },
       { id: 'martyr',   name: 'Martyr',       passive: true, desc: 'The tag that would turn you: yell MARTYR! and rampage for 15s, untaggable, tagging zombies by touch. Then you turn.' },
     ],
@@ -479,7 +479,7 @@ const CONFIG = {
     noodle:  { title: 'NOODLE ZOMBIE', lines: ['Swings a pool noodle: it can tag you from farther away.', 'Keep a little extra distance.'] },
     shield:  { title: 'SHIELD ZOMBIE', lines: ['Darts bounce off the shield in front.', 'It turns slowly: flank it and shoot it from the side or back.', 'A sock grenade busts the shield.'] },
     spitter: { title: 'SPITTER', lines: ['Stops at range and lobs a dodgeball at you.', 'A hit STUNS you for 5 seconds - unless an ally runs over and touches you.', 'Strafe sideways to dodge.'] },
-    boomer:  { title: 'BOOMER', lines: ['Tagging it out makes it PLANT for 15 seconds (orange ring).', 'While planted, every tagged-out zombie runs to it and respawns right away.', 'Lead the fight away from the ring until the timer runs out.'] },
+    boomer:  { title: 'BOOMER', lines: ['It cannot tag you. Shoot it and it stops, spins and goes BOOM for 15 seconds (orange ring).', 'Every tagged-out zombie nearby runs to it, swings half a lap around it and is back in at once.', 'Lead the fight away from the ring until the timer runs out.'] },
     elite:   { title: 'ELITE ZOMBIE', lines: ['A huge, tough zombie with a health bar.', 'Take it down and it drops a TREASURE CHEST.', 'Chests level up your gear - and evolve maxed weapons.'] },
     conga:   { title: 'CONGA LINE', lines: ['A long line of dancing zombies marches straight across the map.', 'They do not turn - step out of the way, or mow them down for XP.'] },
     zena:    { title: 'JOHN ZENA', lines: ["\"YOU CAN'T SEE ME!\" - he turns invisible for a few seconds (darts pass right through).", 'Then he winds up and CHARGES in a straight line. Sidestep!', 'Make him charge into a tree or wall and he knocks himself silly.'] },
@@ -487,10 +487,10 @@ const CONFIG = {
     krampus: { title: 'KRAMPUZ', lines: ['He is here for one of your squad-mates, and NOTHING stops him.', 'Darts pass right through. He grabs someone and carries them off to join the horde.', 'Get out of his way - he will flatten you if you stand in his path.', 'Chase him down and hit him with a SOCK BOMB while he carries someone: he drops his sack!'] },
     sapper:  { title: 'SAPPER', lines: ['Darts do not stop it, and it cannot tag you.', 'It walks to a piece of cover - a tree, a wall, YOUR barricade - and tears it down.', 'Then it is done and walks off. Plan for the cover to disappear.'] },
     demon:   { title: 'THE DEMON', lines: ['Darts do not stop it. If it tags a squad-mate, they are POSSESSED (purple).', 'The possessed hunts another human. If they tag someone, they are free.', 'You can mercy-shoot a possessed human (manual fire). After 10 seconds the Demon takes them anyway.'] },
-    jack:    { title: 'JACK SPARROW', lines: ['A tank who stumbles around asking why the rum is gone.', 'He wears 4 colored flags. Stun him with darts, then touch him to steal a flag.', 'Grab all 4 without getting tagged for BOOTY: a treasure chest and bonus Brains.'] },
+    jack:    { title: 'JACK SPARROW', lines: ['A tank who stumbles around asking why the rum is gone.', 'When he shows up, a bottle of RUM lies somewhere on the map. The arrow points to it.', 'Bring it to him: he drops a treasure chest and 100 Brains, and he leaves. Darts only stun him.'] },
     tank:    { title: 'TANK', lines: ['Cannot be eliminated - darts only STUN it for 3 seconds.', 'When the stun wears off it ALWAYS gets one step and a swipe - back off first.', 'Other zombies hide behind it as a dart shield. Keep moving!'] },
     special: { title: 'SPECIAL MOVES', lines: ['A gold star gift just appeared (gold star on the minimap).', 'Grab it to unlock your special move. Later stars level it up or swap it for another one.'] },
-    ammo:    { title: 'HARDCORE: LIMITED DARTS', lines: ['You start with 50 darts. Every shot is a dart you have to pick back up.', 'Walk over your spent darts (they glint) to grab them. Gift boxes can hold dart resupplies.', 'MOAB uses darts too (carry up to 500). The Proton Pack has its own 200 balls.'] },
+    ammo:    { title: 'HARDCORE: LIMITED DARTS', lines: ['You start with 50 darts. Every shot is a dart you have to pick back up.', 'Walk over your spent darts (they glint) to grab them. Gift boxes can hold dart resupplies.', 'The MOAB uses darts too (carry up to 500). The Proton Pack has its own 200 balls.'] },
     zanta:   { title: 'ZANTA', lines: ['The boss: zombie Santa with 400 HP.', 'His tag ALWAYS turns you, even with Antidote or Body Armor.', 'Sock grenades stun him. Take him down for bonus Brains!'] },
     gingerbread: { title: 'GINGERBREAD MAN', lines: ['Not much health - but take him down and he CRUMBLES into 3 fast minis.', 'Each mini splits once more. Keep the darts coming until every crumb is gone.'] },
     mod:     { title: 'THE MOD', lines: ['A referee who is NOT on your side.', '"RULE CHECK!" - a whistle, then every human in his sight freezes for 2 seconds. Get behind cover when he winds up!', 'He also calls "That\'s a tag!" on squad-mates near him.'] },
@@ -531,7 +531,7 @@ const CONFIG = {
   // V19: a battery catches fire now and then (campaign, after the first stage). It costs you a normal reload and the
   // explosion does nothing - for now.
   lipo: {
-    guns: ['stryfe', 'fdl3', 'proton', 'moab'], chance: 0.3, atSec: [35, 160],      // chance per stage, and when
+    guns: ['stryfe', 'fdl3', 'proton'], chance: 0.3, atSec: [35, 160],      // chance per stage, and when
     throwSec: 0.9, burnSec: 0.9, range: 190,
     shout: ['SPICY PILLOW OUT!', 'LIPO FIRE!'],
     human: ['Lipo noob', 'I forgot my lipo bag', 'This is why I run springers', 'Who charged that one?!', 'NOT ON THE GRASS!'],
@@ -558,7 +558,7 @@ const CONFIG = {
     joinUrl: 'oldfieldadamg.github.io/HvZ_Rogue_Lite',           // e.g. 'yourname.github.io/hvz' (blank = this page's address)
   },
 
-  version: 'V20',
+  version: 'V21',
 
   leaderboard: {
     stats: 1,               // also send anonymous run stats (no name) to <remoteUrl>/runs, for balancing: see ?stats

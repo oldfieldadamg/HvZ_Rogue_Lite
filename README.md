@@ -10,11 +10,12 @@ A Christmas-themed survivors rogue-lite (Vampire Survivors style) based on Human
 
 ## Versions
 
-Current version: **V20**. In the game, returning players get a **WHAT'S NEW** popup the first time they open a new
-version; the **V20 - WHAT'S NEW** button (top right of the title screen) shows it again, with every older version below.
+Current version: **V21**. In the game, returning players get a **WHAT'S NEW** popup the first time they open a new
+version; the **V21 - WHAT'S NEW** button (top right of the title screen) shows it again, with every older version below.
 
 | Version | Date | Highlights | Details |
 |---|---|---|---|
+| **V21** | 2026-12-22 | New 3D models for every character, bandana rules, Jack's rum, Boomer slingshot, one-magazine MOAB, manual Proton Pack and MOAB, frogs, gators and a dog, ZTDM fix | [V21](#v21-new-models) |
 | **V20** | 2026-12-22 | Weather (rain, wind, heat wave, fog, snow, Kansas, Florida, New England) and day/night, in 2D and 3D, with switches in SETTINGS and dev menu buttons |
 | **V19** | 2026-12-22 | Normal mode beside Christmas mode, SETTINGS on the title screen, dev menu in every version, bug reports, Terra-Scout, Scavenger, lipo fire, CampuZ Zecurity and The Dean, ZTDM Boomer and group-finding AI, Meowser and Seagull from photos, 3D textures and throw arcs | [V19](#v19-normal-mode-settings-and-bug-reports) |
 | V18 | 2026-12-22 | Blasters redrawn from photos (Jolt, Outlaw, Stryfe, FDL-3), three.js 3D version of the whole game behind `?3d`, ZTDM phone score fix, no snow indoors | [V18](#v18-real-blasters-and-a-3d-version) |
@@ -74,8 +75,8 @@ python -m http.server 8000     # then open http://localhost:8000
 - Other weapons: Sock Grenade (lobbed AoE + stun), Candy Cane (spinning melee) - both level up
 - Present drops (random): speed boost, rapid fire, shield, antidote, body armor, cloak
 - **Cloak** (blue glow stick): zombies and Zanta ignore you and *all auto-fire stops* until you fire manually, which reveals you.
-- Blasters (magazine, then reload): Jolt 1 shot / 1s -> Outlaw 5 / 1s -> Stryfe 14 / 1.5s -> FDL-3 22 / 2s -> Proton Pack 500 (yellow Rival balls) / 3s -> **MOAB** (1000-round minigun, 50 darts/s, 5s reload, offered from level 10). Stryfe/FDL-3/Proton/MOAB reload times were my picks: change them in `config.js` (`mag`, `reload`) or in the pause > Settings menu. The ammo panel at the bottom of the screen shows the magazine and animates the reload.
-- Proton Pack and MOAB are manual: they never auto-fire. Aim with the mouse and hold click (or Space); on touch, the FIRE button shoots the way you are facing.
+- Blasters (magazine, then reload): Jolt 1 shot / 1s -> Outlaw 5 / 1s -> Stryfe 14 / 1.5s -> FDL-3 22 / 2s -> Proton Pack 500 (yellow Rival balls) / 3s -> **MOAB** (minigun, 50 darts/s, one magazine of 500 and no reload: when it is empty your previous blaster comes back; offered from level 10). Stryfe/FDL-3/Proton/MOAB reload times were my picks: change them in `config.js` (`mag`, `reload`) or in the pause > Settings menu. The ammo panel at the bottom of the screen shows the magazine and animates the reload.
+- Proton Pack and MOAB are manual: they never auto-fire. Aim with the mouse and hold click (or Space); on touch, hold FIRE: it aims at the nearest zombie in range, or straight ahead if there is none.
 - Blasters jam now and then ("Dart jam!" / "Aww jam it!"): 3s to clear, then it has to reload. Chance per blaster is `jam` in `config.js`; `player.jamScale` scales it (0 = off).
 - When a human is tagged they become a zombie and must find a safe respawn first: break line of sight from every human, or reach the **Zombie Base** (marked circle near the arena centre). Until then they cannot tag.
 - Late game (from 5:00, `zombies.tactics`): zombies shelter behind tanks as dart shields, and every ~28s a column of zombies lines up (orange dotted telegraph) then rushes together. When the last human turns the horde chants "All of Us, All of Us!".
@@ -196,7 +197,7 @@ Push to GitHub, then Settings -> Pages -> "Deploy from a branch" -> `main` / roo
   (faster recharge, harder hit) or swap it for another character's move.
 - **Everyone carries 3 socks**, in every mode. A thrown sock lands where it went off; walk near it and it
   flies back to you (pickup range, like XP gems). Hardcore darts are pulled in the same way.
-- **Reloading**: R (or the RELOAD touch button) reloads any blaster except the Jolt. Proton Pack 5.5s, MOAB 8s.
+- **Reloading**: R (or the RELOAD touch button) reloads any blaster except the Jolt. Proton Pack 5.5s; the MOAB cannot be reloaded.
 - Zombie speed bursts are milder (x1.15) and only from 8:00.
 - A squad-mate never gets the name you typed in.
 - From the club's special infected list:
@@ -230,6 +231,16 @@ Push to GitHub, then Settings -> Pages -> "Deploy from a branch" -> `main` / roo
 - **Run stats**: every finished run sends anonymous numbers (no name) to the database's `runs` list:
   stage, mode, character, survival time, what turned you, level-up picks, special, phone or not, FPS.
   Open **`stats.html`** to see what is killing people and which picks work. Needs the `runs` rule (EVENT.md).
+
+## V21: new models
+
+- **Models:** made in Blender by `art/chibi.py`, exported by `bash art/export-models.sh` to `world3d-models.js` (do not edit that file by hand). Players and squad-mates are about 1,250 to 2,850 triangles without the blaster, zombies and bosses about 1,150 to 1,850, the golf cart 3,100.
+- **Bandanas:** humans on the arm, zombies on the head, off while stunned or out. The Tank's orange vest always stays on.
+- **Jack:** a bottle of rum appears with him. Carry it to him for a chest and 100 Brains; he does not come back that run.
+- **Boomer:** plants when shot. Zombies circle half a lap and are flung out. He does not tag. One at a time, except on stage 4.
+- **Blasters:** the Proton Pack and MOAB are manual; the MOAB has one magazine of 500.
+- **Animals:** frogs and gators (Florida), frogs (Mud Bowl, sometimes), a dog (some tornadoes). They never hurt anyone.
+- **Speed:** 150 zombies take about 9 ms a frame on the development PC (V20: 6.6 ms). Not measured on a phone.
 
 ## V20: weather and time of day
 
@@ -341,7 +352,7 @@ Push to GitHub, then Settings -> Pages -> "Deploy from a branch" -> `main` / roo
 - The scheduler queues a full second of notes (it was 0.3 s), so slow frames on a phone can't starve it, and it resumes on any tap.
 
 **Blasters**
-- The Proton Pack and MOAB auto-aim like every other blaster. They're still louder: zombies hear them from further away.
+- (V13 to V20; since V21 they are manual.) The Proton Pack and MOAB auto-aim like every other blaster. They're still louder: zombies hear them from further away.
 
 **Wording**
 - The leaderboard's first tab is CAMPAIGN, labelled "V13 Z13 Campaign"; Classic is labelled with the version too.

@@ -162,7 +162,7 @@
     (function next(list) {
       if (!list.length) { UI.load3d = typeof World3D !== 'undefined' ? 'ok' : 'failed'; UI.has3d = UI.on3d && UI.load3d === 'ok'; if (UI.load3d === 'failed') UI.on3d = false; return; }
       const s = document.createElement('script'); s.src = list[0]; s.onload = () => next(list.slice(1)); s.onerror = () => { UI.load3d = 'failed'; UI.on3d = false; }; document.head.appendChild(s);
-    })(['lib/three.min.js', 'world3d-guns.js', 'world3d-env.js', 'world3d.js']);
+    })(['lib/three.min.js', 'world3d-guns.js', 'world3d-env.js', 'world3d-models.js', 'world3d.js']);
   };
   if (params.has('3d') || Options.want3d()) UI.set3d(true);
   let slowT = 0;

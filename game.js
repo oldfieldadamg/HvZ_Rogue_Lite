@@ -368,6 +368,8 @@ function typeOk(g, k) {
   return g.t >= CONFIG.zombies.types[k].fromSec;
 }
 function activeHumans(g) { let n = 0; for (const h of g.humans) if (!h.dead && h.state === 'active') n++; return n; }
+// V21: one Boomer at a time, everywhere, until the kitchen-sink stage (4)
+const boomerCap = (g) => (g.story && g.story.sink ? CONFIG.zombies.types.boomer.max : 1);
 function rollType(g, self) {
   const types = CONFIG.zombies.types, counts = {}, w = {};
   for (const z of g.zombies) if (z !== self && !z.dead) counts[z.type] = (counts[z.type] || 0) + 1;
@@ -376,7 +378,8 @@ function rollType(g, self) {
     const d = types[k];
     const tm = (g.stage && g.stage.typeMult && g.stage.typeMult[k]) || 1;
     if (k === 'demon' && (g.demonDone || activeHumans(g) < 2)) continue;   // the Demon: one possession and gone; never with < 2 humans
-    if (typeOk(g, k) && d.weight > 0 && (d.max == null || (counts[k] || 0) < d.max * Math.max(1, tm))) w[k] = d.weight * tm * (k === 'basic' ? 1 : sink);
+    if (k === 'jack' && g.jackDone) continue;                              // he got his rum and sailed off
+    if (typeOk(g, k) && d.weight > 0 && (d.max == null || (counts[k] || 0) < (d.plants ? boomerCap(g) : d.max * Math.max(1, tm)))) w[k] = d.weight * tm * (k === 'basic' ? 1 : sink);
   }
   if (!Object.keys(w).length) w.basic = 1;
   return pickWeighted(w);
@@ -386,7 +389,7 @@ function rollType(g, self) {
 // objects several times faster; adding fields later (in a different order per zombie) was the big late-game slowdown.
 // New per-zombie field? Add it here too, as undefined.
 function zombieObj(x, y) {
-  return { x, y, wxSafe: 0, wxUp: 0, face: rand(0, 6.28), wa: rand(0, 6.28), wt: rand(0.5, 2), idle: false, ox: 0, oy: 0, type: undefined, r: undefined, hp: undefined, maxHp: undefined, speed: undefined, reach: undefined, shield: undefined, state: undefined, rest: undefined, gone: undefined, stun: undefined, stunImmune: undefined, flash: undefined, caneT: undefined, dead: undefined, plantT: undefined, outT: undefined, swing: undefined, boomT: undefined, wiggle: undefined, spitCd: undefined, wind: undefined, lurk: undefined, tucked: undefined, burstT: undefined, swipeT: undefined, sapO: undefined, sapT: undefined, noTag: undefined, flags: undefined, escN: undefined, pers: undefined, last: undefined, brainT: undefined, lcd: undefined, px: undefined, py: undefined, pside: undefined, mode: undefined, modeT: undefined, target: undefined, lurkCd: undefined, escort: undefined, escIdx: undefined, slot: undefined, gagT: undefined, hidden: undefined, seenT: undefined, boomer: undefined, circleT: undefined, orbA: undefined, bcd: undefined, lw: undefined, lgx: undefined, lgy: undefined, lt: undefined, ls: undefined, col: undefined, side: undefined, shoutT: undefined, tauntAt: undefined, stag: undefined, flagAt: undefined, debug: undefined, name: undefined, turned: undefined, tauntT: undefined, frozen: undefined, slowT: undefined, zchk: undefined, team: undefined, hunter: undefined, elite: undefined, conga: undefined, route: undefined, ct: undefined, cs: undefined, ci: undefined, t0: undefined, bobbing: undefined, lx: undefined, ly: undefined, wp: undefined, lx0: undefined, ly0: undefined, fa: undefined, moving: undefined };
+  return { x, y, wxSafe: 0, wxUp: 0, face: rand(0, 6.28), wa: rand(0, 6.28), wt: rand(0.5, 2), idle: false, ox: 0, oy: 0, type: undefined, r: undefined, hp: undefined, maxHp: undefined, speed: undefined, reach: undefined, shield: undefined, state: undefined, rest: undefined, gone: undefined, stun: undefined, stunImmune: undefined, flash: undefined, caneT: undefined, dead: undefined, plantT: undefined, outT: undefined, swing: undefined, boomT: undefined, wiggle: undefined, spitCd: undefined, wind: undefined, lurk: undefined, tucked: undefined, burstT: undefined, swipeT: undefined, sapO: undefined, sapT: undefined, noTag: undefined, slingT: 0, sk: Math.floor(rand(0, 3)), lx: undefined, ly: undefined, wp: 0, moving: 0, fa: undefined, escN: undefined, pers: undefined, last: undefined, brainT: undefined, lcd: undefined, px: undefined, py: undefined, pside: undefined, mode: undefined, modeT: undefined, target: undefined, lurkCd: undefined, escort: undefined, escIdx: undefined, slot: undefined, gagT: undefined, hidden: undefined, seenT: undefined, boomer: undefined, circleT: undefined, orbA: undefined, bcd: undefined, lw: undefined, lgx: undefined, lgy: undefined, lt: undefined, ls: undefined, col: undefined, side: undefined, shoutT: undefined, tauntAt: undefined, stag: undefined, flagAt: undefined, debug: undefined, name: undefined, turned: undefined, tauntT: undefined, frozen: undefined, slowT: undefined, zchk: undefined, team: undefined, hunter: undefined, elite: undefined, conga: undefined, route: undefined, ct: undefined, cs: undefined, ci: undefined, t0: undefined, bobbing: undefined, lx: undefined, ly: undefined, wp: undefined, lx0: undefined, ly0: undefined, fa: undefined, moving: undefined };
 }
 function initZombie(z, type) {
   const def = CONFIG.zombies.types[type];
@@ -395,7 +398,7 @@ function initZombie(z, type) {
   z.wxSafe = 0; z.wxUp = 0; z.rest = false; z.gone = false; z.stun = 0; z.stunImmune = 0; z.flash = 0; z.caneT = 0; z.dead = false; z.plantT = 0; z.outT = 0;
   z.swing = rand(0, 6.28); z.boomT = rand(1, 3); z.wiggle = rand(0, 6.28); z.spitCd = rand(1.5, 3.5); z.wind = 0;
   z.lurk = null; z.tucked = false; z.burstT = 0; z.swipeT = 0; z.sapO = null; z.sapT = 0;
-  z.noTag = !!def.sapper; z.flags = def.flags ? def.flags.slice() : null;
+  z.noTag = !!(def.sapper || def.plants); z.slingT = 0;
 }
 
 function spawnZombie(g, minD, maxD, type) {
@@ -480,6 +483,20 @@ function nearestHumanDist(g, e) {
   let d = Infinity;
   for (const h of g.humans) if (!h.dead && h.state === 'active') d = Math.min(d, Math.hypot(h.x - e.x, h.y - e.y));
   return d;
+}
+// V21: zombies come back in by the same rule as you do: out of sight AND ten body lengths from every human
+function backInOk(g, z) {
+  const D = CONFIG.player.respawnBodies * z.r * 2, p = g.p;
+  let near = null, nd = D * D;
+  const look = (e) => { const d = (e.x - z.x) ** 2 + (e.y - z.y) ** 2; if (d < nd) { nd = d; near = e; } };
+  if (g.phase === 1) look(p);
+  for (const h of g.humans) if (!h.dead && h.state === 'active') look(h);
+  if (near) {                                        // too close: keep walking away from them
+    const a = Math.atan2(z.y - near.y, z.x - near.x), x = z.ox + Math.cos(a) * 0.5, y = z.oy + Math.sin(a) * 0.5, l = Math.hypot(x, y) || 1;
+    if (!blockedAt(g, z.x + x / l * (z.r + 20), z.y + y / l * (z.r + 20))) { z.ox = x / l; z.oy = y / l; }
+    return false;
+  }
+  return !seenByHumans(g, z);
 }
 function seenByHumans(g, z) {
   const R2 = CONFIG.zombies.sightRange ** 2;
@@ -575,7 +592,7 @@ function plantBoomer(g, z, byPlayer) {
   }
   z.state = 'planted'; z.plantT = CONFIG.zombies.types.boomer.plantSec; z.stun = 0;
   reward(g, z, byPlayer);
-  say(g, z.x, z.y - 34, 'BOOMER PLANTED!', '#ff9a3c');
+  z.boomT = 1.2; sfx(g, 'boom'); say(g, z.x, z.y - 34, 'BOOM!', '#ff9a3c');
 }
 
 function damageEnemy(g, e, dmg, byPlayer) {
@@ -660,7 +677,7 @@ function updateZombies(g, dt) {
     const def = Z.types[z.type];
 
     if (z.state === 'planted') {                      // boomer: stays put swinging its staff
-      z.plantT -= dt; z.swing += dt * 7; z.boomT -= dt;
+      z.plantT -= dt; z.swing += dt * 7; z.face = z.swing; z.boomT -= dt;   // (V21: the whole body spins)
       if (z.boomT <= 0) { z.boomT = rand(1.5, 2.5); say(g, z.x, z.y - 36, 'BOOM!', '#ff9a3c'); }
       if (z.plantT <= 0) { goOut(g, z); z.outT = bdef.restSec || 30; z.rest = true; say(g, z.x, z.y - 36, '*tired boomer noises*', '#ff9a3c'); }   // done booming: wanders off, gone for 30 s
       continue;
@@ -668,10 +685,10 @@ function updateZombies(g, dt) {
     if (z.state === 'circling') {                     // respawning around a boomer
       const b = z.boomer;
       if (!b || b.dead || b.state !== 'planted') { z.state = 'out'; z.outT = 0.5; z.ox = Math.cos(z.orbA); z.oy = Math.sin(z.orbA); continue; }
-      z.orbA += dt * 3.5; z.circleT -= dt;
+      const w = Math.PI / bdef.circleSec; z.orbA += dt * w; z.circleT -= dt;   // V21: half a lap, like a spacecraft round a planet
       const tx = b.x + Math.cos(z.orbA) * bdef.ringR, ty = b.y + Math.sin(z.orbA) * bdef.ringR, k = Math.min(1, dt * 8);
       z.x += (tx - z.x) * k; z.y += (ty - z.y) * k; z.face = z.orbA + 1.57;
-      if (z.circleT <= 0) { becomeActive(g, z); say(g, z.x, z.y - 20, 'Respawned!', '#ffb36b'); }
+      if (z.circleT <= 0) { const a = z.orbA + 1.57; becomeActive(g, z); z.face = a; z.ox = Math.cos(a); z.oy = Math.sin(a); z.slingT = bdef.slingSec; say(g, z.x, z.y - 20, 'Back in!', '#ffb36b'); }
       continue;
     }
     if (z.state === 'out') {                          // bandana off, walking away (or hurrying to a boomer)
@@ -686,9 +703,9 @@ function updateZombies(g, dt) {
         if (d < bdef.ringR + 25) { z.state = 'circling'; z.boomer = b; z.circleT = bdef.circleSec; z.orbA = Math.atan2(z.y - b.y, z.x - b.x); continue; }
         vx = dx / d * sp * 1.6; vy = dy / d * sp * 1.6;
       } else {
-        if (z.outT <= 0) {                           // ready to respawn, but only once no human can see us
+        if (z.outT <= 0) {                           // ready to respawn, but only out of sight and far enough away
           z.seenT = (z.seenT || 0) - dt;
-          if (z.seenT <= 0) { z.seenT = 0.2; z.hidden = !seenByHumans(g, z); }
+          if (z.seenT <= 0) { z.seenT = 0.2; z.hidden = backInOk(g, z); }
           if (z.hidden) { becomeActive(g, z); continue; }
         }
         // turn away from obstacles / arena edges instead of pushing into them
@@ -708,13 +725,13 @@ function updateZombies(g, dt) {
     if (z.conga) { if (z.stun > 0) z.stun -= dt; else updateConga(g, z, dt); continue; }
     if (z.stun > 0) {
       z.stun -= dt;
-      if (z.stun <= 0 && def.immortal) { z.stunImmune = def.stunImmuneSec; if (def.swipeSec) z.swipeT = def.swipeSec; }   // a tank ALWAYS gets one step and a swipe
+      if (z.stun <= 0 && def.immortal) { z.stunImmune = def.stunImmuneSec; if (def.swipeSec) z.swipeT = def.swipeSec;
+        if (def.shout && (z.x - p.x) ** 2 + (z.y - p.y) ** 2 < 900 * 900) say(g, z.x, z.y - z.r - 14, def.shout, '#ff5a5a'); }   // a tank ALWAYS gets one step and a swipe
       continue;
     }
     if (z.stunImmune > 0) z.stunImmune -= dt;
-    if (def.shout && (z.shoutT = (z.shoutT || rand(0, 1)) - dt) <= 0) {   // tanks: "TANK!" every second
-      z.shoutT = def.shoutEvery || 1;
-      if ((z.x - p.x) ** 2 + (z.y - p.y) ** 2 < 900 * 900) say(g, z.x, z.y - z.r - 14, def.shout, '#ff5a5a');
+    if (z.slingT > 0) {                                // flung out of the Boomer's orbit
+      z.slingT -= dt; z.x += z.ox * z.speed * bdef.slingMult * dt; z.y += z.oy * z.speed * bdef.slingMult * dt; continue;
     }
     if (z.gagT > 0) {                                  // the Survivor's fart: gagging, walking away
       z.gagT -= dt; const a = Math.atan2(z.y - p.y, z.x - p.x) + Math.sin(z.wiggle * 0.3) * 0.3;
@@ -727,10 +744,6 @@ function updateZombies(g, dt) {
       if (pr) { const a = Math.atan2(pr.y - z.y, pr.x - z.x); z.face = a; z.x += Math.cos(a) * z.speed * (def.lungeMult || 1.8) * dt; z.y += Math.sin(a) * z.speed * (def.lungeMult || 1.8) * dt; }
       if (z.swipeT <= 0) z.reach = def.reach || 0;
       continue;
-    }
-    if (def.plants) {
-      z.swing += dt * 6; z.boomT -= dt;
-      if (z.boomT <= 0) { z.boomT = rand(2.5, 4.5); if ((z.x - p.x) ** 2 + (z.y - p.y) ** 2 < 450 * 450) say(g, z.x, z.y - 36, 'BOOM!', '#ff9a3c'); }
     }
     const prey = nearestPrey(g, z.x, z.y, z.hunter ? 1e6 : Z.aggroRange);
     const tx = prey ? prey.x : null, ty = prey ? prey.y : null;
@@ -783,7 +796,7 @@ function updateZombies(g, dt) {
       handled = true; vx = m.vx; vy = m.vy; want = m.want;
     }
     if (handled) { /* movement chosen by tactics / spitter / special above */ }
-    else { const m = zombieBrain(g, z, def, dt, scale); vx = m.vx; vy = m.vy; want = m.want; }
+    else { const m = zombieBrain(g, z, def, dt, scale); vx = m.vx; vy = m.vy; want = m.want; if (def.plants && prey && (prey.x - z.x) ** 2 + (prey.y - z.y) ** 2 < bdef.keepOff ** 2) vx = vy = 0; }   // the Boomer cannot tag: it marches up and waits to be shot
     if (def.shield) { const turn = def.turnRate * dt; z.face += clamp(angDiff(want, z.face), -turn, turn); }
     else z.face = want;
     if (z.slowT > 0) { z.slowT -= dt; vx *= 0.5; vy *= 0.5; }
@@ -939,13 +952,20 @@ function updateWeapons(g, dt, inp) {
     if (p.ammo > 0 && p.reloadT <= 0 && p.jamT <= 0 && !(p.stunT > 0)) { const e = nearestEnemy(g, p.x, p.y, 99999); p.tapping = true; shoot(g, e && !CONFIG.blasters[p.blaster].manual ? e.x : q.x, e && !CONFIG.blasters[p.blaster].manual ? e.y : q.y); p.tapping = false; p.fireT = ft; }
   }
   const cloaked = p.eff.cloak > 0;
+  if (!CONFIG.blasters[p.blaster].oneMag) p.prevBl = p.blaster;
+  else if (p.ammo <= 0) {                            // V21: the MOAB is one magazine, then it is back to the blaster you had
+    p.blaster = p.prevBl === undefined ? p.blaster - 1 : p.prevBl; p.reloadT = 0; p.jamT = 0; p.fireT = 0.3; p.tapQ = null; const old = CONFIG.blasters[p.blaster];
+    p.ammo = 0; if (g.ammoLim) loadFromPool(g, magOf(g, old)); else p.ammo = magOf(g, old);
+    banner(g, 'MOAB EMPTY!  Back to the ' + old.name, '#ffd166', 2); sfx(g, 'reload');
+  }
   const b = CONFIG.blasters[p.blaster];
   if (p.jamT > 0) {                                  // clearing a jam, then the blaster has to reload
     p.jamT -= dt;
-    if (p.jamT <= 0) { p.jamT = 0; p.reloadTotal = Math.max(0.05, b.reload * g.mods.reload * (p.eff.rapid > 0 ? CONFIG.powerups.rapid.mult : 1)); p.reloadT = p.reloadTotal; say(g, p.x, p.y - 34, 'Cleared!', '#9be37b'); }
+    if (p.jamT <= 0 && b.oneMag) { p.jamT = 0; say(g, p.x, p.y - 34, 'Cleared!', '#9be37b'); }
+    else if (p.jamT <= 0) { p.jamT = 0; p.reloadTotal = Math.max(0.05, b.reload * g.mods.reload * (p.eff.rapid > 0 ? CONFIG.powerups.rapid.mult : 1)); p.reloadT = p.reloadTotal; say(g, p.x, p.y - 34, 'Cleared!', '#9be37b'); }
   }
   if (p.reloadT > 0) { p.reloadT -= dt; if (p.reloadT <= 0) { p.reloadT = 0; if (g.ammoLim) loadFromPool(g, magOf(g, b)); else p.ammo = magOf(g, b); } }   // reloading: cannot fire
-  if (inp.reload && b.id !== 'jolt' && p.reloadT <= 0 && p.jamT <= 0 && p.stunT <= 0 && p.ammo < magOf(g, b) && (!g.ammoLim || p[poolOf(b)] > 0)) {
+  if (inp.reload && b.id !== 'jolt' && !b.oneMag && p.reloadT <= 0 && p.jamT <= 0 && p.stunT <= 0 && p.ammo < magOf(g, b) && (!g.ammoLim || p[poolOf(b)] > 0)) {
     p.reloadTotal = Math.max(0.05, b.reload * g.mods.reload * (p.eff.rapid > 0 ? CONFIG.powerups.rapid.mult : 1)); p.reloadT = p.reloadTotal;   // manual reload (R / RELOAD)
     sfx(g, 'reload'); say(g, p.x, p.y - 34, 'Reloading!', '#ffd166');
   }
@@ -972,7 +992,9 @@ function updateWeapons(g, dt, inp) {
     if (inp.firing) {
       let tx, ty;
       if (inp.aim && (b.manual || inp.aimDown)) { tx = inp.aim.x; ty = inp.aim.y; }
-      else if (b.manual) { tx = p.x + p.dx * 100; ty = p.y + p.dy * 100; }
+      else if (b.manual) {                            // no cursor (touch): FIRE shoots at the nearest one in range, else straight ahead
+        const e = nearestEnemy(g, p.x, p.y, b.range * g.mods.range); tx = e ? e.x : p.x + p.dx * 100; ty = e ? e.y : p.y + p.dy * 100;
+      }
       else {
         const e = nearestEnemy(g, p.x, p.y, 99999);
         if (e) { tx = e.x; ty = e.y; } else { tx = p.x + p.dx * 100; ty = p.y + p.dy * 100; }
@@ -1036,11 +1058,12 @@ function updateNinja(g, dt, inp) {
   if (p.stunT > 0) return;
   if (p.eff.cloak > 0) { if (inp.sock && p.socks > 0) { p.eff.cloak = 0; say(g, p.x, p.y - 20, 'Revealed!', '#ff8888'); } else return; }
   p.sockT -= dt;
-  const rate = 0.85 * Math.pow(0.82, sk.throw || 0) * (p.eff.rapid > 0 ? 0.5 : 1);
+  const rate = 0.6 * Math.pow(0.82, sk.throw || 0) * (p.eff.rapid > 0 ? 0.5 : 1);
   const e = nearestEnemy(g, p.x, p.y, S.range * (1 + 0.1 * (sk.radius || 0)));
-  if (p.sockT <= 0 && (p.socks > 0 || p.bonusSocks > 0) && (e || inp.sock || inp.firing)) {
-    throwSock(g, e); p.sockT = rate; p.aim = e ? Math.atan2(e.y - p.y, e.x - p.x) : p.aim; p.aimT = 0.4;
-  } else if (inp.sock && p.socks <= 0 && p.sockT <= 0) { say(g, p.x, p.y - 30, 'Out of socks! Go get them', '#ffd166'); p.sockT = 0.6; }
+  if (inp.sock) p.sockBuf = 0.35; else p.sockBuf = Math.max(0, (p.sockBuf || 0) - dt);   // V21: he throws when you say so (a press just before he is ready still counts)
+  if (p.sockT <= 0 && (p.socks > 0 || p.bonusSocks > 0) && p.sockBuf > 0) {
+    p.sockBuf = 0; throwSock(g, e); p.sockT = rate; p.aim = e ? Math.atan2(e.y - p.y, e.x - p.x) : p.aim; p.aimT = 0.4;
+  } else if (inp.sock && p.socks <= 0 && !(p.bonusSocks > 0) && p.sockT <= 0) { say(g, p.x, p.y - 30, 'Out of socks! Go get them', '#ffd166'); p.sockT = 0.6; }
 }
 
 function updateGrenades(g, dt) {
@@ -1314,7 +1337,7 @@ function pickUpDarts(g, dt) {
 
 // V19 Scavenger: any dart on the ground (yours or not) goes straight into the magazine. While reloading, each one saves some time.
 function scavenge(g) {
-  const S = CONFIG.vs.passives.scavenger, lv = g.inv && g.inv.p.scavenger, p = g.p; if (!lv || isNinja(g) || g.sweep) return;
+  const S = CONFIG.vs.passives.scavenger, lv = g.inv && g.inv.p.scavenger, p = g.p; if (!lv || isNinja(g) || g.sweep || CONFIG.blasters[p.blaster].oneMag) return;
   const b = CONFIG.blasters[p.blaster], mag = magOf(g, b), R = p.r + S.reach + S.reachPerLevel * (lv - 1), R2 = R * R;
   const top = mag + Math.max(lv, Math.round(mag * S.overPerLevel * lv)), pool = poolOf(b), cap = pool === 'balls' ? CONFIG.ammo.maxBalls : CONFIG.ammo.maxDarts;
   let got = 0;
@@ -1469,20 +1492,26 @@ function stunByNoodle(g, h) {
     p.stunT = CONFIG.bosses.bfz.stunHumanSec; p.invuln = 0.3; sfx(g, 'stun'); buzz(g, 120); say(g, p.x, p.y - 30, 'NOODLED! (stunned)', '#ffb36b');
   } else if (!(h.stunT > 0)) { h.stunT = CONFIG.bosses.bfz.stunHumanSec; say(g, h.x, h.y - 22, 'Noodled!', '#ffb36b'); }
 }
-// Jack Sparrow: touch him while he's stunned to steal a flag. All of them = booty.
-function stealFlag(g, z) {
-  if (g.t - (z.flagAt || -9) < 0.6) return;
-  z.flagAt = g.t;
-  const c = z.flags.pop(), def = CONFIG.zombies.types[z.type];
-  g.flagsGot = (g.flagsGot || []).concat([c]); sfx(g, 'coin');
-  confetti(g, z.x, z.y, 14, 160, 0.5, undefined, 0, [c, '#ffffff']);
-  say(g, z.x, z.y - z.r - 16, z.flags.length ? 'Flag! ' + (def.flags.length - z.flags.length) + '/' + def.flags.length : 'ALL FLAGS!', c);
-  if (!z.flags.length) {
-    g.bootyBrains = (g.bootyBrains || 0) + def.bootyBrains;
-    banner(g, "BOOTY! Jack's flags are yours: +" + def.bootyBrains + ' Brains and a chest!', '#ffd166', 3.5); sfx(g, 'chest');
-    if (g.chests) g.chests.push({ x: z.x + 30, y: z.y, bob: 0 });
-    say(g, z.x, z.y - z.r - 36, pick(['Not my flags!', 'This is the day you will always remember...', 'Why is everything always gone?']), '#ffd9a0');
-  }
+// V21: when Jack Sparrow turns up, a bottle of rum lies about somewhere. Bring it to him: he leaves you a chest and
+// 100 Brains, and he is gone for good.   g.rum = { x, y, held, bob }
+function updateRum(g, dt) {
+  const p = g.p; let jack = null;
+  for (const z of g.zombies) if (z.type === 'jack' && !z.dead && z.state === 'active') jack = z;
+  if (!jack || g.jackDone) { g.rum = null; return; }
+  if (!g.rum) { const q = freeSpot(g, p.x, p.y, 420, 950, 16); g.rum = { x: q.x, y: q.y, held: false, bob: 0 }; return; }
+  const R = g.rum; R.bob += dt * 3;
+  if (g.phase !== 1) { R.held = false; return; }
+  if (!R.held) { if ((R.x - p.x) ** 2 + (R.y - p.y) ** 2 < (p.r + 18) ** 2) { R.held = true; banner(g, 'YOU FOUND THE RUM!  Bring it to Jack', '#ffd166', 3); sfx(g, 'coin'); } return; }
+  R.x = p.x; R.y = p.y;                              // (tagged: it stays where you were)
+  if ((jack.x - p.x) ** 2 + (jack.y - p.y) ** 2 < (jack.r + p.r + CONFIG.zombies.types.jack.rumReach) ** 2) giveRum(g, jack);
+}
+function giveRum(g, z) {
+  const def = CONFIG.zombies.types.jack, x = z.x, y = z.y;
+  g.rum = null; g.jackDone = true; g.bootyBrains = (g.bootyBrains || 0) + def.rumBrains;
+  goOut(g, z); z.noTag = true; z.rest = true; z.outT = CONFIG.zombies.types.boomer.restSec || 30;      // wanders off the map
+  if (g.chests) g.chests.push({ x, y, bob: 0 });
+  banner(g, 'JACK HAS HIS RUM!  A chest and +' + def.rumBrains + ' Brains', '#ffd166', 3.5); sfx(g, 'chest'); confetti(g, x, y, 24, 180, 0.7, undefined, 0, ['#ffd166', '#c8813a', '#ffffff']);
+  say(g, x, y - z.r - 30, pick(['The rum! Savvy!', 'Drinks all around!', 'You are without doubt the best human I have ever met']), '#ffd9a0');
 }
 
 // ---- the special-move slot: found as gold star gifts, then levelled up or swapped ----
@@ -1614,7 +1643,6 @@ function updateHumanPlayer(g, dt, inp) {
   // contact with zombies / Zanta
   if (g.phase === 1) {
     for (const z of g.zombies) {
-      if (z.flags && z.stun > 0 && z.flags.length && z.state === 'active' && (z.x - p.x) ** 2 + (z.y - p.y) ** 2 < (z.r + p.r + 8) ** 2) { stealFlag(g, z); continue; }
       if (!canTag(z)) continue;
       if ((z.x - p.x) ** 2 + (z.y - p.y) ** 2 < (z.r + p.r - 2 + z.reach) ** 2) { g.tagBy = z.elite ? 'elite' : z.conga ? 'conga' : z.turned ? 'squad-mate' : z.type; tagPlayer(g, false); if (g.phase !== 1) break; }
     }
@@ -1720,7 +1748,7 @@ function pickChoices(g) {
   if (isNinja(g)) ninjaChoices(g, add);                // the Sock Ninja is never offered a blaster
   else if (nb0 && !nb0.zdtm) {
     const nb = nb0;
-    if (!nb.minLevel || g.level >= nb.minLevel) add('blaster', nb.name, nb.id === 'moab' ? 'The Mother Of All Blasters: ' + nb.mag + ' rounds, ' + Math.round(1 / nb.cooldown) + ' darts a second' : 'Blaster upgrade: ' + nb.mag + ' rounds per magazine');
+    if (!nb.minLevel || g.level >= nb.minLevel) add('blaster', nb.name, nb.id === 'moab' ? 'The Mother Of All Blasters: ONE magazine of ' + nb.mag + ', ' + Math.round(1 / nb.cooldown) + ' darts a second. Then it is back to your ' + CONFIG.blasters[p.blaster].name + '. Hold FIRE' : 'Blaster upgrade: ' + nb.mag + ' rounds per magazine' + (nb.manual ? '. Hold FIRE to shoot' : ''));
   }
   if (p.sockLvl < CONFIG.sock.maxLevel) add('sock', p.sockLvl ? 'Sock Grenade Lv ' + (p.sockLvl + 1) : 'Sock Grenade', p.sockLvl ? 'Bigger blast, more damage, faster' : U.sock.desc);
   if (p.caneLvl < CONFIG.cane.maxLevel) add('cane', p.caneLvl ? CONFIG.words.cane + ' Lv ' + (p.caneLvl + 1) : CONFIG.words.cane, p.caneLvl ? 'Longer reach, more damage' : U.cane.desc);
@@ -1770,7 +1798,7 @@ function chooseUpgrade(g, i) {
   (g.picks = g.picks || []).push(id);
   if (id === 'bcar') p.bcar = (p.bcar || 0) + 1;
   else if (id === 'dtap') p.dtap = true;
-  else if (id === 'ext') { p.ext = (p.ext || 0) + 1; if (!g.ammoLim) p.ammo = magOf(g, CONFIG.blasters[p.blaster]); }
+  else if (id === 'ext') { p.ext = (p.ext || 0) + 1; if (!g.ammoLim && !CONFIG.blasters[p.blaster].oneMag) p.ammo = magOf(g, CONFIG.blasters[p.blaster]); }
   else if (id.startsWith('sp:')) chooseSpecial(g, id);
   else if (typeof vsApply === 'function' && vsApply(g, id)) { /* passive or extra weapon */ }
   else if (id === 'blaster') {                       // new blaster comes loaded
@@ -1780,7 +1808,7 @@ function chooseUpgrade(g, i) {
       if (nb.ball && !g.gotBalls) { g.gotBalls = true; p.balls = CONFIG.ammo.maxBalls; }   // the Proton Pack comes with a full hopper
       loadFromPool(g, magOf(g, nb));
     } else { p.blaster++; p.ammo = magOf(g, CONFIG.blasters[p.blaster]); }
-    p.reloadT = 0; p.jamT = 0;
+    p.reloadT = 0; p.jamT = 0; const mb = CONFIG.blasters[p.blaster]; if (mb.manual) banner(g, mb.name.toUpperCase() + ': hold ' + (typeof Input !== 'undefined' && Input.isTouch ? 'FIRE' : 'CLICK or SPACE') + ' to shoot', '#ffd166', 3);
   }
   else if (id === 'sock') { p.sockLvl++; p.sockT = 0.5; }
   else if (id.startsWith('sk:')) { const k = id.slice(3); g.sk = g.sk || {}; g.sk[k] = (g.sk[k] || 0) + 1; if (k === 'carry') { p.socks += 2; } if (k === 'back') g.sk.back = true; if (k === 'bounce') g.sk.bounce = 1; }
@@ -1846,7 +1874,7 @@ function updateGame(g, dt, inp) {
   if (g.zdtm && typeof zdtmUpdateHumans === 'function') zdtmUpdateHumans(g, dt); else updateHumans(g, dt);
   updateNoises(g, dt);
   if (typeof updateStage === 'function') updateStage(g, dt);
-  updateGrenades(g, dt); updateLipo(g, dt);
+  updateGrenades(g, dt); updateLipo(g, dt); updateRum(g, dt);
   updateBalls(g, dt);
   updateBullets(g, dt);
   if (typeof vsUpdate === 'function') vsUpdate(g, dt);

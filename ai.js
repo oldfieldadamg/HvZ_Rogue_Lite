@@ -215,13 +215,13 @@ function demonBrain(g, z, def, dt, scale) {
 function jackBrain(g, z, def, dt, scale) {
   z.wt -= dt;
   if (z.wt <= 0) {
-    z.wt = rand(0.6, 1.6); const pr = nearestPrey(g, z.x, z.y, 700) || humanGroup(g, z);
+    z.wt = rand(0.45, 1.2); const pr = nearestPrey(g, z.x, z.y, 700) || humanGroup(g, z);
     z.wa = pr && Math.random() < 0.45 ? Math.atan2(pr.y - z.y, pr.x - z.x) + rand(-0.6, 0.6) : rand(0, 6.283);
     z.idle = Math.random() < 0.2;
   }
   if (blockedAt(g, z.x + Math.cos(z.wa) * (z.r + 16), z.y + Math.sin(z.wa) * (z.r + 16))) z.wa += 2.3;
   if (g.t - (z.tauntAt || -9) > 4.5 && (z.x - g.p.x) ** 2 + (z.y - g.p.y) ** 2 < 520 * 520) { z.tauntAt = g.t; say(g, z.x, z.y - z.r - 16, pick(CONFIG.chatter.jack), '#ffd9a0'); }
-  const sway = Math.sin(g.t * 3.1 + z.wiggle * 0.1) * 0.9, a = z.wa + sway, sp = z.idle ? 0 : z.speed * scale * (0.7 + 0.5 * Math.abs(Math.sin(g.t * 1.7)));
+  const sway = Math.sin(g.t * 2.7 + z.wiggle * 0.1) * 0.9 + Math.sin(g.t * 1.1 + z.boomT * 3) * 0.7, a = z.wa + sway, sp = z.idle ? 0 : z.speed * scale * (0.7 + 0.5 * Math.abs(Math.sin(g.t * 1.7)));
   return { vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, want: a };
 }
 // A Demon's tag possesses a squad-mate: they hunt another human until they tag one (then they're free),

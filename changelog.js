@@ -3,6 +3,19 @@
 // returning players see a "WHAT'S NEW" popup once per new version (title screen), and can reopen it any time.
 
 const CHANGELOG = [
+  { v: 'V21', date: '2026-12-22', title: 'New faces', items: [
+    '3D: EVERY CHARACTER IS NEW. Players, squad-mates, zombies and bosses have new models, with hats, glasses, jackets, jerseys and now and then purple camo.',
+    'BANDANAS: humans wear theirs on the arm, zombies on the head. A stunned zombie takes it off until it is back in.',
+    'JACK wants his RUM. When he shows up, a bottle is hidden on the map. Bring it to him: he drops a chest, you get 100 Brains, and he leaves.',
+    'BOOMER marches with a skull staff and only booms when shot. He does not tag, but zombies swing half a lap around him and fly out fast. Look out!',
+    'MOAB: one magazine of 500, no reload. When it is empty you get your old blaster back.',
+    'PROTON PACK and MOAB only shoot when you do: on a phone, hold FIRE and they aim at the nearest zombie.',
+    'SOCK NINJA throws only when you press SOCK.',
+    'Frogs and gators in Florida, frogs in the mud, and sometimes a tornado drops a dog.',
+    'ZTDM: no more players stuck at an invisible wall after one team is wiped out.',
+    'Fixed: zombies in 3D that were nothing but a pair of boots.',
+    'DEV MENU: all of this is on the NEW tab, with a line-up of the new models.',
+  ] },
   { v: 'V20', date: '2026-12-22', title: 'Weather, and the sun comes up', items: [
     'WEATHER in the campaign. Stages 2 and 3: rain (more jams), wind (darts drift: watch the arrow), heat wave (20% less stamina, sweat everywhere), fog, snow, or nothing if you are lucky.',
     'Stage 4 gets serious. KANSAS: wind, and tornadoes every 45 seconds that pick up people and zombies. Nobody can be tagged on the ride, or for 3 seconds after it.',

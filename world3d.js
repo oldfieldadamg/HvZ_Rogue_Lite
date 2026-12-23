@@ -5,7 +5,7 @@
 // Everything that repeats is an instanced pool, so a horde of 150 costs about as many draw calls as one zombie.
 const World3D = (function () {
   const T = window.THREE, C0 = CONFIG;
-  const LOOK = { dayHemi: 3.3, daySun: 3.9, fov: 28, pitch: 0.94, zoom: 1.0, people: 1.28, night: 1 };   // pitch: 0 = level with the ground, 1.57 = straight down
+  const LOOK = { dayHemi: 3.3, daySun: 3.9, fov: 28, pitch: 0.94, zoom: 1.0, people: 1.28, night: 1, model: 1.15 };   // pitch: 0 = level with the ground, 1.57 = straight down
   let R = null, cv = null, scene, cam, moon, lamp, flash, hemi, snow, ENV = null, env = null, GUNS = null, P = {}, bad = false, W = 0, H = 0, shown = false;
   const GH = 28;                                          // how high blasters are held (darts fly at this height)
   const PHONE = (navigator.maxTouchPoints || 0) > 1 && Math.min(screen.width, screen.height) < 900;
@@ -119,7 +119,7 @@ const World3D = (function () {
     const sc = moon.shadow.camera; sc.left = sc.bottom = -820; sc.right = sc.top = 820; sc.near = 100; sc.far = 2300; scene.add(moon, moon.target);
     lamp = new T.PointLight('#ffd6a0', 200, 520, 1); flash = new T.PointLight('#ffb950', 0, 340, 1); scene.add(lamp, flash);
 
-    ENV = World3DEnv(T, { col, hash, paint, at, merge, lam, seeThrough, scene }); GUNS = World3DGuns(T, paint, merge);
+    ENV = World3DEnv(T, { col, hash, paint, at, merge, lam, seeThrough, scene }); GUNS = World3DGuns(T, paint, merge); loadModels();
 
     // falling snow
     const n = 420, pos = new Float32Array(n * 3); for (let i = 0; i < n; i++) { pos[i * 3] = hash(i) * 1600; pos[i * 3 + 1] = hash(i + 0.5) * 600; pos[i * 3 + 2] = hash(i + 0.7) * 1400; }
@@ -127,27 +127,10 @@ const World3D = (function () {
     snow = new T.Points(sg, new T.PointsMaterial({ color: '#ffffff', size: 5, sizeAttenuation: true, transparent: true, opacity: 0.85, map: radial([[0, 'rgba(255,255,255,1)'], [0.5, 'rgba(255,255,255,.7)'], [1, 'rgba(255,255,255,0)']]), depthWrite: false })); snow.frustumCulled = false; scene.add(snow);
 
     // pools
-    const body = lam({}), shiny = new T.MeshBasicMaterial({}), N = 300, S = { cast: true };
-    const cap = (r, l) => new T.CapsuleGeometry(r, l, 3, 8), sph = (r, a, b) => new T.SphereGeometry(r, a || 12, b || 9);
-    P.leg = Pool(at(cap(2.7, 5), 0, -4.6, 0), body, N * 2, S); P.shoe = Pool(at(sph(3, 8, 6).scale(1.25, 0.75, 1), 0.9, -9.4, 0), body, N * 2, S);
-    P.torso = Pool(cap(6.1, 5.5).scale(0.88, 1, 1.05), body, N, S); P.belt = Pool(new T.CylinderGeometry(6.5, 6.5, 2.2, 10).scale(0.9, 1, 1.05), body, N);
-    P.arm = Pool(at(cap(2.2, 6), 0, -4.4, 0), body, N * 2, S); P.hand = Pool(at(sph(2.5, 7, 5), 0, -9.8, 0), body, N * 2);
-    P.band = Pool(at(new T.CylinderGeometry(2.9, 2.9, 2.6, 8), 0, -3.4, 0), body, N);
-    P.head = Pool(sph(8.4, 14, 11).scale(1, 0.96, 1), body, N, S);
-    P.eyes = Pool(merge([at(sph(1.35, 6, 5), 7.7, 0.8, -3), at(sph(1.35, 6, 5), 7.7, 0.8, 3)]), body, N);
-    P.glare = Pool(merge([at(sph(1.7, 6, 5), 7.4, 1, -3.1), at(sph(1.7, 6, 5), 7.4, 1, 3.1)]), shiny, N);
-    P.jaw = Pool(at(new T.BoxGeometry(2, 1.8, 6), 7.2, -3.6, 0), body, N);
-    const cone = new T.ConeGeometry(7.8, 14, 10, 4); at(cone, 0, 7, 0); { const q = cone.attributes.position; for (let i = 0; i < q.count; i++) { const h = q.getY(i) / 14; q.setX(i, q.getX(i) - h * h * 7); q.setY(i, q.getY(i) - h * h * 2.5); } cone.computeVertexNormals(); }
-    P.hat = Pool(cone, body, N, S); P.brim = Pool(new T.TorusGeometry(7.7, 1.9, 6, 12).rotateX(Math.PI / 2), body, N); P.pom = Pool(at(sph(2.5, 7, 5), -7, 11.8, 0), body, N);
-    P.headband = Pool(merge([new T.CylinderGeometry(8.75, 8.75, 3.2, 12), at(new T.BoxGeometry(3, 2, 5).rotateY(0.4), -9.4, -0.6, 0), at(new T.BoxGeometry(4, 1.4, 2.4).rotateZ(0.6), -10.8, -2.4, 1.6)]), body, N);
-    P.mop = Pool(merge([new T.SphereGeometry(8.9, 12, 7, 0, 6.2832, 0, 1.5).rotateZ(0.5), at(new T.SphereGeometry(3.4, 7, 5), 4.4, 6.6, 2.2), at(new T.SphereGeometry(3.2, 7, 5), 4.2, 6.6, -2.6), at(new T.SphereGeometry(3.6, 7, 5), 0, 8, 0)]), body, N, S);      // a head of hair
-    P.hair = Pool(merge([[-1, 0, 0], [2.5, 2.5, 0.3], [2, -3, -0.3], [-4.5, 2, 0.5], [-4, -2.6, -0.4]].map(([x, z, l]) => at(new T.ConeGeometry(2.6, 6, 5).rotateX(l), x, 8.8, z))), body, N);
-    P.dome = Pool(merge([new T.SphereGeometry(9.1, 12, 6, 0, 6.2832, 0, 1.45), at(new T.CylinderGeometry(9.3, 9.6, 1.2, 12).scale(1.18, 1, 1), 1.4, 0.9, 0)]), body, 60, S);
-    P.cap = Pool(merge([new T.SphereGeometry(8.95, 12, 6, 0, 6.2832, 0, 1.5), at(new T.CylinderGeometry(6.6, 6.6, 1, 12, 1, false, 0, Math.PI).scale(1, 1, 1.12), 5.6, 0.6, 0)]), body, 60, S); P.grad = Pool(merge([new T.CylinderGeometry(8.6, 9, 5, 12), at(new T.BoxGeometry(20, 1.4, 20).rotateY(0.785), 0, 3.2, 0)]), body, 8, S);
-    P.horn = Pool(merge([-1, 1].map((q) => at(new T.ConeGeometry(2, 9, 6).rotateX(q * 0.5), 0.5, 10, q * 5.4))), body, 20, S);
-    P.beard = Pool(at(sph(6, 9, 7).scale(0.7, 1.15, 1), 5, -6.5, 0), body, 12);
+    const body = lam({}), shiny = new T.MeshBasicMaterial({}), S = { cast: true };
+    const sph = (r, a, b) => new T.SphereGeometry(r, a || 12, b || 9);
+    P.belt = Pool(new T.CylinderGeometry(6.5, 6.5, 2.2, 10).scale(0.9, 1, 1.05), body, 40);
     P.party = Pool(at(new T.ConeGeometry(4.4, 11, 8), 0, 13, 0), body, 80);
-    P.shield = Pool(new T.CylinderGeometry(14, 14, 24, 10, 1, true, Math.PI / 2 - 0.85, 1.7), lam({ side: T.DoubleSide }), 20, S);
     P.stick = Pool(at(new T.CylinderGeometry(1, 1, 1, 7), 0, 0.5, 0), body, 400, S);
     P.box = Pool(new T.BoxGeometry(1, 1, 1), body, 700, S); P.ball = Pool(sph(1, 10, 8), body, 320, S);
     P.gem = Pool(new T.OctahedronGeometry(1), shiny, 240);
@@ -178,111 +161,136 @@ const World3D = (function () {
     const th = env.th, d = (g.stage.dark || 1) / LOOK.night, w = th.warm || 0, mix = (a, b) => new T.Color(a).lerp(new T.Color(b), Math.min(1, w)); scene.background.set(th.sky); scene.fog.color.set(th.sky);
     hemi.color.copy(mix('#7390e2', '#ffe0ba')); hemi.groundColor.copy(mix('#26305c', '#5a4030')); hemi.intensity = (g.stage.indoor ? 0.95 : 0.72) / d; moon.color.copy(mix('#9db8ff', '#ffe8c8')); moon.intensity = (g.stage.indoor ? 0.85 : 0.95) / d; env.lamp = g.stage.indoor ? 0.75 : 1;
     const day = 1 - wxNight(g); NG = wxNight(g); moodAt = NG;           // V20: daylight
-    if (day > 0) { const to = (o, c) => o.lerp(new T.Color(c), day); to(scene.background, '#9cc4e6'); to(scene.fog.color, '#9cc4e6'); to(hemi.color, '#e6f1ff'); to(hemi.groundColor, '#8b8a72'); to(moon.color, '#fff1d0'); hemi.intensity += (LOOK.dayHemi - hemi.intensity) * day; moon.intensity += (LOOK.daySun - moon.intensity) * day; env.lamp *= 1 - day * 0.9; }
+    LOOK.model = 1.75 - 0.6 * day;                         // people stand out a little more in the dark
+    const sn = Theme.xmas && !g.stage.indoor ? 0.62 : 1;   // white snow needs less daylight than grass
+    if (day > 0) { const to = (o, c) => o.lerp(new T.Color(c), day); to(scene.background, '#9cc4e6'); to(scene.fog.color, '#9cc4e6'); to(hemi.color, '#e6f1ff'); to(hemi.groundColor, '#8b8a72'); to(moon.color, '#fff1d0'); hemi.intensity += (LOOK.dayHemi * sn - hemi.intensity) * day; moon.intensity += (LOOK.daySun * sn - moon.intensity) * day; env.lamp *= 1 - day * 0.9; }
   }
 
   // ---- people ----
   function step(e) {                                      // how far they walked since last frame (same bookkeeping as the sprites)
-    if (e.lx === undefined) { e.lx = e.x; e.ly = e.y; e.wp = 0; e.moving = 0; }
+    if (e.lx === undefined || !(e.wp >= 0)) { e.lx = e.x; e.ly = e.y; e.wp = 0; e.moving = 0; }   // (V21: no walk phase yet = NaN = only the boots were drawn)
     const m = Math.hypot(e.x - e.lx, e.y - e.ly); if (m > 0.25 && m < 40) { e.wp += m * 0.085; e.moving = 6; e.fa = Math.atan2(e.y - e.ly, e.x - e.lx); } else if (e.moving > 0) e.moving--; e.lx = e.x; e.ly = e.y;
     return Math.min(1, (e.moving || 0) / 4);
   }
-  const WHITE = [2.2, 2.2, 2.2], K = (hex, o) => { if (!o.flash) return col(hex); if (o.flash === true) return WHITE; const c = col(hex); return [c[0] + (1 - c[0]) * o.flash, c[1] + (1 - c[1]) * o.flash, c[2] + (1 - c[2]) * o.flash]; };   // bosses are hit all the time: only a light flash
-  const looks = {};
-  function look(kind, id, extra) { const k = kind + id + (extra || ''); return looks[k] || (looks[k] = Sprites.look(kind, id, extra)); }
-  // o: { hat: santa|dome|hood|band|none, arms: aim|zombie|up|idle|cheer, armband, eyes: human|glow, flash, dim, lift, lean, beard, horns, party }
-  function person(x, z, a, size, L, walk, phase, o) {
-    const q = o.dim === undefined ? 1 : o.dim, sw = Math.sin(phase * Math.PI) * 0.75 * walk, hop = Math.abs(Math.cos(phase * Math.PI)) * 1.6 * walk, lean = o.lean || 0;
-    size *= LOOK.people; B.x = x; B.z = z; B.y = (o.lift || 0) + up3; B.k = size; B.c = Math.cos(a); B.s = Math.sin(a);
-    const pants = K(L.p, o), shoe = K(L.o || '#222222', o), shirt = K(L.c, o), slv = K(L.a, o), skin = K(L.s, o);
-    part(P.leg, 0, 11, -3.2, sw, 1, 1, 1, pants, q); part(P.leg, 0, 11, 3.2, -sw, 1, 1, 1, pants, q); part(P.shoe, 0, 11, -3.2, sw, 1, 1, 1, shoe, q); part(P.shoe, 0, 11, 3.2, -sw, 1, 1, 1, shoe, q);
-    B.y += hop * size;
-    part(P.torso, lean * 5, 18.2, 0, -lean, 1, 1, 1, shirt, q); part(P.belt, lean * 2, 12.6, 0, -lean, 1, 1, 1, K(L.u || '#2a2018', o), q);
-    const hx = lean * 14, hy = 32.6 - lean * 3; let tl, tr;
-    if (o.arms === 'aim') { tl = 1.3; tr = 1.42; } else if (o.arms === 'zombie') { const w = Math.sin(phase * 2.2 + size * 9) * 0.22; tl = 1.42 + w; tr = 1.42 - w; } else if (o.arms === 'up') { tl = tr = 2.75; } else if (o.arms === 'cheer') { tl = tr = 2.6 + Math.sin(phase * 6) * 0.3; } else { tl = -sw * 0.9; tr = sw * 0.9; }
-    if (o.wind) { tl += 0.9; tr += 0.9; }
-    part(P.arm, lean * 9, 23.6, -7.2, tl, 1, 1, 1, slv, q); part(P.arm, lean * 9, 23.6, 7.2, tr, 1, 1, 1, slv, q); part(P.hand, lean * 9, 23.6, -7.2, tl, 1, 1, 1, skin, q); part(P.hand, lean * 9, 23.6, 7.2, tr, 1, 1, 1, skin, q);
-    if (o.armband) part(P.band, lean * 9, 23.6, -7.2, tl, 1, 1, 1, K(o.armband, o), q);
-    part(P.head, hx, hy, 0, 0, 1, 1, 1, skin, q);
-    if (o.eyes === 'glow') { part(P.glare, hx, hy, 0, 0, 1, 1, 1, col(L.e), 1); part(P.jaw, hx, hy, 0, 0, 1, 1, 1, col('#2a0c0c'), q); } else part(P.eyes, hx, hy, 0, 0, 1, 1, 1, col(L.e || '#1c1c2e'), 1);
-    if (o.hat === 'santa') { part(P.hat, hx - 0.6, hy + 3.6, 0, 0.12, 1.06, 1, 1.06, K(L.h, o), q); part(P.brim, hx - 0.4, hy + 3.9, 0, 0.12, 1.06, 1, 1.06, K(L.w, o), q); part(P.pom, hx - 0.6, hy + 3.6, 0, 0.12, 1.06, 1, 1.06, K(L.w, o), q); }
-    else if (o.hat === 'cap') { part(P.cap, hx, hy + 1.4, 0, 0.08, 1, 1, 1, K(L.h, o), q); part(P.belt, hx, hy + 2.2, 0, 0, 1.36, 0.9, 1.36, K(L.w, o), q); }
-    else if (o.hat === 'grad') { part(P.grad, hx - 0.5, hy + 6.4, 0, 0.1, 1, 1, 1, K(L.h, o), q); part(P.box, hx + 6, hy + 5.4, 7.6, 0, 1.2, 8, 1.2, col('#ffd166'), 1.2); part(P.mop, hx - 0.6, hy - 1, 0, 0, 1.02, 0.95, 1.02, K(L.q, o), q); }
-    else if (o.hat === 'dome') part(P.dome, hx, hy + 1.6, 0, 0.1, 1, 1, 1, K(L.h, o), q);
-    else if (o.hat === 'hood') { part(P.head, hx - 1, hy + 0.7, 0, 0, 1.1, 1.08, 1.1, K(L.h, o), q); part(P.headband, hx, hy + 3.4, 0, 0, 1.08, 0.7, 1.08, K(L.w, o), q); part(P.eyes, hx + 1.2, hy, 0, 0, 1, 1.1, 1, WHITE, 0.5); }
-    else if (o.hat === 'hair' && o.eyes !== 'glow') part(P.mop, hx - 0.4, hy + 0.4, 0, 0, 1, 1, 1, K(L.q || '#2a2018', o), q);
-    else if (o.hat === 'band' || o.hat === 'hair') { part(P.hair, hx, hy, 0, 0, 1, 1, 1, K(o.eyes === 'glow' ? L.s : L.q || '#2a2018', o), o.eyes === 'glow' ? q * 0.8 : q); if (o.hat === 'band') part(P.headband, hx, hy + 3.6, 0, 0, 1, 1, 1, K(L.b || '#ff8a00', o), 1.15 * q); }
-    if (o.beard) part(P.beard, hx, hy, 0, 0, 1, 1, 1, K('#ffffff', o), q);
-    if (o.horns) part(P.horn, hx, hy, 0, 0, 1.2, 1.2, 1.2, col(o.horns), q);
-    if (o.party) part(P.party, hx, hy, 0, 0, 1, 1, 1, col(o.party), 1.1);
+  const WHITE = [2.2, 2.2, 2.2];
+  // V21: the chibi models (world3d-models.js, made in Blender by art/export-models.py). Each character is a few rigid parts
+  // - head, face, body, arms, legs, headband - and every part is an instanced pool made the first time somebody needs it.
+  const U = 21.1, CH = {}, CP = []; let MV = null, MI = null, MMAT = null;       // U: Blender units -> body units
+  function loadModels() {
+    const D = MODELS3D, raw = (b) => { const t = atob(b), a = new Uint8Array(t.length); for (let i = 0; i < t.length; i++) a[i] = t.charCodeAt(i); return a.buffer; };
+    MV = new DataView(raw(D.v)); MI = new Uint16Array(raw(D.i)); D.v = D.i = null;
+    const c = document.createElement('canvas'); c.width = 2048; c.height = 1024; const tex = new T.CanvasTexture(c); tex.colorSpace = T.SRGBColorSpace; tex.anisotropy = 4;
+    const im = new Image(); im.onload = () => { c.getContext('2d').drawImage(im, 0, 0); tex.needsUpdate = true; }; im.src = D.img; MMAT = lam({ vertexColors: true, map: tex });
+  }
+  function partGeo([v0, vn, i0, n]) {
+    const p = new Float32Array(vn * 3), no = new Float32Array(vn * 3), c = new Float32Array(vn * 3), u = new Float32Array(vn * 2);
+    for (let i = 0; i < vn; i++) { const o = (v0 + i) * 16; for (let k = 0; k < 3; k++) { p[i * 3 + k] = MV.getInt16(o + k * 2, true) / 8192 * U; no[i * 3 + k] = MV.getInt8(o + 6 + k) / 127; c[i * 3 + k] = Math.pow(MV.getUint8(o + 9 + k) / 255, 2.2); } for (let k = 0; k < 2; k++) u[i * 2 + k] = MV.getUint16(o + 12 + k * 2, true) / 65535; }
+    const g = new T.BufferGeometry(), A = (a, k) => new T.BufferAttribute(a, k); g.setAttribute('position', A(p, 3)); g.setAttribute('normal', A(no, 3)); g.setAttribute('color', A(c, 3)); g.setAttribute('uv', A(u, 2)); g.setIndex(A(MI.slice(i0, i0 + n), 1)); return g;
+  }
+  // Parts that always move together are one mesh, so a horde needs fewer draws: 'look' = head + face, 'daze' = head + stunned
+  // face, 'xmas' = Santa-hat head + face, 'top' = body + jacket. The headband is the same one for everybody with hair.
+  const PAIR = { look: ['head', 'face'], daze: ['head', 'faceS'], xmas: ['X', 'face'], top: ['body', 'shell'] }, OWNBAND = { tank: 1, bfz: 1, mallsanta: 1, zanta: 1, zena: 1, sapper: 1, gingerbread: 1, dean: 1 };
+  function chr(id, part) {                                // the pool of one part of one character (null: it has none)
+    let c = CH[id]; if (!c) c = CH[id] = {}; if (c[part] !== undefined) return c[part];
+    if (part === 'band' && !OWNBAND[id] && id !== 'basic0' && MODELS3D.c[id] && MODELS3D.c[id].p.band) return (c[part] = chr('basic0', 'band'));
+    const d = MODELS3D.c[id], two = PAIR[part]; let q;
+    if (two) { const X = MODELS3D.c[id + 'X'], L = two.map((k) => (k === 'X' ? (X || d).p.head : d.p[k] || (k === 'faceS' ? d.p.face : null))).filter(Boolean); q = L.length > 1 ? L : L[0]; } else q = d && d.p[part];
+    if (!q) return (c[part] = null);
+    const max = id.startsWith('basic') || part === 'aband' ? (part === 'band' ? 280 : 140) : id.startsWith('p_') || C0.zombies.types[id] ? 60 : 26;
+    c[part] = Pool(two && Array.isArray(q[0]) ? T.mergeGeometries(q.map(partGeo)) : partGeo(q), MMAT, part === 'leg' ? max * 2 : max, { cast: part !== 'face' && part !== 'faceS' }); CP.push(c[part]); return c[part];
+  }
+  // little 3 x 4 matrices, columns X Y Z and the place: a joint = its parent, moved, swung forward (th), turned out sideways (be)
+  const J = () => new Float64Array(12), Rt = J(), Bd = J(), Hd = J(), Lm = J(), Tm = J();
+  function root(o, x, y, z, a, k) { const c = Math.cos(a), s = Math.sin(a); o[0] = k * c; o[1] = 0; o[2] = k * s; o[3] = 0; o[4] = k; o[5] = 0; o[6] = -k * s; o[7] = 0; o[8] = k * c; o[9] = x; o[10] = y; o[11] = z; return o; }
+  function joint(o, A, x, y, z, th, be) {
+    const c = Math.cos(th), s = Math.sin(th), C = Math.cos(be), S = Math.sin(be), a = c, b = s, d = -s * C, e = c * C, f = S, g = s * S, h = -c * S, i = C;
+    for (let k = 0; k < 3; k++) { const X = A[k], Y = A[k + 3], Z = A[k + 6]; o[k + 9] = A[k + 9] + X * x + Y * y + Z * z; o[k] = X * a + Y * b; o[k + 3] = X * d + Y * e + Z * f; o[k + 6] = X * g + Y * h + Z * i; }
+    return o;
+  }
+  function inst(p, A, c, k) {
+    if (!p || p.n >= p.max) return; const M = p.M, i = p.n * 16;
+    M[i] = A[0]; M[i + 1] = A[1]; M[i + 2] = A[2]; M[i + 3] = 0; M[i + 4] = A[3]; M[i + 5] = A[4]; M[i + 6] = A[5]; M[i + 7] = 0; M[i + 8] = A[6]; M[i + 9] = A[7]; M[i + 10] = A[8]; M[i + 11] = 0; M[i + 12] = A[9]; M[i + 13] = A[10]; M[i + 14] = A[11]; M[i + 15] = 1;
+    color(p, p.n++, c, k);
+  }
+  const ONE = [1, 1, 1], HOT = [3, 3, 3], WARM = [1.35, 1.35, 1.35], GZ = -6.2;       // GZ: which side the blaster is on
+  // o: { arms: pose|down|aim|up|cheer|walk, bare (headband off), dazed, band (a human's arm bandana), vest, santa, flash, dim, lift, lean, tilt, wob, kick (legs) }
+  function person(id, x, z, a, size, walk, phase, o) {
+    const D = MODELS3D.c[id] || MODELS3D.c[id = 'ally0'], A = D.a, big = A[6], q = (o.dim === undefined ? 1 : o.dim) * LOOK.model, tint = o.flash === true ? HOT : o.flash ? WARM : ONE;
+    const sw = Math.sin(phase * Math.PI) * (o.kick || 0.75) * walk, hop = Math.abs(Math.cos(phase * Math.PI)) * 1.6 * walk, tilt = o.tilt || 0, lean = o.lean === undefined ? A[4] : o.lean, back = o.lean === undefined ? A[5] : 0; size *= LOOK.people;
+    B.x = x; B.z = z; B.y = (o.lift || 0) + up3; B.k = size; B.c = Math.cos(a); B.s = Math.sin(a); root(Rt, x, B.y, z, a, size); B.y += hop * size;
+    const leg = chr(id, 'leg'), hz = (big ? 0.22 : 0.135) * U, hy = (big ? 0.42 : 0.5) * U;
+    inst(leg, joint(Tm, Rt, 0, hy, hz, sw, 0), tint, q); inst(leg, joint(Tm, Rt, 0, hy, -hz, -sw, 0), tint, q);
+    joint(Bd, Rt, 0, 0.5 * U + hop, 0, -lean, tilt); joint(Bd, Bd, 0, -0.5 * U, 0, 0, 0); joint(Hd, Bd, 0, 1.08 * U, 0, back, -0.6 * tilt); joint(Hd, Hd, 0, -1.08 * U, 0, 0, 0);
+    if (o.vest) { inst(chr(id, 'body'), Bd, tint, q); inst(chr(o.vest, 'shell'), Bd, tint, q * (o.vestDim || 1)); } else inst(chr(id, 'top'), Bd, tint, q);
+    // arms: L is the one with the bandana (+z), R holds the blaster
+    let lt = A[0], ls = A[1], rt = A[2], rs = A[3]; const m = o.arms, w = o.wob || 0;
+    if (m === 'pose') { lt += w; rt -= w; } else if (m === 'down') { lt = -sw * 0.6; rt = sw * 0.6; ls = rs = 0.3; } else if (m === 'aim') { rt = 1.38; rs = 0.02; lt = 1.3; ls = -0.44; } else if (m === 'up') { lt = rt = 2.75; ls = rs = 0.1; } else if (m === 'cheer') { lt = rt = 2.6 + Math.sin(phase * 6) * 0.3; ls = rs = 0.2; }
+    else if (m === 'walk') { lt = -sw * 0.9; ls = 0.3; if (rs < 1) { rt = sw * 0.9; rs = 0.3; } }        // (the Sock Ninja keeps his sock up)
+    const sz = (big ? 0.6 : 0.285) * U, sy = (big ? 1.08 : 1.03) * U, sx = (big ? -0.02 : -0.01) * U;
+    joint(Lm, Bd, sx, sy, sz, lt, -ls); inst(chr(id, 'armL'), Lm, tint, q); if (o.band) inst(chr('survivor', 'aband'), Lm, tint, q * 1.1);
+    joint(Tm, Bd, sx, sy, -sz, rt, rs); inst(chr(id, 'armR'), Tm, tint, q);
+    inst(chr(id, o.santa ? 'xmas' : o.dazed ? 'daze' : 'look'), Hd, tint, q); if (!o.bare) inst(chr(id, 'band'), Hd, tint, q * 1.1);
+    if (o.party) part(P.party, 0, 34.5, 0, 0, 1, 1, 1, col(o.party), 1.1);
     if (quality < 2) put(P.blob, x, 0.5, z, 15 * size, 1, 12 * size, 0, WHITE, 1);
   }
-  function gun(id, kick) { const p = P.guns[id] || P.guns.outlaw; if (p && !UI.noGuns) part(p, 11.5 - (kick || 0) * 3.5, 21.5, 5, (kick || 0) * 0.12, 1, 1, 1, WHITE, 0.45); }
+  const prop = (id, F, x, y, z, th, be, k) => inst(chr(id, 'all'), joint(Tm, F, x * U, y * U, z * U, th || 0, be || 0), ONE, (k || 1) * LOOK.model);
+  function gun(id, kick) { const p = P.guns[id] || P.guns.outlaw; if (p && !UI.noGuns) part(p, 9.6 - (kick || 0) * 3.5, 20.4, GZ, (kick || 0) * 0.12, 0.78, 0.78, 0.78, WHITE, 0.45); }
   const sizeOf = (r) => (r >= 30 ? 2 : r >= 18 ? 1.5 : 1);
-  const HATS = { ninja: 'hood', sniper: 'dome', engineer: 'dome' };
-  // normal theme: caps for the characters that wear one, hair for everybody else
-  const hatFor = (id) => HATS[id] || (Theme.xmas ? 'santa' : Sprites.headFor(id) === 'hc' ? 'cap' : 'hair');
+  const allyId = (h) => h.char || 'ally' + (Math.abs(h.look | 0) % 8);
+  const vestOf = (team, n) => (team ? 'v' + team + (Math.abs(n | 0) % 4) : null);
   const glow = (c, x, z, r, k) => { if (NG > 0.15) put(P.glow, x, 0.9, z, r, 1, r, 0, col(c), (k === undefined ? 1 : k) * NG); }, halo = (c, x, y, z, r, k) => put(P.halo, x, y, z, r, r, r, 0, col(c), k), ring = (c, x, z, r, k) => { k = k === undefined ? 0.9 : k; k > 0.6 ? put(P.ring2, x, 1.2, z, r, 1, r, 0, col(c), 1) : put(P.ring, x, 1.2, z, r, 1, r, 0, col(c), k); };
   function stars(x, y, z, t, n) { y *= LOOK.people; for (let k = 0; k < n; k++) { const a = t * 5 + k * 6.283 / n; put(P.gem, x + Math.cos(a) * 13, y, z + Math.sin(a) * 13, 2.6, 2.6, 2.6, t * 3, col('#ffd166'), 1); } }
 
+  const L4 = (walk, still) => (still ? 0 : walk);
   function zombie(g, z, t) {
-    const def = C0.zombies.types[z.type], out = z.state === 'out' || z.state === 'circling', walk = step(z), s = sizeOf(z.r) * (z.type === 'fast' ? 0.92 : z.elite ? 1.1 : 1) * (z.type === 'tank' ? 1.08 : 1);
-    const L = look('z', z.type, (out ? 'out' : '') + (z.team || '')), stun = z.stun > 0, hop = z.conga && !stun && z.state === 'active' ? Math.abs(Math.sin(t * 7 + z.ci * 0.9)) * 11 : 0, wave = z.conga ? t * 1.2 + z.ci : z.wp;
-    person(z.x, z.y, z.face, s, L, walk, wave, { hat: z.type === 'sapper' ? 'dome' : out ? 'hair' : 'band', arms: out ? 'up' : z.conga ? 'cheer' : stun ? 'idle' : 'zombie', eyes: 'glow', flash: z.flash > 0, dim: out ? 0.62 : z.tucked ? 0.6 : stun ? 0.95 : 1.3, lift: hop, lean: out ? 0 : stun ? 0.3 : z.lw > 0 ? 0.34 : 0.2, wind: z.lw > 0, horns: z.type === 'demon' ? '#e8d6b0' : null, party: z.conga ? ['#ff8cf0', '#ffd166', '#7bf0a0', '#9bd1ff'][z.ci % 4] : null });
+    const def = C0.zombies.types[z.type], ty = z.type, out = z.state === 'out' || z.state === 'circling', walk = step(z), s = sizeOf(z.r) * (ty === 'fast' ? 0.92 : ty === 'demon' ? 1.06 : z.elite ? 1.1 : 1) * (ty === 'tank' ? 1.08 : ty === 'jack' ? 0.95 : 1);
+    const stun = z.stun > 0, off = out || stun, hop = z.conga && !stun && z.state === 'active' ? Math.abs(Math.sin(t * 7 + z.ci * 0.9)) * 11 : 0, wave = z.conga ? t * 1.2 + z.ci : z.wp, id = ty === 'basic' ? 'basic' + (z.sk | 0) : ty, boom = z.state === 'planted';
+    const o = { bare: off, dazed: stun, arms: z.conga && !stun ? 'cheer' : off ? 'down' : 'pose', wob: Math.sin(z.wp * 2.2 + s * 9) * (ty === 'fast' ? 0.12 : ty === 'shield' || ty === 'sapper' || ty === 'noodle' ? 0.03 : 0.2), flash: z.flash > 0, dim: out ? 0.62 : z.tucked ? 0.6 : 1, lift: hop, party: z.conga ? ['#ff8cf0', '#ffd166', '#7bf0a0', '#9bd1ff'][z.ci % 4] : null };
+    if (z.team && ty !== 'tank') { o.vest = vestOf(z.team, z.sk); o.vestDim = off ? 0.75 : 0.6; }
+    if (off) o.lean = stun ? 0.12 : 0; else if (z.lw > 0) o.lean = 0.42; else if (ty === 'basic') o.lean = 0.1;
+    if (ty === 'jack' && !off) { const k = Math.sin(t * 2.6 + z.sk); o.tilt = k * 0.27; o.lean = 0.12 + 0.08 * Math.sin(t * 1.9); o.wob = k * 0.75; }                 // stumbling
+    if (ty === 'boomer' && !off) { o.kick = 1.1; if (boom) { o.lift = Math.abs(Math.sin(t * 9)) * 3; o.lean = 0; } }                                       // knees up, like a drum major
+    person(id, z.x, z.y, z.face, s, L4(walk, boom), wave, o);
     if (out) return;
-    if (z.type === 'noodle') { const a = z.face + Math.sin(z.wiggle) * 0.8, Ln = z.r + def.reach + 6, w = Math.sin(z.wiggle * 1.7) * 9, hx = z.x + Math.cos(z.face) * 11, hz = z.y + Math.sin(z.face) * 11, mx = (hx + z.x + Math.cos(a) * Ln) / 2 - Math.sin(a) * w, mz = (hz + z.y + Math.sin(a) * Ln) / 2 + Math.cos(a) * w; stick(P.stick, hx, 26, hz, mx, 32, mz, 3.6, col('#ff4fa3')); stick(P.stick, mx, 32, mz, z.x + Math.cos(a) * Ln, 24, z.y + Math.sin(a) * Ln, 3.6, col('#ff4fa3')); }
-    if (z.shield) part(P.shield, 0, 17, 0, 0, 1.15, 1.05, 1.15, col('#aeb9c6'));
-    if (z.type === 'boomer') { const a = z.swing, Ln = z.r + def.reach, ex = z.x + Math.cos(a) * Ln, ez = z.y + Math.sin(a) * Ln; stick(P.stick, z.x - Math.cos(a) * 8, 25, z.y - Math.sin(a) * 8, ex, 26, ez, 2.4, col('#7a4b1a')); put(P.ball, ex, 26, ez, 6.5, 6.5, 6.5, 0, col('#ff7a00'), 1.4); if (z.state === 'planted') { ring('#ff7a00', z.x, z.y, def.ringR); glow('#ff7a00', z.x, z.y, 130, 0.5 + 0.2 * Math.sin(t * 6)); } }
-    if (z.type === 'spitter' && !stun) put(P.ball, wx(12, 7), 30 + (z.wind > 0 ? 12 : 0), wz(12, 7), 5.5, 5.5, 5.5, 0, col('#e23b3b'));
-    if (z.type === 'tank') { part(P.head, 1, 24, -8.5, 0, 0.55, 0.5, 0.55, col('#4a5648')); part(P.head, 1, 24, 8.5, 0, 0.55, 0.5, 0.55, col('#4a5648')); }
-    if (z.type === 'sapper') stick(P.stick, wx(13, 7), 12, wz(13, 7), wx(16, 7), 32, wz(16, 7), 1.5, col('#c0c6d0'));
+    if (ty === 'noodle') { const v = z.swipeT > 0 ? 0 : Math.sin(z.wiggle * 0.6); root(Hd, z.x, B.y, z.y, z.face + v * 0.45, B.k); prop('p_noodle', Hd, 0, 0, 0, Math.sin(z.wiggle * 0.9) * 0.05); }
+    if (z.shield) prop('p_shield', Bd, 0, 0, 0);
+    if (ty === 'boomer') { if (boom) { prop('p_staff', Bd, 0.47, 0.9, 0.72, 0, -1.5708); ring('#ff7a00', z.x, z.y, def.ringR); glow('#ff7a00', z.x, z.y, 130, 0.5 + 0.2 * Math.sin(t * 6)); } else if (!stun) prop('p_staff', Bd, 0.47, 0.3 + 0.1 * Math.abs(Math.sin(z.wp * Math.PI)), -0.28, -0.06); }
+    if (ty === 'spitter' && !stun) { const w = z.wind > 0 ? 1 - z.wind / 0.6 : 0; if (!(z.spitCd > C0.zombies.types.spitter.spit.cooldownSec * 0.75)) prop('p_ball', Bd, 0.52 - w * 0.6, 0.9 + w * 1.15, 0); }
     if (z.type === 'demon') glow('#b04dff', z.x, z.y, 60, 0.5 + 0.15 * Math.sin(t * 7));
-    if (z.type === 'jack' && z.flags) z.flags.forEach((c, i) => { const lz = (i - 1.5) * 6; stick(P.stick, wx(-8, lz), 12, wz(-8, lz), wx(-13, lz), 34, wz(-13, lz), 0.9, col('#3a2a12')); put(P.box, wx(-15, lz), 31 * 1.1, wz(-15, lz), 7, 6, 1, t + i, col(c), 1.2); });
     if (z.elite) { ring('#ffd166', z.x, z.y, z.r + 14, 0.7 + 0.2 * Math.sin(t * 6)); glow('#ffd166', z.x, z.y, 60, 0.4); put(P.box, z.x, 88 + Math.sin(t * 3) * 3, z.y, 15, 11, 11, t, col('#c8102e')); put(P.box, z.x, 88 + Math.sin(t * 3) * 3, z.y, 4, 12, 12, t, col('#ffd166')); }
     if (z.swipeT > 0 || z.lw > 0) glow('#ff3b3b', z.x + Math.cos(z.face) * 20, z.y + Math.sin(z.face) * 20, 34, 0.7);
     if (z.frozen > 0) put(P.ball, z.x, 16, z.y, z.r + 7, 24, z.r + 7, 0, col('#bfe8ff'));
     if (stun) stars(z.x, 50 * s, z.y, t, 3);
   }
-  const BOSSLOOK = { zena: { hat: 'dome' }, bfz: { hat: 'band' }, gingerbread: { hat: 'none' }, mod: { hat: 'dome' }, oz: { hat: 'band' }, mallsanta: { hat: 'santa', beard: true }, krampus: { hat: 'none', horns: '#e6d6a8' } };
   const BOSSSIZE = { zena: 1.5, bfz: 2.5, gingerbread: 1.5, mod: 1.5, oz: 1, mallsanta: 2.4, krampus: 1.7 };
   function boss(b, t) {
-    const o = BOSSLOOK[b.boss] || { hat: 'none' }, s = b.boss === 'gingerbread' && b.gen ? (b.gen === 1 ? 1 : 0.75) : BOSSSIZE[b.boss] || 1.5, walk = step(b), a = b.act === 'wind' || b.act === 'crouch' ? b.face : b.fa !== undefined && b.boss !== 'krampus' ? b.fa : b.face, B0 = C0.bosses[b.boss] || {};
+    const s = b.boss === 'gingerbread' && b.gen ? (b.gen === 1 ? 1 : 0.75) : BOSSSIZE[b.boss] || 1.5, walk = step(b), a = b.act === 'wind' || b.act === 'crouch' ? b.face : b.fa !== undefined && b.boss !== 'krampus' ? b.fa : b.face, B0 = C0.bosses[b.boss] || {};
     if (b.hidden) { halo('#9fc4ff', b.x, 30, b.y, 40, 0.12 + 0.06 * Math.sin(t * 9)); return; }
     if (b.boss === 'krampus' && !Theme.xmas) { golfCart(b, t); return; }
-    person(b.x, b.y, a, s, look('b', b.boss), walk, b.wp, Object.assign({ arms: b.boss === 'krampus' && b.act !== 'hunt' ? 'idle' : 'zombie', eyes: 'glow', flash: b.flash > 0 ? 0.3 : 0, dim: b.stun > 0 ? 0.7 : 1, lift: b.lift || 0, lean: 0.16 }, o));
+    const stun = b.stun > 0, hands = b.boss === 'krampus' && b.act !== 'hunt', charge = b.boss === 'zena' && (b.act === 'charge' || b.act === 'wind');
+    person(b.boss, b.x, b.y, a, s, walk, b.wp, { arms: stun || hands ? 'down' : 'pose', bare: stun, dazed: stun, wob: Math.sin((b.wp || 0) * 2.2) * 0.15, flash: b.flash > 0 ? 0.3 : 0, dim: stun ? 0.8 : 1, lift: b.lift || 0, lean: stun ? 0.1 : charge ? 0.5 : undefined });
     glow(b.boss === 'krampus' ? '#ff2b2b' : '#ff7a2a', b.x, b.y, 110, 0.4 + 0.1 * Math.sin(t * 4));
-    if (b.boss === 'bfz') { const Ln = b.r + (B0.noodleReach || 46) + 10, sw = Math.sin(b.swing || t * 4) * 0.6; for (const q of [-1, 1]) { const an = a + q * (0.9 + sw * q), hx = wx(12, q * 8), hz = wz(12, q * 8), ex = b.x + Math.cos(an) * Ln, ez = b.y + Math.sin(an) * Ln; stick(P.stick, hx, 50, hz, (hx + ex) / 2, 62, (hz + ez) / 2, 6, col(q < 0 ? '#ff5fb8' : '#3bd1ff')); stick(P.stick, (hx + ex) / 2, 62, (hz + ez) / 2, ex, 26, ez, 6, col(q < 0 ? '#ff5fb8' : '#3bd1ff')); } }
+    if (b.boss === 'bfz' && !stun) { const v = Math.sin(b.swing || t * 4); root(Hd, b.x, B.y, b.y, a + v * 0.35, B.k); prop('p_noodles', Hd, 0, 0, 0, -0.12 + 0.12 * Math.cos(t * 3)); }
     if (b.boss === 'zena' && b.act === 'wind') { const Ln = b.speed * B0.chargeMult * B0.chargeSec + b.r; for (let i = 0; i < 10; i++) glow('#ff3b3b', b.x + b.cx * Ln * i / 10, b.y + b.cy * Ln * i / 10, b.r * 1.6, 0.8); }
     if (b.act === 'wind' || b.act === 'crouch') ring('#ff3b3b', b.x, b.y, b.r + 14, 0.5 + 0.5 * Math.sin(t * 40));
-    if (b.boss === 'gingerbread') { for (let i = 0; i < 3; i++) part(P.ball, 6.2, 23 - i * 4.4, 0, 0, 1.3, 1.3, 1.3, col(['#ff3b3b', '#ffffff', '#3ddc84'][i]), 1.1); for (const q of [-1, 1]) part(P.belt, 0, 6.5, q * 3.2, 0, 0.5, 0.7, 0.5, col('#ffffff')); }
-    if (b.boss === 'mod') { for (let i = -2; i <= 2; i++) part(P.box, 5.4, 18.6, i * 2.6, 0, 1.4, 11, 1.3, col(i % 2 ? '#f4f4f4' : '#15151b')); part(P.ball, 8, 24, 0, 0, 1.6, 1.6, 1.6, col('#ffd166'), 1.3); if (b.act === 'warn') { const k = b.actT / B0.warnSec; ring('#ffffff', b.x, b.y, 60 + 600 * k, 0.5 + 0.4 * Math.sin(t * 30)); } }
-    if (b.boss === 'zena') part(P.box, -6.6, 16, 0, 0.12, 1.4, 18, 13, col('#5a22b8'));
-    if (b.boss === 'mallsanta') { part(P.box, 6.2, 12.6, 0, 0, 1.6, 3, 3.6, col('#ffd166'), 1.2); part(P.shield, 2, 17, 0, 0, 1, 1.05, 1.1, col('#dfe8f4')); }
-    if (b.boss === 'krampus') {                          // the sack
-      part(P.head, -10, 20, 0, 0, 1.15, 1.35, 1.2, col('#8a6540')); part(P.belt, -10, 31, 0, 0, 0.6, 1, 0.6, col('#4a3018'));
-      if (b.act === 'hunt' && b.victim) for (let i = 1; i < 9; i++) glow('#ff3b3b', b.x + (b.victim.x - b.x) * i / 9, b.y + (b.victim.y - b.y) * i / 9, 12, 0.6);
-    }
+    if (b.boss === 'mod') { if (b.act === 'warn') { const k = b.actT / B0.warnSec; ring('#ffffff', b.x, b.y, 60 + 600 * k, 0.5 + 0.4 * Math.sin(t * 30)); } }
+    if (b.boss === 'krampus' && b.act === 'hunt' && b.victim) for (let i = 1; i < 9; i++) glow('#ff3b3b', b.x + (b.victim.x - b.x) * i / 9, b.y + (b.victim.y - b.y) * i / 9, 12, 0.6);
     if (b.stun > 0) stars(b.x, 46 * s, b.y, t, 4);
   }
   // CampuZ Zecurity's golf cart: he drives, whoever he caught sits in the back
   function golfCart(b, t) {
-    const a = b.face, jig = Math.sin(t * 22) * 0.7, on = Math.floor(t * 7) % 2, box = (x, y, z, sx, sy, sz, c, k, th) => part(P.box, x, y, z, th || 0, sx, sy, sz, col(c), k);
-    person(b.x + Math.cos(a) * 4, b.y + Math.sin(a) * 4, a, 1.25, look('b', 'krampus'), 0, b.wp || 0, { hat: 'cap', arms: 'aim', eyes: 'glow', lift: 8 + jig });
-    B.x = b.x; B.z = b.y; B.y = jig; B.k = 1.25; B.c = Math.cos(a); B.s = Math.sin(a);
-    box(0, 11, 0, 78, 5, 38, '#3a3d46'); box(-25, 17, 0, 28, 8, 36, '#c9c4b4'); for (const q of [-1, 1]) { box(-25, 23, q * 17, 28, 9, 2, '#c9c4b4'); box(2, 14, q * 19, 50, 5, 1.6, '#1d5fae'); }
-    box(30, 21, 0, 18, 18, 36, '#f2f3f0'); box(31, 30.5, 0, 16, 2, 34, '#dfe2de'); box(39.4, 20, 0, 1, 5, 34, '#1d5fae'); for (const q of [-1, 1]) box(39.6, 25, q * 12, 1.4, 4, 6, '#fff0c0', 1.8);
-    box(-4, 20, 0, 14, 8, 32, '#4a4238'); for (const q of [-1, 1]) { box(24, 48, q * 17, 2, 38, 2, '#4a525e', 1, 0.12); box(-6, 48, q * 17, 2, 58, 2, '#4a525e'); } box(10, 77, 0, 38, 3, 40, '#f2f3f0');
-    box(12, 81, -5, 6, 5, 9, on ? '#ff3030' : '#6a1414', on ? 2.4 : 1); box(12, 81, 5, 6, 5, 9, on ? '#14306a' : '#3080ff', on ? 1 : 2.4);
-    for (const x of [-25, 26]) for (const q of [-1, 1]) { part(P.ball, x, 7, q * 18, 0, 8.4, 8.4, 4, col('#17171c')); part(P.ball, x, 7, q * 20, 0, 4, 4, 3, col('#c9d0d8')); }
+    const a = b.face, jig = Math.sin(t * 22) * 0.7, on = Math.floor(t * 7) % 2; B.x = b.x; B.z = b.y; B.y = jig; B.k = LOOK.people; B.c = Math.cos(a); B.s = Math.sin(a);
+    inst(chr('cart', 'all'), root(Rt, b.x, jig, b.y, a, LOOK.people), b.flash > 0 ? WARM : ONE, LOOK.model);
+    for (const q of [-1, 1]) part(P.box, -20.7, 74.4, q * 5.7, 0, 6, 5, 9.5, col((q > 0) === !!on ? '#ff3030' : '#3080ff'), 2.2);
     glow(on ? '#ff3030' : '#3080ff', b.x, b.y, 130, 0.5); glow('#ffe9a0', b.x + Math.cos(a) * 90, b.y + Math.sin(a) * 90, 70, 0.5);
     if (b.act === 'hunt' && b.victim) for (let i = 1; i < 9; i++) glow('#ff3b3b', b.x + (b.victim.x - b.x) * i / 9, b.y + (b.victim.y - b.y) * i / 9, 12, 0.6);
     if (quality < 2) put(P.blob, b.x, 0.5, b.y, 52, 1, 40, 0, WHITE, 1);
   }
   function human(g, h, t) {
-    if (h.state === 'snatched' && !Theme.xmas) { const k = g.krampus; if (k) { const c = Math.cos(k.face), s = Math.sin(k.face), id = h.char || 'ally' + (h.look | 0); person(k.x - c * 32, k.y - s * 32, k.face + Math.PI + Math.sin(t * 5) * 0.4, 0.95, look('h', id), 0, t * 0.8, { hat: hatFor(id), arms: 'cheer', lift: 16 }); } return; }
-    if (h.state === 'snatched') { const k = g.krampus; if (k) { B.x = k.x - Math.cos(k.face) * 18; B.z = k.y - Math.sin(k.face) * 18; B.y = 26; B.k = 1; B.c = Math.cos(t * 5); B.s = Math.sin(t * 5); const L = look('h', h.char || 'ally' + (h.look | 0)); part(P.head, 0, 34, 0, 0, 1, 1, 1, col(L.s)); part(P.eyes, 0, 34, 0, 0, 1, 1, 1, col('#1c1c2e')); part(P.hat, 0, 37, 0, 0, 1, 1, 1, col(L.h)); part(P.brim, 0, 37, 0, 0, 1, 1, 1, col(L.w)); } return; }
-    const walk = step(h), id = h.char || 'ally' + (h.look | 0), act = h.state === 'active', near2 = h.team && g.p.team === h.team;
-    person(h.x, h.y, h.face || 0, 1, look('h', id, h.team), walk, h.wp, { hat: hatFor(id), arms: act ? (UI.noGuns ? 'idle' : 'aim') : 'up', armband: act ? '#ff8a00' : null, dim: act ? 1 : 0.65 });
+    if (h.state === 'snatched' && !Theme.xmas) { const k = g.krampus; if (k) { const c = Math.cos(k.face), s = Math.sin(k.face), id = allyId(h); person(id, k.x - c * 36, k.y - s * 36, k.face + Math.PI + Math.sin(t * 5) * 0.4, 1.0, 0, t * 0.8, { arms: 'cheer', lift: 24, band: true }); } return; }
+    if (h.state === 'snatched') { const k = g.krampus; if (k) { const id = allyId(h), s = 1.28; root(Hd, k.x - Math.cos(k.face) * 26, 16, k.y - Math.sin(k.face) * 26, t * 5, s); inst(chr(id, Theme.xmas ? 'xmas' : 'look'), Hd, ONE, LOOK.model); } return; }      // a head sticking out of the sack
+    const walk = step(h), id = allyId(h), act = h.state === 'active', near2 = h.team && g.p.team === h.team;
+    person(id, h.x, h.y, h.face || 0, 1, walk, h.wp, { santa: Theme.xmas, arms: act ? (UI.noGuns ? 'walk' : 'aim') : 'up', band: act, vest: vestOf(h.team, h.look), dim: act ? 1 : 0.65 });
     if (act) gun(h.gun || 'outlaw', Math.max(0, h.kick || 0));
     if (h.possessed) glow('#b04dff', h.x, h.y, 48, 0.8);
     if (h.team && act) { ring(TEAM[h.team].color, h.x, h.y, h.r + 6, near2 ? 1 : 0.8); glow(TEAM[h.team].color, h.x, h.y, 34, near2 ? 0.5 : 0.3); }
@@ -295,14 +303,14 @@ const World3D = (function () {
     const walk = step(p), blink = p.invuln > 0 && p.invuln < 100 && Math.floor(t * 12) % 2 ? 0.5 : 1;
     if (g.phase === 1) {
       const a = p.aimT > 0 ? p.aim : Math.atan2(p.dy, p.dx), id = g.run.char, ninja = typeof isNinja === 'function' && isNinja(g), b = C0.blasters[p.blaster].id;
-      person(p.x, p.y, a, 1.04, look('h', id, g.zdtm ? p.team : ''), walk, p.wp, { hat: hatFor(id), arms: ninja || UI.noGuns ? 'idle' : 'aim', armband: '#ff8a00', dim: p.eff.cloak > 0 ? 0.6 : blink });
-      if (!ninja) gun(b, p.kick); const muz = 11.5 + (GUNS[b] || GUNS.outlaw).len;
-      if (p.bcar && !ninja && b !== 'proton' && !UI.noGuns) part(P.box, muz + 4, 22, 5, 0, 9 + p.bcar * 2, 4, 4, col('#ff7a1a'), 1.1);
+      person(id, p.x, p.y, a, 1.04, walk, p.wp, { santa: Theme.xmas, arms: ninja || UI.noGuns ? 'walk' : 'aim', band: true, vest: g.zdtm ? vestOf(p.team, 0) : null, dim: p.eff.cloak > 0 ? 0.6 : blink });
+      if (!ninja) gun(b, p.kick); const muz = 9.6 + (GUNS[b] || GUNS.outlaw).len * 0.78;
+      if (p.bcar && !ninja && b !== 'proton' && !UI.noGuns) part(P.box, muz + 4, 21, GZ, 0, 9 + p.bcar * 2, 4, 4, col('#ff7a1a'), 1.1);
       if (p.antidote) put(P.gem, p.x - 14, 46, p.y, 4, 5, 4, t * 2, col('#ff9ecb'), 1.1);
       if (g.zdtm && p.team) { ring(TEAM[p.team].color, p.x, p.y, p.r + 7, 1); glow(TEAM[p.team].color, p.x, p.y, 40, 0.5); }
       if (b === 'proton') { part(P.box, -9, 20, 0, 0, 7, 15, 13, col('#3b3f46')); part(P.box, -9, 27, 0, 0, 6, 5, 11, col('#ffd21a')); }
       if (p.carrying) part(P.box, 2, 50, 0, 0, 20, 15, 18, col('#9a6a3a'));
-      if (p.kick > 0.45 && !ninja) { const m = muz + 2; halo('#ffcf6a', wx(m, 5), GH, wz(m, 5), 20 * p.kick, 1); glow('#ffb950', wx(m, 5), wz(m, 5), 90, p.kick * 0.55); }
+      if (p.kick > 0.45 && !ninja) { const m = muz + 2; halo('#ffcf6a', wx(m, GZ), GH, wz(m, GZ), 20 * p.kick, 1); glow('#ffb950', wx(m, GZ), wz(m, GZ), 90, p.kick * 0.55); }
       if (p.eff.cloak > 0) glow('#50dcff', p.x, p.y, 70, 0.9); if (p.eff.shield > 0) { ring('#78e6ff', p.x, p.y, p.r + 11 + Math.sin(t * 8) * 1.5); halo('#78e6ff', p.x, 26, p.y, 44, 0.35); } if (p.armor) ring('#9bb7ff', p.x, p.y, p.r + 6); if (p.martyrT > 0) ring('#ff3c3c', p.x, p.y, p.r + 14, 0.6 + 0.4 * Math.sin(t * 14));
       if (g.rallyT > 0) ['#c8ccd4', '#e0262b', '#2ecc40', '#2b6dff', '#ffd400'].forEach((c, i) => ring(c, p.x, p.y, 46 + i * 5 + Math.sin(t * 6 + i) * 3, 0.8));
       if (p.caneLvl > 0 && !(p.eff.cloak > 0)) { const len = C0.cane.length + C0.cane.lengthPerLevel * (p.caneLvl - 1), nC = g.evo && g.evo.cane ? 4 : 2; for (let k = 0; k < nC; k++) { const a2 = p.caneA + k * 6.2832 / nC, c = Math.cos(a2), s = Math.sin(a2);
@@ -311,8 +319,8 @@ const World3D = (function () {
       if (p.stunT > 0) stars(p.x, 50, p.y, t, 3);
       ring('#ffd166', p.x, p.y, p.r + 3, 0.5);
     } else {
-      const out = p.needBase && !g.sweep, L = look('z', 'basic', (out ? 'out' : '') + (g.zdtm && p.team ? p.team : ''));
-      person(p.x, p.y, Math.atan2(p.dy, p.dx), 1.08, L, walk, p.wp, { hat: out ? 'hair' : 'band', arms: out ? 'up' : 'zombie', eyes: 'glow', dim: out ? 0.6 : blink, lean: 0.2 }); ring('#8fd14f', p.x, p.y, p.r + 5);
+      const out = p.needBase && !g.sweep;
+person('basic0', p.x, p.y, Math.atan2(p.dy, p.dx), 1.08, walk, p.wp, { bare: out, arms: out ? 'down' : 'pose', wob: Math.sin(p.wp * 2.2) * 0.2, vest: g.zdtm ? vestOf(p.team, 0) : null, vestDim: 0.6, dim: out ? 0.6 : blink, lean: 0.1 }); ring('#8fd14f', p.x, p.y, p.r + 5);
     }
   }
 
@@ -335,6 +343,7 @@ const World3D = (function () {
     const dg = dartsGlow(g);
     for (const d of g.darts) if (near(d.x, d.y, 10)) { if (d.ball) put(P.ball, d.x, 3, d.y, 3.4, 3.4, 3.4, 0, col('#ffe600')); else put(P.dart, d.x, 1.6, d.y, 1, 1, 1, d.a, WHITE, 0.45); if (dg && ((d.mine && g.ammoLim) || g.zdtm || g.sweep)) glow('#ffe9a0', d.x, d.y, 15, g.sweep ? 0.8 : 0.5); }
     for (const b of g.bullets) if (near(b.x, b.y, 10)) { if (b.ball) put(P.ball, b.x, GH, b.y, 3.6, 3.6, 3.6, 0, col('#ffe600'), 1.3); else put(P.dart, b.x, GH, b.y, 1.15, 1.15, 1.15, Math.atan2(b.vy, b.vx), WHITE, 0.62); }
+    if (g.rum) { const R = g.rum, up = R.held ? 66 : 4 + Math.abs(Math.sin(R.bob)) * 5; root(Hd, R.x, up, R.y, t * 1.6, 1.28); prop('p_rum', Hd, 0, 0, 0); if (!R.held) { glow('#7bf0a0', R.x, R.y, 60, 0.7); ring('#7bf0a0', R.x, R.y, 20 + 3 * Math.sin(t * 4)); } }      // V21
     for (const b of g.balls) {                            // V19: lobbed at the target, then it bounces on
       const D = b.dist || 320, u = Math.max(0, (2.2 - b.life) * Math.hypot(b.vx, b.vy) / D), y = u < 1 ? 24 + 4 * u * (1 - u) * clamp(D * 0.24, 20, 90) - 6 * u : 7 + 34 * Math.abs(Math.cos((u - 1) * 7)) * Math.exp(-(u - 1) * 2.6) * 0.4;
       put(P.ball, b.x, y, b.y, 7, 7, 7, b.spin, col('#e23b3b'), 1.1); put(P.blob, b.x, 0.6, b.y, 9, 1, 9, 0, WHITE);
@@ -363,7 +372,7 @@ const World3D = (function () {
     for (const b of g.blasts) { const k = 1 - b.t / b.max, r = b.r * (0.3 + 0.7 * k), c = b.fart ? '#9be37b' : b.fire ? '#ff9a3c' : '#ffffff'; put(P.puff, b.x, 4, b.y, r, r * 0.5, r, 0, col(c), 0.55 * (1 - k)); ring(b.fart ? '#9be37b' : '#ff5a6e', b.x, b.y, r, 1 - k); glow(c, b.x, b.y, b.r * 1.6, 0.8 * (1 - k)); }
     for (const b of g.beams) { const k = b.t / b.max; stick(P.beam, b.x1, GH, b.y1, b.x2, GH, b.y2, 9 * k, col('#78e6ff'), 0.6 * k); stick(P.beam, b.x1, GH, b.y1, b.x2, GH, b.y2, 3 * k, WHITE, k); }
     if (g.auraR && g.phase === 1) { const k = g.auraPulse || 0; const c1 = Theme.xmas ? (g.evo.aura ? '#ff4fa3' : '#2fae5e') : g.evo.aura ? '#d4e03a' : '#8fae3a'; ring(c1, p.x, p.y, g.auraR, 0.6 + 0.4 * k); ring(Theme.xmas ? '#e0364e' : '#6d8a22', p.x, p.y, g.auraR * 0.94, 0.5); glow(c1, p.x, p.y, g.auraR * 1.25, 0.25 + 0.3 * k); }
-    if (g.decoy) person(g.decoy.x, g.decoy.y, g.decoy.face || 1.57, 1, look('h', g.run.char), 0, 0, { hat: hatFor(g.run.char), arms: 'idle', dim: 0.8 });
+    if (g.decoy) person(g.run.char, g.decoy.x, g.decoy.y, g.decoy.face || 1.57, 1, 0, 0, { santa: Theme.xmas, arms: 'walk', band: true, dim: 0.8 });
     if (g.formation && g.formation.state === 'form') { const F = g.formation; for (let i = 0; i < 16; i++) glow('#ff8a3c', F.ex + (F.tx - F.ex) * i / 15, F.ey + (F.ty - F.ey) * i / 15, 14, 0.8); }
     const mx = quality > 0 ? 400 : 140; let n = 0;
     for (const f of g.fx) { if (n >= mx) break; if (!near(f.x, f.y, 6)) continue; n++; const u = f.life / f.max, h = hash(f.r * 91.7 + f.max * 13), y = 4 + (18 + 40 * h) * Math.sin(Math.min(1, (1 - u) * 0.85 + 0.12) * Math.PI), q = f.r * 1.5 * Math.min(1, u * 2); put(P.fx, f.x, y, f.y, q, q, q, f.x + t * 6, col(f.color)); }
@@ -420,14 +429,24 @@ const World3D = (function () {
     { const q = snow.geometry.attributes.position, a = q.array, ox = fx - 800, oz = fy - 800; snow.visible = (Theme.xmas ? !(g.wx && (Weather.wet(g) || g.wx.now === 'heat')) : !!g.wx && g.wx.now === 'snow') && quality > 0 && C0.visual.snowfall > 0 && !g.stage.indoor; if (snow.visible) { for (let i = 0; i < a.length; i += 3) { a[i + 1] -= UI.dt * (55 + (i % 7) * 9); a[i] += UI.dt * (14 + Math.sin(t + i) * 10); if (a[i + 1] < 0) a[i + 1] += 600; let x = (a[i] - ox) % 1600; if (x < 0) x += 1600; a[i] = ox + x; let zz = (a[i + 2] - oz) % 1400; if (zz < 0) zz += 1400; a[i + 2] = oz + zz; } q.needsUpdate = true; } }
     things(g, t, near); missions(g, t);
     for (const zz of g.zombies) if (!zz.gone) { if (near(zz.x, zz.y, 40)) { up3 = zz.wxUp || 0; zombie(g, zz, t); up3 = 0; } else { zz.lx = zz.x; zz.ly = zz.y; } }
-    if (g.zanta) { const q = g.zanta; person(q.x, q.y, q.fa !== undefined ? q.fa : 1.57, 1.9, look('zanta', ''), step(q), q.wp, { hat: Theme.xmas ? 'santa' : 'grad', arms: 'zombie', eyes: 'glow', beard: Theme.xmas, flash: q.flash > 0 ? 0.3 : 0, dim: q.stun > 0 ? 0.7 : 1, lean: 0.12 }); glow('#ff2b2b', q.x, q.y, 150, 0.6 + 0.15 * Math.sin(t * 4)); if (q.stun > 0) stars(q.x, 105, q.y, t, 4); }
+    if (g.zanta) { const q = g.zanta; const sn = q.stun > 0; person(Theme.xmas ? 'zanta' : 'dean', q.x, q.y, q.fa !== undefined ? q.fa : 1.57, 1.9, step(q), q.wp, { arms: sn ? 'down' : 'pose', bare: sn, dazed: sn, wob: Math.sin((q.wp || 0) * 2.2) * 0.12, flash: q.flash > 0 ? 0.3 : 0, dim: sn ? 0.8 : 1, lean: sn ? 0.1 : undefined }); glow('#ff2b2b', q.x, q.y, 150, 0.6 + 0.15 * Math.sin(t * 4)); if (q.stun > 0) stars(q.x, 105, q.y, t, 4); }
     if (g.bosses) for (const b of g.bosses) if (!b.dead) boss(b, t);
     if (g.krampus) boss(g.krampus, t);
     for (const q of g.humans) if (!q.dead && (near(q.x, q.y, 40) || q.state === 'snatched')) { up3 = q.wxUp || 0; human(g, q, t); up3 = 0; }
     up3 = p.wxUp || 0; player(g, p, t); up3 = 0; weather3(g, t);
-    for (const k in P) if (P[k].m) flush(P[k]); for (const k in P.guns) flush(P.guns[k]); for (const k in P.icon) flush(P.icon[k]);
+    for (const k in P) if (P[k].m) flush(P[k]); for (const k in P.guns) flush(P.guns[k]); for (const c of CP) flush(c); for (const k in P.icon) flush(P.icon[k]);
     R.render(scene, cam);
     overlay(ctx, g, t);
+  }
+
+  // V21: frogs, gators, and the dog the tornado dropped
+  function critter(c, t) {
+    B.x = c.x; B.z = c.y; B.y = c.hop > 0 ? Math.sin(c.hop / 0.35 * 3.14) * 14 : 0; B.k = 1.2; B.c = Math.cos(c.a); B.s = Math.sin(c.a);
+    const box = (x, y, z, sx, sy, sz, h, th) => part(P.box, x, y, z, th || 0, sx, sy, sz, col(h)), ball = (x, y, z, sx, sy, sz, h) => part(P.ball, x, y, z, 0, sx, sy, sz, col(h));
+    if (c.kind === 'frog') { const G = '#55a53c', D = '#3a7a2a'; ball(0, 5, 0, 6.5, 4.6, 5.5, G); ball(1.6, 3.4, 0, 5.2, 2.8, 4.6, '#c9d98a'); for (const q of [-1, 1]) { ball(3.6, 9, q * 2.9, 2.2, 2.2, 2.2, G); ball(5, 9.4, q * 3.1, 1.1, 1.3, 1.1, '#15180e'); const u = c.hop > 0; box(u ? -9 : -3, u ? 3 : 2, q * 6, u ? 11 : 7, 3, 3, D); box(4, 1.2, q * 5, 3, 2.4, 3, D); } }
+    else if (c.kind === 'gator') { const G = '#54763f', D = '#3f5c30', o = c.snap > 0 ? 0.45 : 0.04, w = Math.sin(t * 3 + c.x) * 0.8; ball(-4, 6, 0, 15, 5.4, 8.5, G); ball(-20, 4.6, w, 10, 3.4, 4.6, G); ball(-31, 3.4, w * 3, 9, 2, 2.4, D); box(17, 4, 0, 18, 2.6, 8.6, G); box(17, 7 + o * 9, 0, 19, 3, 8, G, o); if (c.snap > 0) box(15, 6.6, 0, 15, 1.6, 6.6, '#d07070', 0.2); for (const q of [-1, 1]) { ball(10, 11, q * 3.4, 2, 2, 2, '#ffe066'); ball(11.4, 11.4, q * 3.5, 1, 1.4, 1, '#15180e'); for (const x of [-12, 5]) box(x, 2, q * 9, 6, 4, 5, D); for (let i = 0; i < 4; i++) box(-13 + i * 5, 11.4, q * 2.4, 2.6, 2.4, 1.6, D); } }
+    else { const K = '#2f2925', l = Math.sin(t * 26) * 0.7; ball(-1, 9, 0, 8.4, 4.8, 4.6, K); ball(8.6, 13.6, 0, 4.9, 4.6, 4.5, '#3d352f'); box(13.4, 12.4, 0, 4, 3, 3.4, '#57493e'); ball(15.4, 13.4, 0, 1.1, 1.1, 1.1, '#0c0a09'); part(P.belt, 5, 11.2, 0, 0.7, 0.72, 0.8, 0.72, col('#d23b3b')); for (const q of [-1, 1]) { box(8, 18, q * 3.2, 2.2, 4.4, 2.2, K, 0.2); ball(12.2, 15, q * 2.1, 0.9, 1.1, 0.9, '#0c0a09'); box(4 + l * 3 * q, 3.4, q * 2.6, 2.4, 7, 2.4, K, l * q); box(-6 - l * 3 * q, 3.4, q * 2.6, 2.4, 7, 2.4, K, -l * q); } box(-10, 13.5, 0, 2, 7, 2, K, 0.7 + l * 0.4); }
+    if (quality < 2) put(P.blob, c.x, 0.5, c.y, 12, 1, 9, 0, WHITE, 1);
   }
 
   // ---- V20 weather: scorch marks, warning rings, bolts, tornadoes, sweat, a cover of snow ----
@@ -436,6 +455,7 @@ const World3D = (function () {
     if (W.now === 'snow' && !snowCover) { snowCover = new T.Mesh(new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new T.MeshLambertMaterial({ color: '#eef4fb', transparent: true, opacity: 0.6, depthWrite: false })); snowCover.receiveShadow = true; scene.add(snowCover); }
     if (snowCover) { snowCover.visible = W.now === 'snow'; snowCover.scale.set(C0.arena.width, 1, C0.arena.height); snowCover.position.set(C0.arena.width / 2, 0.42, C0.arena.height / 2); }
     for (const c of W.chars) for (let i = 0; i < 3; i++) put(P.blob, c.x + i * 4, 0.6 + i * 0.05, c.y - i * 3, c.r * (1.3 - i * 0.3), 1, c.r * (1.3 - i * 0.3), c.a + i, WHITE, 1);
+    for (const c of W.pets || []) critter(c, t);
     for (const s of W.sweat) put(P.ball, s.x, 0.7, s.y, s.r * 1.5, 0.5, s.r * 1.1, 0, col('#8fd2f5'), Math.min(1, s.t / 2));
     for (const s of W.strikes) { const c = Math.floor(t * 8) % 2 ? '#fff3a0' : '#ffb800'; ring(c, s.x, s.y, s.r, 1); ring(c, s.x, s.y, Math.max(2, s.r * s.t / C0.weather.lightning.warnSec), 0.9); }
     for (const b of W.bolts) { const q = boltPath(b); for (let i = 1; i < q.length; i++) stick(P.stick, q[i - 1][0], (i - 1) * 62, b.y, q[i][0], i * 62, b.y, 5 * b.t / 0.45 + 1, col('#e8f0ff'), 6); halo('#cfe0ff', b.x, 170, b.y, 150, b.t * 1.6); glow('#cfe0ff', b.x, b.y, 260, b.t * 2); }
@@ -461,7 +481,6 @@ const World3D = (function () {
     for (const z of g.zombies) {
       if (z.dead || z.gone || z.state === 'out') continue; const def = C0.zombies.types[z.type];
       if (def.immortal && z.stun > 0) txt(Math.ceil(z.stun) + '', z.x, z.y, 80, '#ffd166'); if (z.state === 'planted') txt(Math.ceil(z.plantT) + 's', z.x, z.y, 58, '#ffb36b', 16);
-      if (z.type === 'jack' && z.stun > 0 && z.flags && z.flags.length) txt('GRAB A FLAG!', z.x, z.y + 24, 0, '#ffd166', 12);
       if (z.type === 'sapper' && z.sapT > 0) { const [a, b] = project(z.x, z.y, 58); ctx.strokeStyle = '#e6d6a8'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(a, b, 8, -1.57, -1.57 + 6.283 * clamp(z.sapT / def.sapSec, 0, 1)); ctx.stroke(); }
       if (!def.immortal && z.hp < z.maxHp && z.maxHp > 3) { const [a, b] = project(z.x, z.y, 62), w = z.r * 2.4 * k; ctx.fillStyle = '#400'; ctx.fillRect(a - w / 2, b, w, 4); ctx.fillStyle = '#e63946'; ctx.fillRect(a - w / 2, b, w * z.hp / z.maxHp, 4); }
     }
@@ -493,7 +512,7 @@ const World3D = (function () {
     overHead(b) { const k = b.zanta || !b.boss ? 1.9 : b.gen ? (b.gen === 1 ? 1 : 0.75) : BOSSSIZE[b.boss] || 1.5; return project(b.x, b.y, 50 * k * LOOK.people + (b.lift || 0)); },
     hide() { if (shown) { cv.style.display = 'none'; document.body.style.background = ''; shown = false; } UI.p3 = false; },
     // the theme changed: rebuild the stage, forget the colours and little pictures that were kept
-    retheme() { for (const k in looks) delete looks[k]; if (ENV) ENV.reset(); for (const k in P.icon || {}) { const m = P.icon[k].m; scene.remove(m); m.geometry.dispose(); m.material.map.dispose(); m.material.dispose(); m.dispose(); } if (P.icon) P.icon = {}; },
+    retheme() { if (ENV) ENV.reset(); for (const k in P.icon || {}) { const m = P.icon[k].m; scene.remove(m); m.geometry.dispose(); m.material.map.dispose(); m.material.dispose(); m.dispose(); } if (P.icon) P.icon = {}; },
     get canvas() { return cv; }, redraw() { if (R && !bad) R.render(scene, cam); },
     look: LOOK, get info() { return { quality, calls: R && R.info.render.calls, tris: R && R.info.render.triangles, bad }; }, set quality(q) { quality = q; applyQuality(); }, get dbg() { return { T, R, scene, cam, ENV, env, GUNS, hemi, moon, lamp }; },
   };
