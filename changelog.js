@@ -3,6 +3,13 @@
 // returning players see a "WHAT'S NEW" popup once per new version (title screen), and can reopen it any time.
 
 const CHANGELOG = [
+  { v: 'V24', date: '2026-12-22', title: 'A PIN for your name', items: [
+    'YOUR NAME IS YOURS: choose a 4-digit PIN and nobody else can open or change your online progress.',
+    'You type it twice the first time, and once on every other device. This device remembers it.',
+    'Already have progress under a name? The first person to set its PIN keeps it, so do it soon.',
+    'No PIN? You can always play. Your progress then stays on this device.',
+    'DEV MENU: the NEW tab has a practice PIN screen.',
+  ] },
   { v: 'V23', date: '2026-12-22', title: 'Resume your run', items: [
     'RESUME RUN: if your phone closes the game, your run is waiting on the title screen, exactly where you left it.',
     'Works in the campaign, classic and ZTDM, in 2D and 3D. QUIT TO MENU keeps your run too.',

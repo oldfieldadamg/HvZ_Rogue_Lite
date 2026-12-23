@@ -10,11 +10,12 @@ A Christmas-themed survivors rogue-lite (Vampire Survivors style) based on Human
 
 ## Versions
 
-Current version: **V23**. In the game, returning players get a **WHAT'S NEW** popup the first time they open a new
-version; the **V23 - WHAT'S NEW** button (top right of the title screen) shows it again, with every older version below.
+Current version: **V24**. In the game, returning players get a **WHAT'S NEW** popup the first time they open a new
+version; the **V24 - WHAT'S NEW** button (top right of the title screen) shows it again, with every older version below.
 
 | Version | Date | Highlights | Details |
 |---|---|---|---|
+| **V24** | 2026-12-22 | A 4-digit PIN per name protects online progress (needs the new Firebase rules) | [V24](#v24-a-pin-for-your-name) |
 | **V23** | 2026-12-22 | A run survives the phone closing the game: RESUME RUN on the title screen | [V23](#v23-resume-your-run) |
 | **V22** | 2026-12-22 | Nameless progress stays on the device, test copies never write saves, updates never mix versions, 3D files only for 3D players | [V22](#v22-saves-and-updates) |
 | **V21** | 2026-12-22 | New 3D models for every character, bandana rules, Jack's rum, Boomer slingshot, one-magazine MOAB, manual Proton Pack and MOAB, frogs, gators and a dog, ZTDM fix | [V21](#v21-new-models) |
@@ -233,6 +234,14 @@ Push to GitHub, then Settings -> Pages -> "Deploy from a branch" -> `main` / roo
 - **Run stats**: every finished run sends anonymous numbers (no name) to the database's `runs` list:
   stage, mode, character, survival time, what turned you, level-up picks, special, phone or not, FPS.
   Open **`stats.html`** to see what is killing people and which picks work. Needs the `runs` rule (EVENT.md).
+
+## V24: a PIN for your name
+
+- Online progress is saved at `vault/<name>/<secret>`, where the secret is made from the name and a 4-digit PIN (`meta.js`, screen in `pin.js`). The database rules never list the secrets and allow one per name.
+- **The rules in [EVENT.md](EVENT.md) must be published in Firebase.** Until then the game saves the old, open way by itself and asks nobody for a PIN. Release the game first, then publish the rules.
+- Open saves from before V24 become read only and move over when someone sets a PIN for that name. The first person to do so owns the name.
+- **Forgotten PIN:** see EVENT.md, step 2.3.
+- **Limits:** it stops mix-ups and pranks, not someone who writes a program to try every PIN. Leaderboard scores can still be faked.
 
 ## V23: resume your run
 
@@ -507,7 +516,7 @@ Default: each device keeps its own top 10 in `localStorage`.
 1. Create a Firebase project -> Build -> Realtime Database -> create database (test mode is fine for a one-off event).
 2. Rules (event-only, anyone can post/read scores; tighten or delete the DB afterwards):
    ```json
-   { "rules": { "scores": { ".read": true, ".write": true }, "saves": { ".read": true, ".write": true }, "runs": { ".read": true, ".write": true } } }
+   (see the full rules in EVENT.md, step 2.3: since V24 the online saves depend on them)
    ```
 3. Put the database URL in `config.js`: `leaderboard.remoteUrl: 'https://YOUR-PROJECT-default-rtdb.firebaseio.com'`.
 4. Every finished run is posted automatically. Open **`https://<user>.github.io/<repo>/?board`** on the projector/TV: it shows the shared top 10 and refreshes every 8 s. Players use the normal URL on their phones.

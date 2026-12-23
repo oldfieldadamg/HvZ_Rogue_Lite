@@ -1,14 +1,18 @@
 'use strict';
 // Rogue-lite meta layer: Brains, Workshop upgrades, unlockable characters.
 // A profile is saved per player name in localStorage and, when the shared
-// leaderboard is configured (CONFIG.leaderboard.remoteUrl), mirrored to
-// <remoteUrl>/saves/<name>.json so the same name has the same unlocks on any device.
+// leaderboard is configured (CONFIG.leaderboard.remoteUrl), mirrored online so the same name has the same unlocks on any device.
+// V24: online saves have a 4-digit PIN. A save lives at vault/<name>/<secret>, where the secret is made from name and PIN.
+// The database rules (EVENT.md) never list the secrets and refuse a second one for a name. claimed/<name> says a name has a PIN.
+// pinState: 'new' (nobody set a PIN yet), 'locked' (somebody did, this device doesn't know it), 'ok' (this device knows it),
+//           'old' (the PIN rules are not published: the open saves/<name> of V23 is used, as before), '' (no name, or not known yet)
 const Meta = {
   KEY: 'hvz-xmas-meta-v1',
   mode: 'upgrades',           // 'upgrades' | 'hardcore'
   name: '',
   p: null,                    // current profile
   syncStatus: 'local',
+  pinState: '',
   _timer: null,
 
   key(n) { return (String(n || 'anonymous').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'anonymous').slice(0, 16); },
@@ -20,7 +24,20 @@ const Meta = {
   nameless() { return this.key(this.name) === 'anonymous'; },
   // V22: a test copy on a computer reads saves but never writes them
   testCopy() { return typeof Store !== 'undefined' && Store.isLocalTest(); },
-  url() { return CONFIG.leaderboard.remoteUrl.replace(/\/$/, '') + '/saves/' + this.key(this.name) + '.json'; },
+  base() { return CONFIG.leaderboard.remoteUrl.replace(/\/$/, '') + '/'; },
+  secret(k) { return (this._all().pins || {})[k] || ''; },
+  _device(f) { const all = this._all(); f(all); this._write(all); },
+  // name + PIN -> the secret part of the address (slow on purpose, so trying all PINs costs time)
+  async makeSecret(k, pin) {
+    const enc = new TextEncoder(), key = await crypto.subtle.importKey('raw', enc.encode(pin), 'PBKDF2', false, ['deriveBits']);
+    const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: enc.encode('hvz-z13/' + k), iterations: 150000 }, key, 128);
+    return [...new Uint8Array(bits)].map((b) => b.toString(16).padStart(2, '0')).join('');
+  },
+  // read one address: {ok, val}; ok false = the rules don't allow it. Throws without a connection or when the server has trouble.
+  async _get(path) { const r = await fetch(this.base() + path + '.json'); if (r.ok) return { ok: true, val: await r.json() }; if (r.status === 401 || r.status === 403) return { ok: false }; throw new Error('server ' + r.status); },
+  async _put(path, v) { const r = await fetch(this.base() + path + '.json', { method: 'PUT', body: JSON.stringify(v) }); if (r.ok) return true; if (r.status === 401 || r.status === 403) return false; throw new Error('server ' + r.status); },
+  _take(rem) { this.p = Object.assign(this.blank(), rem); this.p.up = this.p.up || {}; this.p.best = this.p.best || {}; this.p.chars = Object.assign({ survivor: 1 }, this.p.chars); this._saveLocal(); },
+  _isSave(v) { return !!v && typeof v.rev === 'number'; },
 
   // Switch to the profile for this name (loads local, then merges the shared save if newer).
   use(name) {
@@ -32,30 +49,68 @@ const Meta = {
     this.remoteTaken = false;
     this.p = Object.assign(this.blank(), all.profiles && all.profiles[k]);
     this.p.up = this.p.up || {}; this.p.chars = Object.assign({ survivor: 1 }, this.p.chars);
-    this.syncStatus = 'local';
-    if (this.hasRemote() && !this.nameless()) {
-      this.syncStatus = 'syncing';
-      fetch(this.url()).then((r) => r.json()).then((rem) => {
-        if (this.key(this.name) !== k) return;
-        if (rem && !(all.profiles && all.profiles[k])) this.remoteTaken = true;   // someone already uses this name (title shows a hint)
-        if (rem && typeof rem.rev === 'number' && rem.rev > this.p.rev) { this.p = Object.assign(this.blank(), rem); this.p.up = this.p.up || {}; this.p.chars = Object.assign({ survivor: 1 }, this.p.chars); this._saveLocal(); }
-        else if ((rem === null && this.p.rev) || (rem && rem.rev < this.p.rev)) this._pushRemote();      // (nothing earned yet: nothing to send)
-        this.syncStatus = this.testCopy() ? 'test' : 'shared';
-      }).catch(() => { if (this.key(this.name) === k) this.syncStatus = 'offline'; });
-    }
+    this.syncStatus = 'local'; this.pinState = '';
+    if (this.hasRemote() && !this.nameless()) this.connect(k, !(all.profiles && all.profiles[k]));
+  },
+  // Find out how this name is saved online and fetch the newer copy.
+  async connect(k, fresh) {
+    const here = () => this.key(this.name) === k; this.syncStatus = 'syncing';
+    try {
+      const mine = this.secret(k); let r;
+      if (mine) {
+        r = await this._get('vault/' + k + '/' + mine); if (!here()) return;
+        if (r.ok && r.val) {                             // this device knows the PIN
+          this.pinState = 'ok'; if (this._isSave(r.val) && r.val.rev > this.p.rev) this._take(r.val); else if (!this._isSave(r.val) || r.val.rev < this.p.rev) this._pushRemote();
+          this.syncStatus = this.testCopy() ? 'test' : 'shared'; this._mark(k); return;
+        }
+        if (r.ok) this._device((d) => { delete d.pins[k]; if (d.marked) delete d.marked[k]; });     // the PIN was reset in the database: ask again
+      }
+      r = await this._get('claimed/' + k); if (!here()) return;
+      if (r.ok && r.val) { this.pinState = 'locked'; this.syncStatus = 'locked'; return; }
+      const open = await this._get('saves/' + k), rem = open.ok ? open.val : null; if (!here()) return;      // a save from before V24
+      if (this._isSave(rem) && rem.rev > this.p.rev) this._take(rem);
+      if (r.ok) { this.pinState = 'new'; this.syncStatus = 'new'; return; }                       // waits for a PIN before anything goes online
+      this.pinState = 'old'; if (rem && fresh) this.remoteTaken = true;                            // (title shows a hint)
+      if (open.ok && ((!rem && this.p.rev) || (rem && rem.rev < this.p.rev))) this._pushRemote();      // (nothing earned yet: nothing to send)
+      this.syncStatus = this.testCopy() ? 'test' : 'shared';
+    } catch (e) { if (here()) this.syncStatus = 'offline'; }
+  },
+  // tell other devices that this name has a PIN (once; the rules only allow it for a name that has a save)
+  _mark(k) {
+    if (this.testCopy() || (this._all().marked || {})[k]) return;
+    this._put('claimed/' + k, true).then(() => this._device((d) => { (d.marked = d.marked || {})[k] = 1; })).catch(() => { /* next time */ });
+  },
+  // The PIN from the PIN screen. Resolves to 'ok', 'wrong', 'taken' (somebody was faster), 'test', 'offline' or 'old'.
+  async setPin(pin) {
+    const k = this.key(this.name), here = () => this.key(this.name) === k; if (this.nameless() || !this.hasRemote()) return 'offline';
+    try {
+      const sec = await this.makeSecret(k, pin), at = 'vault/' + k + '/' + sec, r = await this._get(at); if (!here()) return 'offline';
+      if (!r.ok) return 'old';
+      if (r.val) {                                       // right PIN: the online save wins, unless this device simply played on from it
+        if (this._isSave(r.val) && !(this.p.rev > r.val.rev && (this.p.runs || 0) >= (r.val.runs || 0))) this._take(r.val);
+      } else {
+        if (this.pinState === 'locked') return 'wrong';
+        if (this.testCopy()) return 'test';
+        if (!this.p.rev) { this.p.rev = Date.now(); this._saveLocal(); }
+        if (!(await this._put(at, this.p))) { if (here()) { this.pinState = 'locked'; this.syncStatus = 'locked'; } return 'taken'; }
+      }
+      this._device((d) => { (d.pins = d.pins || {})[k] = sec; }); this._mark(k);
+      if (here()) { this.pinState = 'ok'; this.syncStatus = this.testCopy() ? 'test' : 'shared'; if (r.val && r.val.rev < this.p.rev) this._pushRemote(); }
+      return 'ok';
+    } catch (e) { return 'offline'; }
   },
   _saveLocal() {
     const all = this._all(); all.mode = this.mode; all.profiles = all.profiles || {}; all.profiles[this.key(this.name)] = this.p; this._write(all);
   },
   _pushRemote() {
     clearTimeout(this._timer);
-    if (!this.hasRemote() || this.nameless() || this.testCopy()) return;
-    const url = this.url(), p = this.p;                // (the name can change before this goes out)
+    if (!this.hasRemote() || this.nameless() || this.testCopy() || (this.pinState !== 'ok' && this.pinState !== 'old')) return;
+    const k = this.key(this.name), p = this.p, url = this.base() + (this.pinState === 'ok' ? 'vault/' + k + '/' + this.secret(k) : 'saves/' + k) + '.json';   // (the name can change before this goes out)
     this._timer = setTimeout(() => {
       fetch(url, { method: 'PUT', body: JSON.stringify(p) }).then((r) => { this.syncStatus = r.ok ? 'shared' : 'offline'; }).catch(() => { this.syncStatus = 'offline'; });
     }, 400);
   },
-  save() { this.p.rev = Date.now(); this._saveLocal(); this._pushRemote(); },
+  save() { this.p.rev = Date.now(); this._saveLocal(); if (this.syncStatus === 'offline' && !this.nameless()) this.connect(this.key(this.name)); else this._pushRemote(); },      // back in range: look again
   setMode(m) { this.mode = m; this._saveLocal(); },
   toggleMode() { this.setMode(this.mode === 'upgrades' ? 'hardcore' : 'upgrades'); },
 

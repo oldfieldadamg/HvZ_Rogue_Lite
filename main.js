@@ -60,7 +60,11 @@
   let deferredInstall = null;
   window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredInstall = e; });
   function act(id) {
+    if (['story', 'stages', 'zdtm'].includes(id) && screen === 'title') { Meta.use(nameEl.value); if (Pin.shouldAsk()) { Pin.open(id); nameEl.blur(); screen = 'pin'; return; } }      // V24: asked once per name
     if (id === 'start') startRun();
+    else if (id === 'pin') { Meta.use(nameEl.value); Pin.open(''); nameEl.blur(); screen = 'pin'; }
+    else if (id === 'pinback') { const go = Pin.after; Pin.skip(); screen = 'title'; if (go) act(go); }
+    else if (id.indexOf('pk:') === 0) Pin.key(id.slice(3));
     else if (id === 'resumerun') resumeRun();
     else if (id === 'again' || id === 'restart') again();
     else if (id === 'story') { screen = 'seed'; seedEl.value = Seed.urlSeed || (Seed.random ? '' : Seed.code); }   // V14: seed screen first
@@ -219,6 +223,7 @@
       drawBoard(ctx, displayMode, boardMode);
     }
 
+    if (screen === 'pin') { for (const k of Input.pressed) if (/^[0-9]$/.test(k) || k === 'backspace') Pin.key(k); Pin.draw(ctx); if (Input.pressed.includes('escape')) act('pinback'); }
     if (screen === 'workshop') drawWorkshop(ctx);
     if (screen === 'homeapp') drawHomeApp(ctx);
     if (screen === 'seed') { seedEl.placeholder = 'type a seed, or leave empty'; drawSeed(ctx, seedEl); if (Input.pressed.includes('enter')) act('seedgo'); } else if (screen !== 'board') seedEl.style.display = 'none';

@@ -12,7 +12,7 @@ function phone(host, server, search) {
   const box = {}, log = [];
   const ctx = { console, Math, setTimeout, clearTimeout, Date, URLSearchParams, location: { hostname: host, search: search || '' }, navigator: { onLine: true },
     localStorage: { getItem: (k) => (k in box ? box[k] : null), setItem: (k, v) => { box[k] = String(v); } },
-    fetch: async (url, o) => { const m = (o && o.method) || 'GET', k = url.split('.com')[1]; log.push(m + ' ' + k); if (server.refuse && m !== 'GET') return { ok: false, status: 401, json: async () => ({}) }; if (m === 'PUT') server[k] = JSON.parse(o.body); return { ok: true, status: 200, json: async () => (k in server ? server[k] : null) }; } };
+    fetch: async (url, o) => { const m = (o && o.method) || 'GET', k = url.split('.com')[1]; if (/^\/(vault|claimed)/.test(k)) return { ok: false, status: 401, json: async () => ({}) }; log.push(m + ' ' + k); /* the database before the V24 rules */  if (server.refuse && m !== 'GET') return { ok: false, status: 401, json: async () => ({}) }; if (m === 'PUT') server[k] = JSON.parse(o.body); return { ok: true, status: 200, json: async () => (k in server ? server[k] : null) }; } };
   vm.createContext(ctx); vm.runInContext(['config.js', 'storage.js', 'meta.js'].map(read).join('\n;\n') + "\n;CONFIG.leaderboard.remoteUrl = 'https://x.firebaseio.com'; this.M = Meta;", ctx);
   return { M: ctx.M, log, writes: () => log.filter((l) => !l.startsWith('GET')).length };
 }

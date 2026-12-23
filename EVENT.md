@@ -10,7 +10,7 @@ Everything is free: GitHub Pages hosts the game and a Firebase Realtime Database
  30 phones ──play──> https://<you>.github.io/hvz/?event        (static site, GitHub Pages)
      │                                                        
      └─ each finished run POSTs {name, sec, mode, stage, char...} ──> Firebase RTDB /scores
-                                                                    /saves/<name> (Brains, unlocks)
+                                                                    /vault/<name>/<secret> (Brains, unlocks)
  TV / projector ──> https://<you>.github.io/hvz/?board&event  (reads /scores every 8 s)
 ```
 
@@ -52,7 +52,22 @@ Updating later is just `git push`. Phones pick it up on reload.
          }
        },
        "saves": {
-         "$name": { ".read": true, ".write": true, ".validate": "newData.val() === null || newData.hasChildren()" }
+         "$name": { ".read": true, ".write": false }
+       },
+       "vault": {
+         "$name": {
+           "$secret": {
+             ".read": true,
+             ".write": "newData.exists() && (data.exists() || !root.child('vault').child($name).exists())",
+             ".validate": "$name.length <= 16 && $secret.length === 32 && newData.hasChildren(['brains','rev']) && newData.child('brains').isNumber() && newData.child('brains').val() >= 0 && newData.child('rev').isNumber()"
+           }
+         }
+       },
+       "claimed": {
+         "$name": {
+           ".read": true,
+           ".write": "!data.exists() && newData.val() === true && root.child('vault').child($name).exists()"
+         }
        },
        "runs": {
          ".read": true,
@@ -73,6 +88,12 @@ Updating later is just `git push`. Phones pick it up on reload.
    }
    ```
    `".indexOn": ["sec"]` lets the board download only the top 300 runs instead of everything.
+   `vault` (V24) holds the online saves, one per name, at an address made from the name and its PIN. Nobody can list the
+   addresses, a name can only get one, and a save can be changed but not erased. `claimed` lists which names have a PIN.
+   `saves` are the open saves from before V24: read only now, and picked up when somebody sets a PIN for that name.
+   **Forgotten PIN:** in the console under **Data**, delete the name under both `vault` and `claimed`. The next person to
+   use the name sets a new PIN. Progress on their own device is kept; progress that was only online is lost.
+   A PIN stops mix-ups and pranks. It does not stop somebody who writes a program to try all 10,000.
    `runs` holds the anonymous run stats (no names) that `stats.html` reads.
    `bugs` (V19) holds the bug reports from REPORT A BUG: anyone can add one, nobody can read them through the game or the
    web. Only you see them, in the console under **Data -> bugs** (`msg` = the comment, `shot` = the picture: paste it into a

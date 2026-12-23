@@ -109,9 +109,12 @@ function drawTitle(ctx, nameEl) {
   nameEl.style.width = (220 * s) + 'px'; nameEl.style.fontSize = Math.round(18 * s) + 'px';
   nameEl.placeholder = 'Name + numbers, e.g. Adam27';
   const nk = Meta.key(nameEl.value || ''), mine = (Meta._all().profiles || {})[nk];
-  if (Meta.name === (nameEl.value || '') && Meta.remoteTaken && !mine) text(ctx, 'This name already has saved progress. If it is not yours, add some numbers.', L, y + 58 * s, 11, '#ffd166', 'center', false);
+  const pin = Meta.name === (nameEl.value || '') ? Meta.pinState : '';
+  if (pin === 'new' || pin === 'locked') button(ctx, 'pin', pin === 'new' ? 'SET A PIN TO SAVE ONLINE' : 'NAME HAS A PIN: ENTER IT', L, y + 61 * s, 220, 26, pin === 'new' ? '#33506b' : '#8a5a12', 11);
+  else if (pin === 'ok') text(ctx, 'PIN set: your progress is saved online.', L, y + 58 * s, 11, '#bfe9a6', 'center', false);
+  else if (Meta.name === (nameEl.value || '') && Meta.remoteTaken && !mine) text(ctx, 'This name already has saved progress. If it is not yours, add some numbers.', L, y + 58 * s, 11, '#ffd166', 'center', false);
   else text(ctx, 'Add numbers to your name to keep your progress yours.', L, y + 58 * s, 11, '#9fc4e8', 'center', false);
-  y += 76 * s;
+  y += (pin === 'new' || pin === 'locked' ? 88 : 76) * s;
   const best = Store.getBest();
   if (wide) {
     if (best) text(ctx, 'Best: ' + fmtTime(best.sec) + (best.win ? ' (WIN)' : '') + ' - ' + best.name, L, y + 6 * s, 13, CONFIG.theme.gold, 'center');

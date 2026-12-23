@@ -43,7 +43,8 @@ Read this first, then README.md (Versions table and per-version notes) and chang
 - Push with `GIT_TERMINAL_PROMPT=0 timeout 90 git push origin main`. A plain push once hung.
 
 ## Still open
-- **Named saves are open to anyone (V22 review):** the `saves` rule lets anyone read, change or erase a save by name. Needs the user's choice (for example a PIN per name) and new Firebase rules, which only they can publish.
+- **PIN per name (V24):** built, but only active once the user has published the rules from EVENT.md (live check on 2026-12-22: `claimed/x.json` answers 401 = not published). `Meta.pinState` 'old' means not published. `tests/v24.js` runs the exact rules text from EVENT.md in a small imitation of Firebase; it has not run against the real one.
+- **Scores can still be faked:** nothing ties a score to a PIN. Matters for events with prizes.
 - **The old shared nameless save** (`saves/anonymous`, 282 Brains) is still on the server but no longer read or written by V22. Delete only on an explicit yes.
 - **V21 on phones:** the new models cost about 2 to 3 ms more a frame with 150 zombies on this PC and more draw calls. Nobody has tried it on a phone yet.
 - **Firebase `bugs` rule (V19):** the user has to paste the rules from EVENT.md. Until then bug reports wait on players' phones.
@@ -98,6 +99,7 @@ Read this first, then README.md (Versions table and per-version notes) and chang
 - Browser-pane trap: `localhost:8137` kept running old files even after a forced refetch. Use a server that sends `Cache-Control: no-store`, on another port.
 
 ## Rolling back
+- **Back to V23 completely:** revert `v23..HEAD` as below. If the V24 rules are already published, V23 cannot save online (progress stays on the device), so put the old `saves` rule back too: `"$name": { ".read": true, ".write": true }`.
 - **Back to V22 completely:** `git revert --no-edit v22..HEAD`, keep `VERSION` in sw.js equal to `CONFIG.version`, set `CACHE` to a NEW name, push.
 - **From V22 on, any rollback:** `VERSION` in sw.js must equal the `CONFIG.version` you end up with (sw.js older than V22 has no `VERSION`), and `CACHE` must be a new name.
 - **Back to V21 completely:** `git revert --no-edit v21..HEAD`, set `CACHE` in sw.js to a NEW name, push. V21 is the tag `v21`.
