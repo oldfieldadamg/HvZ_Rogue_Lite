@@ -27,7 +27,7 @@ function metaList(ctx, items, topY) {
     const h = it.h * s;
     if (y + h > top && y < bottom) {
       ctx.fillStyle = 'rgba(255,255,255,0.1)'; rrect(ctx, x0, y, colW, h, 10 * s); ctx.fill();
-      it.draw(ctx, x0, y, colW, h, (b) => { if (b.y >= top - 2 && b.y + b.h <= bottom + 2) UI.buttons.push(b); });
+      it.draw(ctx, x0, y, colW, h, (b) => { if (b.y >= top - 2 && b.y + b.h <= bottom + 2) { b.list = true; UI.buttons.push(b); } });
     }
     y += h + gap;
   }

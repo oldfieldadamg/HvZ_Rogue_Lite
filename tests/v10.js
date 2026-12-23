@@ -84,10 +84,12 @@ safe('story run', () => {
   check('no Zanta and no scheduled bosses', g.bossPlan.length === 0);
   g.p.invuln = 1e9; step(g, 60, wander);
   check('stage 2 runs a minute', g.mode !== 'end' || run('Run').s === null, g.mode + ' ' + (g.result && g.result.reason));
-  C.player.baseTags; // noop
+  // (stage 2 may start a cutscene at any moment)
   // force the scenario done
+  for (let k = 0; k < 40 && g.cut; k++) step(g, 0.25, idle);      // V25: a cutscene stops the clock: let it finish first
   g.scnDone = true; g.bossAt = g.t + 0.01; g.p.invuln = 999;
   step(g, 0.2, idle);
+
   check('scenario done -> a stage boss', g.stageBossOn && (g.bosses.some((b) => b.stageBoss) || !!g.zanta), g.stageBossId);
   for (let k = 0; k < 10; k++) { for (const b of g.bosses.slice()) if (!b.dead) { b.hp = 0.1; run('damageEnemy')(g, b, 5, true); } step(g, 0.2, idle); }
   check('boss beaten -> STAGE CLEAR', g.stageDone, g.bosses.map((b) => b.name + ':' + b.dead).join(','));

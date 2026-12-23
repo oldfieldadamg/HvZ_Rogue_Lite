@@ -94,17 +94,18 @@ const Input = {
       const l = Math.hypot(dx, dy);
       if (l > 6) { const m = Math.min(1, l / this.JOY_R); x += dx / l * m; y += dy / l * m; }
     }
+    x += Pad.x; y += Pad.y;
     const l = Math.hypot(x, y);
     if (l > 1) { x /= l; y /= l; }
     return { x, y };
   },
 
   // Manual fire requested? (Space, mouse button, or on-screen FIRE button.)
-  firing() { return !!(this.keys[' '] || this.mouse.down || this.fireId !== null); },
+  firing() { return !!(this.keys[' '] || this.mouse.down || this.fireId !== null || Pad.fire); },
 
   // Sprint: hold Shift, or push the touch stick past its ring.
   sprinting() {
-    if (this.keys['shift']) return true;
+    if (this.keys['shift'] || Pad.sprint) return true;
     if (!this.joy) { this.joySprint = false; return false; }
     // with a gap between "start" and "stop" so a thumb resting near the ring doesn't flicker sprint on/off every frame
     const l = Math.hypot(this.joy.x - this.joy.ox, this.joy.y - this.joy.oy);

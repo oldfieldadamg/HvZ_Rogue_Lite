@@ -3,7 +3,9 @@
 // returning players see a "WHAT'S NEW" popup once per new version (title screen), and can reopen it any time.
 
 const CHANGELOG = [
-  { v: 'V25', date: '2026-12-23', title: 'Clean-up: bugs, small phones and big fights', items: [
+  { v: 'V25', date: '2026-12-23', title: 'Controllers, and a big clean-up', items: [
+    'CONTROLLERS: plug in or pair an Xbox, PlayStation or similar pad. Left stick moves, right stick aims, RT shoots, LT sprints.',
+    'A = special, B = sock, X = reload (or back to base as a zombie), D-pad = items, Start = pause. All menus work too.',
     'BIG FIGHTS: names and shouts no longer pile up over each other.',
     'SMALL PHONES: menus, the shop, the boss bar and the score screens fit. Nothing covers anything else.',
     'LEADERBOARD: names, scores and WIN marks each have their own place.',

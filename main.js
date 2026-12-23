@@ -4,7 +4,7 @@
   const canvas = document.getElementById('c');
   const ctx = canvas.getContext('2d');
   const nameEl = document.getElementById('name'), seedEl = document.getElementById('seed'), bugEl = document.getElementById('bugtxt');
-  Input.init(canvas);
+  Input.init(canvas); Pad.init();
   Settings.init();
   Theme.init(); Weather.init(); Dev.init();
   document.title = CONFIG.title;
@@ -199,6 +199,7 @@
     beginFrame(ctx, canvas); UI.dt = dt; UI.noGuns = !!(game && game.sweep && screen === 'game');
 
     const playing = screen === 'game' && game && game.mode === 'playing' && !paused;
+    { const own = playing && !(typeof Dev !== 'undefined' && Dev.open); Pad.tick(rawDt > 0 ? Math.min(rawDt, 0.1) : 0, { playing: own, place: screen + (screen === 'game' && game ? ':' + game.mode + (paused ? ':p' : '') : '') + (Dev.open ? ':dev' : ''), act }); }
     // taps -> buttons. While playing only the pause button counts.
     for (const tap of Input.taps) {
       if (tap.play && !playing) continue;               // this finger went down while playing: not meant for the card that just came up
@@ -265,11 +266,12 @@
       if (!paused && !(typeof Dev !== 'undefined' && Dev.open)) {
         const mv = Input.move();
         let aim = null;
-        if (!Input.isTouch && Input.mouse.seen) aim = UI.p3 ? World3D.groundAt(Input.mouse.x, Input.mouse.y) : { x: UI.camX + Input.mouse.x / UI.z, y: UI.camY + Input.mouse.y / UI.z };
+        if (Pad.active) { if (Pad.aiming) aim = { x: game.p.x + Pad.ax * 300, y: game.p.y + Pad.ay * 300 }; }
+        else if (!Input.isTouch && Input.mouse.seen) aim = UI.p3 ? World3D.groundAt(Input.mouse.x, Input.mouse.y) : { x: UI.camX + Input.mouse.x / UI.z, y: UI.camY + Input.mouse.y / UI.z };
         // V17: a slow frame is caught up in up to 3 steps (never more than 0.05s each), so a dip in fps is not slow motion.
         // If the game logic itself is what's slow, don't pile more on.
         const steps = rawDt > 0.05 && (UI.updMs || 0) < 9 ? Math.min(3, Math.ceil(rawDt / 0.05)) : 1, sdt = steps > 1 ? Math.min(rawDt, 0.15) / steps : dt;
-        const inp = { mx: mv.x, my: mv.y, firing: Input.firing(), aim, aimDown: Input.mouse.down, special: Input.pressed.includes('e'), reload: Input.pressed.includes('r'), sock: Input.pressed.includes('q'), sprint: Input.sprinting() };
+        const inp = { mx: mv.x, my: mv.y, firing: Input.firing(), aim, aimDown: Input.mouse.down || (Pad.active && Pad.aiming), special: Input.pressed.includes('e'), reload: Input.pressed.includes('r'), sock: Input.pressed.includes('q'), sprint: Input.sprinting() };
         for (let i = 0; i < steps && game.mode === 'playing' || !i; i++) {
           const u0 = performance.now(); updateGame(game, sdt * (typeof Dev !== 'undefined' ? Dev.speed : 1), inp);
           UI.updMs = (UI.updMs || 0) * 0.9 + (performance.now() - u0) * 0.1; inp.special = inp.reload = inp.sock = false;   // one press, one action
@@ -290,7 +292,7 @@
         }
       }
       if (game.sfx && game.sfx.length) { for (const n of game.sfx) Sfx.play(n); game.sfx.length = 0; }
-      if (game.buzz) { if (CONFIG.haptics.on && navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) { try { navigator.vibrate(game.buzz); } catch (e) { /* ignore */ } } game.buzz = 0; }
+      if (game.buzz) { if (CONFIG.haptics.on) Pad.rumble(game.buzz); if (CONFIG.haptics.on && navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) { try { navigator.vibrate(game.buzz); } catch (e) { /* ignore */ } } game.buzz = 0; }
       if (!CONFIG.visual.low && game.mode === 'playing' && !paused && UI.fps) {     // a phone struggling: switch to low effects once
         slowT = UI.fps < CONFIG.visual.autoLowFps ? slowT + Math.min(rawDt, 0.1) : Math.max(0, slowT - Math.min(rawDt, 0.1) * 0.15);
         if (slowT > 6) { CONFIG.visual.low = 1; banner(game, 'Low effects switched on to keep things smooth (Settings)', '#9fc4e8', 3.5); }
@@ -322,6 +324,7 @@
       bugAsk = false; Bug.grab(UI.p3 && screen === 'game' && World3D.canvas ? [World3D.canvas, canvas] : [canvas]); Bug.collect(game, screen); bugReturn = screen; screen = 'bug'; UI.buttons = [];
     }
     if (Dev.on) { Dev.tick(game); Dev.draw(ctx, game, screen); }
+    if (screen !== 'game' || !game || game.mode !== 'playing' || paused || Dev.open) Pad.draw(ctx);
 
     Input.endFrame();
   }

@@ -144,9 +144,9 @@ function drawTitle(ctx, nameEl) {
     text(ctx, 'Custom settings are on - scores will NOT count toward the leaderboard', bx, y + 2 * s, 12, '#ff5a5a', 'center');
     button(ctx, 'sresetall', 'RESET TO NORMAL SETTINGS', bx, y + 26 * s, 250, 28, '#8a2a2a', 12); y += 58 * s;
   }
-  if (!(window.matchMedia && matchMedia('(display-mode: standalone)').matches) && !navigator.standalone) { button(ctx, 'homeapp', 'ADD TO HOME SCREEN', bx, y + 14 * s, 250, 28, '#33506b', 12); y += 34 * s; }
+  if (!(window.matchMedia && matchMedia('(display-mode: standalone)').matches) && !navigator.standalone && y + 28 * s < UI.h) { button(ctx, 'homeapp', 'ADD TO HOME SCREEN', bx, y + 14 * s, 250, 28, '#33506b', 12); y += 34 * s; }
   if (!wide && best) { text(ctx, 'Best: ' + fmtTime(best.sec) + (best.win ? ' (HUMANS WIN)' : '') + ' - ' + best.name, bx, y + 4 * s, 14, CONFIG.theme.gold, 'center'); y += 24 * s; }
-  const lines = Input.isTouch
+  const lines = Pad.active ? ['Left stick moves, LT sprints. Blasters fire by themselves. Right stick aims, RT shoots.', 'A = special.  B = sock.  X = reload.  D-pad = items.  Start = pause.'] : Input.isTouch
     ? ['Drag to move (push to the edge to SPRINT). Blasters auto-fire.', 'FIRE = manual shot, SPECIAL = character move.']
     : ['WASD / arrows move, SHIFT sprints. Blasters fire automatically.', 'Q = throw a sock.  R = reload.  E = special (find a gold star).  Space / click = manual shot.'];
   if (y + lines.length * 18 * s < UI.h - 4) lines.forEach((l, i) => fit(ctx, l, bx, y + 6 * s + i * 18 * s, 12, '#9fc4e8', 'center', false, 2 * Math.min(bx, UI.w - bx) - 12));
@@ -579,7 +579,7 @@ function drawSocks(ctx, g) {
   for (let i = 0; i < n; i++) { ctx.globalAlpha = i < g.p.socks ? 1 : 0.25; drawIcon(ctx, 'sock', x0 + sz / 2 + i * (sz + 3 * s), y, sz); }
   ctx.globalAlpha = 1;
   if (g.p.socks <= 0) text(ctx, 'socks: pick them up!', x0, y + sz * 0.9, 11, '#ffd166', 'left', false);
-  else if (!Input.isTouch) text(ctx, 'Q', x0 + n * (sz + 3 * s) + 4 * s, y, 12, '#ffd166', 'left', false);
+  else if (!Input.isTouch) text(ctx, Pad.active ? 'B' : 'Q', x0 + n * (sz + 3 * s) + 4 * s, y, 12, '#ffd166', 'left', false);
 }
 
 function drawPresent(ctx, pr) {
@@ -968,7 +968,7 @@ function drawHUD(ctx, g, showDebug) {
     const smax = staminaMax(g), sk = clamp((p.stam === undefined ? smax : p.stam) / smax, 0, 1);
     ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fillRect(12, 44 * s, bw, 5 * s);
     ctx.fillStyle = p.exh ? '#ff6b6b' : p.dashT > 0 ? '#ffd166' : '#7bf0a0'; ctx.fillRect(12, 44 * s, bw * sk, 5 * s);
-    if (p.exh || (g.story ? UI.w / 2 > 18 + 530 * s : !narrow)) text(ctx, p.exh ? 'WINDED' : Input.isTouch ? 'SPRINT: push stick to edge' : 'SHIFT sprint', 18 + bw, 46 * s, 10, p.exh ? '#ff6b6b' : 'rgba(207,230,255,0.75)', 'left', false);
+    if (p.exh || (g.story ? UI.w / 2 > 18 + 530 * s : !narrow)) text(ctx, p.exh ? 'WINDED' : Input.isTouch ? 'SPRINT: push stick to edge' : Pad.active ? 'LT sprint' : 'SHIFT sprint', 18 + bw, 46 * s, 10, p.exh ? '#ff6b6b' : 'rgba(207,230,255,0.75)', 'left', false);
     // tag pips
     text(ctx, 'Tags', 12, 58 * s, 12, '#cfe6ff', 'left', false);
     const pips = [['base', '#ffffff'], ['antidote', '#ff9ecb'], ['armor', '#9bb7ff']];
@@ -1002,7 +1002,7 @@ function drawHUD(ctx, g, showDebug) {
       const bw = 150 * s, by = UI.h - 70 * s;
       ctx.fillStyle = 'rgba(10,25,40,0.62)'; rrect(ctx, sx, by - 16 * s, bw, 40 * s, 8 * s); ctx.fill();
       ctx.lineWidth = 2; ctx.strokeStyle = ready ? '#ffd166' : 'rgba(255,255,255,0.35)'; ctx.stroke();
-      text(ctx, 'E: ' + sp.name + (g.spLvl > 1 ? ' Lv' + g.spLvl : ''), sx + 10 * s, by - 3 * s, 13, ready ? '#ffd166' : '#9fb0c0', 'left');
+      text(ctx, (Pad.active ? 'A: ' : 'E: ') + sp.name + (g.spLvl > 1 ? ' Lv' + g.spLvl : ''), sx + 10 * s, by - 3 * s, 13, ready ? '#ffd166' : '#9fb0c0', 'left');
       ctx.fillStyle = 'rgba(255,255,255,0.15)'; ctx.fillRect(sx + 10 * s, by + 10 * s, bw - 20 * s, 5 * s);
       ctx.fillStyle = ready ? '#ffd166' : '#6fb3ff'; ctx.fillRect(sx + 10 * s, by + 10 * s, (bw - 20 * s) * (ready ? 1 : 1 - g.p.spT / spCd), 5 * s);
     }
@@ -1203,7 +1203,7 @@ function drawSettings(ctx, hasGame) {
       for (const [b, lab] of [[bm, '-'], [bp, '+']]) {
         ctx.fillStyle = '#a30f27'; rrect(ctx, b.x, b.y, b.w, b.h, 6 * s); ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; ctx.stroke();
         text(ctx, lab, b.x + b.w / 2, b.y + b.h / 2, 18, '#fff', 'center');
-        if (clipped(b)) UI.buttons.push(b);
+        if (clipped(b)) { b.list = true; UI.buttons.push(b); }
       }
       text(ctx, Settings.format(d), (bxMinus + bw + bxPlus) / 2, mid, 15, CONFIG.theme.gold, 'center');
     } else if (d.toggle) {
@@ -1211,12 +1211,12 @@ function drawSettings(ctx, hasGame) {
       const on = DEBUG[d.toggle], b = { id: 'st:' + it.i, x: x0 + colW - 96 * s, y: mid - 14 * s, w: 88 * s, h: 28 * s };
       ctx.fillStyle = on ? CONFIG.theme.green : '#555'; rrect(ctx, b.x, b.y, b.w, b.h, 6 * s); ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; ctx.stroke();
       text(ctx, on ? 'ON' : 'OFF', b.x + b.w / 2, b.y + b.h / 2, 14, '#fff', 'center');
-      if (clipped(b)) UI.buttons.push(b);
+      if (clipped(b)) { b.list = true; UI.buttons.push(b); }
     } else if (d.action) {
       const b = { id: 'sa:' + d.action, x: x0 + 4, y: ry + 4, w: colW - 8, h: it.h - 8 };
       ctx.fillStyle = '#33506b'; rrect(ctx, b.x, b.y, b.w, b.h, 8 * s); ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; ctx.stroke();
       text(ctx, d.label, cx, mid, 15, '#fff', 'center');
-      if (clipped(b)) UI.buttons.push(b);
+      if (clipped(b)) { b.list = true; UI.buttons.push(b); }
     }
   }
   ctx.restore();

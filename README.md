@@ -15,7 +15,7 @@ version; the **V25 - WHAT'S NEW** button (top right of the title screen) shows i
 
 | Version | Date | Highlights | Details |
 |---|---|---|---|
-| **V25** | 2026-12-23 | Bug fixes from a full code review, screens that fit small phones, cleaner big fights, faster 3D | [V25](#v25-clean-up) |
+| **V25** | 2026-12-23 | Controller support, bug fixes from a full code review, screens that fit small phones, cleaner big fights, faster 3D | [V25](#v25-clean-up) |
 | **V24** | 2026-12-22 | A 4-digit PIN per name protects online progress (needs the new Firebase rules) | [V24](#v24-a-pin-for-your-name) |
 | **V23** | 2026-12-22 | A run survives the phone closing the game: RESUME RUN on the title screen | [V23](#v23-resume-your-run) |
 | **V22** | 2026-12-22 | Nameless progress stays on the device, test copies never write saves, updates never mix versions, 3D files only for 3D players | [V22](#v22-saves-and-updates) |
@@ -238,7 +238,9 @@ Push to GitHub, then Settings -> Pages -> "Deploy from a branch" -> `main` / roo
 
 ## V25: clean-up
 
-No new content. Most fixes have a test in `tests/v25.js` that failed before the fix.
+- **Controllers** (`pad.js`): any pad with the browser's "standard" layout. Left stick moves, right stick aims, RT shoots, LT or L3 sprints, A/LB special, B/RB sock, X reload or base, D-pad items 1-4, Start pause. In menus the stick or D-pad moves the highlight, A presses, B goes back, the right stick scrolls. A lost pad pauses the game. Names still need a keyboard or touch. Tested with a pretend pad, not yet with a real one.
+
+Most fixes have a test in `tests/v25.js` that failed before the fix.
 
 - **Fights:** `drawLabels` in `bossdraw.js` moves or drops names and shouts that would overlap. Names of places on the ground go through `lateLabel`.
 - **Screens:** `fit()` in `render.js` shrinks a line of text until it fits. Checked at 568x320, 667x375, 375x667, 812x375 and 1280x720.
