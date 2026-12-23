@@ -4,7 +4,9 @@ const fs = require('fs'), path = require('path'), vm = require('vm');
 const read = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 let pass = 0, fail = 0;
 const check = (name, ok, extra) => { if (ok) pass++; else fail++; console.log((ok ? '  ok   ' : '  FAIL ') + name + (extra !== undefined ? '  [' + extra + ']' : '')); };
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const pause = (ms) => new Promise((r) => setTimeout(r, ms)); let busy = 0;
+// at least this long, and then until the pretend database has been quiet for a moment (a busy computer must not fail the test)
+const wait = async (ms) => { await pause(ms); for (let quiet = 0, n = 0; quiet < 5 && n < 600; n++) { quiet = busy ? 0 : quiet + 1; await pause(5); } };
 const RULES = JSON.parse(/```json([^]*?)```/.exec(read('EVENT.md'))[1]).rules;
 const OLD = { scores: RULES.scores, runs: RULES.runs, saves: { $name: { '.read': true, '.write': true } } };      // what is live before the user publishes
 
@@ -18,8 +20,9 @@ class Db {
   walk(p, f) { let r = this.rules; const vars = {}; f(r, vars, []); for (let i = 0; i < p.length; i++) { const w = Object.keys(r).find((k) => k[0] === '$'); if (p[i] in r) r = r[p[i]]; else if (w) { vars[w] = p[i]; r = r[w]; } else return null; f(r, vars, p.slice(0, i + 1)); } return [r, vars]; }
   can(kind, p, next) { let ok = false; this.walk(p, (r, v, at) => { if (r[kind] !== undefined && this.ev(r[kind], v, at, next)) ok = true; }); return ok; }
   valid(p, next) { let ok = true; const one = (r, v, at) => { if (r['.validate'] !== undefined && get(next, at) !== null && !this.ev(r['.validate'], v, at, next)) ok = false; }; this.walk(p, one); return ok; }
-  async fetch(url, o) {
-    const m = (o && o.method) || 'GET', p = url.split('.com/')[1].replace('.json', '').split('/'); this.log.push(m + ' ' + p.join('/')); await wait(1); if (this.down) throw new Error('no network');
+  async fetch(url, o) { busy++; try { return await this.answer(url, o); } finally { busy--; } }
+  async answer(url, o) {
+    const m = (o && o.method) || 'GET', p = url.split('.com/')[1].replace('.json', '').split('/'); this.log.push(m + ' ' + p.join('/')); await pause(1); if (this.down) throw new Error('no network');
     const res = (status, v) => ({ ok: status === 200, status, json: async () => v });
     if (m === 'GET') return this.can('.read', p) ? res(200, JSON.parse(JSON.stringify(get(this.tree, p)))) : res(401);
     const next = JSON.parse(JSON.stringify(this.tree)); let t = next; for (const k of p.slice(0, -1)) t = t[k] = t[k] && typeof t[k] === 'object' ? t[k] : {}; t[p[p.length - 1]] = m === 'DELETE' ? null : clean(JSON.parse(o.body));
