@@ -216,7 +216,7 @@ function introduce(g, id, always) {
   let card;
   if (id.indexOf('special:') === 0) {
     const sp = g.special; if (!sp) return;
-    card = { title: 'YOUR SPECIAL: ' + sp.name.toUpperCase(), lines: [sp.desc, 'Press E (or tap SPECIAL). Recharges every ' + sp.cd + ' seconds.', 'More gold stars level it up or swap it for another move.'], kind: 'special' };
+    card = { title: 'YOUR SPECIAL: ' + sp.name.toUpperCase(), lines: [sp.desc, (typeof Pad !== 'undefined' && Pad.active ? (Pad.custom ? 'Press your special button' : 'Press the bottom button of the four') : 'Press E (or tap SPECIAL)') + '. Recharges every ' + sp.cd + ' seconds.', 'More gold stars level it up or swap it for another move.'], kind: 'special' };
   } else if (I[id]) card = { title: I[id].title, lines: I[id].lines, kind: id };
   else return;
   card.t = 0; card.id = id;
@@ -309,13 +309,14 @@ function steerDir(g, z, target) {
   const f = getField(g, target);
   if (!f) return direct;
   const nav = g.nav, c = navCell(nav, z.x, z.y), cx = c % nav.w, cy = (c / nav.w) | 0;
-  let bi = -1, bv = f.dist[c];
+  let bi = -1, bv = f.dist[c]; const tightSpot = nav.blocked[c];
   for (let k = 0; k < 8; k++) {
     const nx = cx + NAV_DIRS[k][0], ny = cy + NAV_DIRS[k][1];
     if (nx < 0 || ny < 0 || nx >= nav.w || ny >= nav.h) continue;
     const v = f.dist[ny * nav.w + nx];
     if (v >= bv) continue;
     if (k >= 4 && (nav.blocked[cy * nav.w + nx] || nav.blocked[ny * nav.w + cx])) continue;
+    if (tightSpot && !segClear(g, z.x, z.y, (nx + 0.5) * NAV_CELL, (ny + 0.5) * NAV_CELL, 1)) continue;      // V25: pressed against a thin fence: not through it
     bv = v; bi = k;
   }
   if (bi < 0) return direct;
@@ -916,8 +917,9 @@ function shoot(g, tx, ty) {
   const base = Math.atan2(ty - p.y, tx - p.x);
   const bc = p.bcar || 0, acc = 1 - 0.22 * bc, rng = 1 + 0.18 * bc;   // Super BCAR: tighter and further
   if (p.dtap && b.id !== 'jolt' && !p.tapping) { p.tapQ = { x: tx, y: ty }; p.tapT = Math.min(0.07, 0.5 * b.cooldown * (p.eff.rapid > 0 ? CONFIG.powerups.rapid.mult : 1) / g.mods.fire); }   // Double Tap: a second shot right behind
-  for (let i = 0; i < b.count; i++) {
-    const a = base + (i - (b.count - 1) / 2) * b.spread * acc + rand(-b.jitter, b.jitter) * acc;
+  const shots = g.ammoLim ? Math.min(b.count, Math.max(1, Math.floor(p.ammo))) : b.count;      // V25: hardcore: the last single ball does not become two
+  for (let i = 0; i < shots; i++) {
+    const a = base + (i - (shots - 1) / 2) * b.spread * acc + rand(-b.jitter, b.jitter) * acc;
     g.bullets.push({ x: p.x, y: p.y, vx: Math.cos(a) * b.speed, vy: Math.sin(a) * b.speed,
       life: b.range * g.mods.range * rng / b.speed, dmg: b.damage * g.mods.dmg, pierce: b.pierce, owner: 'p', hit: [], color: b.color, ball: !!b.ball, mine: true, team: g.zdtm ? p.team : undefined });
   }
@@ -1524,7 +1526,7 @@ function grantSpecial(g) {
   const SP = CONFIG.specials, p = g.p;
   if (!g.special) {                                  // first star: your character's signature move
     g.special = g.run.special || allSpecials()[0]; g.spLvl = 1; p.spT = 0;
-    banner(g, 'SPECIAL UNLOCKED: ' + g.special.name.toUpperCase() + '!  (E / SPECIAL)', '#ffd166', 3.5); sfx(g, 'evolve');
+    banner(g, 'SPECIAL UNLOCKED: ' + g.special.name.toUpperCase() + (typeof Pad !== 'undefined' && Pad.active ? '!' : '!  (E / SPECIAL)'), '#ffd166', 3.5); sfx(g, 'evolve');
     introduce(g, 'special:' + g.special.id);
     return;
   }

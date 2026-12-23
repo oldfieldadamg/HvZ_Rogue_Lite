@@ -116,6 +116,7 @@ function scnUpdate(g, dt, inp) {
     }
   } else if (S.id === 'escort') {
     const v = S.vip;
+    if (g.phase === 2) return null;                  // V25: you turned: the VIP runs and fights like everybody else, and tagging them does not end the run
     if (v.dead || v.state !== 'active') return { fail: true, why: 'The VIP was tagged', at: { x: v.x, y: v.y } };
     if (Math.hypot(v.x - S.goal.x, v.y - S.goal.y) < 90) { say(g, v.x, v.y - 26, 'Made it! Thank you!', '#ffd166'); return 'done'; }
   } else if (S.id === 'hold') {
@@ -175,7 +176,7 @@ function scnTarget(g) {
     return best && { x: best.x, y: best.y, label: 'CRATE' };
   }
   if (S.id === 'rescue') return { x: S.mate.x, y: S.mate.y, label: 'TRAPPED' };
-  if (S.id === 'escort') return { x: S.vip.x, y: S.vip.y, label: 'VIP' };
+  if (S.id === 'escort') return g.phase === 2 ? null : { x: S.vip.x, y: S.vip.y, label: 'VIP' };
   if (S.id === 'hold') return { x: S.ring.x, y: S.ring.y, label: 'RING' };
   if (S.id === 'extract') return { x: S.van.x, y: S.van.y, label: 'VAN' };
   if (S.id === 'fires') { let best = null, bd = Infinity; for (const f of S.flares) if (!f.lit) { const d = (f.x - g.p.x) ** 2 + (f.y - g.p.y) ** 2; if (d < bd) { bd = d; best = f; } } return best && { x: best.x, y: best.y, label: 'FLARE' }; }

@@ -4,8 +4,9 @@
 
 const CHANGELOG = [
   { v: 'V25', date: '2026-12-23', title: 'Controllers, and a big clean-up', items: [
-    'CONTROLLERS: plug in or pair an Xbox, PlayStation or similar pad. Left stick moves, right stick aims, RT shoots, LT sprints.',
-    'A = special, B = sock, X = reload (or back to base as a zombie), D-pad = items, Start = pause. All menus work too.',
+    'CONTROLLERS: plug in or pair an Xbox, PlayStation or similar pad. Works in play and in all menus.',
+    'SETTINGS > CONTROLLER shows a picture of what every button does, whatever is printed on yours. You can also set your own buttons.',
+    'TURNED ON ESCORT? The VIP now runs like everyone else, and tagging them no longer ends your run.',
     'BIG FIGHTS: names and shouts no longer pile up over each other.',
     'SMALL PHONES: menus, the shop, the boss bar and the score screens fit. Nothing covers anything else.',
     'LEADERBOARD: names, scores and WIN marks each have their own place.',
@@ -13,7 +14,7 @@ const CHANGELOG = [
     'DOUBLE TAP also works on the fastest blasters. Your squad and turrets no longer waste darts on zombies that cannot be tagged.',
     'Zombies no longer appear right on top of you, and a level-up never gets lost behind a chest.',
     '3D: much less work for your phone in a crowd, with the same look. Street lamps are off by day.',
-    'And about 45 smaller bugs, found by reading every line of the game and by robot players.',
+    'And about 50 smaller bugs, found by reading every line of the game and by robot players.',
   ] },
   { v: 'V24', date: '2026-12-22', title: 'A PIN for your name', items: [
     'YOUR NAME IS YOURS: choose a 4-digit PIN and nobody else can open or change your online progress.',

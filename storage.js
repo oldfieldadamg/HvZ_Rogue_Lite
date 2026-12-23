@@ -61,8 +61,8 @@ const Store = {
   // signal (or it drops), it is sent the next time the game is opened or the phone comes back online.
   postRemote(e) { if (typeof Settings !== 'undefined' && Settings.tampered()) return; this.send('scores', e); },   // custom settings: local only
   postStats(s) { if (CONFIG.leaderboard.stats) this.send('runs', s); },
-  // a copy running on this computer (localhost) is a test: it reads the shared board but never writes to it
-  isLocalTest() { return typeof location !== 'undefined' && /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) && !/[?&]remote/.test(location.search); },
+  // a copy running on this computer or on the home network (a phone trying it out over Wi-Fi) is a test: it reads the shared board but never writes to it
+  isLocalTest() { return typeof location !== 'undefined' && /^(localhost|127\.0\.0\.1|\[::1\]|10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+|.+\.local)$/.test(location.hostname) && !/[?&]remote/.test(location.search); },
   send(path, body) {
     if (!this.hasRemote() || this.isLocalTest() || (path !== 'bugs' && typeof Dev !== 'undefined' && Dev.on)) return;   // dev games never post (bug reports still do)
     const d = this.load(); d.outbox = (d.outbox || []).concat([{ path, body }]).slice(-60); this.save(d);

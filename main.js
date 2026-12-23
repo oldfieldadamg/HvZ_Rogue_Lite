@@ -19,7 +19,7 @@
   Seed.urlSeed = Seed.clean(params.get('seed') || '');      // ?seed=Z13-XXXXXXX: the event code, filled in for you (from the QR)
   let screen = params.has('board') ? 'board' : Changelog.shouldShow() ? 'news' : 'title';   // new version: WHAT'S NEW first
   const displayMode = params.has('board');   // ?board = projector / shared-screen mode
-  let game = null, paused = false, settingsReturn = 'title', optReturn = 'title', bugReturn = 'title', bugAsk = false, boardMode = Seed.isEvent(Seed.urlSeed) ? 'event' : 'run', lastKind = 'story', zBestOf = 3;
+  let game = null, paused = false, settingsReturn = 'title', optReturn = 'title', padReturn = 'title', bugReturn = 'title', bugAsk = false, boardMode = Seed.isEvent(Seed.urlSeed) ? 'event' : 'run', lastKind = 'story', zBestOf = 3;
   let last = performance.now(), boardTimer = 0;
 
   function begin(g) {
@@ -124,6 +124,9 @@
     else if (id === 'title') { saveRun(); screen = 'title'; if (game) { Music.setBoss(false); Music.setPlaylist(stageById('yard').music); } game = null; paused = false; if (displayMode) history.replaceState(null, '', location.pathname); }
     else if (id === 'options') { optReturn = screen; screen = 'options'; }
     else if (id === 'optback') screen = optReturn;
+    else if (id === 'padhelp') { padReturn = screen; Pad.step = -1; screen = 'padhelp'; }
+    else if (id === 'padback') { Pad.step = -1; screen = padReturn; }
+    else if (id === 'padset' || id === 'padreset') Pad.act(id);
     else if (id.indexOf('opt:') === 0) Options.act(id.slice(4));
     else if (id === 'bug') bugAsk = true;               // the picture is taken at the end of this frame
     else if (id === 'bugsend') { bugEl.blur(); Bug.send(bugEl.value); if (Bug.state) bugEl.value = ''; }
@@ -238,6 +241,8 @@
 
     if (screen === 'settings') drawSettings(ctx, !!game);
     if (screen === 'options') Options.draw(ctx);
+    if (screen === 'title' && Pad.active && !Store.load().padSeen) { const d = Store.load(); d.padSeen = 1; Store.save(d); act('padhelp'); }      // V25: the first time a controller is used: show what does what
+    if (screen === 'padhelp') { Pad.drawHelp(ctx); if (Input.pressed.includes('escape')) act('padback'); }
     if (screen === 'bug') Bug.draw(ctx, bugEl); else bugEl.style.display = 'none';
     if (screen === 'zsetup') drawZSetup(ctx);
     if (screen === 'news') { drawNews(ctx); if (Input.pressed.includes('escape') || Input.pressed.includes('enter')) act('newsok'); }

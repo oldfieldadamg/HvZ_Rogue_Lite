@@ -238,7 +238,7 @@ Push to GitHub, then Settings -> Pages -> "Deploy from a branch" -> `main` / roo
 
 ## V25: clean-up
 
-- **Controllers** (`pad.js`): any pad with the browser's "standard" layout. Left stick moves, right stick aims, RT shoots, LT or L3 sprints, A/LB special, B/RB sock, X reload or base, D-pad items 1-4, Start pause. In menus the stick or D-pad moves the highlight, A presses, B goes back, the right stick scrolls. A lost pad pauses the game. Names still need a keyboard or touch. Tested with a pretend pad, not yet with a real one.
+- **Controllers** (`pad.js`): any pad with the browser's "standard" layout. Left stick moves, right stick aims, RT shoots, LT or L3 sprints, bottom button or LB special, right button or RB sock, left button reload or base, D-pad items 1-4, Start pause. In menus the stick or D-pad moves the highlight, bottom presses, right goes back, the right stick scrolls. The game talks about places, not letters, because letters differ per brand. SETTINGS > Controller shows the picture, lights up what is pressed and lets players set their own buttons (saved per controller on the device). A lost pad pauses the game. Names still need a keyboard or touch. Tested with a pretend pad, not yet with a real one.
 
 Most fixes have a test in `tests/v25.js` that failed before the fix.
 
@@ -246,6 +246,7 @@ Most fixes have a test in `tests/v25.js` that failed before the fix.
 - **Screens:** `fit()` in `render.js` shrinks a line of text until it fits. Checked at 568x320, 667x375, 375x667, 812x375 and 1280x720.
 - **3D:** one mesh per character (about 60% fewer draws in a crowd). If a phone refuses the shader, the game falls back to 2D.
 - **Rules that changed in play:** barricades last their full time, Double Tap really doubles very fast blasters, the Sock Ninja is no longer offered the Candy Cane.
+- **Trying it on a phone before release:** `python -m http.server 8137` in this folder, then open `http://<this PC's Wi-Fi address>:8137` on a phone on the same Wi-Fi. Copies on a home network never write to the online scores or saves.
 - **Robot players:** `node tests/robots.js <first> <last>` plays whole seeded runs and reports crashes, stuck runs and incomplete saves.
 
 ## V24: a PIN for your name

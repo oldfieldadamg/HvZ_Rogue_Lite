@@ -191,7 +191,8 @@ function sapperBrain(g, z, def, dt, scale) {
   const ext = circ ? o.r : Math.abs(ux) * o.w / 2 + Math.abs(uy) * o.h / 2;
   const ax = cx + ux * (ext + z.r + 5), ay = cy + uy * (ext + z.r + 5), d = Math.hypot(ax - z.x, ay - z.y);
   const want = Math.atan2(cy - z.y, cx - z.x);
-  if (d > 16 && z.sapT <= 0) { const dir = steerDir(g, z, { x: ax, y: ay, spot: 1 }); const sp = z.speed * scale; return { vx: dir.x * sp, vy: dir.y * sp, want: Math.atan2(dir.y, dir.x) }; }
+  const gap = circ ? ul - o.r : Math.hypot(Math.max(0, Math.abs(z.x - cx) - o.w / 2), Math.max(0, Math.abs(z.y - cy) - o.h / 2));      // V25: touching it is enough (next to the edge of the map the ideal spot can lie outside)
+  if (d > 16 && gap > z.r + 10 && z.sapT <= 0) { const dir = steerDir(g, z, { x: ax, y: ay, spot: 1 }); const sp = z.speed * scale; return { vx: dir.x * sp, vy: dir.y * sp, want: Math.atan2(dir.y, dir.x) }; }
   z.sapT += dt; z.wiggle += dt * 20;
   if (z.sapT >= def.sapSec) {                          // cover torn down
     g.obstacles.splice(g.obstacles.indexOf(o), 1); g.nav = buildNav(g.obstacles); g.fields.clear();
@@ -418,7 +419,7 @@ function updateHumans(g, dt) {
     const PS = ALLY_PERS[h.pers];
     if (h.stunT > 0) { h.stunT -= dt; continue; }
     if (h.possessed) { updatePossessed(g, h, dt); continue; }
-    if (h.vip && typeof scnVip === 'function') { scnVip(g, h, dt); continue; }   // Escort: the VIP walks only while you're close
+    if (h.vip && g.phase === 1 && typeof scnVip === 'function') { scnVip(g, h, dt); continue; }   // Escort: the VIP walks only while you're close
     h.shootT -= dt; h.sockT -= dt; h.noiseT -= dt; h.kick = Math.max(0, (h.kick || 0) - dt * 7);
     if (h.reloadT > 0) { h.reloadT -= dt; if (h.reloadT <= 0) h.ammo = h.mag; }
 
@@ -464,7 +465,7 @@ function updateHumans(g, dt) {
         h.pauseT = Math.random() < 0.35 ? rand(0.6, 2) : 0;   // sometimes just stand there a moment
       }
       // escort: the squad forms a loose ring around the VIP instead of around you
-      const vip = g.scn && g.scn.id === 'escort' && !g.scnDone && g.scn.vip && !g.scn.vip.dead && g.scn.vip.state === 'active' ? g.scn.vip : null;
+      const vip = g.phase === 1 && g.scn && g.scn.id === 'escort' && !g.scnDone && g.scn.vip && !g.scn.vip.dead && g.scn.vip.state === 'active' ? g.scn.vip : null;
       if (h.rushTo && ((h.rushT -= dt) <= 0 || Math.hypot(h.x - h.rushTo.x, h.y - h.rushTo.y) < 70)) h.rushTo = null;   // ZTDM: push up at GO
       const ax = h.rushTo ? h.rushTo.x : vip ? vip.x : p.x, ay = h.rushTo ? h.rushTo.y : vip ? vip.y : p.y, sr = h.rushTo ? 30 : vip ? 85 + (h.slotR % 60) : h.slotR;
       const sx = ax + Math.cos(h.slotA) * sr + h.jx, sy = ay + Math.sin(h.slotA) * sr + h.jy, sd = Math.hypot(sx - h.x, sy - h.y);

@@ -17,6 +17,7 @@ const Options = {
       ['sfx', 'Sound effects', CONFIG.audio.sfx > 0 ? 'ON' : 'OFF', CONFIG.audio.sfx > 0, ''],
       ['vib', 'Vibration', CONFIG.haptics.on ? 'ON' : 'OFF', !!CONFIG.haptics.on, 'Android phones only.'],
       ['low', 'Low effects', CONFIG.visual.low ? 'ON' : 'OFF', !!CONFIG.visual.low, 'For slower phones.'],
+      ['pad', 'Controller', 'SHOW', true, 'Which button does what. Change them if yours are different.'],
       ['dev', 'Dev menu', Dev.on ? 'ON' : 'OFF', Dev.on, 'Try anything: stages, bosses, weapons. Runs that use it are not scored.'],
     ];
   },
@@ -42,7 +43,7 @@ const Options = {
       const lines = note && !small ? wrapLines(ctx, note, w - bw - 40 * s, 11 * s).slice(0, 2) : [];
       text(ctx, label, x0 + 14 * s, mid - (lines.length ? 6 + 6 * lines.length : 0) * s, 16, '#fff', 'left');
       lines.forEach((ln, k) => text(ctx, ln, x0 + 14 * s, mid + (6 + k * 13 - (lines.length - 1) * 5) * s, 11, '#9fc4e8', 'left', false));
-      button(ctx, 'opt:' + id, val, x0 + w - bw / 2 - 10 * s, mid, 116, bh / s, on ? CONFIG.theme.green : '#555d68', val.length > 7 ? 11 : 15);
+      button(ctx, id === 'pad' ? 'padhelp' : 'opt:' + id, val, x0 + w - bw / 2 - 10 * s, mid, 116, bh / s, on ? CONFIG.theme.green : '#555d68', val.length > 7 ? 11 : 15);
     });
     const by = UI.h - 32 * s, n = Dev.on ? 3 : 2, step = Math.min(180 * s, (UI.w - 20) / n), bx = (k) => cx + (k - (n - 1) / 2) * step, bw = step / s - 10;
     button(ctx, 'optback', 'BACK', bx(0), by, bw, 42, CONFIG.theme.red, 16); button(ctx, 'bug', 'REPORT A BUG', bx(1), by, bw, 42, '#33506b', 13);
