@@ -10,11 +10,12 @@ A Christmas-themed survivors rogue-lite (Vampire Survivors style) based on Human
 
 ## Versions
 
-Current version: **V21**. In the game, returning players get a **WHAT'S NEW** popup the first time they open a new
-version; the **V21 - WHAT'S NEW** button (top right of the title screen) shows it again, with every older version below.
+Current version: **V22**. In the game, returning players get a **WHAT'S NEW** popup the first time they open a new
+version; the **V22 - WHAT'S NEW** button (top right of the title screen) shows it again, with every older version below.
 
 | Version | Date | Highlights | Details |
 |---|---|---|---|
+| **V22** | 2026-12-22 | Nameless progress stays on the device, test copies never write saves, updates never mix versions, 3D files only for 3D players | [V22](#v22-saves-and-updates) |
 | **V21** | 2026-12-22 | New 3D models for every character, bandana rules, Jack's rum, Boomer slingshot, one-magazine MOAB, manual Proton Pack and MOAB, frogs, gators and a dog, ZTDM fix | [V21](#v21-new-models) |
 | **V20** | 2026-12-22 | Weather (rain, wind, heat wave, fog, snow, Kansas, Florida, New England) and day/night, in 2D and 3D, with switches in SETTINGS and dev menu buttons |
 | **V19** | 2026-12-22 | Normal mode beside Christmas mode, SETTINGS on the title screen, dev menu in every version, bug reports, Terra-Scout, Scavenger, lipo fire, CampuZ Zecurity and The Dean, ZTDM Boomer and group-finding AI, Meowser and Seagull from photos, 3D textures and throw arcs | [V19](#v19-normal-mode-settings-and-bug-reports) |
@@ -41,7 +42,7 @@ version; the **V21 - WHAT'S NEW** button (top right of the title screen) shows i
 ### Releasing a new version
 
 1. Add an entry to the top of `CHANGELOG` in `changelog.js` (player-facing, short bullets).
-2. Bump `CONFIG.version` in `config.js` (this is what triggers the popup) and `CACHE` in `sw.js` (so phones fetch the new files).
+2. Bump `CONFIG.version` in `config.js` (this is what triggers the popup) and both `VERSION` and `CACHE` in `sw.js` (so phones fetch the new files; `VERSION` must equal `CONFIG.version`).
 3. Add a row to the table above and a `## Vxx` section below.
 4. Run `node tests/all.js` (all four suites, split across CPU cores, about 2 minutes), then push to `main`.
 
@@ -231,6 +232,14 @@ Push to GitHub, then Settings -> Pages -> "Deploy from a branch" -> `main` / roo
 - **Run stats**: every finished run sends anonymous numbers (no name) to the database's `runs` list:
   stage, mode, character, survival time, what turned you, level-up picks, special, phone or not, FPS.
   Open **`stats.html`** to see what is killing people and which picks work. Needs the `runs` rule (EVENT.md).
+
+## V22: saves and updates
+
+- **Saves:** without a name, progress stays on the device. With a name it also goes online. A test copy on localhost reads online saves but never writes them.
+- **Not protected yet:** anyone who types a name still gets, and can change, that name's online save.
+- **Updates:** `sw.js` downloads the whole new version, checks `config.js` for the right version, then switches. The title screen reloads by itself; a run in progress is never interrupted.
+- **3D files** (about 1.3 MB compressed) are only stored for players who switch 3D on, and deleted when they switch it off.
+- **Test copies** run without the offline copy. Add `?sw` to test it on localhost.
 
 ## V21: new models
 

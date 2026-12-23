@@ -1077,7 +1077,7 @@ function drawHUD(ctx, g, showDebug) {
     text(ctx, 'FPS ' + Math.round(UI.fps || 0) + '  zombies a' + c.active + ' o' + c.out + ' c' + c.circling + ' p' + c.planted + '  darts ' + g.darts.length + '  bullets ' + g.bullets.length, UI.w / 2, UI.h - 96 * s, 12, '#ffe', 'center', false);
   }
   if (typeof drawRunHUD === 'function') drawRunHUD(ctx, g);
-  if (showDebug) text(ctx, 'ESC pause   M music   DEBUG  ] +1 min   L level up   t=' + fmtTime(g.t), UI.w / 2, UI.h - 14 * s, 12, 'rgba(255,255,255,0.7)', 'center', false);
+  if (showDebug) text(ctx, 'ESC pause   M music' + (typeof Dev !== 'undefined' && Dev.on ? '   DEBUG  ] +1 min   L level up   t=' + fmtTime(g.t) : ''), UI.w / 2, UI.h - 14 * s, 12, 'rgba(255,255,255,0.7)', 'center', false);
 }
 
 // --------------------------------------------------------------- overlays --

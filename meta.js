@@ -16,6 +16,10 @@ const Meta = {
   _all() { try { return JSON.parse(localStorage.getItem(this.KEY)) || {}; } catch (e) { return {}; } },
   _write(d) { try { localStorage.setItem(this.KEY, JSON.stringify(d)); } catch (e) { /* storage unavailable */ } },
   hasRemote() { return !!(CONFIG.leaderboard && CONFIG.leaderboard.remoteUrl); },
+  // V22: no name = this device only (everybody without a name used to share one online save)
+  nameless() { return this.key(this.name) === 'anonymous'; },
+  // V22: a test copy on a computer reads saves but never writes them
+  testCopy() { return typeof Store !== 'undefined' && Store.isLocalTest(); },
   url() { return CONFIG.leaderboard.remoteUrl.replace(/\/$/, '') + '/saves/' + this.key(this.name) + '.json'; },
 
   // Switch to the profile for this name (loads local, then merges the shared save if newer).
@@ -28,25 +32,27 @@ const Meta = {
     this.remoteTaken = false;
     this.p = Object.assign(this.blank(), all.profiles && all.profiles[k]);
     this.p.up = this.p.up || {}; this.p.chars = Object.assign({ survivor: 1 }, this.p.chars);
-    if (this.hasRemote()) {
+    this.syncStatus = 'local';
+    if (this.hasRemote() && !this.nameless()) {
       this.syncStatus = 'syncing';
       fetch(this.url()).then((r) => r.json()).then((rem) => {
         if (this.key(this.name) !== k) return;
         if (rem && !(all.profiles && all.profiles[k])) this.remoteTaken = true;   // someone already uses this name (title shows a hint)
         if (rem && typeof rem.rev === 'number' && rem.rev > this.p.rev) { this.p = Object.assign(this.blank(), rem); this.p.up = this.p.up || {}; this.p.chars = Object.assign({ survivor: 1 }, this.p.chars); this._saveLocal(); }
-        else if (rem === null || (rem && rem.rev < this.p.rev)) this._pushRemote();
-        this.syncStatus = 'shared';
-      }).catch(() => { this.syncStatus = 'offline'; });
+        else if ((rem === null && this.p.rev) || (rem && rem.rev < this.p.rev)) this._pushRemote();      // (nothing earned yet: nothing to send)
+        this.syncStatus = this.testCopy() ? 'test' : 'shared';
+      }).catch(() => { if (this.key(this.name) === k) this.syncStatus = 'offline'; });
     }
   },
   _saveLocal() {
     const all = this._all(); all.mode = this.mode; all.profiles = all.profiles || {}; all.profiles[this.key(this.name)] = this.p; this._write(all);
   },
   _pushRemote() {
-    if (!this.hasRemote()) return;
     clearTimeout(this._timer);
+    if (!this.hasRemote() || this.nameless() || this.testCopy()) return;
+    const url = this.url(), p = this.p;                // (the name can change before this goes out)
     this._timer = setTimeout(() => {
-      fetch(this.url(), { method: 'PUT', body: JSON.stringify(this.p) }).then(() => { this.syncStatus = 'shared'; }).catch(() => { this.syncStatus = 'offline'; });
+      fetch(url, { method: 'PUT', body: JSON.stringify(p) }).then((r) => { this.syncStatus = r.ok ? 'shared' : 'offline'; }).catch(() => { this.syncStatus = 'offline'; });
     }, 400);
   },
   save() { this.p.rev = Date.now(); this._saveLocal(); this._pushRemote(); },

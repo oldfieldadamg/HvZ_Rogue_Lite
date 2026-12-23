@@ -3,6 +3,14 @@
 // returning players see a "WHAT'S NEW" popup once per new version (title screen), and can reopen it any time.
 
 const CHANGELOG = [
+  { v: 'V22', date: '2026-12-22', title: 'Safer saves, smoother updates', items: [
+    'NO NAME? Your progress now stays on your own phone. Before, everyone without a name shared one online save.',
+    'Type a name on the title screen to keep your progress online and use it on other devices.',
+    'UPDATES: a new version is used only once all of it has arrived. No more mix of old and new on a weak signal.',
+    'SMALLER DOWNLOAD: the 3D files are only fetched if you switch 3D on. After that, 3D works offline too.',
+    'On a computer, the debug line at the bottom only shows with the dev menu on.',
+    'DEV MENU: the NEW tab can show your version, where your save goes and what works offline.',
+  ] },
   { v: 'V21', date: '2026-12-22', title: 'New faces', items: [
     '3D: EVERY CHARACTER IS NEW. Players, squad-mates, zombies and bosses have new models, with hats, glasses, jackets, jerseys and now and then purple camo.',
     'BANDANAS: humans wear theirs on the arm, zombies on the head. A stunned zombie takes it off until it is back in.',

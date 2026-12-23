@@ -145,9 +145,14 @@
 
   if (screen === 'board') Store.fetchRemote();
   Store.retryBugs(); Store.flush(); window.addEventListener('online', () => Store.flush());   // send scores that were saved offline
-  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-    navigator.serviceWorker.register('sw.js').catch(() => { /* offline mode unavailable */ });
-  }
+  // The offline copy (sw.js). A test copy on a computer runs without it, so an edited file always shows; add ?sw to test it there.
+  const SW = 'serviceWorker' in navigator ? navigator.serviceWorker : null; let newVersion = false;
+  if (SW && (Store.isLocalTest() ? params.has('sw') : location.protocol === 'https:')) {
+    const had = !!SW.controller;
+    SW.addEventListener('controllerchange', () => { newVersion = had; });      // V22: a new version is ready: the title screen reloads into it
+    SW.register('sw.js').catch(() => { /* offline mode unavailable */ });
+  } else if (SW && Store.isLocalTest()) SW.getRegistrations().then((rs) => rs.forEach((r) => r.unregister())).catch(() => {});
+  const tellSW = (m) => { if (SW && (SW.controller || params.has('sw') || !Store.isLocalTest())) SW.ready.then((r) => r.active && r.active.postMessage(m)).catch(() => {}); };
 
   // ?3d: the three.js version of every stage. Nothing of it is loaded without the link, and if a file or WebGL
   // is missing the game simply stays 2D.
@@ -155,12 +160,13 @@
   UI.on3d = false; UI.load3d = '';
   UI.set3d = (on) => {
     UI.on3d = !!on;
-    if (!on) { UI.has3d = false; if (params.has('3d')) { params.delete('3d'); history.replaceState(null, '', location.pathname + (params.toString() ? '?' + params : '')); } return; }
-    if (typeof World3D !== 'undefined') { UI.has3d = true; return; }
+    if (!on) { tellSW('2d'); UI.has3d = false; if (params.has('3d')) { params.delete('3d'); history.replaceState(null, '', location.pathname + (params.toString() ? '?' + params : '')); } return; }
+    if (typeof World3D !== 'undefined') { UI.has3d = true; tellSW('3d'); return; }
+    if (newVersion) return;                            // V22: those files would be the next version's: 3D starts after the title screen reloads
     if (UI.load3d === 'loading') return;
     UI.load3d = 'loading';
     (function next(list) {
-      if (!list.length) { UI.load3d = typeof World3D !== 'undefined' ? 'ok' : 'failed'; UI.has3d = UI.on3d && UI.load3d === 'ok'; if (UI.load3d === 'failed') UI.on3d = false; return; }
+      if (!list.length) { UI.load3d = typeof World3D !== 'undefined' ? 'ok' : 'failed'; UI.has3d = UI.on3d && UI.load3d === 'ok'; if (UI.load3d === 'failed') UI.on3d = false; else tellSW('3d'); return; }      // keep the 3D files for playing offline
       const s = document.createElement('script'); s.src = list[0]; s.onload = () => next(list.slice(1)); s.onerror = () => { UI.load3d = 'failed'; UI.on3d = false; }; document.head.appendChild(s);
     })(['lib/three.min.js', 'world3d-guns.js', 'world3d-env.js', 'world3d-models.js', 'world3d.js']);
   };
@@ -189,6 +195,7 @@
     if (Input.scrollDy) { if (Dev.open) Dev.scroll += Input.scrollDy; else Settings.scroll += Input.scrollDy; Input.scrollDy = 0; }
 
     if (UI.p3 && screen !== 'game' && screen !== 'bug') World3D.hide();
+    if (screen === 'title' && newVersion && document.activeElement !== nameEl) { newVersion = false; location.reload(); return; }
     if (screen === 'title') {
       drawTitle(ctx, nameEl);
       if (typeof Dev !== 'undefined' && Dev.open) nameEl.style.display = 'none';

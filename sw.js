@@ -1,33 +1,45 @@
 'use strict';
 // Offline support: the whole game is cached on the phone, so it still loads at the field with no signal.
-// Network first (so a new version shows up as soon as there is signal), falling back to the cached copy
-// when the network is down or too slow. The shared leaderboard (Firebase, another site) is not touched here:
+// V22: every version is downloaded whole, checked, and only then used, so a phone never runs a mix of old and new files.
+// The game itself always comes from that copy; the browser looks for a new sw.js each time the game is opened, and main.js
+// reloads the title screen when a new version is ready. The shared leaderboard (Firebase, another site) is not touched here:
 // storage.js keeps unsent scores in an outbox and sends them later.
-const CACHE = 'hvz-z13-v21';
+const VERSION = 'V22';             // must be CONFIG.version: a half-published update is refused and tried again next time
+const CACHE = 'hvz-z13-v22';
 const FILES = ['./', 'index.html', 'manifest.json', 'config.js', 'theme.js', 'storage.js', 'meta.js', 'settings.js', 'audio.js', 'input.js',
   'game.js', 'ai.js', 'stages.js', 'vs.js', 'bosses.js', 'scenarios.js', 'run.js', 'cutscene.js', 'zdtm.js', 'weather.js', 'rundraw.js', 'sprites.js', 'blasters.js', 'themedraw.js', 'weatherdraw.js', 'vsdraw.js', 'bossdraw.js',
   'stagedraw.js', 'render.js', 'menus.js', 'changelog.js', 'qr.js', 'dev.js', 'options.js', 'main.js', 'assets/z13-logo.jpg', 'assets/icon-192.png', 'assets/icon-512.png', 'assets/icon-maskable-512.png', 'manifest-dev.json', 'manifest-event.json'];
-// V18: the 3D view (?3d). Fetched after the game itself, and a failure here never blocks the 2D game.
+// The 3D view: only for people who switch 3D on (main.js sends '3d' / '2d'). KEEP remembers that choice between versions.
+const KEEP = 'hvz-z13-keep3d';
 const FILES3D = ['lib/three.min.js', 'world3d-guns.js', 'world3d-env.js', 'world3d-models.js', 'world3d.js', 'manifest-3d.json'];
 
+const fresh = (f) => new Request(f, { cache: 'reload' });
+const isOurs = async (res) => !!res && res.ok && (await res.clone().text()).includes("version: '" + VERSION + "'");
+async function add3d(cache) {
+  if (!(await isOurs(await fetch(fresh('config.js'))))) return;      // the site has moved on: the next version brings its own
+  await Promise.allSettled(FILES3D.map(async (f) => { if (!(await cache.match(f))) await cache.add(f); }));
+}
+
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES).then(() => Promise.allSettled(FILES3D.map((f) => c.add(f))))).then(() => self.skipWaiting()));
+  e.waitUntil((async () => {
+    const cache = await caches.open(CACHE);
+    try {
+      await cache.addAll(FILES.map(fresh));
+      if (!(await isOurs(await cache.match('config.js')))) throw new Error('not all of ' + VERSION + ' is online yet');
+    } catch (err) { await caches.delete(CACHE); throw err; }          // keep playing the old version
+    if (await caches.has(KEEP)) await add3d(cache).catch(() => { /* 3D comes later, the game is complete */ });
+    await self.skipWaiting();
+  })());
 });
 self.addEventListener('activate', (e) => {
-  e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE && k !== KEEP).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+});
+self.addEventListener('message', (e) => {
+  if (e.data === '3d') e.waitUntil((async () => { await caches.open(KEEP); await add3d(await caches.open(CACHE)); })().catch(() => { /* no signal: next time */ }));
+  if (e.data === '2d') e.waitUntil((async () => { await caches.delete(KEEP); const c = await caches.open(CACHE); await Promise.all(FILES3D.map((f) => c.delete(f))); })());
 });
 self.addEventListener('fetch', (e) => {
   const req = e.request, url = new URL(req.url);
   if (req.method !== 'GET' || url.origin !== self.location.origin) return;   // leaderboard etc. go straight to the network
-  e.respondWith((async () => {
-    const cache = await caches.open(CACHE);
-    const net = fetch(req).then((res) => { if (res.ok) cache.put(req, res.clone()); return res; });
-    const timeout = new Promise((resolve) => setTimeout(resolve, 2500));
-    try {
-      const res = await Promise.race([net, timeout]);
-      if (res) return res;
-    } catch (err) { /* offline */ }
-    const hit = await cache.match(req, { ignoreSearch: true });
-    return hit || net;
-  })());
+  e.respondWith((async () => (await (await caches.open(CACHE)).match(req, { ignoreSearch: true })) || fetch(req))());
 });

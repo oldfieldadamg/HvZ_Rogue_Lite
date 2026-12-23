@@ -30,7 +30,8 @@ const Dev = {
       add('tod:day', 'Day', F.day === true ? onCol : '#8a7a1a'); add('tod:night', 'Night', F.day === false ? onCol : '#2a3a6a'); add('wxauto', 'Weather + time: random again', F.kind || F.day !== null ? '#3a4656' : onCol);
       add('tornado', 'Tornadoes now', '#6b5a3a'); add('bolt', 'Lightning now', '#8a7a1a');
     };
-    if (this.tab === 'new') {                          // everything V21, V20 and V19 added, in one place
+    if (this.tab === 'new') {                          // everything V22, V21, V20 and V19 added, in one place
+      add('status', 'Version, save + offline copy', '#1d6b8a');
       const T21 = (id, label) => add('spawn:' + id, label, '#6b4a9a');
       add('lineup', 'MODEL LINE-UP (everybody, frozen)', onCol); add('freeze', 'Freeze: ' + (this.speed < 0.01 ? 'ON' : 'off'), this.speed < 0.01 ? onCol : '#3a4656');
       add('rum', 'Jack + his rum near me', '#6b4a9a'); T21('tank', 'Tank (orange vest)'); T21('fast', 'Fast zombie (new run)'); T21('boomer', 'Boomer (skull staff)');
@@ -106,7 +107,7 @@ const Dev = {
     if (!this.open) return;
     const pw = Math.min(UI.w - 16, 560 * s), px = UI.w / 2 - pw / 2, py = 10 * s, ph = by - 18 * s;
     ctx.fillStyle = 'rgba(10,14,22,0.94)'; rrect(ctx, px, py, pw, ph, 12 * s); ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#c8102e'; ctx.stroke();
-    text(ctx, 'DEV MENU  (this run is not scored)', px + pw / 2, py + 16 * s, 13, '#ff9a9a', 'center');
+    text(ctx, this.note || 'DEV MENU  (this run is not scored)', px + pw / 2, py + 16 * s, 13, '#ff9a9a', 'center');
     const tw = (pw - 16 * s) / this.TABS.length;
     this.TABS.forEach((t, i) => {
       const x = px + 8 * s + i * tw, y = py + 30 * s;
@@ -133,7 +134,7 @@ const Dev = {
   // H = { begin, startStory, startZdtm } from main.js
   act(id, g, H) {
     const [k, a] = id.split(':'), P = g && g.p;
-    if (k === 'toggle') { this.open = !this.open; return; }
+    if (k === 'toggle') { this.open = !this.open; this.note = ''; return; }
     if (k === 'tab') { this.tab = a; this.scroll = 0; return; }
     if (k === 'theme' || k === '3d') { Options.act(k); return; }
     if (k === 'wx' || k === 'tod' || k === 'wxauto') { if (k === 'wx') Weather.pick(g, a); else if (k === 'tod') Weather.pick(g, undefined, a === 'day'); else Weather.pick(g, null, null); if (g && g.p && Weather.indoor(g)) banner(g, 'No weather indoors - it starts on the next outdoor map', '#9fd8ff', 3); return; }
@@ -144,6 +145,11 @@ const Dev = {
     if (k === 'stage') { this.jump(+a, H); return; }
     if (k === 'zgo') { this.open = false; H.startZdtm(+a); return; }
     if (k === 'sandbox') { this.open = false; this.sandbox(H); return; }
+    if (k === 'status') {                              // V22: what is running, where the save goes, what works offline
+      const say = (off) => { this.note = CONFIG.version + ' | save: ' + Meta.syncStatus + (Meta.nameless() ? ' (no name)' : '') + ' | offline: ' + off; };
+      say('checking'); if (typeof caches === 'undefined') { say('not available'); return; }
+      caches.keys().then(async (ks) => { const n = ks.find((c) => c !== 'hvz-z13-keep3d' && c.startsWith('hvz-z13')), c = n && await caches.open(n); say(c ? n.slice(8) + ', ' + (await c.keys()).length + ' files, 3D ' + (await c.match('world3d.js') ? 'yes' : 'no') : 'no copy'); }).catch(() => say('unknown')); return;
+    }
     if (k === 'lineup') { this.open = false; this.lineup(H); return; }
     if (k === 'freeze') { this.speed = this.speed < 0.01 ? 1 : 0.0001; return; }
     if (k === 'god') { DEBUG.god = !DEBUG.god; return; }

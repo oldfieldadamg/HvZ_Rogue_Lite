@@ -33,15 +33,17 @@ Read this first, then README.md (Versions table and per-version notes) and chang
   - `node tests/v19.js` (its ZTDM Boomer check is random and fails now and then, in V19 too).
   - v19.js covers (19: themes, Terra-Scout, Scavenger, lipo fire, ZTDM Boomer)
   - Known flaky tests (they pass on rerun): "Krampus grabs them", "ally reloads", the rescue bot, "FORM VOLTRON pulls the squad" (1 in 40 on V16 too), "The Demon's tag possesses" (seen once in 300+).
-- Browser preview: `.claude/launch.json` config "hvz" (port 8137). `window.__hvz` exposes game, act, begin and others. The service worker caches hard: unregister it and clear caches before testing.
+- Browser preview: `.claude/launch.json` config "hvz" (port 8137). `window.__hvz` exposes game, act, begin and others. Since V22 a localhost copy runs without the service worker; add `?sw` to test it. A test copy never writes online saves.
 
 ## Release rule (every version)
-- Add a `changelog.js` entry on top, bump `CONFIG.version`, and bump `CACHE` in sw.js.
+- Add a `changelog.js` entry on top, bump `CONFIG.version`, and bump `VERSION` (the same version) and `CACHE` in sw.js. If they differ, phones refuse the update (`tests/v22.js` checks it).
 - Add a README Versions row and a version section, and update "Current version" and the "Vxx - WHAT'S NEW" text.
 - Commit with `git add -A -- . ':!.claude' ':!docs/v11-playtest'`, and end the message with the Co-Authored-By line.
 - Push with `GIT_TERMINAL_PROMPT=0 timeout 90 git push origin main`. A plain push once hung.
 
 ## Still open
+- **Named saves are open to anyone (V22 review):** the `saves` rule lets anyone read, change or erase a save by name. Needs the user's choice (for example a PIN per name) and new Firebase rules, which only they can publish.
+- **The old shared nameless save** (`saves/anonymous`, 282 Brains) is still on the server but no longer read or written by V22. Delete only on an explicit yes.
 - **V21 on phones:** the new models cost about 2 to 3 ms more a frame with 150 zombies on this PC and more draw calls. Nobody has tried it on a phone yet.
 - **Firebase `bugs` rule (V19):** the user has to paste the rules from EVENT.md. Until then bug reports wait on players' phones.
 - **3D music (V19):** never reproduced on this PC. The fix (music clock also driven by the frame loop) is the likely cause; needs a phone to confirm.
@@ -71,7 +73,7 @@ Read this first, then README.md (Versions table and per-version notes) and chang
    - Run them in the background (or in parallel) while doing other work.
 3. **Release (once per version):** all three suites (`node tests/all.js`). A known-flaky failure gets one rerun, not an investigation.
 4. **One browser check, only for UI or layout changes:**
-   - Start preview "hvz", clear the service worker and caches, then drive it with `window.__hvz.act(...)` in a single javascript_tool call that returns a JSON summary.
+   - Start preview "hvz", then drive it with `window.__hvz.act(...)` in a single javascript_tool call that returns a JSON summary.
    - Take a screenshot only if the layout itself is what changed.
 5. **New features get a test.** Add a few `check(...)` lines to the matching suite, so later versions catch regressions for free.
 
@@ -95,6 +97,8 @@ Read this first, then README.md (Versions table and per-version notes) and chang
 - Browser-pane trap: `localhost:8137` kept running old files even after a forced refetch. Use a server that sends `Cache-Control: no-store`, on another port.
 
 ## Rolling back
+- **From V22 on, any rollback:** `VERSION` in sw.js must equal the `CONFIG.version` you end up with (sw.js older than V22 has no `VERSION`), and `CACHE` must be a new name.
+- **Back to V21 completely:** `git revert --no-edit v21..HEAD`, set `CACHE` in sw.js to a NEW name, push. V21 is the tag `v21`.
 - **Back to V20 completely:** `git revert --no-edit v20..HEAD`, set `CACHE` in sw.js to a NEW name, push. V20 is the tag `v20`.
 - **Players:** SETTINGS > 3D graphics OFF. The plain link starts in 2D until someone turns 3D on.
 - **Switch 3D off for everyone:** make `Options.want3d()` (options.js) return false, bump `CACHE` in sw.js, push.

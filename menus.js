@@ -6,7 +6,7 @@ function metaHeader(ctx, title, tab) {
   const s = UI.s, cx = UI.w / 2;
   text(ctx, title, cx, 30 * s, 30, CONFIG.theme.gold, 'center');
   text(ctx, 'Brains: ' + (Meta.p ? Meta.p.brains : 0), cx, 62 * s, 22, '#ff9ecb', 'center');
-  const st = Meta.hasRemote() ? ({ shared: 'Saved to the shared server', syncing: 'Syncing...', offline: 'Server offline: saved on this device' }[Meta.syncStatus] || '') : 'Saved on this device (set leaderboard.remoteUrl to share saves)';
+  const st = Meta.hasRemote() ? ({ shared: 'Saved to the shared server', syncing: 'Syncing...', offline: 'Server offline: saved on this device', local: 'Saved on this device. Type a name on the title screen to play on other devices too', test: 'Test copy: not saved to the server' }[Meta.syncStatus] || '') : 'Saved on this device (set leaderboard.remoteUrl to share saves)';
   text(ctx, (Meta.name || 'Anonymous') + ' - ' + st, cx, 84 * s, 12, '#cfe6ff', 'center', false);
   if (Meta.mode === 'hardcore') text(ctx, 'HARDCORE mode ignores upgrades and unlocks. Switch to UPGRADES on the title screen to use them.', cx, 102 * s, 12, '#ff9a9a', 'center', false);
   button(ctx, 'workshop', 'UPGRADES', cx - 90 * s, 128 * s, 160, 32, tab === 'workshop' ? '#6b4a9a' : '#33506b', 14);
