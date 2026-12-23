@@ -29,7 +29,7 @@ function zdtmInit(g) {
   g.zr = { phase: M.team ? 'pre' : 'pick', t: 3, extras: false, heavy: false };
   if (!M.team) { g.mode = 'zpick'; g.zpick = { team: 'red', cls: 'meowser' }; }
   g.base = { x: A.width / 2, y: 170 };               // the zombie spawn
-  g.krampusAt = Infinity; g.presentT = Infinity; g.spDropT = Infinity;
+  g.krampusAt = Infinity; g.presentT = Infinity; g.spDropT = Infinity; g.eliteT = Infinity;
   g.awfuls = zdAwfuls(M);
   if (M.team) zdSetup(g);
 }
@@ -168,7 +168,7 @@ function zdtmTagHuman(g, h, by) {
   if (h.dead || h.state !== 'active') return;
   const mine = by === g.p;
   tagHuman(g, h, false);
-  if (mine) { g.zdTags++; g.tally++; say(g, h.x, h.y - 30, 'TAGGED! +' + CONFIG.story.score.zdtmTag, TEAM[g.p.team].color); buzz(g, 30); }
+  if (mine && g.zr.phase === 'live') { g.zdTags++; g.tally++; say(g, h.x, h.y - 30, 'TAGGED! +' + CONFIG.story.score.zdtmTag, TEAM[g.p.team].color); buzz(g, 30); }
 }
 
 // V19: a zombie that's shot, socked or hit is OUT and comes back by the normal rules, like in every other mode.
@@ -326,6 +326,7 @@ function zdtmUpdateHumans(g, dt) {
 
 // the next round of the match is a fresh game on the same match object
 function zdtmNext(g) {
-  const n = newGame(g.run); n.storyIdx = g.storyIdx; n.playerName = g.playerName;
+  if (!g.zdtm.story) g.run.stage = g.zdtm.map;
+  const n = newGame(g.run); n.storyIdx = g.storyIdx; if (g.zdtm.story) n.coins = g.coins; n.playerName = g.playerName;
   return n;
 }

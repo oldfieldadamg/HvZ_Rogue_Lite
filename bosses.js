@@ -51,6 +51,7 @@ function bossDown(g, b, byPlayer) {
     if (byPlayer) g.kills++;
     return;
   }
+  if (b.boss === 'gingerbread' && g.bosses.some((o) => o !== b && !o.dead && o.boss === 'gingerbread')) { confetti(g, b.x, b.y, 16, 200, 0.5); if (byPlayer) g.kills++; return; }
   g.bossKills = (g.bossKills || 0) + 1; b.hidden = false; b.air = false;
   if (b.boss !== 'gingerbread') banner(g, b.name.toUpperCase() + ' IS DOWN!', '#ffd166', 3.5);
   sfx(g, 'out'); buzz(g, 60);

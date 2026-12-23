@@ -141,7 +141,7 @@ function breakLamp(g, l) {
   l.dead = true;
   confetti(g, l.x, l.y - 18, 18, 200, 0.6, undefined, 0, ['#ffffff', '#c8102e', '#fff3a0']);
   say(g, l.x, l.y - 34, 'CRASH!', '#fff3a0'); sfx(g, 'crash');
-  dropPickup(g, l.x, l.y, pickWeighted(CONFIG.vs.lamps.drops));
+  if (!g.zdtm) dropPickup(g, l.x, l.y, pickWeighted(CONFIG.vs.lamps.drops));      // ZTDM: light only, no power-ups
   g.lampRespawn = (g.lampRespawn || 0) + 1;
 }
 function dropPickup(g, x, y, kind) {

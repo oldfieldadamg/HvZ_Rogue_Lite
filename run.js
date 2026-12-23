@@ -44,16 +44,17 @@ const Run = {
     const p = g.p, s = this.s;
     s.carry = {
       mods: g.mods, level: g.level, xp: g.xp, inv: g.inv, evo: g.evo, special: g.special, spLvl: g.spLvl, sk: g.sk,
-      blaster: p.blaster, prevBl: p.prevBl, ammo: p.ammo, sockLvl: p.sockLvl, caneLvl: p.caneLvl, antidote: p.antidote, armor: p.armor, items: (p.items || []).slice(), bonusSocks: p.bonusSocks || 0,
+      bcar: p.bcar, dtap: p.dtap, ext: p.ext, blaster: p.blaster, prevBl: p.prevBl, ammo: p.ammo, sockLvl: p.sockLvl, caneLvl: p.caneLvl, antidote: p.antidote, armor: p.armor, items: (p.items || []).slice(), bonusSocks: p.bonusSocks || 0,
       rerolls: g.rerolls, skips: g.skips, banishes: g.banishes, banished: g.banished, picks: g.picks, darts: p.darts, balls: p.balls, gotBalls: g.gotBalls,
       squad: g.humans.filter((h) => !h.dead && h.state === 'active' && h.name && !h.vip).map((h) => h.name),
     };
   },
   applyCarry(g) {
     const c = this.s.carry, p = g.p; if (!c) { this.applyStageStart(g); return; }
-    if (c.first) { p.items = c.items.slice(); p.antidote = !!c.antidote; p.bonusSocks = c.bonusSocks; if (c.rerolls) g.rerolls = (g.rerolls || 0) + c.rerolls; this.applyStageStart(g); return; }
+    if (c.first) { p.items = c.items.slice(); p.antidote = p.antidote || !!c.antidote; p.bonusSocks = c.bonusSocks; if (c.rerolls) g.rerolls = (g.rerolls || 0) + c.rerolls; this.applyStageStart(g); return; }
     g.level = c.level; g.xp = c.xp; if (c.inv) g.inv = c.inv; if (c.evo) g.evo = c.evo; g.sk = c.sk;
     if (c.special) { g.special = c.special; g.spLvl = c.spLvl || 1; }
+    p.bcar = c.bcar; p.dtap = c.dtap; p.ext = c.ext;
     p.blaster = c.blaster; p.ammo = magOf(g, CONFIG.blasters[p.blaster]); p.sockLvl = c.sockLvl; p.caneLvl = c.caneLvl;
     p.prevBl = c.prevBl; if (CONFIG.blasters[p.blaster].oneMag) p.ammo = Math.min(p.ammo, c.ammo);      // the MOAB comes along with what is left in it
     p.antidote = c.antidote; p.armor = c.armor || p.armor; p.items = c.items.slice(); p.bonusSocks = c.bonusSocks;
@@ -71,8 +72,8 @@ const Run = {
   // After the shop: on to the next stage. Returns the next game (or null when the run is over).
   advance(g) {
     const s = this.s;
-    if (s.idx === 0) s.carry = { first: true, items: (g.p.items || []).slice(), antidote: g.p.antidote, bonusSocks: g.p.bonusSocks || 0, rerolls: g.rerolls };   // after ZTDM only the shop buys carry
-    else this.takeCarry(g);
+    if (s.idx === 0) s.carry = { first: true, items: (g.p.items || []).slice(), antidote: g.p.antidote, bonusSocks: g.p.bonusSocks || 0, rerolls: Math.max(0, g.rerolls - CONFIG.vs.rerolls) };   // after ZTDM only the shop buys carry
+    else { this.takeCarry(g); if (g.ammoLim) s.carry[poolOf(CONFIG.blasters[g.p.blaster])] += g.p.ammo; }
     s.time += g.t;
     s.idx++;
     if (s.idx >= CONFIG.story.stages.length) return null;
@@ -221,7 +222,7 @@ function storyUpdate(g, dt, inp) {
       g.holdT = (g.holdT || 0) - dt;
       if (g.holdT <= 0) { g.holdT = SY.holdoutEvery; scnWave(g, g.p.x, g.p.y, SY.holdoutN, 600, 820); }
     }
-  } else if (!g.stageDone && stageBossDead(g)) stageClear(g);
+  } else if (!g.stageDone && g.mode === 'playing' && stageBossDead(g)) stageClear(g);
   if (g.phase === 2 && g.mode === 'playing' && !g.stageDone && !g.humans.some((h) => !h.dead && h.state === 'active')) {
     storyOver(g, false, 'Every human was turned');  // you kept going as a zombie until the end
     return;
@@ -230,6 +231,7 @@ function storyUpdate(g, dt, inp) {
 }
 // The objective is done: the boss comes at the LATER of now (+ a beat) and minute 4.
 function objectiveDone(g, quiet) {
+  if (g.scn && g.scn.carrying) { g.scn.carrying.state = 'ground'; g.scn.carrying = null; } g.p.carrying = null;
   g.scnDone = true; g.bossAt = Math.max(g.t + 2.5, CONFIG.story.bossMinSec); g.holdT = 6;
   if (quiet) return;
   sfx(g, 'win');
@@ -278,7 +280,7 @@ function closeClear(g) {
   const c = g.clear; g.clear = null; g.mode = 'playing';
   if (c.turned) storyOver(g, false, 'Your squad beat the boss without you');
   else if (c.last) storyOver(g, true, 'You made it through the whole night!');
-  else g.sweepDelay = 0.6;
+  else { g.sweepDelay = 0.6; g.p.invuln = Math.max(g.p.invuln, 1); g.p.martyrT = 0; for (const c of g.chests) { c.x = g.p.x; c.y = g.p.y; } }
 }
 
 // ------------------------------------------------------------ dart sweep ----

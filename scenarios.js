@@ -134,7 +134,7 @@ function scnUpdate(g, dt, inp) {
   } else if (S.id === 'extract') {
     S.left -= dt;
     if (me && Math.hypot(p.x - S.van.x, p.y - S.van.y) < 95) { banner(g, 'IN THE VAN!', '#7bf0a0', 2); return 'done'; }
-    if (S.left <= 0) return { fail: true, why: 'The van left without you', at: { x: p.x, y: p.y } };
+    if (me && S.left <= 0) return { fail: true, why: 'The van left without you', at: { x: p.x, y: p.y } };
   } else if (S.id === 'fires') {
     const still = Math.hypot(inp.mx || 0, inp.my || 0) < 0.12;
     for (const f of S.flares) {

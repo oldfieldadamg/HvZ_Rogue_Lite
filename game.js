@@ -1647,7 +1647,7 @@ function updateHumanPlayer(g, dt, inp) {
       if ((z.x - p.x) ** 2 + (z.y - p.y) ** 2 < (z.r + p.r - 2 + z.reach) ** 2) { g.tagBy = z.elite ? 'elite' : z.conga ? 'conga' : z.turned ? 'squad-mate' : z.type; tagPlayer(g, false); if (g.phase !== 1) break; }
     }
     const zt = g.zanta;
-    if (g.phase === 1 && zt && (zt.x - p.x) ** 2 + (zt.y - p.y) ** 2 < (zt.r + p.r - 2) ** 2) { g.tagBy = 'zanta'; tagPlayer(g, true); }
+    if (g.phase === 1 && zt && !(zt.stun > 0) && (zt.x - p.x) ** 2 + (zt.y - p.y) ** 2 < (zt.r + p.r - 2) ** 2) { g.tagBy = 'zanta'; tagPlayer(g, true); }
     if (g.bosses) for (const b of g.bosses) if (g.phase === 1 && canTag(b) && (b.x - p.x) ** 2 + (b.y - p.y) ** 2 < (b.r + p.r - 2 + (b.reach || 0)) ** 2) {
       if (b.stag > 0) stunByNoodle(g, p); else { g.tagBy = b.boss; tagPlayer(g, false); }   // a staggered BFZ only stuns
     }
