@@ -42,7 +42,7 @@ const Meta = {
   // Switch to the profile for this name (loads local, then merges the shared save if newer).
   use(name) {
     const k = this.key(name);
-    if (this.p && this.key(this.name) === k) return;
+    if (this.p && this.key(this.name) === k) { this.name = name || ''; return; }
     this.name = name || '';
     const all = this._all();
     this.mode = all.mode || 'upgrades';

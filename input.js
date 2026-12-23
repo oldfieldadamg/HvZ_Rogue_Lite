@@ -36,10 +36,10 @@ const Input = {
     canvas.addEventListener('wheel', (e) => { if (this.scrollMode) { this.scrollDy += e.deltaY; e.preventDefault(); } }, { passive: false });
     canvas.addEventListener('pointerdown', (e) => {
       const x = (e.clientX - UI.ox), y = (e.clientY - UI.oy);
-      this.down[e.pointerId] = { x, y, ly: y, moved: 0 };
+      this.down[e.pointerId] = { x, y, ly: y, moved: 0, play: this.captureMove };
       if (e.pointerType === 'mouse') {
         this.mouse.x = x; this.mouse.y = y; this.mouse.seen = true;
-        if (e.button === 0) this.mouse.down = true;
+        this.isTouch = false; if (e.button === 0) this.mouse.down = true;
       } else {
         this.isTouch = true;
         if (!this.captureMove) { try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ } return; }
@@ -52,7 +52,7 @@ const Input = {
         if (bb.r && Math.hypot(x - bb.x, y - bb.y) <= bb.r * 1.2) { this.pressed.push('r'); return; }
         const fb = this.fireBtn;
         if (this.fireId === null && fb.r && Math.hypot(x - fb.x, y - fb.y) <= fb.r * 1.3) this.fireId = e.pointerId;
-        else if (!this.joy) this.joy = { id: e.pointerId, ox: x, oy: y, x, y };
+        else if (!this.joy) { this.joy = { id: e.pointerId, ox: x, oy: y, x, y }; this.down[e.pointerId].stick = true; }
       }
       try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
     });
@@ -65,12 +65,13 @@ const Input = {
       }
       if (e.pointerType === 'mouse') { this.mouse.x = (e.clientX - UI.ox); this.mouse.y = (e.clientY - UI.oy); this.mouse.seen = true; }
       else if (this.joy && this.joy.id === e.pointerId) { this.joy.x = (e.clientX - UI.ox); this.joy.y = (e.clientY - UI.oy); }
+      else if (d && d.stick && !this.joy && this.captureMove) this.joy = { id: e.pointerId, ox: d.x, oy: d.y, x: e.clientX - UI.ox, y: e.clientY - UI.oy };   // still held after a card closed
     });
     const up = (e) => {
       const d = this.down[e.pointerId];
-      if (d && e.type === 'pointerup' && d.moved < 12) this.taps.push({ x: (e.clientX - UI.ox), y: (e.clientY - UI.oy) });  // a tap, not a drag
+      if (d && e.type === 'pointerup' && d.moved < 12) this.taps.push({ x: (e.clientX - UI.ox), y: (e.clientY - UI.oy), play: d.play });  // a tap, not a drag
       delete this.down[e.pointerId];
-      if (e.pointerType === 'mouse') { if (e.button === 0) this.mouse.down = false; }
+      if (e.pointerType === 'mouse') { this.mouse.down = false; }
       else {
         if (this.joy && this.joy.id === e.pointerId) this.joy = null;
         if (this.fireId === e.pointerId) this.fireId = null;

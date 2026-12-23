@@ -155,7 +155,7 @@ function drawBoard(ctx, displayMode, mode) {
   if (displayMode && isEv) Seed.filter = Seed.urlSeed || null;   // projector: the event in the link (no typing box)
   const cx = UI.w / 2, s = UI.s, B = Store.board(mode);
   text(ctx, isEv ? 'Z13 EVENT' : 'LEADERBOARD', cx, UI.h * 0.09, 40, isEv ? '#ff5a5a' : CONFIG.theme.gold, 'center');
-  text(ctx, B.source + (isEv ? ' - ' + (Seed.filter ? 'event ' + Seed.filter : 'all event seeds') + ', best score per player' : isRun ? ' - ' + CONFIG.version + ' Z13 Campaign, best score per player' : ' - ' + CONFIG.version + ' classic, ranked by time survived as a human'), cx, UI.h * 0.09 + 30 * s, 13, '#cfe6ff', 'center', false);
+  text(ctx, B.source + (isEv ? ' - ' + (Seed.filter ? 'event ' + Seed.filter : 'all event seeds') + ', best score per player' : isRun ? ' - ' + CONFIG.version + ' Z13 Campaign, best score per player' : ' - ' + CONFIG.version + ' classic, ranked by points'), cx, UI.h * 0.09 + 30 * s, 13, '#cfe6ff', 'center', false);
   const tw = Math.min(112, (UI.w / s - 24) / 4 - 6), tg = (tw + 8) * s;
   button(ctx, 'bm:ev', 'EVENT', cx - tg * 1.5, UI.h * 0.09 + 62 * s, tw, 34, isEv ? '#a30f27' : '#33506b', 13);
   button(ctx, 'bm:run', 'CAMPAIGN', cx - tg * 0.5, UI.h * 0.09 + 62 * s, tw, 34, mode === 'run' ? '#a30f27' : '#33506b', 13);
@@ -167,7 +167,7 @@ function drawBoard(ctx, displayMode, mode) {
     sEl.style.display = 'block'; sEl.style.left = (UI.ox + cx - 175 * s) + 'px'; sEl.style.top = (UI.oy + UI.h * 0.09 + 86 * s) + 'px';
     sEl.style.width = (210 * s) + 'px'; sEl.style.fontSize = Math.round(13 * s) + 'px'; sEl.style.padding = Math.round(3 * s) + 'px 6px';
     button(ctx, 'bm:seed', isEv ? 'NEXT EVENT' : 'NEXT BEST SEED', cx + 105 * s, UI.h * 0.09 + 100 * s, 130, 26, '#6b4a9a', 11);
-    Seed.filter = String(sEl.value || '').trim().toUpperCase() || null;
+    Seed.filter = Seed.clean(sEl.value) || null;
   } else sEl.style.display = 'none';
   const rowH = Math.min(46 * s, (UI.h * 0.62) / CONFIG.leaderboard.maxEntries), y0 = UI.h * 0.09 + (isRun ? 126 : 112) * s;
   const evQR = isEv && Seed.isEvent(Seed.urlSeed), qrOn = displayMode && (evQR || UI.w > 700), qW = qrOn ? Math.min(UI.h * 0.3, 240 * s) + 40 : 0;   // projector QR sits on the right
@@ -194,7 +194,7 @@ function drawBoard(ctx, displayMode, mode) {
     text(ctx, isRun ? 'Stage ' + (e.reached || 1) : stageById(e.stage || 'yard').name, x0 + colW * 0.7, y + fs * 0.35 * s, fs * 0.5, '#9fc4e8', 'left', false);
     text(ctx, isRun ? fmtTime(e.hs || 0) : (e.tagged || 0) + ' tags', x0 + colW - 12, y, fs * 0.8, '#cfe6ff', 'right');
   });
-  if (!displayMode) button(ctx, 'title', 'BACK', cx, UI.h - 50 * s, 200, 46, CONFIG.theme.red);
+  if (!displayMode) button(ctx, 'title', 'BACK', UI.h < 520 ? 62 * s : cx, UI.h - (UI.h < 520 ? 34 : 50) * s, UI.h < 520 ? 104 : 200, 46, CONFIG.theme.red);
   else {
     // projector extras: club logo, the join address and the latest finished runs
     const lg = Math.min(130 * s, UI.h * 0.16);

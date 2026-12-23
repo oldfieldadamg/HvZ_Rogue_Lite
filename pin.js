@@ -3,10 +3,11 @@
 // every other device. Playing never waits for it: without a PIN, progress simply stays on this device. (Saving: meta.js)
 const Pin = {
   digits: '', first: '', msg: '', busy: false, after: '', practice: false, fails: 0, waitTill: 0,
-  asked(k) { return !!(Meta._all().pinAsked || {})[k]; },
+  said: {},
+  asked(k) { return !!(this.said[k] || (Meta._all().pinAsked || {})[k]); },
   shouldAsk() { return (Meta.pinState === 'new' || Meta.pinState === 'locked') && !this.asked(Meta.key(Meta.name)); },
   open(after) { Object.assign(this, { digits: '', first: '', msg: '', busy: false, after: after || '', practice: false, done: false }); },
-  skip() { if (!this.practice && !Meta.nameless()) Meta._device((d) => { (d.pinAsked = d.pinAsked || {})[Meta.key(Meta.name)] = 1; }); this.after = ''; this.practice = false; this.digits = this.first = ''; },
+  skip() { if (!this.practice) this.said[Meta.key(Meta.name)] = 1; if (!this.practice && !Meta.nameless()) Meta._device((d) => { (d.pinAsked = d.pinAsked || {})[Meta.key(Meta.name)] = 1; }); this.after = ''; this.practice = false; this.digits = this.first = ''; },
   locked() { return Meta.pinState === 'locked' && !this.practice; },
   key(k) {
     if (this.busy || this.done) return;

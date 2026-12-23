@@ -53,6 +53,7 @@
     begin(r.g); paused = game.mode === 'playing';        // you say when it goes on
   }
   Resume.now = saveRun;
+  seedEl.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); seedEl.blur(); if (screen === 'seed') act('seedgo'); } });
   function again() { if (lastKind === 'story') startStory(); else if (lastKind === 'zdtm') startZdtm(zBestOf); else startRun(); }
   function openBoard() { const ev = Seed.isEvent(Seed.urlSeed); seedEl.value = ev ? Seed.urlSeed : ''; screen = 'board'; boardTimer = 0; boardMode = ev ? 'event' : 'run'; Store.fetchRemote(); }
 
@@ -106,7 +107,7 @@
     else if (id === 'clearok' && game) closeClear(game);
     else if (id === 'zcont' && game) turnChoice(game, true);
     else if (id === 'ragequit' && game) turnChoice(game, false);
-    else if (id.indexOf('item:') === 0 && game) useItem(game, +id.slice(5));
+    else if (id.indexOf('item:') === 0 && game && !paused) useItem(game, +id.slice(5));
     else if (id === 'bm:run') { boardMode = 'run'; seedEl.value = ''; }
     else if (id === 'bm:ev') { boardMode = 'event'; seedEl.value = Seed.isEvent(Seed.urlSeed) ? Seed.urlSeed : ''; }
     else if (id === 'board') openBoard();
@@ -187,7 +188,9 @@
   };
   if (params.has('3d') || Options.want3d()) UI.set3d(true);
   let slowT = 0;
-  function frame(now) { tick(now); requestAnimationFrame(frame); }
+  // V25: the next frame is asked for first, so one error costs one frame and not the whole run
+  let lastErr = '';
+  function frame(now) { requestAnimationFrame(frame); try { tick(now); } catch (e) { Input.endFrame(); if (lastErr !== String(e)) { lastErr = String(e); console.error(e); } } }
   function tick(now) {
     const rawDt = (now - last) / 1000;
     const dt = clamp(rawDt, 0, 0.05); last = now;   // never negative (rAF stamps can trail performance.now)
@@ -198,6 +201,7 @@
     const playing = screen === 'game' && game && game.mode === 'playing' && !paused;
     // taps -> buttons. While playing only the pause button counts.
     for (const tap of Input.taps) {
+      if (tap.play && !playing) continue;               // this finger went down while playing: not meant for the card that just came up
       const id = hit(tap);
       if (playing) { if (id && (id === 'pause' || id === 'music' || id.indexOf('item:') === 0 || id.indexOf('dev:') === 0)) act(id); continue; }
       if (id) { act(id); break; }
@@ -256,7 +260,7 @@
         if (k === ']' && Dev.on) skipTime(game, CONFIG.run.debugSkipSec);
         if (k === 'l' && Dev.on) debugLevelUp(game);
         if (k === 'b' && DEBUG.stats && Dev.on) { if (Math.random() < 0.34) summonKrampus(game); else debugBoss(game, pick(['zena', 'bfz'])); }
-        if (game.mode === 'end' && (k === 'enter' || k === 'r')) { again(); break; }
+        if (game.mode === 'end' && k === 'enter') { again(); break; }
       }
       if (!paused && !(typeof Dev !== 'undefined' && Dev.open)) {
         const mv = Input.move();

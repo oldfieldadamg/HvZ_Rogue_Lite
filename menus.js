@@ -195,7 +195,7 @@ function drawSeed(ctx, el) {
     y += Math.ceil(sv.length / 2) * 34 * s + 12 * s;
   }
   if (typeof Dev !== 'undefined' && Dev.on) { button(ctx, 'seededit', 'SEED EDITOR (DEV)', cx, y + 18 * s, 220, 36, '#6b4a9a', 14); y += 46 * s; }
-  button(ctx, 'seedback', 'BACK', cx, UI.h - 40 * s, 160, 44, '#33506b');
+  button(ctx, 'seedback', 'BACK', UI.h < 520 ? 60 * s : cx, UI.h - 40 * s, UI.h < 520 ? 100 : 160, 44, '#33506b');
 }
 
 function drawSeedEdit(ctx) {

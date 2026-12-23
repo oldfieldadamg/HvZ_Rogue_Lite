@@ -41,7 +41,7 @@
     const secs = runs.map((r) => r.sec || 0), wins = runs.filter((r) => r.win).length, touch = runs.filter((r) => r.touch).length;
     let h = '<h2>Overview</h2>' + table(['', ''], [
       ['Runs', runs.length], ['Median survival', fmt(med(secs))], ['Wins', bar(wins / runs.length)],
-      ['On phones', bar(touch / runs.length)], ['Median FPS', med(runs.map((r) => r.fps || 0))], ['Low effects kicked in', bar(runs.filter((r) => r.low).length / runs.length)],
+      ['On phones', bar(touch / runs.length)], ['Median FPS', med(runs.map((r) => +r.fps || 0))], ['Low effects kicked in', bar(runs.filter((r) => r.low).length / runs.length)],
     ]);
     const group = (key) => { const g = {}; for (const r of runs) { const k = key(r); if (k == null) continue; (g[k] = g[k] || []).push(r); } return Object.entries(g).sort((a, b) => b[1].length - a[1].length); };
     const lost = runs.filter((r) => r.turnedBy);
@@ -49,7 +49,7 @@
     h += '<h2>By stage</h2>' + table(['Stage', 'Runs', 'Median survival', 'Wins'], group((r) => r.stage).map(([k, rs]) => [esc(k), rs.length, fmt(med(rs.map((r) => r.sec))), bar(rs.filter((r) => r.win).length / rs.length)]));
     h += '<h2>By character</h2>' + table(['Character', 'Runs', 'Median survival'], group((r) => r.char).map(([k, rs]) => [esc(k), rs.length, fmt(med(rs.map((r) => r.sec)))]));
     const picks = {};
-    for (const r of runs) for (const id of new Set(r.picks || [])) (picks[id] = picks[id] || []).push(r.sec || 0);
+    for (const r of runs) for (const id of new Set(Array.isArray(r.picks) ? r.picks : [])) (picks[id] = picks[id] || []).push(r.sec || 0);
     const overall = med(secs);
     h += '<h2>Level-up picks</h2><div class="muted">How often each pick shows up in a run, and the median survival of runs that took it (vs ' + fmt(overall) + ' overall).</div>' +
       table(['Pick', 'Taken in', 'Median survival'], Object.entries(picks).sort((a, b) => b[1].length - a[1].length).map(([k, s]) => [esc(k), bar(s.length / runs.length), fmt(med(s))]));
@@ -61,7 +61,7 @@
     return r.json();
   }).then((d) => {
     all = Object.values(d || {}).filter((r) => r && typeof r === 'object');
-    const vers = [...new Set(all.map((r) => r.v || ''))].sort().reverse();
+    const vers = [...new Set(all.map((r) => r.v || ''))].sort((a, b) => String(b).localeCompare(String(a), undefined, { numeric: true }));
     document.getElementById('ver').innerHTML = '<option value="">all</option>' + vers.map((x) => '<option>' + esc(x) + '</option>').join('');
     if (vers.length) document.getElementById('ver').value = vers[0];
     render();

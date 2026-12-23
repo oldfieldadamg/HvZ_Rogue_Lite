@@ -229,11 +229,11 @@ function drawZPick(ctx, g) {
 
 // the end of a run: a tally of where the score came from
 function drawRunEnd(ctx, g) {
-  const r = g.result, s = UI.s, cx = UI.w / 2, st = r.story, zd = r.zdtm;
+  const r = g.result, s = UI.s, side = UI.h < 520 && UI.w > UI.h * 1.3, cx = side ? UI.w * 0.34 : UI.w / 2, bx = side ? UI.w * 0.82 : cx, st = r.story, zd = r.zdtm;   // short landscape phone: buttons on the right
   ctx.fillStyle = 'rgba(8,20,35,0.9)'; ctx.fillRect(0, 0, UI.w, UI.h);
-  let y = UI.h * 0.1;
-  text(ctx, r.win ? (zd ? 'MATCH WON!' : 'YOU SURVIVED THE NIGHT!') : (zd ? 'MATCH OVER' : 'CAMPAIGN OVER'), cx, y, 44, r.win ? CONFIG.theme.gold : '#8fd14f', 'center'); y += 40 * s;
-  text(ctx, r.reason, cx, y, 15, '#cfe6ff', 'center', false); y += 40 * s;
+  let y = side ? 26 * s : UI.h * 0.1;
+  text(ctx, r.win ? (zd ? 'MATCH WON!' : 'YOU SURVIVED THE NIGHT!') : (zd ? 'MATCH OVER' : 'CAMPAIGN OVER'), cx, y, side || UI.w < 620 * s ? 28 : 44, r.win ? CONFIG.theme.gold : '#8fd14f', 'center'); y += (side ? 26 : 40) * s;
+  text(ctx, r.reason, cx, y, 15, '#cfe6ff', 'center', false); y += (side ? 26 : 40) * s;
   const rows = [];
   if (st) {
     rows.push(['Reached', 'Stage ' + st.reached + ' - ' + st.stageName]);
@@ -251,22 +251,23 @@ function drawRunEnd(ctx, g) {
     rows.push(['Your tags', '' + zd.tags]);
     if (zd.swept) rows.push(['Darts swept', zd.swept + '  (+1 each)']);
   }
-  const lw = Math.min(420 * s, UI.w - 40);
-  for (const [k, v] of rows) { text(ctx, k, cx - lw / 2, y, 16, '#cfe6ff', 'left', false); text(ctx, v, cx + lw / 2, y, 16, '#fff', 'right'); y += 26 * s; }
+  const lw = Math.min(420 * s, side ? UI.w * 0.6 : UI.w - 40);
+  for (const [k, v] of rows) { text(ctx, k, cx - lw / 2, y, 16, '#cfe6ff', 'left', false); text(ctx, v, cx + lw / 2, y, 16, '#fff', 'right'); y += (side ? 22 : 26) * s; }
   y += 10 * s;
   text(ctx, 'SCORE  ' + (r.score || 0), cx, y, 34, '#ffd166', 'center'); y += 40 * s;
   if (r.dev) { text(ctx, 'Dev menu was used: this run is not scored', cx, y, 15, '#ff9a9a', 'center'); y += 28 * s; }
   else if (r.brains) { text(ctx, '+' + r.brains.earned + ' Brains banked   (total ' + r.brains.total + ')', cx, y, 18, '#ff9ecb', 'center'); y += 28 * s; }
   if (Settings.tampered()) text(ctx, 'Custom settings are on - this score does NOT count toward the leaderboard', cx, y, 12, '#ff5a5a', 'center');
+  else if (zd) text(ctx, 'Separate ZTDM matches have no leaderboard', cx, y, 12, '#cfe6ff', 'center', false);
   else text(ctx, 'Saved to the CAMPAIGN leaderboard' + (Store.hasRemote() && r.score > 0 ? ' (shared)' : ' (this device)'), cx, y, 12, CONFIG.theme.gold, 'center', false); y += 30 * s;
   if (!zd && Seed.code) {                             // save this campaign's seed to play it again or share it
     const sv = Seed.saved().includes(Seed.code);
     text(ctx, 'Seed: ' + Seed.code, cx, y, 13, '#cfe6ff', 'center', false);
-    button(ctx, 'saveseed', sv ? 'SEED SAVED + COPIED' : 'SAVE SEED', cx, y + 22 * s, 220, 30, '#6b4a9a', 12); y += 56 * s;
+    button(ctx, 'saveseed', sv ? 'SEED SAVED + COPIED' : 'SAVE SEED', bx, side ? UI.h / 2 - 100 * s : y + 22 * s, 220, 30, '#6b4a9a', 12); y += 56 * s;
   }
-  button(ctx, 'again', 'PLAY AGAIN', cx, Math.min(y + 20 * s, UI.h - 120 * s), 240, 50, CONFIG.theme.red);
-  button(ctx, 'board', 'LEADERBOARD', cx, Math.min(y + 80 * s, UI.h - 64 * s), 240, 44, CONFIG.theme.green);
-  button(ctx, 'title', 'MAIN MENU', cx, Math.min(y + 134 * s, UI.h - 18 * s), 240, 40, '#33506b');
+  button(ctx, 'again', 'PLAY AGAIN', bx, side ? UI.h / 2 - 44 * s : Math.min(y + 20 * s, UI.h - 120 * s), 240, 50, CONFIG.theme.red);
+  button(ctx, 'board', 'LEADERBOARD', bx, side ? UI.h / 2 + 16 * s : Math.min(y + 80 * s, UI.h - 64 * s), 240, 44, CONFIG.theme.green);
+  button(ctx, 'title', 'MAIN MENU', bx, side ? UI.h / 2 + 70 * s : Math.min(y + 134 * s, UI.h - 18 * s), 240, 40, '#33506b');
 }
 
 // standalone ZTDM: how long a match?

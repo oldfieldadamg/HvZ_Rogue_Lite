@@ -48,8 +48,8 @@ const Store = {
       if (e.kind === 'run' && entry.seed) e.seed = String(entry.seed).toUpperCase().replace(/[^A-Z0-9.\-]/g, '').slice(0, 48);
     }
     const d = this.load();
-    d.scores = this.sortScores((d.scores || []).concat(e)).slice(0, CONFIG.leaderboard.maxEntries * 3);
-    if (!e.kind && (!d.best || e.sec > d.best.sec)) d.best = e;
+    const grp = (x) => (x.kind || x.mode) + (x.v === e.v ? '' : ' old'), n = {}; d.scores = this.sortScores((d.scores || []).concat(e)).filter((x) => (n[grp(x)] = (n[grp(x)] || 0) + 1) <= CONFIG.leaderboard.maxEntries * 3);
+    if (!e.kind && (!this.thisVer(d.best) || e.sec > d.best.sec)) d.best = e;
     this.save(d);
     if (!(e.kind && e.sec <= 0)) this.postRemote(e);   // a 0-point run stays local
     return e;
@@ -97,6 +97,8 @@ const Store = {
     return fetch(base + '?orderBy=%22sec%22&limitToLast=600')
       .then((r) => (r.ok ? r : fetch(base)))
       .then((r) => r.json())
+      // V25: once there are more than 600 records, small Classic scores would drop out: get the newest 600 as well
+      .then((o) => (Object.keys(o || {}).length !== 600 ? o : fetch(base + '?orderBy=%22$key%22&limitToLast=600').then((r) => (r.ok ? r.json() : null)).catch(() => null).then((n) => Object.assign({}, n, o))))
       .then((obj) => {
         const list = Object.values(obj || {}).filter((x) => x && typeof x.sec === 'number' && this.thisVer(x));
         this.remote.entries = this.sortScores(list);
