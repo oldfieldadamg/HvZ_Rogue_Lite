@@ -31,7 +31,7 @@ const Dev = {
       add('tornado', 'Tornadoes now', '#6b5a3a'); add('bolt', 'Lightning now', '#8a7a1a');
     };
     if (this.tab === 'new') {                          // everything V22, V21, V20 and V19 added, in one place
-      add('status', 'Version, save + offline copy', '#1d6b8a'); add('drop', 'Save run + reload (try RESUME)', '#1d6b8a'); add('pin', 'PIN screen (practice, nothing saved)', '#1d6b8a');
+      add('status', 'Version, save + offline copy', '#1d6b8a'); add('drop', 'Save run + reload (try RESUME)', '#1d6b8a'); add('pin', 'PIN screen (practice, nothing saved)', '#1d6b8a'); add('crowd', 'V25: big crowd');
       const T21 = (id, label) => add('spawn:' + id, label, '#6b4a9a');
       add('lineup', 'MODEL LINE-UP (everybody, frozen)', onCol); add('freeze', 'Freeze: ' + (this.speed < 0.01 ? 'ON' : 'off'), this.speed < 0.01 ? onCol : '#3a4656');
       add('rum', 'Jack + his rum near me', '#6b4a9a'); T21('tank', 'Tank (orange vest)'); T21('fast', 'Fast zombie (new run)'); T21('boomer', 'Boomer (skull staff)');
@@ -145,6 +145,7 @@ const Dev = {
     if (k === 'stage') { this.jump(+a, H); return; }
     if (k === 'zgo') { this.open = false; H.startZdtm(+a); return; }
     if (k === 'sandbox') { this.open = false; this.sandbox(H); return; }
+    if (k === 'crowd') { this.open = false; if (!(g && g.p) || g.zdtm || g.mode !== 'playing') { this.sandbox(H); g = H.game ? H.game() : window.__hvz.game; } if (g && g.p) for (let i = 0; i < 40; i++) { if (i < 14) g.humans.push(makeHuman(g, 60, 260)); const z = spawnZombie(g, 180, 420); if (z) z.debug = true; } return; }      // V25: names and shouts in a big fight
     if (k === 'pin') { this.open = false; H.act('title'); H.act('pin'); Pin.practice = true; return; }              // V24
     if (k === 'drop') { if (Resume.now()) location.reload(); else this.note = 'No run to save'; return; }   // V23: what a phone does when it drops the page
     if (k === 'status') {                              // V22: what is running, where the save goes, what works offline

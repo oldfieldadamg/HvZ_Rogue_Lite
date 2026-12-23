@@ -10,11 +10,12 @@ A Christmas-themed survivors rogue-lite (Vampire Survivors style) based on Human
 
 ## Versions
 
-Current version: **V24**. In the game, returning players get a **WHAT'S NEW** popup the first time they open a new
-version; the **V24 - WHAT'S NEW** button (top right of the title screen) shows it again, with every older version below.
+Current version: **V25**. In the game, returning players get a **WHAT'S NEW** popup the first time they open a new
+version; the **V25 - WHAT'S NEW** button (top right of the title screen) shows it again, with every older version below.
 
 | Version | Date | Highlights | Details |
 |---|---|---|---|
+| **V25** | 2026-12-23 | Bug fixes from a full code review, screens that fit small phones, cleaner big fights, faster 3D | [V25](#v25-clean-up) |
 | **V24** | 2026-12-22 | A 4-digit PIN per name protects online progress (needs the new Firebase rules) | [V24](#v24-a-pin-for-your-name) |
 | **V23** | 2026-12-22 | A run survives the phone closing the game: RESUME RUN on the title screen | [V23](#v23-resume-your-run) |
 | **V22** | 2026-12-22 | Nameless progress stays on the device, test copies never write saves, updates never mix versions, 3D files only for 3D players | [V22](#v22-saves-and-updates) |
@@ -234,6 +235,16 @@ Push to GitHub, then Settings -> Pages -> "Deploy from a branch" -> `main` / roo
 - **Run stats**: every finished run sends anonymous numbers (no name) to the database's `runs` list:
   stage, mode, character, survival time, what turned you, level-up picks, special, phone or not, FPS.
   Open **`stats.html`** to see what is killing people and which picks work. Needs the `runs` rule (EVENT.md).
+
+## V25: clean-up
+
+No new content. Most fixes have a test in `tests/v25.js` that failed before the fix.
+
+- **Fights:** `drawLabels` in `bossdraw.js` moves or drops names and shouts that would overlap. Names of places on the ground go through `lateLabel`.
+- **Screens:** `fit()` in `render.js` shrinks a line of text until it fits. Checked at 568x320, 667x375, 375x667, 812x375 and 1280x720.
+- **3D:** one mesh per character (about 60% fewer draws in a crowd). If a phone refuses the shader, the game falls back to 2D.
+- **Rules that changed in play:** barricades last their full time, Double Tap really doubles very fast blasters, the Sock Ninja is no longer offered the Candy Cane.
+- **Robot players:** `node tests/robots.js <first> <last>` plays whole seeded runs and reports crashes, stuck runs and incomplete saves.
 
 ## V24: a PIN for your name
 

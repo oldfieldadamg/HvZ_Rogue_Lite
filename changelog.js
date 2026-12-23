@@ -3,6 +3,16 @@
 // returning players see a "WHAT'S NEW" popup once per new version (title screen), and can reopen it any time.
 
 const CHANGELOG = [
+  { v: 'V25', date: '2026-12-23', title: 'Clean-up: bugs, small phones and big fights', items: [
+    'BIG FIGHTS: names and shouts no longer pile up over each other.',
+    'SMALL PHONES: menus, the shop, the boss bar and the score screens fit. Nothing covers anything else.',
+    'LEADERBOARD: names, scores and WIN marks each have their own place.',
+    'BARRICADES last as long as their card says (they used to crumble in half the time).',
+    'DOUBLE TAP also works on the fastest blasters. Your squad and turrets no longer waste darts on zombies that cannot be tagged.',
+    'Zombies no longer appear right on top of you, and a level-up never gets lost behind a chest.',
+    '3D: much less work for your phone in a crowd, with the same look. Street lamps are off by day.',
+    'And about 45 smaller bugs, found by reading every line of the game and by robot players.',
+  ] },
   { v: 'V24', date: '2026-12-22', title: 'A PIN for your name', items: [
     'YOUR NAME IS YOURS: choose a 4-digit PIN and nobody else can open or change your online progress.',
     'You type it twice the first time, and once on every other device. This device remembers it.',

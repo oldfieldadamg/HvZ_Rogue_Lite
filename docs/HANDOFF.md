@@ -44,6 +44,7 @@ Read this first, then README.md (Versions table and per-version notes) and chang
 
 ## Still open
 - **PIN per name (V24):** built, but only active once the user has published the rules from EVENT.md (live check on 2026-12-22: `claimed/x.json` answers 401 = not published). `Meta.pinState` 'old' means not published. `tests/v24.js` runs the exact rules text from EVENT.md in a small imitation of Firebase; it has not run against the real one.
+- **V25 open points:** 3D not yet tried on a real phone since the one-mesh characters. Hardcore Proton with 1 ball creates an extra ball. CONTINUE AS ZOMBIE on Escort ends quickly because the VIP stands still. A robot can wedge itself against a fence (about once in 6 hours of play).
 - **Scores can still be faked:** nothing ties a score to a PIN. Matters for events with prizes.
 - **The old shared nameless save** (`saves/anonymous`, 282 Brains) is still on the server but no longer read or written by V22. Delete only on an explicit yes.
 - **V21 on phones:** the new models cost about 2 to 3 ms more a frame with 150 zombies on this PC and more draw calls. Nobody has tried it on a phone yet.
@@ -99,6 +100,7 @@ Read this first, then README.md (Versions table and per-version notes) and chang
 - Browser-pane trap: `localhost:8137` kept running old files even after a forced refetch. Use a server that sends `Cache-Control: no-store`, on another port.
 
 ## Rolling back
+- **Back to V24:** revert `v24..HEAD` as below. No rules or save format changed in V25.
 - **Back to V23 completely:** revert `v23..HEAD` as below. If the V24 rules are already published, V23 cannot save online (progress stays on the device), so put the old `saves` rule back too: `"$name": { ".read": true, ".write": true }`.
 - **Back to V22 completely:** `git revert --no-edit v22..HEAD`, keep `VERSION` in sw.js equal to `CONFIG.version`, set `CACHE` to a NEW name, push.
 - **From V22 on, any rollback:** `VERSION` in sw.js must equal the `CONFIG.version` you end up with (sw.js older than V22 has no `VERSION`), and `CACHE` must be a new name.
