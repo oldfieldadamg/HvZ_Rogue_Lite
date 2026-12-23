@@ -180,6 +180,7 @@ function sapperBrain(g, z, def, dt, scale) {
       if (Math.max(o.bw, o.bh) > 220 || o.kind === 'special') continue;
       const cx = o.bx + o.bw / 2, cy = o.by + o.bh / 2, dz = Math.hypot(cx - z.x, cy - z.y);
       if (dz > 1100) continue;
+      if (cx < 0 || cy < 0 || cx > CONFIG.arena.width || cy > CONFIG.arena.height) continue;      // V25: a barricade that landed outside the map: nobody can get there
       const sc = (o.temp ? 0 : 400) + dz * 0.5 + Math.hypot(cx - g.p.x, cy - g.p.y);   // your barricades first, then cover near you
       if (sc < bs) { bs = sc; best = o; }
     }
