@@ -52,12 +52,6 @@ function drawRunGround(ctx, g, vis, t) {
     if (b.boss === 'mod' && b.act === 'warn') { const k = b.actT / CONFIG.bosses.mod.warnSec; ctx.strokeStyle = 'rgba(255,255,255,' + (0.4 + 0.4 * Math.sin(t * 30)) + ')'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(b.x, b.y, 60 + 600 * k, 0, 6.3); ctx.stroke(); }
     if (b.boss === 'mallsanta') { ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(b.x, b.y, b.r + 10, b.face - b.shieldArc, b.face + b.shieldArc); ctx.stroke(); }
   }
-  crumbleTemps(g);
-}
-// also called by the 3D view, so barricades last equally long in both
-function crumbleTemps(g) {
-  for (const o of g.obstacles) if (o.temp) { o.temp -= UI.dt; }   // temporary barricades crumble
-  if (g.obstacles.some((o) => o.temp !== undefined && o.temp <= 0)) { g.obstacles = g.obstacles.filter((o) => !(o.temp !== undefined && o.temp <= 0)); g.nav = buildNav(g.obstacles); g.fields.clear(); }
 }
 function ring(ctx, x, y, r, col, t, label) {
   ctx.strokeStyle = col; ctx.lineWidth = 3; ctx.setLineDash([14, 10]); ctx.lineDashOffset = -t * 30; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.3); ctx.stroke(); ctx.setLineDash([]); ctx.lineDashOffset = 0;

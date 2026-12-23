@@ -392,7 +392,7 @@ function updateHumans(g, dt) {
   g.helper = null;
   if (need) {
     let helper = null, hd = Infinity;
-    for (const h of free) { if (h === need) continue; const d = (h.x - need.x) ** 2 + (h.y - need.y) ** 2; if (d < hd) { hd = d; helper = h; } }
+    for (const h of free) { if (h === need || h.vip || h.trapped || h.possessed) continue; const d = (h.x - need.x) ** 2 + (h.y - need.y) ** 2; if (d < hd) { hd = d; helper = h; } }
     if (g.phase === 1 && need !== p && p.stunT <= 0 && (p.x - need.x) ** 2 + (p.y - need.y) ** 2 < hd) helper = p;   // you can cure allies too
     g.helper = helper;
     if (helper && (helper.x - need.x) ** 2 + (helper.y - need.y) ** 2 < (helper.r + need.r + 8) ** 2) {
@@ -499,7 +499,7 @@ function updateHumans(g, dt) {
       let ts = Infinity;
       const keep = h.tgt && isThreat(h.tgt) ? h.tgt : null;
       for (const z of enemies(g)) {
-        if (!isThreat(z)) continue;
+        if (!isThreat(z) || !isTarget(z)) continue;
         const zd = Math.hypot(z.x - h.x, z.y - h.y); if (zd > H.shootRange) continue;
         let sc = zd * (1 + 0.55 * Math.abs(angDiff(h.look, Math.atan2(z.y - h.y, z.x - h.x))));
         if (z === keep) sc *= 0.7;

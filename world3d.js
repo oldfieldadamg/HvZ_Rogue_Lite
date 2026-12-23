@@ -456,7 +456,7 @@ person('basic0', p.x, p.y, Math.atan2(p.dy, p.dx), 1.08, walk, p.wp, { bare: out
     shakeX = shakeY = 0; if (g.shake > 0.05 && g.mode === 'playing') { shakeX = (Math.random() - 0.5) * 2 * g.shake; shakeY = (Math.random() - 0.5) * 2 * g.shake; }
     cam.position.set(fx + shakeX, 10 + Math.sin(LOOK.pitch) * D, fy + Math.cos(LOOK.pitch) * D + shakeY); cam.lookAt(fx + shakeX, 10, fy + shakeY); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); scene.fog.near = D * 1.05; scene.fog.far = D * 1.05 + 1500;
     if (g !== runG) { runG = g; slow = 0; }
-    crumbleTemps(g); UI.p3 = true; UI.zw = z; UI.camX = fx - w / z / 2; UI.camY = fy - h / z / 2; uPlayer.value.set(p.x, 18, p.y); uCam.value.copy(cam.position);
+    UI.p3 = true; UI.zw = z; UI.camX = fx - w / z / 2; UI.camY = fy - h / z / 2; uPlayer.value.set(p.x, 18, p.y); uCam.value.copy(cam.position);
     { let force = false; if (ENV.stale(g)) { env = ENV.build(g); mood(g); force = true; } else if (Math.abs(wxNight(g) - moodAt) > 0.004) mood(g); const ty = Math.tan(LOOK.fov * Math.PI / 360); ENV.cull(cam, fx, fy, D, ty * w / h, ty, force); }
     const vw = w / z / 2 + 170, up = h / z / 2 / Math.sin(LOOK.pitch) * 1.45 + 120, dn = h / z / 2 / Math.sin(LOOK.pitch) * 0.95 + 110, near = (x, y, r) => Math.abs(x - fx) < vw * (y < fy ? 1.25 : 1) + r && y > fy - up - r && y < fy + dn + r;
     const st = 1520 / 2048 * 4, mx = Math.round(fx / st) * st, mz = Math.round((fy - 120) / st) * st; moon.position.set(mx - 420, 880, mz - 330); moon.target.position.set(mx, 0, mz); moon.target.updateMatrixWorld();
