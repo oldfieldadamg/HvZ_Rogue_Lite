@@ -10,11 +10,12 @@ A Christmas-themed survivors rogue-lite (Vampire Survivors style) based on Human
 
 ## Versions
 
-Current version: **V22**. In the game, returning players get a **WHAT'S NEW** popup the first time they open a new
-version; the **V22 - WHAT'S NEW** button (top right of the title screen) shows it again, with every older version below.
+Current version: **V23**. In the game, returning players get a **WHAT'S NEW** popup the first time they open a new
+version; the **V23 - WHAT'S NEW** button (top right of the title screen) shows it again, with every older version below.
 
 | Version | Date | Highlights | Details |
 |---|---|---|---|
+| **V23** | 2026-12-22 | A run survives the phone closing the game: RESUME RUN on the title screen | [V23](#v23-resume-your-run) |
 | **V22** | 2026-12-22 | Nameless progress stays on the device, test copies never write saves, updates never mix versions, 3D files only for 3D players | [V22](#v22-saves-and-updates) |
 | **V21** | 2026-12-22 | New 3D models for every character, bandana rules, Jack's rum, Boomer slingshot, one-magazine MOAB, manual Proton Pack and MOAB, frogs, gators and a dog, ZTDM fix | [V21](#v21-new-models) |
 | **V20** | 2026-12-22 | Weather (rain, wind, heat wave, fog, snow, Kansas, Florida, New England) and day/night, in 2D and 3D, with switches in SETTINGS and dev menu buttons |
@@ -232,6 +233,12 @@ Push to GitHub, then Settings -> Pages -> "Deploy from a branch" -> `main` / roo
 - **Run stats**: every finished run sends anonymous numbers (no name) to the database's `runs` list:
   stage, mode, character, survival time, what turned you, level-up picks, special, phone or not, FPS.
   Open **`stats.html`** to see what is killing people and which picks work. Needs the `runs` rule (EVENT.md).
+
+## V23: resume your run
+
+- Phones drop web pages from memory whenever they like. The whole run is now saved in the browser (`resume.js`) and **RESUME RUN** on the title screen continues it, paused.
+- **Saved:** when the game goes to the background, on pause and quit, at every level-up, shop and card, and when you are turned. If the game crashes mid-fight, you go back to the last of those.
+- **One run per device.** A new run replaces it, the end of a run removes it, and a run from another version is not opened (the title screen says so).
 
 ## V22: saves and updates
 

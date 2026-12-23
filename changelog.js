@@ -3,6 +3,12 @@
 // returning players see a "WHAT'S NEW" popup once per new version (title screen), and can reopen it any time.
 
 const CHANGELOG = [
+  { v: 'V23', date: '2026-12-22', title: 'Resume your run', items: [
+    'RESUME RUN: if your phone closes the game, your run is waiting on the title screen, exactly where you left it.',
+    'Works in the campaign, classic and ZTDM, in 2D and 3D. QUIT TO MENU keeps your run too.',
+    'One run is kept, on this device. Starting a new run replaces it, and a game update ends it.',
+    'DEV MENU: the NEW tab can save your run and reload, to try it out.',
+  ] },
   { v: 'V22', date: '2026-12-22', title: 'Safer saves, smoother updates', items: [
     'NO NAME? Your progress now stays on your own phone. Before, everyone without a name shared one online save.',
     'Type a name on the title screen to keep your progress online and use it on other devices.',

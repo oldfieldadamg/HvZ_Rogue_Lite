@@ -2,7 +2,7 @@
 // Prints only failures and the totals. A failure on the known-flaky list (docs/HANDOFF.md) gets one rerun.
 'use strict';
 const { spawn } = require('child_process'), path = require('path'), os = require('os');
-const PARTS = { v10: 4, v11: 4, sim: 6, v19: 6, v20: 6, v21: 5, v22: 1 }, want = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(PARTS);
+const PARTS = { v10: 4, v11: 4, sim: 6, v19: 6, v20: 6, v21: 5, v22: 1, v23: 9 }, want = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(PARTS);
 const jobs = []; for (const s of want) for (let i = 0; i < PARTS[s]; i++) jobs.push([s, i]);
 const max = Math.max(2, Math.min(7, Math.floor(os.cpus().length * 0.6))), t0 = Date.now(), sum = {}; let live = 0, bad = 0;
 function next() {

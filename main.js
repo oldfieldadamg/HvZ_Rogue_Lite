@@ -45,6 +45,14 @@
     r.zdtm = newZdtmMatch({ bestOf, map: maps[0], maps }); r.stage = maps[0];
     begin(newGame(r));
   }
+  // V23: the run is kept in this browser, so it survives the phone closing the game (resume.js)
+  const saveRun = () => !!game && Resume.save(game, lastKind, zBestOf, nameEl.value.trim());
+  function resumeRun() {
+    const r = Resume.load(); if (!r) return;
+    nameEl.value = r.name; Store.setName(r.name); Meta.use(r.name); lastKind = r.kind; zBestOf = r.best;
+    begin(r.g); paused = game.mode === 'playing';        // you say when it goes on
+  }
+  Resume.now = saveRun;
   function again() { if (lastKind === 'story') startStory(); else if (lastKind === 'zdtm') startZdtm(zBestOf); else startRun(); }
   function openBoard() { const ev = Seed.isEvent(Seed.urlSeed); seedEl.value = ev ? Seed.urlSeed : ''; screen = 'board'; boardTimer = 0; boardMode = ev ? 'event' : 'run'; Store.fetchRemote(); }
 
@@ -53,6 +61,7 @@
   window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredInstall = e; });
   function act(id) {
     if (id === 'start') startRun();
+    else if (id === 'resumerun') resumeRun();
     else if (id === 'again' || id === 'restart') again();
     else if (id === 'story') { screen = 'seed'; seedEl.value = Seed.urlSeed || (Seed.random ? '' : Seed.code); }   // V14: seed screen first
     else if (id === 'seedgo') { Seed.set(seedEl.value); if (Seed.invalid) return; Seed.random = !Seed.code; seedEl.blur(); startStory(); }
@@ -107,7 +116,7 @@
     else if (id.indexOf('char:') === 0) { const c = id.slice(5); if (Meta.owns(c)) Meta.select(c); else Meta.unlock(c); }
     else if (id === 'bm:up') boardMode = 'upgrades';
     else if (id === 'bm:hc') boardMode = 'hardcore';
-    else if (id === 'title') { screen = 'title'; if (game) { Music.setBoss(false); Music.setPlaylist(stageById('yard').music); } game = null; paused = false; if (displayMode) history.replaceState(null, '', location.pathname); }
+    else if (id === 'title') { saveRun(); screen = 'title'; if (game) { Music.setBoss(false); Music.setPlaylist(stageById('yard').music); } game = null; paused = false; if (displayMode) history.replaceState(null, '', location.pathname); }
     else if (id === 'options') { optReturn = screen; screen = 'options'; }
     else if (id === 'optback') screen = optReturn;
     else if (id.indexOf('opt:') === 0) Options.act(id.slice(4));
@@ -141,7 +150,9 @@
 
   document.addEventListener('visibilitychange', () => {   // auto-pause when the tab/app is hidden
     if (document.hidden && screen === 'game' && game && game.mode === 'playing') paused = true;
+    if (document.hidden) saveRun();
   });
+  window.addEventListener('pagehide', saveRun);
 
   if (screen === 'board') Store.fetchRemote();
   Store.retryBugs(); Store.flush(); window.addEventListener('online', () => Store.flush());   // send scores that were saved offline
@@ -195,7 +206,7 @@
     if (Input.scrollDy) { if (Dev.open) Dev.scroll += Input.scrollDy; else Settings.scroll += Input.scrollDy; Input.scrollDy = 0; }
 
     if (UI.p3 && screen !== 'game' && screen !== 'bug') World3D.hide();
-    if (screen === 'title' && newVersion && document.activeElement !== nameEl) { newVersion = false; location.reload(); return; }
+    if (screen === 'title' && newVersion && !Resume.peek() && document.activeElement !== nameEl) { newVersion = false; location.reload(); return; }
     if (screen === 'title') {
       drawTitle(ctx, nameEl);
       if (typeof Dev !== 'undefined' && Dev.open) nameEl.style.display = 'none';
@@ -280,6 +291,7 @@
         Music.setIntensity(Math.max(game.J || 0, Math.min(1, near / 14), game.t / 600 * 0.6));
         Music.setBoss(!!(game.zanta || game.bossMusic || (game.story && game.bosses && game.bosses.some((b) => b.stageBoss && !b.dead))) && game.phase === 1);
       }
+      Resume.watch(game, paused, saveRun);
       const v3 = UI.has3d && World3D.can(game);
       if (v3) { ctx.clearRect(0, 0, UI.w, UI.h); World3D.draw(ctx, game); } else { if (UI.p3) World3D.hide(); drawWorldPixel(ctx, game); }
       drawLabels(ctx, game);             // names + speech, sharp, on top of the night lighting

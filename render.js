@@ -119,7 +119,9 @@ function drawTitle(ctx, nameEl) {
   }
   button(ctx, 'news', CONFIG.version + " - WHAT'S NEW", UI.w - 78 * s, 22 * s, 140, 28, '#33506b', 11);
   button(ctx, 'bug', 'REPORT A BUG', 66 * s, 22 * s, 116, 28, '#33506b', 11);
-  const bx = R;
+  const bx = R, sv = Resume.peek();
+  if (sv) { button(ctx, 'resumerun', 'RESUME RUN', bx, y + 18 * s, 250, 42, CONFIG.theme.green, 20); text(ctx, sv.label + (sv.name ? ' - ' + sv.name : ''), bx, y + 49 * s, 11, '#bfe9a6', 'center', false); y += 60 * s; }
+  else if (Resume.note) { text(ctx, Resume.note, bx, y, 11, '#ffd166', 'center', false); y += 12 * s; }
   button(ctx, 'story', 'Z13 CAMPAIGN', bx, y + 24 * s, 250, 50, CONFIG.theme.red); y += 56 * s;
   button(ctx, 'stages', 'CLASSIC', bx - 64 * s, y + 18 * s, 122, 36, '#8a2a3a', 14);   // Classic: pick a map first
   button(ctx, 'zdtm', 'ZTDM', bx + 64 * s, y + 18 * s, 122, 36, '#5a1a6a', 14); y += 42 * s;

@@ -21,6 +21,7 @@ Read this first, then README.md (Versions table and per-version notes) and chang
 - index.html loads plain global scripts, in this order: config, theme, storage, meta, settings, audio, input, game, ai, stages, vs, bosses, scenarios, run, cutscene, zdtm, sprites, blasters, themedraw, vsdraw, bossdraw, stagedraw, render, rundraw, menus, changelog, qr, dev, options, main.
 - **Themes (V19):** `config.js`/`stages.js` hold the Christmas values. `Theme.set(on, save)` (theme.js) overlays the normal ones or restores them, then resets cached art (`Sprites.reset`, `resetGroundArt`, `resetIcons`, `World3D.retheme`, `Music.retheme`). Drawing code asks `Theme.xmas`; `snowInk(a)` is invisible in normal mode. Anything new needs a look in both themes.
 - **Weather (V20):** `g.wx` (weather.js). `wx.light` 0 = day, 1 = night: anything that glows must respect `wxNight(g)`. `e.wxUp` = height of someone riding a tornado, `e.wxSafe` = protected until that game time. Tests without weather.js still run (guards in game.js).
+- **Saved runs (V23):** `resume.js` writes all of `g` and `Run.s` to localStorage. New fields in `g` are saved by themselves, but keep `g` plain data: no functions or class objects in it. Keep run state in `g` or `Run.s`, not in module variables. `tests/v23.js` plays a saved copy and the original with the same dice and compares them.
 - **Models (V21):** see "The 3D version". `z.sk` (0 to 2) picks a basic zombie's look, `h.look`/`h.char` a human's.
 - **Dev menu rule (V19):** every new feature gets a button on the dev menu's NEW tab (dev.js `buttons`).
 - sw.js `FILES` mirrors that list. Add new files to both.
@@ -97,6 +98,7 @@ Read this first, then README.md (Versions table and per-version notes) and chang
 - Browser-pane trap: `localhost:8137` kept running old files even after a forced refetch. Use a server that sends `Cache-Control: no-store`, on another port.
 
 ## Rolling back
+- **Back to V22 completely:** `git revert --no-edit v22..HEAD`, keep `VERSION` in sw.js equal to `CONFIG.version`, set `CACHE` to a NEW name, push.
 - **From V22 on, any rollback:** `VERSION` in sw.js must equal the `CONFIG.version` you end up with (sw.js older than V22 has no `VERSION`), and `CACHE` must be a new name.
 - **Back to V21 completely:** `git revert --no-edit v21..HEAD`, set `CACHE` in sw.js to a NEW name, push. V21 is the tag `v21`.
 - **Back to V20 completely:** `git revert --no-edit v20..HEAD`, set `CACHE` in sw.js to a NEW name, push. V20 is the tag `v20`.

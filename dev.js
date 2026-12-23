@@ -31,7 +31,7 @@ const Dev = {
       add('tornado', 'Tornadoes now', '#6b5a3a'); add('bolt', 'Lightning now', '#8a7a1a');
     };
     if (this.tab === 'new') {                          // everything V22, V21, V20 and V19 added, in one place
-      add('status', 'Version, save + offline copy', '#1d6b8a');
+      add('status', 'Version, save + offline copy', '#1d6b8a'); add('drop', 'Save run + reload (try RESUME)', '#1d6b8a');
       const T21 = (id, label) => add('spawn:' + id, label, '#6b4a9a');
       add('lineup', 'MODEL LINE-UP (everybody, frozen)', onCol); add('freeze', 'Freeze: ' + (this.speed < 0.01 ? 'ON' : 'off'), this.speed < 0.01 ? onCol : '#3a4656');
       add('rum', 'Jack + his rum near me', '#6b4a9a'); T21('tank', 'Tank (orange vest)'); T21('fast', 'Fast zombie (new run)'); T21('boomer', 'Boomer (skull staff)');
@@ -145,6 +145,7 @@ const Dev = {
     if (k === 'stage') { this.jump(+a, H); return; }
     if (k === 'zgo') { this.open = false; H.startZdtm(+a); return; }
     if (k === 'sandbox') { this.open = false; this.sandbox(H); return; }
+    if (k === 'drop') { if (Resume.now()) location.reload(); else this.note = 'No run to save'; return; }   // V23: what a phone does when it drops the page
     if (k === 'status') {                              // V22: what is running, where the save goes, what works offline
       const say = (off) => { this.note = CONFIG.version + ' | save: ' + Meta.syncStatus + (Meta.nameless() ? ' (no name)' : '') + ' | offline: ' + off; };
       say('checking'); if (typeof caches === 'undefined') { say('not available'); return; }
