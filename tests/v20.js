@@ -46,6 +46,7 @@ safe('tornado', () => {
     if (g.wx.tor.length && !first) first = g.t; if (g.wx.tor.length) len += 1 / 60;
     const o = g.p; if (o.wxUp) { up += 1 / 60; if (o.invuln <= 0) vuln++; if (!was) rides++; } else if (was) { drops = o.invuln; } was = !!o.wxUp;
     for (const z of g.zombies) if (z.wxUp) { zUp++; const hp = z.hp; run('damageEnemy')(g, z, 5, false); if (z.hp !== hp || z.dead) vuln++; }
+    if (g.wx.tor.length && !zUp) { const z = g.zombies.find((q) => q.state === "active" && !q.type || q.type === "basic"); if (z) { z.x = g.wx.tor[0].x + 10; z.y = g.wx.tor[0].y; } }      // V25: one zombie stands in its way
     if (g.wx.tor.length && !rides) { g.wx.tor[0].x = g.p.x; g.wx.tor[0].y = g.p.y; } if (g.p.invuln <= 0 && !o.wxUp) g.p.invuln = 0.001;
   });
   run('DEBUG').god = false; check('every 45 s for 8 s', Math.abs(first - 45) < 2 && len > 14 && len < 17, first.toFixed(1) + ' / ' + len.toFixed(1)); check('it carries you, and zombies', rides > 0 && up > 2 && zUp > 0, rides + ' rides, ' + up.toFixed(1) + ' s'); check('nobody is hit on the ride', vuln === 0, vuln); check('3 s safe after the drop', drops > 2.9, drops);
