@@ -76,7 +76,7 @@ function World3DEnv(T, H) {
     };
   }
   const own = (m) => { extras.push(m); scene.add(m); return m; };
-  function drop() { for (const m of extras) { scene.remove(m); m.geometry.dispose(); if (m.material.map) m.material.map.dispose(); m.material.dispose(); } extras = []; if (env) for (const k in env.kinds) { scene.remove(env.kinds[k].m); env.kinds[k].m.dispose(); } env = null; }
+  function drop(keep) { if (!keep) { for (const m of extras) { scene.remove(m); m.geometry.dispose(); if (m.material.map) m.material.map.dispose(); m.material.dispose(); } extras = []; } if (env) for (const k in env.kinds) { scene.remove(env.kinds[k].m); env.kinds[k].m.dispose(); } env = null; }
 
   function floors(g) {
     const st = g.stage, G = st.ground, snow = G.kind === 'snow', plane = (w, h, y, m) => { const q = new T.Mesh(new T.PlaneGeometry(w, h).rotateX(-Math.PI / 2), m); q.position.set(A.width / 2, y, A.height / 2); q.receiveShadow = true; return own(q); };
@@ -101,7 +101,8 @@ function World3DEnv(T, H) {
 
   // ---- building blocks ----
   function build(g) {
-    drop(); sig = g.obstacles.slice(); env = { g, kinds: {}, trees: [], glows: [], signs: [] };
+    const keep = env && env.g === g ? env.belts : null;    // same game, one piece of cover came or went: the painted ground stays (painting it again took 50 ms)
+    drop(keep); sig = g.obstacles.slice(); env = { g, kinds: {}, trees: [], glows: [], signs: [], belts: keep || [] };
     const L = {}, E = new T.Euler(), Q = new T.Quaternion(), Ps = new T.Vector3(), Sc = new T.Vector3(), M4 = new T.Matrix4(), st = g.stage, th = THEME[st.id] || THEME.yard;
     for (const k in GEO) L[k] = { M: [], K: [], P: [], tw: [] };
     const X9 = Theme.xmas, sid = !X9 && st.id === 'shop' ? 'warehouse' : st.id;     // X9: Christmas. The Dart Factory has plain factory walls
@@ -277,7 +278,7 @@ function World3DEnv(T, H) {
       } else if (th.edge === 'city') { woods(150, 'pine', 70, 380); for (let i = 0; i < 13; i++) tower(i * 280 - 160, -620 - hash(i) * 240, 190 + hash(i * 3) * 70, 160, 330 + hash(i * 7) * 520, ['#3a465c', '#46506a', '#524a5c'][i % 3], 0.45); for (let i = 0; i < 6; i++) for (const x of [-640, Wd + 640]) tower(x, i * 330, 220, 200, 300 + hash(i * 11 + x) * 300, '#3f4a62', 0.45); for (let i = 0; i < 7; i++) lampPost(i * 500, -60); }
       else { tower(560, -260, 620, 200, 190, '#8a4a3a', 0.6); tower(2680, -260, 640, 200, 190, '#8a4a3a', 0.6); add('box', X0, 170, -290, 420, 340, 220, '#96523f'); add('box', X0, 420, -290, 130, 200, 130, '#a35a45'); add('lit', X0, 450, -222, 80, 80, 5, '#fff3d0'); add('box', X0, 462, -218, 5, 30, 4, '#1c1c26'); add('box', X0 + 11, 450, -218, 24, 5, 4, '#1c1c26'); add('cone', X0, 580, -290, 110, 130, 110, X9 ? SN : '#3f6a5c', 0.785); for (let i = 0; i < 6; i++) { add('cyl', X0 - 150 + i * 60, 90, -170, 9, 180, 9, '#efe9dc'); } add('box', X0, 188, -170, 380, 18, 40, '#efe9dc'); add('lit', X0, 60, -178, 60, 110, 4, '#ffd78a'); tower(-300, 900, 220, 640, 170, '#7c4436', 0.5); tower(Wd + 300, 900, 220, 640, 170, '#7c4436', 0.5); woods(120, 'pine', 80, 700, (x, z) => z < 0 && z > -400); for (let i = 0; i < 8; i++) lampPost(i * 430, -60); }
     }
-    floors(g);
+    if (!keep) floors(g);
     for (const k in L) {
       const l = L[k], n = l.P.length / 4; if (!n) continue; const geo = GEO[k]; if (!geo.boundingSphere) geo.computeBoundingSphere(); const gr = geo.boundingSphere.radius + geo.boundingSphere.center.length();
       const flat = k === 'lit' || k === 'bulb' || k === 'star', m = new T.InstancedMesh(geo, flat ? MAT.lit : geo.attributes.color ? MAT.body : MAT.plain, n); m.instanceColor = new T.InstancedBufferAttribute(new Float32Array(n * 3), 3); m.instanceMatrix.setUsage(T.DynamicDrawUsage); m.instanceColor.setUsage(T.DynamicDrawUsage); m.castShadow = !flat && k !== 'disc' && k !== 'ring'; m.receiveShadow = !flat; m.frustumCulled = false; scene.add(m);

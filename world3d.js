@@ -110,6 +110,7 @@ const World3D = (function () {
     const main = document.getElementById('c'); main.parentNode.insertBefore(cv, main);
     R = new T.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' });
     cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); bad = true; });      // back to the 2D view rather than a black screen
+    R.debug.onShaderError = (gl, prog) => { bad = true; console.error('3D is not possible on this device: ' + gl.getProgramInfoLog(prog)); };      // V25: a graphics driver that refuses our shaders: 2D, not invisible people
     cv.addEventListener('webglcontextrestored', () => { bad = false; W = H = 0; });          // (phones drop it when the app is in the background)
     R.shadowMap.enabled = true; R.shadowMap.type = T.PCFShadowMap;
     scene = new T.Scene(); scene.background = new T.Color('#0a1430'); scene.fog = new T.Fog('#0a1430', 1000, 2400);
@@ -182,9 +183,10 @@ const World3D = (function () {
     const c = document.createElement('canvas'); c.width = 2048; c.height = 1024; const tex = new T.CanvasTexture(c); tex.colorSpace = T.SRGBColorSpace; tex.anisotropy = 4;
     const im = new Image(); im.onload = () => { c.getContext('2d').drawImage(im, 0, 0); tex.needsUpdate = true; }; im.src = D.img; MMAT = lam({ vertexColors: true, map: tex });
   }
+  const LIN = new Float32Array(256).map((_, i) => Math.pow(i / 255, 2.2));      // sRGB byte -> linear
   function partGeo([v0, vn, i0, n]) {
     const p = new Float32Array(vn * 3), no = new Float32Array(vn * 3), c = new Float32Array(vn * 3), u = new Float32Array(vn * 2);
-    for (let i = 0; i < vn; i++) { const o = (v0 + i) * 16; for (let k = 0; k < 3; k++) { p[i * 3 + k] = MV.getInt16(o + k * 2, true) / 8192 * U; no[i * 3 + k] = MV.getInt8(o + 6 + k) / 127; c[i * 3 + k] = Math.pow(MV.getUint8(o + 9 + k) / 255, 2.2); } for (let k = 0; k < 2; k++) u[i * 2 + k] = MV.getUint16(o + 12 + k * 2, true) / 65535; }
+    for (let i = 0; i < vn; i++) { const o = (v0 + i) * 16; for (let k = 0; k < 3; k++) { p[i * 3 + k] = MV.getInt16(o + k * 2, true) / 8192 * U; no[i * 3 + k] = MV.getInt8(o + 6 + k) / 127; c[i * 3 + k] = LIN[MV.getUint8(o + 9 + k)]; } for (let k = 0; k < 2; k++) u[i * 2 + k] = MV.getUint16(o + 12 + k * 2, true) / 65535; }
     const g = new T.BufferGeometry(), A = (a, k) => new T.BufferAttribute(a, k); g.setAttribute('position', A(p, 3)); g.setAttribute('normal', A(no, 3)); g.setAttribute('color', A(c, 3)); g.setAttribute('uv', A(u, 2)); g.setIndex(A(MI.slice(i0, i0 + n), 1)); return g;
   }
   // Parts that always move together are one mesh, so a horde needs fewer draws: 'look' = head + face, 'daze' = head + stunned
@@ -203,14 +205,46 @@ const World3D = (function () {
   const J = () => new Float64Array(12), Rt = J(), Bd = J(), Hd = J(), Lm = J(), Tm = J();
   function root(o, x, y, z, a, k) { const c = Math.cos(a), s = Math.sin(a); o[0] = k * c; o[1] = 0; o[2] = k * s; o[3] = 0; o[4] = k; o[5] = 0; o[6] = -k * s; o[7] = 0; o[8] = k * c; o[9] = x; o[10] = y; o[11] = z; return o; }
   function joint(o, A, x, y, z, th, be) {
-    const c = Math.cos(th), s = Math.sin(th), C = Math.cos(be), S = Math.sin(be), a = c, b = s, d = -s * C, e = c * C, f = S, g = s * S, h = -c * S, i = C;
-    for (let k = 0; k < 3; k++) { const X = A[k], Y = A[k + 3], Z = A[k + 6]; o[k + 9] = A[k + 9] + X * x + Y * y + Z * z; o[k] = X * a + Y * b; o[k + 3] = X * d + Y * e + Z * f; o[k + 6] = X * g + Y * h + Z * i; }
+    const c = th ? Math.cos(th) : 1, s = th ? Math.sin(th) : 0, C = be ? Math.cos(be) : 1, S = be ? Math.sin(be) : 0, d = -s * C, e = c * C, g = s * S, h = -c * S;
+    const X0 = A[0], X1 = A[1], X2 = A[2], Y0 = A[3], Y1 = A[4], Y2 = A[5], Z0 = A[6], Z1 = A[7], Z2 = A[8];
+    o[9] = A[9] + X0 * x + Y0 * y + Z0 * z; o[10] = A[10] + X1 * x + Y1 * y + Z1 * z; o[11] = A[11] + X2 * x + Y2 * y + Z2 * z;
+    o[0] = X0 * c + Y0 * s; o[1] = X1 * c + Y1 * s; o[2] = X2 * c + Y2 * s; o[3] = X0 * d + Y0 * e + Z0 * S; o[4] = X1 * d + Y1 * e + Z1 * S; o[5] = X2 * d + Y2 * e + Z2 * S; o[6] = X0 * g + Y0 * h + Z0 * C; o[7] = X1 * g + Y1 * h + Z1 * C; o[8] = X2 * g + Y2 * h + Z2 * C;
     return o;
   }
+  const slide = (o, y) => { o[9] += o[3] * y; o[10] += o[4] * y; o[11] += o[5] * y; };       // the same joint, moved along its own "up"
   function inst(p, A, c, k) {
     if (!p || p.n >= p.max) return; const M = p.M, i = p.n * 16;
     M[i] = A[0]; M[i + 1] = A[1]; M[i + 2] = A[2]; M[i + 3] = 0; M[i + 4] = A[3]; M[i + 5] = A[4]; M[i + 6] = A[5]; M[i + 7] = 0; M[i + 8] = A[6]; M[i + 9] = A[7]; M[i + 10] = A[8]; M[i + 11] = 0; M[i + 12] = A[9]; M[i + 13] = A[10]; M[i + 14] = A[11]; M[i + 15] = 1;
     color(p, p.n++, c, k);
+  }
+  // A whole character is ONE mesh (one draw, one more for its shadow): every vertex knows its limb (aB.x: legs, body, arms, head)
+  // and which optional piece it belongs to (aB.y: 0 always, 1 jacket, 2 face, 3 stunned face, 4 headband, 5 arm bandana).
+  // Where the limbs are goes into one small float texture, 20 texels a person: 6 limbs x 3, then brightness + the pieces shown.
+  const FIG = {}, FL = [], FROW = 51, FMAX = FROW * 12; let PT = null, PD = null, FM = null, FS = null, pN = 0;
+  const POSE = 'attribute vec2 aB; attribute float aSlot; uniform highp sampler2D uPose; mat4 boneM; float boneK;\n#define instanceMatrix boneM\n', POSE2 = 'void main() {\n int sl = int(aSlot + 0.5); ivec2 po = ivec2((sl % 51) * 20, sl / 51); vec4 pq = texelFetch(uPose, po + ivec2(18, 0), 0); boneK = pq.x;\n'
+    + ' if (aB.y > 0.5 && ((int(pq.y + 0.5) >> int(aB.y - 0.5)) & 1) == 0) boneM = mat4(1e-4, 0., 0., 0., 0., 1e-4, 0., 0., 0., 0., 1e-4, 0., 0., -9999., 0., 1.);\n'
+    + ' else { po.x += int(aB.x + 0.5) * 3; vec4 bX = texelFetch(uPose, po, 0), bY = texelFetch(uPose, po + ivec2(1, 0), 0), bZ = texelFetch(uPose, po + ivec2(2, 0), 0); boneM = mat4(bX.xyz, 0., bY.xyz, 0., bZ.xyz, 0., bX.w, bY.w, bZ.w, 1.); }\n';
+  function posed(mat) { mat.onBeforeCompile = (s) => { s.uniforms.uPose = { value: PT }; s.vertexShader = POSE + s.vertexShader.replace('void main() {', POSE2).replace('#include <color_vertex>', '#include <color_vertex>\n#ifdef USE_COLOR\n vColor.rgb *= boneK;\n#endif'); }; return mat; }
+  function fig(id, santa) {
+    const key = santa ? id + ' X' : id; if (FIG[key]) return FIG[key];
+    if (!PT) {
+      PD = new Float32Array(1024 * 12 * 4); PT = new T.CanvasTexture({ data: PD, width: 1024, height: 12 }); PT.isCanvasTexture = false; PT.isDataTexture = true; PT.format = 1023; PT.type = 1015;      // = a DataTexture (RGBA, float), which our three.js build leaves out
+      PT.flipY = false; PT.generateMipmaps = false; PT.magFilter = PT.minFilter = T.NearestFilter; FM = posed(lam({ vertexColors: true, map: MMAT.map })); FS = posed(new T.MeshBasicMaterial({ fog: false }));
+    }
+    const C = MODELS3D.c, p = C[id].p, X = santa && C[id + 'X'], L = [], add = (q, limb, piece, k) => {
+      if (!q) return; const g = partGeo(q), n = q[1], a = new Float32Array(n * 2), c = g.attributes.color.array; for (let i = 0; i < n; i++) { a[i * 2] = limb; a[i * 2 + 1] = piece; } if (k) for (let i = 0; i < c.length; i++) c[i] *= k;
+      g.setAttribute('aB', new T.BufferAttribute(a, 2)); L.push(g);
+    };
+    add(p.leg, 0, 0); add(p.leg, 1, 0); add(p.body, 2, 0); add(p.shell, 2, 1); add(p.armL, 3, 0); add(p.armR, 4, 0); add((X || C[id]).p.head, 5, 0); add(p.face, 5, 2); add(p.faceS, 5, 3);
+    if (p.band) add(OWNBAND[id] ? p.band : C.basic0.p.band, 5, 4, 1.1); if (p.aband) add(C.survivor.p.aband, 3, 5, 1.1);          // (only humans have one)
+    const geo = T.mergeGeometries(L), max = id.startsWith('basic') ? 200 : 80, sl = new T.InstancedBufferAttribute(new Float32Array(max), 1); sl.setUsage(T.DynamicDrawUsage); geo.setAttribute('aSlot', sl); for (const g of L) g.dispose();
+    const m = new T.InstancedMesh(geo, FM, max); m.userData.people = 1; m.customDepthMaterial = FS; m.frustumCulled = false; m.castShadow = true; m.count = 0; scene.add(m);
+    const q = FIG[key] = { m, sl, S: sl.array, n: 0, max, dz: p.faceS ? 4 : 2 }; FL.push(q); return q;
+  }
+  function limb(o, A) { PD[o] = A[0]; PD[o + 1] = A[1]; PD[o + 2] = A[2]; PD[o + 3] = A[9]; PD[o + 4] = A[3]; PD[o + 5] = A[4]; PD[o + 6] = A[5]; PD[o + 7] = A[10]; PD[o + 8] = A[6]; PD[o + 9] = A[7]; PD[o + 10] = A[8]; PD[o + 11] = A[11]; }
+  function flushFigs() {
+    for (const q of FL) { const m = q.m; m.count = q.n; m.visible = q.n > 0; if (q.n) { q.sl.clearUpdateRanges(); q.sl.addUpdateRange(0, q.n); q.sl.needsUpdate = true; } q.n = 0; }
+    if (pN) { PT.clearUpdateRanges(); for (let r = 0; r * FROW < pN; r++) PT.addUpdateRange(r * 4096, Math.min(FROW, pN - r * FROW) * 80); PT.needsUpdate = true; } pN = 0;
   }
   const ONE = [1, 1, 1], HOT = [3, 3, 3], WARM = [1.35, 1.35, 1.35], GZ = -6.2;       // GZ: which side the blaster is on
   // o: { arms: pose|down|aim|up|cheer|walk, bare (headband off), dazed, band (a human's arm bandana), vest, santa, flash, dim, lift, lean, tilt, wob, kick (legs) }
@@ -218,18 +252,19 @@ const World3D = (function () {
     const D = MODELS3D.c[id] || MODELS3D.c[id = 'ally0'], A = D.a, big = A[6], q = (o.dim === undefined ? 1 : o.dim) * LOOK.model, tint = o.flash === true ? HOT : o.flash ? WARM : ONE;
     const sw = Math.sin(phase * Math.PI) * (o.kick || 0.75) * walk, hop = Math.abs(Math.cos(phase * Math.PI)) * 1.6 * walk, tilt = o.tilt || 0, lean = o.lean === undefined ? A[4] : o.lean, back = o.lean === undefined ? A[5] : 0; size *= LOOK.people;
     B.x = x; B.z = z; B.y = (o.lift || 0) + up3; B.k = size; B.c = Math.cos(a); B.s = Math.sin(a); root(Rt, x, B.y, z, a, size); B.y += hop * size;
-    const leg = chr(id, 'leg'), hz = (big ? 0.22 : 0.135) * U, hy = (big ? 0.42 : 0.5) * U;
-    inst(leg, joint(Tm, Rt, 0, hy, hz, sw, 0), tint, q); inst(leg, joint(Tm, Rt, 0, hy, -hz, -sw, 0), tint, q);
-    joint(Bd, Rt, 0, 0.5 * U + hop, 0, -lean, tilt); joint(Bd, Bd, 0, -0.5 * U, 0, 0, 0); joint(Hd, Bd, 0, 1.08 * U, 0, back, -0.6 * tilt); joint(Hd, Hd, 0, -1.08 * U, 0, 0, 0);
-    if (o.vest) { inst(chr(id, 'body'), Bd, tint, q); inst(chr(o.vest, 'shell'), Bd, tint, q * (o.vestDim || 1)); } else inst(chr(id, 'top'), Bd, tint, q);
+    const F = fig(id, !!o.santa), full = pN >= FMAX - 1 || F.n >= F.max, sl = full ? FMAX - 1 : pN, po = (Math.floor(sl / FROW) * 1024 + (sl % FROW) * 20) * 4; if (!full) F.S[F.n++] = pN++;       // (too many: worked out, not drawn)
+    const hz = (big ? 0.22 : 0.135) * U, hy = (big ? 0.42 : 0.5) * U;
+    limb(po, joint(Tm, Rt, 0, hy, hz, sw, 0)); limb(po + 12, joint(Tm, Rt, 0, hy, -hz, -sw, 0));
+    joint(Bd, Rt, 0, 0.5 * U + hop, 0, -lean, tilt); slide(Bd, -0.5 * U); joint(Hd, Bd, 0, 1.08 * U, 0, back, -0.6 * tilt); slide(Hd, -1.08 * U);
+    limb(po + 24, Bd); if (o.vest) inst(chr(o.vest, 'shell'), Bd, tint, q * (o.vestDim || 1));
     // arms: L is the one with the bandana (+z), R holds the blaster
     let lt = A[0], ls = A[1], rt = A[2], rs = A[3]; const m = o.arms, w = o.wob || 0;
     if (m === 'pose') { lt += w; rt -= w; } else if (m === 'down') { lt = -sw * 0.6; rt = sw * 0.6; ls = rs = 0.3; } else if (m === 'aim') { rt = 1.38; rs = 0.02; lt = 1.3; ls = -0.44; } else if (m === 'up') { lt = rt = 2.75; ls = rs = 0.1; } else if (m === 'cheer') { lt = rt = 2.6 + Math.sin(phase * 6) * 0.3; ls = rs = 0.2; }
     else if (m === 'walk') { lt = -sw * 0.9; ls = 0.3; if (rs < 1) { rt = sw * 0.9; rs = 0.3; } }        // (the Sock Ninja keeps his sock up)
     const sz = (big ? 0.6 : 0.285) * U, sy = (big ? 1.08 : 1.03) * U, sx = (big ? -0.02 : -0.01) * U;
-    joint(Lm, Bd, sx, sy, sz, lt, -ls); inst(chr(id, 'armL'), Lm, tint, q); if (o.band) inst(chr('survivor', 'aband'), Lm, tint, q * 1.1);
-    joint(Tm, Bd, sx, sy, -sz, rt, rs); inst(chr(id, 'armR'), Tm, tint, q);
-    inst(chr(id, o.santa ? 'xmas' : o.dazed ? 'daze' : 'look'), Hd, tint, q); if (!o.bare) inst(chr(id, 'band'), Hd, tint, q * 1.1);
+    joint(Lm, Bd, sx, sy, sz, lt, -ls); limb(po + 36, Lm);
+    joint(Tm, Bd, sx, sy, -sz, rt, rs); limb(po + 48, Tm); limb(po + 60, Hd);
+    PD[po + 72] = tint[0] * q; PD[po + 73] = (o.vest ? 0 : 1) + (o.dazed && !o.santa ? F.dz : 2) + (o.bare ? 0 : 8) + (o.band ? 16 : 0);
     if (o.party) part(P.party, 0, 34.5, 0, 0, 1, 1, 1, col(o.party), 1.1);
     if (quality < 2) put(P.blob, x, 0.5, z, 15 * size, 1, 12 * size, 0, WHITE, 1);
   }
@@ -434,7 +469,7 @@ person('basic0', p.x, p.y, Math.atan2(p.dy, p.dx), 1.08, walk, p.wp, { bare: out
     if (g.krampus) boss(g.krampus, t);
     for (const q of g.humans) if (!q.dead && (near(q.x, q.y, 40) || q.state === 'snatched')) { up3 = q.wxUp || 0; human(g, q, t); up3 = 0; }
     up3 = p.wxUp || 0; player(g, p, t); up3 = 0; weather3(g, t);
-    for (const k in P) if (P[k].m) flush(P[k]); for (const k in P.guns) flush(P.guns[k]); for (const c of CP) flush(c); for (const k in P.icon) flush(P.icon[k]);
+    for (const k in P) if (P[k].m) flush(P[k]); for (const k in P.guns) flush(P.guns[k]); for (const c of CP) flush(c); flushFigs(); for (const k in P.icon) flush(P.icon[k]);
     R.render(scene, cam);
     overlay(ctx, g, t);
   }
