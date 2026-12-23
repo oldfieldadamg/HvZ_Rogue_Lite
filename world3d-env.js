@@ -268,7 +268,7 @@ function World3DEnv(T, H) {
     } else {
       candyEdge();
       if (th.edge === 'yard') { houses(); woods(170, 'pine', 90, 760, near); }
-      else if (th.edge === 'lake') { woods(230, 'pine', 80, 700); for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283, x = X0 + Math.cos(a) * (Wd / 2 + 620), z = Z0 + Math.sin(a) * (Ht / 2 + 560); add('ball', x, -20, z, 380, 90 + hash(i) * 90, 260, X9 ? '#c4d2e8' : '#55633f'); } for (let i = 0; i < 9; i++) { add('cone', i * 460 - 300, 230, -1150 - hash(i) * 200, 380, 520 + hash(i * 3) * 220, 300, X9 ? '#8fa2c4' : '#4c5a5c', i); } house(420, -210, 220, 150, 90, '#7a4326', 0); house(2700, -220, 220, 150, 90, '#7a4326', 0.1); }
+      else if (th.edge === 'lake') { woods(230, 'pine', 80, 700); for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283, x = X0 + Math.cos(a) * (Wd / 2 + 620); let z = Z0 + Math.sin(a) * (Ht / 2 + 560); if (x > -390 && x < Wd + 390 && z > -270 && z < Ht + 270) z = z < Z0 ? -290 : Ht + 290; add('ball', x, -20, z, 380, 90 + hash(i) * 90, 260, X9 ? '#c4d2e8' : '#55633f'); } for (let i = 0; i < 9; i++) { add('cone', i * 460 - 300, 230, -1150 - hash(i) * 200, 380, 520 + hash(i * 3) * 220, 300, X9 ? '#8fa2c4' : '#4c5a5c', i); } house(420, -210, 220, 150, 90, '#7a4326', 0); house(2700, -220, 220, 150, 90, '#7a4326', 0.1); }
       else if (th.edge === 'woods') { woods(330, 'mix', 60, 560); }
       else if (th.edge === 'mall') {
         add('box', X0, 110, -330, 2300, 220, 260, '#8a7f74'); add('box', X0, 222, -330, 2320, 12, 280, SN); add('box', X0, 140, -188, 620, 280, 60, '#a39788'); add('box', X0, 284, -188, 640, 12, 80, SN); add('box', X0, 210, -156, 420, 84, 6, '#c8102e');

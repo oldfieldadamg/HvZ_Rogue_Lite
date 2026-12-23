@@ -228,7 +228,7 @@ function drawNews(ctx) {
   backdrop(ctx);
   const s = UI.s, cx = UI.w / 2, colW = Math.min(600 * s, UI.w - 20), fs = 13 * s, lh = fs * 1.3;
   text(ctx, "WHAT'S NEW", cx, 34 * s, 32, CONFIG.theme.gold, 'center');
-  text(ctx, 'HvZ: Christmas Survivors  ' + CONFIG.version, cx, 64 * s, 14, '#cfe6ff', 'center', false);
+  text(ctx, (Theme.xmas ? 'HvZ: Christmas Survivors  ' : 'Club Z13 Survivors  ') + CONFIG.version, cx, 64 * s, 14, '#cfe6ff', 'center', false);
   const items = CHANGELOG.map((r, i) => {
     const lines = r.items.map((it) => wrapLines(ctx, it, colW - 46 * s, fs));
     const n = lines.reduce((a, l) => a + l.length, 0);

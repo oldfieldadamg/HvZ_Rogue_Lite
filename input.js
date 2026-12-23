@@ -17,7 +17,7 @@ const Input = {
   down: {},             // active pointers {x,y,ly,moved}
   scrollMode: false,    // set by main on scrolling screens (settings)
   scrollDy: 0,
-  isTouch: false,
+  isTouch: typeof matchMedia === 'function' && !!matchMedia('(pointer: coarse)').matches,      // V25: a phone sees the touch help from the start
   JOY_R: 60,
 
   init(canvas) {

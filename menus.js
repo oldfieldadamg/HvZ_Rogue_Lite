@@ -201,9 +201,9 @@ function drawSeed(ctx, el) {
 function drawSeedEdit(ctx) {
   backdrop(ctx);
   const s = UI.s, cx = UI.w / 2, E = Seed.edit, sc = CONFIG.scenarios, defs = Seed.stageDefs();
-  const code = Seed.encode(E), wide = UI.w > 760 * s, colX = wide ? cx - 150 * s : cx;
+  const code = Seed.encode(E), wide = UI.w > 760 * s || UI.w > UI.h * 1.25, colX = wide ? Math.max(214 * s, cx - 150 * s) : cx;
   text(ctx, 'Z13 EVENT SEED EDITOR', cx, 30 * s, 24, CONFIG.theme.gold, 'center');
-  text(ctx, 'Event runs: no Workshop upgrades, only the characters below. Stage 0 is always the ZTDM match.', cx, 54 * s, 11, '#cfe6ff', 'center', false);
+  fit(ctx, 'Event runs: no Workshop upgrades, only the characters below. Stage 0 is always the ZTDM match.', cx, 54 * s, 11, '#cfe6ff', 'center', false, UI.w - 12);
   let y = 82 * s;
   const bw = Math.min(160, (Math.min(UI.w, 460 * s) / s - 30) / 2 - 6);
   defs.forEach((d, i) => {
@@ -221,17 +221,17 @@ function drawSeedEdit(ctx) {
   y += Math.ceil(all.length / per) * 32 * s + 4 * s;
   if (!E.chars.length) { text(ctx, 'None ticked = the first 4', colX, y, 11, '#ffb36b', 'center', false); y += 16 * s; }
   // the code, its QR and how to share it
-  const q = wide ? 220 * s : Math.min(150 * s, UI.h - y - 190 * s), qx = wide ? cx + 220 * s : cx, qy = wide ? 200 * s : y + q / 2 + 8 * s;
+  const q = wide ? Math.min(220 * s, UI.h - 220 * s) : Math.min(150 * s, UI.h - y - 190 * s), qx = wide ? Math.min(cx + 220 * s, UI.w - 146 * s) : cx, qy = wide ? 70 * s + q / 2 : y + q / 2 + 8 * s;
   if (q > 60) QR.draw(ctx, Seed.link(code), qx, qy, q);
   if (!wide) y += q + 18 * s; else y += 8 * s;
   const cy2 = wide ? qy + q / 2 + 26 * s : y;
   text(ctx, code, qx, cy2, 22, '#ffd166', 'center');
   const copied = Seed.copied && performance.now() - Seed.copied < 1500;
-  let by = (wide ? cy2 : y) + 30 * s;
-  button(ctx, 'se:copy', copied && Seed.copiedWhat === 'copy' ? 'COPIED!' : 'COPY CODE', qx - 80 * s, by, 150, 30, '#33506b', 12);
-  button(ctx, 'se:link', copied && Seed.copiedWhat === 'link' ? 'COPIED!' : 'COPY LINK', qx + 80 * s, by, 150, 30, '#33506b', 12); by += 38 * s;
-  button(ctx, 'se:salt', 'NEW CODE (fresh board)', qx - 80 * s, by, 150, 30, '#6b4a9a', 11);
-  button(ctx, 'se:board', 'OPEN PROJECTOR', qx + 80 * s, by, 150, 30, CONFIG.theme.green, 11); by += 38 * s;
+  let by = (wide ? cy2 : y) + 30 * s; const sw = wide ? 132 : 150, sx = (wide ? 69 : 80) * s, dy = (wide ? 34 : 38) * s;
+  button(ctx, 'se:copy', copied && Seed.copiedWhat === 'copy' ? 'COPIED!' : 'COPY CODE', qx - sx, by, sw, 30, '#33506b', 12);
+  button(ctx, 'se:link', copied && Seed.copiedWhat === 'link' ? 'COPIED!' : 'COPY LINK', qx + sx, by, sw, 30, '#33506b', 12); by += dy;
+  button(ctx, 'se:salt', wide ? 'NEW CODE' : 'NEW CODE (fresh board)', qx - sx, by, sw, 30, '#6b4a9a', 11);
+  button(ctx, 'se:board', 'OPEN PROJECTOR', qx + sx, by, sw, 30, CONFIG.theme.green, 11); by += dy;
   button(ctx, 'se:use', 'PLAY THIS EVENT', qx, by, 200, 34, CONFIG.theme.red, 13);
   button(ctx, 'se:back', 'BACK', 60 * s, UI.h - 30 * s, 100, 36, '#33506b', 12);
 }

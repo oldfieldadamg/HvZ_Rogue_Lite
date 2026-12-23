@@ -55,7 +55,7 @@ function drawRunGround(ctx, g, vis, t) {
 }
 function ring(ctx, x, y, r, col, t, label) {
   ctx.strokeStyle = col; ctx.lineWidth = 3; ctx.setLineDash([14, 10]); ctx.lineDashOffset = -t * 30; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.3); ctx.stroke(); ctx.setLineDash([]); ctx.lineDashOffset = 0;
-  if (label) { ctx.font = 'bold 13px system-ui'; ctx.textAlign = 'center'; ctx.fillStyle = col; ctx.fillText(label, x, y - r - 8); }
+  if (label) lateLabel(label, x, y - r - 12, col);
 }
 function crate(ctx, x, y, glint) {
   shadow(ctx, x, y + 8, 14);
@@ -79,25 +79,26 @@ function drawRunTop(ctx, g) {
     return;
   }
   const st = g.stage, S = Run.s, n = CONFIG.story.stages.length;
-  text(ctx, (narrow ? '' : 'STAGE ' + ((g.storyIdx || 0) + 1) + '/' + n + ': ') + st.name.toUpperCase(), cx, 20 * s, narrow ? 15 : 19, '#ffd166', 'center');
+  const mid = !narrow && UI.w < 950 * s, x1 = 12 + 158 * s, x2 = UI.w - 250 * s, mx = mid ? (x1 + x2) / 2 : cx;      // V25: small phone held sideways: between your own bars and the buttons
+  fit(ctx, (narrow || mid ? '' : 'STAGE ' + ((g.storyIdx || 0) + 1) + '/' + n + ': ') + st.name.toUpperCase(), mx, 20 * s, narrow ? 15 : 19, '#ffd166', 'center', true, mid ? x2 - x1 : UI.w);
   if (g.sweep) return;
   const left = g.story && !g.scnDone && g.phase === 1 ? CONFIG.story.bossMaxSec - g.t : 99;
   const goal = (typeof scnGoal === 'function' ? scnGoal(g) : '') + (left < 60 ? '   BOSS IN ' + Math.ceil(left) + 's' : ''), prog = typeof scnProgress === 'function' ? scnProgress(g) : null;
   // phones: the panel goes full width under the minimap and its buttons; wider screens: under the map name
   const A = CONFIG.arena, oy = narrow ? 10 + 140 * s * A.height / A.width + 52 * s : 32 * s;
-  const pw = narrow ? UI.w - 24 : Math.min(460 * s, UI.w - 24), px = cx - pw / 2;
+  const pw = narrow ? UI.w - 24 : mid ? x2 - x1 : Math.min(460 * s, UI.w - 24), px = mx - pw / 2;
   ctx.fillStyle = 'rgba(10,25,40,0.72)'; rrect(ctx, px, oy, pw, prog === null ? 26 * s : 34 * s, 8 * s); ctx.fill();
   ctx.lineWidth = 2; ctx.strokeStyle = g.scnDone ? '#ff9a9a' : '#ffd166'; ctx.stroke();
-  text(ctx, (g.scnDone || narrow ? '' : 'OBJECTIVE: ') + goal, cx, oy + 13 * s, narrow ? 12 : 14, g.scnDone ? '#ff9a9a' : '#fff', 'center');
+  fit(ctx, (g.scnDone || narrow || mid ? '' : 'OBJECTIVE: ') + goal, mx, oy + 13 * s, narrow ? 12 : 14, g.scnDone ? '#ff9a9a' : '#fff', 'center', true, pw - 12 * s);
   if (prog !== null) { ctx.fillStyle = 'rgba(255,255,255,0.15)'; ctx.fillRect(px + 8 * s, oy + 25 * s, pw - 16 * s, 5 * s); ctx.fillStyle = g.scnDone ? '#ff8a8a' : '#7bf0a0'; ctx.fillRect(px + 8 * s, oy + 25 * s, (pw - 16 * s) * clamp(prog, 0, 1), 5 * s); }
-  if (S) text(ctx, 'Score ' + S.score, cx, narrow ? oy + (prog === null ? 36 : 44) * s : 78 * s, 11, 'rgba(255,209,102,0.85)', 'center', false);
+  if (S) text(ctx, 'Score ' + S.score, mx, narrow ? oy + (prog === null ? 36 : 44) * s : 78 * s, 11, 'rgba(255,209,102,0.85)', 'center', false);
   UI.runTopBottom = oy + 50 * s;
 }
 
 function drawRunHUD(ctx, g) {
   const s = UI.s, p = g.p, S = Run.s;
   // Z Creds + brains (top right, under the minimap)
-  const A = CONFIG.arena, mw = 140 * s, mh = mw * A.height / A.width, rx = UI.w - 12, ry = 10 + mh + (UI.w < 560 ? 54 * s : 16 * s);
+  const A = CONFIG.arena, mw = 140 * s, mh = mw * A.height / A.width, up = UI.w < 560, rx = UI.w - 12 - (up ? 100 * s : 0), ry = 10 + mh + (up ? 24 : 16) * s;      // (upright: left of the sound button)
   if (S) {
     drawIcon(ctx, 'zcred', rx - 70 * s, ry, 16 * s); text(ctx, '' + S.creds + (g.credFound ? '+' + g.credFound : ''), rx - 60 * s, ry, 13, '#ffd166', 'left');
     drawIcon(ctx, 'brain', rx - 26 * s, ry, 16 * s); text(ctx, '' + (S.brains + (g.coins || 0)), rx - 16 * s, ry, 13, '#ff9ecb', 'left');
@@ -121,13 +122,13 @@ function drawRunHUD(ctx, g) {
       const x = 12 + i * (sz + 8 * s), it = shopItem(id);
       ctx.fillStyle = 'rgba(10,25,40,0.7)'; rrect(ctx, x, y, sz, sz, 8 * s); ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = ITEM_COLOR[id] || '#fff'; ctx.stroke();
       drawIcon(ctx, ITEM_ICON[id] || 'star', x + sz / 2, y + sz / 2 - 3 * s, sz * 0.55);
-      text(ctx, Input.isTouch ? it.name.split(' ')[0] : (i + 1) + ' ' + it.name.split(' ')[0], x + sz / 2, y + sz - 6 * s, 8, '#fff', 'center', false);
+      fit(ctx, Input.isTouch ? it.name.split(' ')[0] : (i + 1) + ' ' + it.name.split(' ')[0], x + sz / 2, y + sz - 5 * s, 11, '#fff', 'center', true, sz + 2 * s);
       UI.buttons.push({ id: 'item:' + i, x, y, w: sz, h: sz });
       (Input.noJoyRects = Input.noJoyRects || []).push({ x, y, w: sz, h: sz });
     });
     const pas = (p.items || []).filter((id) => shopItem(id) && shopItem(id).passive);
     if (p.antidote) pas.push('antidote');
-    if (pas.length) text(ctx, pas.map((id) => shopItem(id).name).join('  '), 12, y - 10 * s, 10, '#cfe6ff', 'left', false);
+    if (pas.length) text(ctx, pas.map((id) => shopItem(id).name).join('  '), 12, y - 11 * s, 12, '#cfe6ff', 'left');
   }
   // dart sweep: big timer
   if (g.sweep) {
@@ -173,21 +174,22 @@ function drawShop(ctx, g) {
   const sh = g.shop, s = UI.s, cx = UI.w / 2, S = Run.s, C = CONFIG.shop;
   ctx.fillStyle = 'rgba(8,20,35,0.92)'; ctx.fillRect(0, 0, UI.w, UI.h);
   text(ctx, 'THE SHOP', cx, 34 * s, 34, '#ffd166', 'center');
-  text(ctx, C.motto, cx, 62 * s, 13, '#cfe6ff', 'center', false);
+  const low = UI.h < 420 * s && UI.w > UI.h, cy0 = (low ? 62 : 88) * s;       // V25: small phone held sideways: bigger cards, no motto
+  if (!low) text(ctx, C.motto, cx, 62 * s, 13, '#cfe6ff', 'center', false);
   const price = shopPrice(sh.bought);
-  drawIcon(ctx, 'zcred', cx - 92 * s, 88 * s, 20 * s);
-  text(ctx, S.creds + ' Z Creds     next item costs ' + price, cx - 78 * s, 88 * s, 15, '#ffd166', 'left');
+  drawIcon(ctx, 'zcred', cx - 92 * s, cy0, 20 * s);
+  text(ctx, S.creds + ' Z Creds     next item costs ' + price, cx - 78 * s, cy0, 15, '#ffd166', 'left');
   const portrait = UI.w < UI.h, cols = portrait ? 2 : 3, n = sh.offer.length, rowsN = Math.ceil(n / cols);
-  const cw = Math.min(240 * s, (UI.w - 30) / cols - 10), chh = Math.min(120 * s, (UI.h - 230 * s) / rowsN - 10);
+  const cw = Math.min(240 * s, (UI.w - 30) / cols - 10), chh = Math.min(120 * s, (UI.h - (low ? 164 : 230) * s) / rowsN - (low ? 8 : 10));
   sh.offer.forEach((id, i) => {
     const it = shopItem(id), col = i % cols, row = Math.floor(i / cols);
-    const x = cx + (col - (cols - 1) / 2) * (cw + 10) - cw / 2, y = 110 * s + row * (chh + 10);
+    const x = cx + (col - (cols - 1) / 2) * (cw + 10) - cw / 2, y = (low ? 82 : 110) * s + row * (chh + (low ? 7 : 10));
     const owned = id !== 'reroll' && holds(g, id), afford = S.creds >= price;
     ctx.fillStyle = owned ? '#2a3a2a' : afford ? '#a30f27' : '#3a3a48'; rrect(ctx, x, y, cw, chh, 12 * s); ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = owned ? '#7bf0a0' : '#fff'; ctx.stroke();
     drawIcon(ctx, ITEM_ICON[id] || 'star', x + 26 * s, y + 26 * s, 30 * s);
     text(ctx, it.name, x + 48 * s, y + 22 * s, 15, '#fff', 'left');
-    text(ctx, it.passive ? 'passive' : 'use once', x + 48 * s, y + 38 * s, 10, '#ffd166', 'left', false);
-    wrapText(ctx, it.desc, x + cw / 2, y + 60 * s, cw - 18 * s, 11 * s, '#e8f1fa');
+    text(ctx, it.passive ? 'passive' : 'use once', x + 48 * s, y + 38 * s, 11, '#ffd166', 'left', false);
+    wrapText(ctx, it.desc, x + cw / 2, y + (low ? 54 : 60) * s, cw - 18 * s, 11 * s, '#e8f1fa');
     if (owned) text(ctx, 'OWNED', x + cw - 10 * s, y + 16 * s, 11, '#7bf0a0', 'right');
     UI.buttons.push({ id: 'shop:' + id, x, y, w: cw, h: chh });
   });
@@ -198,25 +200,26 @@ function drawShop(ctx, g) {
 function drawZPick(ctx, g) {
   const s = UI.s, cx = UI.w / 2, z = g.zpick;
   ctx.fillStyle = 'rgba(8,20,35,0.92)'; ctx.fillRect(0, 0, UI.w, UI.h);
-  text(ctx, 'ZTDM', cx, 40 * s, 44, '#ff4d4d', 'center');
-  text(ctx, 'Zombie Team Death Match: Red vs Blue, 10 v 10. Shot by the other team = you turn.', cx, 74 * s, 13, '#cfe6ff', 'center', false);
-  text(ctx, 'PICK YOUR TEAM', cx, 110 * s, 18, '#ffd166', 'center');
+  const v = Math.min(1, (UI.h - 86 * s) / (358 * s)) * s;                     // V25: closer together on a small phone held sideways
+  text(ctx, 'ZTDM', cx, 40 * v, 44, '#ff4d4d', 'center');
+  fit(ctx, 'Zombie Team Death Match: Red vs Blue, 10 v 10. Shot by the other team = you turn.', cx, 74 * v, 13, '#cfe6ff', 'center', false, UI.w - 16);
+  text(ctx, 'PICK YOUR TEAM', cx, 110 * v, 18, '#ffd166', 'center');
   ['red', 'blue'].forEach((t, i) => {
-    const x = cx + (i ? 1 : -1) * 90 * s, y = 150 * s, on = z.team === t;
+    const x = cx + (i ? 1 : -1) * 90 * s, y = 150 * v, on = z.team === t;
     ctx.fillStyle = TEAM[t].color; ctx.globalAlpha = on ? 1 : 0.45; rrect(ctx, x - 80 * s, y - 26 * s, 160 * s, 52 * s, 10 * s); ctx.fill(); ctx.globalAlpha = 1;
     ctx.lineWidth = on ? 4 : 2; ctx.strokeStyle = '#fff'; ctx.stroke(); text(ctx, TEAM[t].name, x, y, 20, '#fff', 'center');
     UI.buttons.push({ id: 'zteam:' + t, x: x - 80 * s, y: y - 26 * s, w: 160 * s, h: 52 * s });
   });
-  text(ctx, 'PICK YOUR BLASTER', cx, 210 * s, 18, '#ffd166', 'center');
+  text(ctx, 'PICK YOUR BLASTER', cx, 208 * v, 18, '#ffd166', 'center');
   const cw = Math.min(260 * s, UI.w / 2 - 20);
   ZD_CLASSES.forEach((c, i) => {
-    const x = cx + (i ? 1 : -1) * (cw / 2 + 8 * s), y = 290 * s, on = z.cls === c.id, B = CONFIG.blasters[c.blaster];
-    ctx.fillStyle = on ? '#33506b' : '#1e2c3a'; rrect(ctx, x - cw / 2, y - 66 * s, cw, 132 * s, 12 * s); ctx.fill(); ctx.lineWidth = on ? 4 : 2; ctx.strokeStyle = on ? '#ffd166' : '#fff'; ctx.stroke();
-    if (typeof BLASTERS !== 'undefined') BLASTERS.draw(ctx, c.id, x - 10 * s, y - 34 * s, 0, 3 * s, 0, false);
-    text(ctx, c.name, x, y + 4 * s, 17, '#fff', 'center');
-    wrapText(ctx, c.blurb, x, y + 28 * s, cw - 20 * s, 12 * s, '#cfe6ff');
-    text(ctx, B.mag + ' darts, ' + B.reload + 's reload', x, y + 54 * s, 11, '#ffd166', 'center', false);
-    UI.buttons.push({ id: 'zcls:' + c.id, x: x - cw / 2, y: y - 66 * s, w: cw, h: 132 * s });
+    const x = cx + (i ? 1 : -1) * (cw / 2 + 8 * s), y = 290 * v, on = z.cls === c.id, B = CONFIG.blasters[c.blaster];
+    ctx.fillStyle = on ? '#33506b' : '#1e2c3a'; rrect(ctx, x - cw / 2, y - 66 * v, cw, 132 * v, 12 * s); ctx.fill(); ctx.lineWidth = on ? 4 : 2; ctx.strokeStyle = on ? '#ffd166' : '#fff'; ctx.stroke();
+    if (typeof BLASTERS !== 'undefined') BLASTERS.draw(ctx, c.id, x - 10 * s, y - (v < s * 0.8 ? 34 : 38) * v, 0, (v < s * 0.8 ? 2.2 : 3) * s, 0, false);
+    text(ctx, c.name, x, y - 3 * v, 17, '#fff', 'center');
+    wrapText(ctx, c.blurb, x, y + 17 * v, cw - 20 * s, 12 * s, '#cfe6ff');
+    text(ctx, B.mag + ' darts, ' + B.reload + 's reload', x, y + 55 * v, 11, '#ffd166', 'center', false);
+    UI.buttons.push({ id: 'zcls:' + c.id, x: x - cw / 2, y: y - 66 * v, w: cw, h: 132 * v });
   });
   button(ctx, 'zgo', 'FIGHT!', cx, UI.h - 50 * s, 240, 56, CONFIG.theme.red);
 }
@@ -270,9 +273,9 @@ function drawZSetup(ctx) {
   const s = UI.s, cx = UI.w / 2;
   text(ctx, 'ZTDM', cx, UI.h * 0.16, 54, '#ff4d4d', 'center');
   text(ctx, 'Zombie Team Death Match', cx, UI.h * 0.16 + 40 * s, 18, '#fff', 'center');
-  text(ctx, 'Red vs Blue, 10 v 10. Shot by the other team = you turn. Zombies tag anyone.', cx, UI.h * 0.16 + 66 * s, 13, '#cfe6ff', 'center', false);
+  fit(ctx, 'Red vs Blue, 10 v 10. Shot by the other team = you turn. Zombies tag anyone.', cx, UI.h * 0.16 + 66 * s, 13, '#cfe6ff', 'center', false, UI.w - 16);
   [3, 5, 7].forEach((n, i) => button(ctx, 'zbo:' + n, 'BEST OF ' + n, cx, UI.h * 0.42 + i * 64 * s, 240, 52, i === 0 ? CONFIG.theme.red : '#5a1a6a'));
-  text(ctx, 'Maps: ' + CONFIG.zdtm.maps.map((m) => stageById(m).name).join(', '), cx, UI.h * 0.42 + 190 * s, 12, '#9fc4e8', 'center', false);
+  if (UI.h * 0.42 + 190 * s < UI.h - 84 * s) fit(ctx, 'Maps: ' + CONFIG.zdtm.maps.map((m) => stageById(m).name).join(', '), cx, UI.h * 0.42 + 190 * s, 12, '#9fc4e8', 'center', false, UI.w - 16);
   button(ctx, 'title', 'BACK', cx, UI.h - 50 * s, 200, 46, '#33506b');
 }
 
@@ -314,13 +317,13 @@ function drawClear(ctx, g) {
   let y = UI.h * 0.24;
   ctx.globalAlpha = pop; text(ctx, 'STAGE CLEAR!', cx, y, 46 * (0.7 + 0.3 * pop), '#ffd166', 'center'); ctx.globalAlpha = 1; y += 50 * s;
   text(ctx, g.stage.name, cx, y, 18, '#cfe6ff', 'center'); y += 40 * s;
-  const lw = Math.min(380 * s, UI.w - 40);
+  const lw = Math.min(380 * s, UI.w - 40), step = Math.min(26 * s, (UI.h - 100 * s - y - 14 * s) / 5);
   for (const [k, v] of [['Objective', c.scn + '  done'], ['Boss beaten', c.boss], ['Zombies tagged out', '' + c.kills], ['Hidden chests found', '' + c.chests], ['Stage + boss points', '+' + c.pts]]) {
-    text(ctx, k, cx - lw / 2, y, 15, '#cfe6ff', 'left', false); text(ctx, v, cx + lw / 2, y, 15, '#fff', 'right'); y += 26 * s;
+    text(ctx, k, cx - lw / 2, y, 15, '#cfe6ff', 'left', false); text(ctx, v, cx + lw / 2, y, 15, '#fff', 'right'); y += step;
   }
   y += 14 * s;
   const next = c.turned || c.last ? null : CONFIG.story.stages[(g.storyIdx || 0) + 1];
-  text(ctx, next ? 'Next: dart sweep, the shop, then ' + stageById(next.stage).name : c.turned ? 'Your squad did it without you!' : 'That was the last stage!', cx, y, 15, '#7bf0a0', 'center');
+  fit(ctx, next ? 'Next: dart sweep, the shop, then ' + stageById(next.stage).name : c.turned ? 'Your squad did it without you!' : 'That was the last stage!', cx, y, 15, '#7bf0a0', 'center', true, UI.w - 16);
   if (c.t > 0.8) button(ctx, 'clearok', next ? 'DART SWEEP  >' : 'FINISH  >', cx, UI.h - 50 * s, 240, 56, CONFIG.theme.green);
 }
 // Tagged in a run: keep playing as a zombie, or call it

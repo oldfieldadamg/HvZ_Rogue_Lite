@@ -265,6 +265,7 @@ function stageBossDead(g) {
   return !(g.bosses || []).some((b) => b.stageBoss && !b.dead);
 }
 function stageClear(g) {
+  g.banner = null;                                   // V25: the card says it
   const s = Run.s, SC = CONFIG.story.score;
   g.stageDone = true; g.bossMusic = false;
   if (s) { s.stages++; s.bosses++; s.score += SC.stage + SC.boss; }
@@ -285,6 +286,7 @@ function closeClear(g) {
 
 // ------------------------------------------------------------ dart sweep ----
 function startSweep(g, sup) {
+  g.banner = null;
   const p = g.p, SS = CONFIG.story.superSweep;
   g.bullets.length = 0; p.tapQ = null; p.fireT = 0;   // no stray darts flying as the sweep starts
   g.sweep = { t: sup ? SS.sec : CONFIG.story.sweepSec, got: 0, max: sup ? SS.sec : CONFIG.story.sweepSec, super: !!sup };

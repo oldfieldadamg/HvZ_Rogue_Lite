@@ -92,10 +92,11 @@ const Bug = {
     const s = UI.s, cx = UI.w / 2, w = Math.min(520 * s, UI.w - 24), short = UI.h < 480;
     text(ctx, 'REPORT A BUG', cx, 28 * s, 28, CONFIG.theme.gold, 'center');
     if (this.state) { el.style.display = 'none'; text(ctx, this.status(), cx, UI.h * 0.4, 18, '#fff', 'center'); button(ctx, 'bugback', 'BACK', cx, UI.h * 0.4 + 70 * s, 200, 46, CONFIG.theme.green); return; }
-    text(ctx, 'What went wrong? This sends your comment, the picture and technical details - not your name.', cx, 54 * s, UI.w < 560 ? 9.5 : 12, '#cfe6ff', 'center', false);
-    const side = short && UI.w > UI.h, ih = side ? UI.h - 150 * s : Math.min(UI.h * 0.32, 230 * s), top = 72 * s; let ty = top;
+    const ask = 'What went wrong? This sends your comment, the picture and technical details - not your name.';
+    if (UI.w < 560) wrapText(ctx, ask, cx, 50 * s, UI.w - 24, 11, '#cfe6ff'); else text(ctx, ask, cx, 54 * s, 12, '#cfe6ff', 'center', false);
+    const side = short && UI.w > UI.h, ih = side ? UI.h - 150 * s : Math.min(UI.h * 0.32, 230 * s), top = (UI.w < 560 ? 84 : 72) * s; let ty = top;
     if (this.img && this.img.naturalWidth) {
-      const k = Math.min((side ? w * 0.8 : w) / this.img.naturalWidth, ih / this.img.naturalHeight), iw = this.img.naturalWidth * k, h2 = this.img.naturalHeight * k, ix = side ? 12 : cx - iw / 2;
+      const k = Math.min((side ? Math.min(w * 0.8, UI.w - Math.min(w, UI.w * 0.5) - 36) : w) / this.img.naturalWidth, ih / this.img.naturalHeight), iw = this.img.naturalWidth * k, h2 = this.img.naturalHeight * k, ix = side ? 12 : cx - iw / 2;
       ctx.drawImage(this.img, ix, top, iw, h2); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.strokeRect(ix, top, iw, h2); if (!side) ty = top + h2 + 12 * s;
     }
     const ex = side ? UI.w - Math.min(w, UI.w * 0.5) - 12 : cx - w / 2, ew = side ? Math.min(w, UI.w * 0.5) : w, eh = Math.max(60, Math.min(130 * s, UI.h - ty - 80 * s));

@@ -63,7 +63,7 @@ function drawBossBars(ctx, g) {
   if (g.zanta) list.push(g.zanta);
   if (g.bosses) for (const b of g.bosses) list.push(b);
   list.forEach((b, i) => {
-    const bw = Math.min(420 * s, UI.w * 0.7), x = UI.w / 2 - bw / 2, y = 74 * s + i * 20 * s, h = 14 * s;
+    const bw = Math.min(420 * s, UI.w * 0.7), x = UI.w / 2 - bw / 2, y = (g.story && UI.runTopBottom ? UI.runTopBottom + 6 * s : 74 * s) + i * 20 * s, h = 14 * s;
     ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(x, y, bw, h);
     ctx.fillStyle = b.zanta ? '#c8102e' : '#e0561b'; ctx.fillRect(x, y, bw * clamp(b.hp / b.maxHp, 0, 1), h);
     ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.strokeRect(x, y, bw, h);
@@ -98,6 +98,9 @@ function tidyPill(ctx, o, str, x, y, size, color, bg, always) {
   const a = Tidy.see(o, x, y, ctx.measureText(str).width + size, size * 1.4, always); if (a < 0.03) return;
   const was = ctx.globalAlpha; ctx.globalAlpha = was * a; pillLabel(ctx, str, x, y, size, color, bg); ctx.globalAlpha = was;
 }
+// Names of places on the ground: drawn with the other labels, so they can be read on snow and at night
+const LATE = [], lateKey = {};
+function lateLabel(str, x, y, color) { LATE.push([str, x, y, color]); }
 function drawLabels(ctx, g) {
   Tidy.start();
   const z = UI.z, k = clamp(z, 0.85, 1.4), W = UI.w, H = UI.h, p = g.p;
@@ -151,5 +154,7 @@ function drawLabels(ctx, g) {
   for (const l of list) l.push(l[4] * 1e9 - ((Tidy.shown.get(l[0]) || 0) > 0.5 ? 5e8 : 0) + Math.min(4e8, far(l[0])));
   list.sort((a, b) => a[5] - b[5]);
   for (const [o, str, col, bg] of list) { const [sx, sy] = under(o); if (on(sx, sy)) tidyPill(ctx, o, str, sx, sy, nameSize, col, bg); }
+  for (const [str, x, y, col] of LATE) { const [sx, sy] = worldToScreen(x, y); if (on(sx, sy)) tidyPill(ctx, lateKey[str] = lateKey[str] || {}, str, sx, sy, nameSize, col, 'rgba(8,16,28,0.6)'); }
+  LATE.length = 0;
   g.floaters.filter(talk).forEach(shout);
 }

@@ -49,7 +49,7 @@ safe('lipo', () => {
   check('never on the first stage, sometimes later', first === 0 && later > 1 && later < 20, first + ' / ' + later + ' of 30');
 });
 safe('boomer', () => {
-  let n = 0; for (let k = 0; k < 6 && !n; k++) { const r = run('defaultRun()'); r.zdtm = run('newZdtmMatch')({ bestOf: 3 }); const g = run('newGame')(r); if (g.zpick) run('zdtmPick')(g, 'red', 'meowser'); g.p.invuln = 1e9; step(g, 75, () => { if (g.zombies.some((z) => z.type === 'boomer')) n++; }); }
+  let n = 0; for (let k = 0; k < 6 && !n; k++) { const r = run('defaultRun()'); r.zdtm = run('newZdtmMatch')({ bestOf: 3 }); const g = run('newGame')(r); if (g.zpick) run('zdtmPick')(g, 'red', 'meowser'); g.p.invuln = 1e9; g.zr.t = 0; step(g, 6); g.zdT = Math.max(g.zdT, C.zdtm.tankAt - 1);      /* V25: straight to 3:30, where one always joins */ step(g, 30, () => { if (g.zombies.some((z) => z.type === 'boomer')) n++; }); }
   check('a Boomer shows up in ZTDM', n > 0, n);
 });
 console.log('\n' + pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0);
