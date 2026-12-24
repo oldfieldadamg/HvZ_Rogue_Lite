@@ -339,8 +339,8 @@ const CONFIG = {
     superSweep: { sec: 10, magnetMult: 2.5, capPct: 15 },
     stages: [
       { kind: 'zdtm', map: 'warehouse', name: 'ZTDM' },
-      { stage: 'park', tOff: 0, zcount: 24, ramp: { from: 14, sec: 90 }, scenarios: ['supply', 'rescue'], bosses: ['zena', 'gingerbread'],      // V26: the horde builds up to zcount
-        types: { basic: 0, fast: 45, noodle: 90, spitter: 130 } },
+      { stage: 'park', tOff: 0, zcount: 18, ramp: { from: 12, sec: 240 }, xpMult: 1.6, scenarios: ['supply', 'rescue'], bosses: ['zena', 'gingerbread'],      // V26: the horde builds up to zcount; level-ups cost less here (story.xpMult elsewhere)
+        types: { basic: 0, fast: 90, noodle: 150, spitter: 200 } },
       { stage: 'lot', tOff: 220, zcount: 30, scenarios: ['escort', 'hold'], bosses: ['mod', 'oz'],
         types: { basic: 0, fast: 0, noodle: 0, spitter: 30, shield: 0, sapper: 60, boomer: 90, tank: 120 } },
       { stage: 'forest', tOff: 420, zcount: 38, scenarios: ['extract', 'fires'], bosses: ['zanta', 'bfz', 'mallsanta'], sink: true,

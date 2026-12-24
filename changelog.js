@@ -9,7 +9,7 @@ const CHANGELOG = [
     'WIN THE ZTDM MATCH in the campaign and you get 1 extra Z Cred on top of your dart sweep.',
     'THE SHOP after ZTDM always sells the Antidote. Everything else in there is still luck.',
     'TOUCH STICK: much more room to run at full speed. Push out to the dashed circle to sprint.',
-    'STAGE 2 starts calmer: a smaller horde that builds up, special zombies later, and a shorter Rescue.',
+    'STAGE 2 starts calmer: a smaller horde, special zombies later, quicker level-ups and a shorter Rescue.',
     'TAGGED? The campaign end screen gives you one tip for next time.',
     'DEV MENU: the NEW tab has buttons for the ZTDM heavies and the dart count after a win.',
   ] },

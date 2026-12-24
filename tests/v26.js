@@ -62,9 +62,10 @@ const { app, world } = new Function('read', 'vm', 'globalThis', cut('const FILES
   });
   // ---- part 4: stage 2
   await safe('stage 2', () => {
-    const W = world(), S = W.C.story.stages, H = W.run('hordeSize'); check('the horde builds up from 14 to 24 in 90 seconds', H(S[1], 0) === 14 && H(S[1], 45) === 19 && H(S[1], 90) === 24 && H(S[1], 280) === 24);
-    check('stages 3 and 4 are as they were', H(S[2], 0) === 30 && H(S[3], 0) === 38 && !S[2].ramp && !S[3].ramp); check('fast 0:45, noodles 1:30, spitters 2:10', S[1].types.fast === 45 && S[1].types.noodle === 90 && S[1].types.spitter === 130);
-    const g = W.camp('supply', 'zena', 1), n = () => g.zombies.filter((z) => !z.dead && !z.debug).length; const n0 = n(); check('that is what is on the map', n0 <= 14 && n0 > 8, n0);
+    const W = world(), S = W.C.story.stages, H = W.run('hordeSize'); check('the horde builds up from 12 to 18 by 4:00', H(S[1], 0) === 12 && H(S[1], 120) === 15 && H(S[1], 240) === 18 && H(S[1], 280) === 18);
+    check('stages 3 and 4 are as they were', H(S[2], 0) === 30 && H(S[3], 0) === 38 && !S[2].ramp && !S[3].ramp); check('fast 1:30, noodles 2:30, spitters 3:20', S[1].types.fast === 90 && S[1].types.noodle === 150 && S[1].types.spitter === 200);
+    check('level-ups are cheaper in stage 2 only', W.camp('supply', 'zena', 1).xpMult === 1.6 && W.camp('hold', 'mod', 2).xpMult === 2.4 && W.camp('fires', 'bfz', 3).xpMult === 2.4);
+    const g = W.camp('supply', 'zena', 1), n = () => g.zombies.filter((z) => !z.dead && !z.debug).length; const n0 = n(); check('that is what is on the map', n0 <= 12 && n0 > 7, n0);
     const d = []; for (let k = 0; k < 12; k++) { W.run('__r')(k + 1); const q = W.camp('rescue', 'zena', 1), m = q.scn.mate; d.push(Math.hypot(m.x - q.p.x, m.y - q.p.y)); } const av = d.reduce((x, y) => x + y, 0) / d.length; check('the trapped squad-mate is about a third closer', av > 700 && av < 1150, Math.round(av)); check('and out in 4 seconds', W.C.scenarios.rescue.breakSec === 4);
   });
   await safe('tip and stats', () => {

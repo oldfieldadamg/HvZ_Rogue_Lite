@@ -136,7 +136,7 @@ function newGame(run) {
   if (g.stage.id !== 'yard' && typeof buildStageObstacles === 'function') { const b = buildStageObstacles(g.stage); g.obstacles = b.obs; g.zones = b.zones; }
   else g.obstacles = buildObstacles();
   const st = run.start, S = run.story || null, ZD = run.zdtm || null;
-  g.story = S; g.zdtm = ZD; g.tOff = S ? S.tOff || 0 : 0; g.xpMult = S ? CONFIG.story.xpMult : 1;
+  g.story = S; g.zdtm = ZD; g.tOff = S ? S.tOff || 0 : 0; g.xpMult = S ? S.xpMult || CONFIG.story.xpMult : 1;
   g.char = (typeof Meta !== 'undefined' && Meta.charDef) ? Meta.charDef(run.char) : (CONFIG.meta.characters.find((c) => c.id === run.char) || CONFIG.meta.characters[0]);
   g.p.blaster = st.blaster; g.p.ammo = magOf(g, CONFIG.blasters[st.blaster]); g.p.antidote = !!st.antidote; g.p.armor = !!st.armor; g.p.sockLvl = Math.max(1, (st.sock || 0) + (st.sock ? 1 : 0));
   g.p.socks = sockCarry(g); g.sockDrops = [];   // everyone carries 3 recoverable socks (the Sock Ninja: 10)

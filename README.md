@@ -245,7 +245,7 @@ Design and targets: `docs/superpowers/specs/2026-12-23-v26-design.md`. Checks: `
 - **ZTDM players** (`zdtm.js`): three back players with Seagulls, three flankers, the rest push. They sprint to cover at GO (`zdRush`), move from cover to cover, lean out to shoot and reload hidden (`zdCover`), and push when the other side is short of players, reloading or just lost someone. At most `npcOnPlayer` (2) enemies target you at once.
 - **Credits and shop:** winning the campaign's ZTDM match pays `story.zdtmWinCred` on top of the sweep. The shop after ZTDM always offers `shop.afterZdtm` (Antidote); the other slots and later shops are random.
 - **Touch stick** (`input.js`): full speed at 50 px, sprint from 100, sprint stops below 85. Close to a screen edge, reaching the edge counts as sprint.
-- **Stage 2:** the horde builds up from 14 to 24 in 90 seconds (`ramp`), fast 0:45, noodles 1:30, spitters 2:10. The trapped squad-mate in Rescue is a third closer and out in 4 seconds.
+- **Stage 2:** the horde builds up from 12 to 18 by 4:00 (`ramp`, was 24 all along), fast 1:30, noodles 2:30, spitters 3:20, and level-ups need a third less XP (`xpMult`). The trapped squad-mate in Rescue is a third closer and out in 4 seconds.
 - **End screen tip** (`CONFIG.tips`), chosen by what tagged you. Run stats also list the missions you passed (`run.passed`).
 
 ## V25: clean-up
