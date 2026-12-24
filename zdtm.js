@@ -2,8 +2,8 @@
 // ZTDM - Zombie Team Death Match (pure logic). Red vs Blue, 10 v 10 counting you.
 //  - Shot by an enemy human (dart or sock) = you turn. No friendly fire.
 //  - Zombies are one team: they tag ANY human. Human darts stun zombies (they don't go out).
-//  - Round: 5 minutes. Runs until every human is turned (the team of the last human standing wins), or
-//    time-up (more humans left wins; a tie is a draw). Turned players keep playing as zombies. From 3:00 turned zombies may come back as noodles or shields; at 3:30 a tank and a boomer.
+//  - Round: 3 minutes. Runs until every human is turned (the team of the last human standing wins), or
+//    time-up (more humans left wins; a tie is a draw). Turned players keep playing as zombies. From 1:15 turned zombies may come back as noodles or shields; at 2:00 two tanks and a boomer.
 //  - Story match: 2 rounds; at 1-1 a third AWFULS round (everyone has a Jolt, no specials).
 //  - Standalone: best of 3 / 5 / 7, all normal rounds.
 // No upgrades, no power-ups. Characters keep their specials.
@@ -52,7 +52,8 @@ function zdSetup(g) {
     for (let i = 0; i < n; i++) {
       const h = makeHuman(g, 0, 0), q = freeSpot(g, side(team) + rand(-90, 90), A.height / 2 + (i - n / 2) * 70, 0, 120, h.r);
       h.x = q.x; h.y = q.y; h.team = team; initAlly(g, h);
-      h.gun = aw ? 'jolt' : pick(['meowser', 'seagull']); h.blaster = aw ? 0 : h.gun === 'meowser' ? 6 : 7;
+      h.role = i < Z.roles.back ? 'back' : i < Z.roles.back + Z.roles.flank ? 'flank' : 'front'; h.edge = i % 2 ? 1 : -1;      // V26
+      h.gun = aw ? 'jolt' : h.role === 'back' ? 'seagull' : h.role === 'front' ? 'meowser' : pick(['meowser', 'seagull']); h.blaster = aw ? 0 : h.gun === 'meowser' ? 6 : 7;
       const B = CONFIG.blasters[h.blaster]; h.mag = B.mag; h.ammo = B.mag; h.reloadT = 0;
       h.face = team === 'red' ? 0 : Math.PI; h.look = h.look | 0; h.lane = (i / Math.max(1, n - 1) - 0.5) * A.height * 0.7;
       h.reactT = 0; h.sockT = rand(Z.npcSockEvery[0], Z.npcSockEvery[1]); h.socks = 2; h.strafeT = rand(0.5, 1.5); h.cover = null;
@@ -86,8 +87,7 @@ function zdtmUpdate(g, dt, inp) {
   }
   if (R.phase === 'pre') { R.t -= dt; if (R.t <= 0) {
     R.phase = 'live'; banner(g, 'GO GO GO!', '#ffd166', 1.5); sfx(g, 'alarm');
-    const A = CONFIG.arena;                           // everyone pushes 2/3 of the way to the middle first
-    for (const h of g.humans) if (!h.dead) { h.rushTo = { x: h.x + (A.width / 2 - h.x) * 0.67 + rand(-90, 90), y: h.y + (A.height / 2 - h.y) * 0.67 + rand(-90, 90) }; h.rushT = 12; }
+    zdRush(g);                                        // V26: everyone sprints to a piece of cover up ahead
   } return; }
   if (R.phase === 'post') {
     R.t -= dt;
@@ -95,12 +95,12 @@ function zdtmUpdate(g, dt, inp) {
     return;
   }
   g.zdT += dt;
-  // turned zombies toughen up from 3:00; a tank and a boomer join at 3:30
+  // turned zombies toughen up from 1:15; two tanks and a boomer join at 2:00
   if (g.zdT >= Z.extrasFromSec) for (const z of g.zombies) if (!z.zchk) { z.zchk = true; if (z.type === 'basic' && Math.random() < Z.extraChance) { const t = z.team; initZombie(z, pick(['noodle', 'shield'])); z.team = t; } }
   if (g.zdT >= Z.extrasFromSec && !R.extras) { R.extras = true; banner(g, 'The zombies are getting nasty...', '#9be37b', 2.5); }
   if (g.zdT >= Z.tankAt && !R.heavy) {
-    R.heavy = true; banner(g, 'A TANK AND A BOOMER JOIN THE HORDE!', '#ff4d4d', 3); sfx(g, 'announce');
-    for (const t of ['tank', 'boomer']) zdJoin(g, t, 120, false);
+    R.heavy = true; banner(g, 'TWO TANKS AND A BOOMER JOIN THE HORDE!', '#ff4d4d', 3); sfx(g, 'announce');
+    for (const t of Z.heavies) zdJoin(g, t, 120, false);
   }
   // the round runs until every human is turned (the last human standing wins it for their team) or time runs out
   const r = zdCount(g, 'red'), b = zdCount(g, 'blue');
@@ -168,6 +168,7 @@ function zdtmTagHuman(g, h, by) {
   if (h.dead || h.state !== 'active') return;
   const mine = by === g.p;
   tagHuman(g, h, false);
+  for (const o of g.humans) if (!o.dead && o.state === 'active' && o.team !== h.team && o.role !== 'back' && (o.x - h.x) ** 2 + (o.y - h.y) ** 2 < 420 * 420) o.pushT = 3;      // V26: one down, push!
   if (mine && g.zr.phase === 'live') { g.zdTags++; g.tally++; say(g, h.x, h.y - 30, 'TAGGED! +' + CONFIG.story.score.zdtmTag, TEAM[g.p.team].color); buzz(g, 30); }
 }
 
@@ -223,10 +224,48 @@ function zdtmSockBlast(g, gr, r) {
 }
 
 // ------------------------------------------------------------ NPC humans ----
-// Competitive: pick the closest visible threat, react after a short delay, strafe while shooting,
-// hold a good distance for their blaster, back off from zombies, reload behind cover, throw the odd sock.
+// V26, like paintball: sprint to cover at GO, move up from cover to cover, lean out to shoot and duck back in, reload
+// hidden, and push when the other side is short of players, reloading or just lost someone.
+// Roles: front players push up the middle, flankers take the sides, back players hold long lanes with Seagulls.
+
+// A spot next to a crate or wall where `foe` can't see you: { hide, peek }. As near as possible to you and to `goal`.
+// needPeek: there must be a place one step to the side to shoot from.
+function zdCover(g, h, foe, goal, maxD, needPeek) {
+  const r = h.r + 5, A = CONFIG.arena; let best = null, bs = Infinity;
+  for (const o of g.obstacles) {
+    if (o.bw < 24 && o.bh < 24) continue;
+    if (h.x < o.bx - maxD || h.x > o.bx + o.bw + maxD || h.y < o.by - maxD || h.y > o.by + o.bh + maxD) continue;
+    const x0 = o.bx, y0 = o.by, x1 = x0 + o.bw, y1 = y0 + o.bh, mx = Math.min(16, o.bw / 2), my = Math.min(16, o.bh / 2);
+    for (const [x, y] of [[x0 - r, y0 + my], [x0 - r, y1 - my], [x1 + r, y0 + my], [x1 + r, y1 - my], [x0 + mx, y0 - r], [x1 - mx, y0 - r], [x0 + mx, y1 + r], [x1 - mx, y1 + r]]) {
+      const dh = Math.hypot(x - h.x, y - h.y); if (dh > maxD) continue;
+      const s = dh + Math.hypot(x - goal.x, y - goal.y) * 1.3; if (s >= bs) continue;
+      const fx = foe.x - x, fy = foe.y - y, fd = Math.hypot(fx, fy) || 1;
+      if (fd < 90 || x < 20 || y < 20 || x > A.width - 20 || y > A.height - 20 || pointBlocked(g, x, y) || segClear(g, x, y, foe.x, foe.y, 2)) continue;
+      let peek = null;
+      for (const k of [34, -34, 58, -58]) { const px = x - fy / fd * k, py = y + fx / fd * k; if (!pointBlocked(g, px, py) && segClear(g, x, y, px, py, 4) && segClear(g, px, py, foe.x, foe.y, 3)) { peek = { x: px, y: py }; break; } }
+      if (!peek && needPeek) continue;
+      bs = s; best = { hide: { x, y, spot: 1 }, peek };
+    }
+  }
+  return best;
+}
+// GO: everyone runs for cover on their own part of the field
+function zdRush(g) {
+  const A = CONFIG.arena;
+  for (const h of g.humans) {
+    if (h.dead) continue;
+    const dir = h.team === 'red' ? 1 : -1, far = h.role === 'back' ? 420 : h.role === 'flank' ? 800 : 900;
+    const goal = { x: clamp(h.x + dir * far, 60, A.width - 60), y: h.role === 'flank' ? (h.edge > 0 ? 260 : A.height - 260) : clamp(A.height / 2 + (h.lane || 0), 60, A.height - 60) };
+    const from = { x: h.x + (goal.x - h.x) * 0.6, y: h.y + (goal.y - h.y) * 0.6, r: h.r }, c = zdCover(g, from, { x: h.team === 'red' ? A.width - 200 : 200, y: goal.y }, goal, 450, false);
+    const to = c ? c.hide : freeSpot(g, goal.x, goal.y, 0, 90, h.r); h.rushTo = { x: to.x, y: to.y, spot: 1 }; h.rushT = 7;
+  }
+}
 function zdtmUpdateHumans(g, dt) {
   const p = g.p, Z = CONFIG.zdtm, H = CONFIG.humans, A = CONFIG.arena, live = g.zr && g.zr.phase === 'live';
+  const up = { red: [], blue: [] }; let onP = 0;        // V26: who is still in, and how many enemies are after you
+  for (const h of g.humans) if (!h.dead && h.state === 'active' && up[h.team]) { up[h.team].push(h); if (h.tgt === p && g.phase === 1 && h.team !== p.team) onP++; }
+  if (g.phase === 1 && up[p.team]) up[p.team].push(p);
+  const near = (list, e, r) => { let n = 0; for (const o of list) if ((o.x - e.x) ** 2 + (o.y - e.y) ** 2 < r * r) n++; return n; };
   for (const h of g.humans) {
     if (h.dead) continue;
     if (h.state === 'tagged') {
@@ -252,30 +291,56 @@ function zdtmUpdateHumans(g, dt) {
       if (o.dead || o.state !== 'active' || o.team === h.team) continue;
       const d = Math.hypot(o.x - h.x, o.y - h.y); if (d < fd && seen(o, d)) { fd = d; foe = o; }
     }
-    if (g.phase === 1 && p.team !== h.team && p.eff.cloak <= 0) { const d = Math.hypot(p.x - h.x, p.y - h.y); if (d < fd && seen(p, d)) { fd = d; foe = p; } }
+    if (g.phase === 1 && p.team !== h.team && p.eff.cloak <= 0 && (h.tgt === p || onP < Z.npcOnPlayer)) { const d = Math.hypot(p.x - h.x, p.y - h.y); if (d < fd && seen(p, d)) { fd = d; foe = p; } }
     // zombies close by are the bigger problem
     let tgt = foe, td = fd;
     if (zom && zd < 200 && zd < fd + 80 && segClear(g, h.x, h.y, zom.x, zom.y, 2)) { tgt = zom; td = zd; }
-    if (tgt !== h.tgt) { h.tgt = tgt; h.reactT = rand(Z.npcReact[0], Z.npcReact[1]); }
+    // ducked behind cover: they still know who they were fighting, for a moment
+    if (foe) { h.mem = foe; h.memT = 1.6; } else if (h.mem && ((h.memT -= dt) <= 0 || h.mem.dead || (h.mem === p ? g.phase !== 1 : h.mem.state !== 'active'))) h.mem = null;
+    const duel = foe || h.mem || null, dd = foe ? fd : duel ? Math.hypot(duel.x - h.x, duel.y - h.y) : Infinity;
+    if (tgt !== h.tgt && !(tgt === null && h.mem && h.tgt === h.mem)) { if (h.tgt === p && h.team !== p.team) onP--; if (tgt === p && h.team !== p.team) onP++; h.tgt = tgt; h.reactT = rand(Z.npcReact[0], Z.npcReact[1]); }
     h.reactT -= dt;
     // movement
     let vx = 0, vy = 0, sprint = false;
-    const want = h.blaster === 7 ? 360 : h.blaster === 6 ? 230 : 160;
+    const eff = B.range * Z.npcRange, foes = up[otherTeam(h.team)] || [], role = h.role || 'front'; let still = false;
+    if (h.pushT > 0) h.pushT -= dt;
+    if (h.rushTo && ((h.rushT -= dt) <= 0 || Math.hypot(h.x - h.rushTo.x, h.y - h.rushTo.y) < 16 || (foe && fd < eff * 0.8))) h.rushTo = null;
     if (zom && zd < 150) {                                  // back off from zombies, sideways
       const ax = (h.x - zom.x) / (zd || 1), ay = (h.y - zom.y) / (zd || 1);
       vx = ax - ay * h.side * 0.5; vy = ay + ax * h.side * 0.5; sprint = zd < 100;
-    } else if (h.reloadT > 0 && foe) {                      // reloading: get out of their sight
-      const ax = (h.x - foe.x) / (fd || 1), ay = (h.y - foe.y) / (fd || 1);
-      vx = ax * 0.7 - ay * h.side * 0.7; vy = ay * 0.7 + ax * h.side * 0.7;
-    } else if (foe) {                                       // duel: hold my range and strafe
-      if (h.strafeT <= 0) { h.strafeT = rand(0.6, 1.6); if (Math.random() < 0.5) h.side = -h.side; }
-      const ax = (foe.x - h.x) / (fd || 1), ay = (foe.y - h.y) / (fd || 1), k = fd > want + 40 ? 0.8 : fd < want - 60 ? -0.6 : 0;
-      vx = ax * k - ay * h.side * 0.8; vy = ay * k + ax * h.side * 0.8;
-    } else if (live) {                                      // push up my lane toward the other team
-      const enemies = g.humans.filter((o) => !o.dead && o.state === 'active' && o.team !== h.team);
-      if (g.phase === 1 && p.team !== h.team) enemies.push(p);
-      let tx = 0, ty = 0;
-      if (enemies.length) { let cx = 0, cy = 0; for (const o of enemies) { cx += o.x; cy += o.y; } tx = cx / enemies.length; ty = cy / enemies.length + h.lane * 0.4; }
+    } else if (live && h.rushTo) {                          // GO: sprint to cover
+      const q = steerDir(g, h, h.rushTo); vx = q.x; vy = q.y; sprint = true;
+    } else if (duel) {
+      if (h.strafeT <= 0) {                                 // think again: push, or fight from cover?
+        h.strafeT = rand(0.6, 1.3); if (Math.random() < 0.5) h.side = -h.side;
+        h.push = role !== 'back' && h.reloadT <= 0 && (h.pushT > 0 || duel.reloadT > 0.4 || near(up[h.team] || [], h, 380) > near(foes, duel, 380) + (role === 'front' ? 0 : 1));
+        h.cv = h.push ? null : zdCover(g, h, duel, h, 190, h.reloadT <= 0);
+      }
+      const ax = (duel.x - h.x) / (dd || 1), ay = (duel.y - h.y) / (dd || 1);
+      if (h.cv && (h.reloadT > 0 || dd < eff * 1.05)) {     // lean out, shoot, duck back; reload hidden
+        if ((h.peekT = (h.peekT || 0) - dt) <= 0) { h.out = !h.out; const k = h.out ? Z.peekOut : Z.peekIn; h.peekT = rand(k[0], k[1]); }
+        const to = h.reloadT <= 0 && h.out && h.cv.peek ? h.cv.peek : h.cv.hide, q = Math.hypot(to.x - h.x, to.y - h.y);
+        if (q > 7) { vx = (to.x - h.x) / q; vy = (to.y - h.y) / q; sprint = h.reloadT > 0 && q > 40; } else still = true;
+      } else if (h.reloadT > 0) {                           // no cover: get away from them, sideways
+        vx = -ax * 0.7 - ay * h.side * 0.7; vy = -ay * 0.7 + ax * h.side * 0.7;
+      } else {                                              // close in to a distance I can really shoot from, weaving
+        const hold = eff * (h.push ? 0.5 : 0.8), k = dd > hold ? 1 : dd < hold * 0.6 ? -0.6 : 0, q = k > 0 && !foe ? steerDir(g, h, { x: duel.x, y: duel.y, spot: 1 }) : { x: ax * k, y: ay * k };
+        vx = q.x - ay * h.side * (k > 0 ? 0.45 : 0.9); vy = q.y + ax * h.side * (k > 0 ? 0.45 : 0.9); sprint = k > 0 && (h.push || dd > eff);
+      }
+    } else if (live) {                                      // move up from cover to cover
+      let tx = 0, ty = 0, pace = 0.75;
+      if (foes.length) {
+        if (h.hopT > 0) h.hopT -= dt;
+        if (!h.hop || Math.hypot(h.hop.x - h.x, h.hop.y - h.y) < 18 || (h.hopMax -= dt) <= 0) {
+          let ne = null, nd = Infinity; for (const o of foes) { const d = Math.hypot(o.x - h.x, o.y - h.y); if (d < nd) { nd = d; ne = o; } }
+          const edge = h.edge > 0 ? 220 : A.height - 220, goal = role === 'flank' && Math.abs(ne.x - h.x) > 320 ? { x: ne.x, y: edge } : { x: ne.x, y: ne.y }, gd = Math.hypot(goal.x - h.x, goal.y - h.y) || 1;
+          const stepN = Math.min(role === 'back' ? 260 : 400, gd), a = { x: h.x + (goal.x - h.x) / gd * stepN, y: h.y + (goal.y - h.y) / gd * stepN };
+          const c = zdCover(g, h, ne, a, 460, false), ok = c && Math.hypot(c.hide.x - goal.x, c.hide.y - goal.y) < gd - 60;      // only forward
+          const to = ok ? c.hide : freeSpot(g, a.x, a.y, 0, 60, h.r);
+          h.hopT = h.hop ? (role === 'back' ? rand(0.6, 1.6) : rand(0, 0.5)) : 0; h.hop = { x: to.x, y: to.y, spot: 1 }; h.hopMax = 5;
+        }
+        tx = h.hop.x; ty = h.hop.y; pace = h.hopT > 0 ? 0 : 1; sprint = pace > 0 && role !== 'back' && (h.stam > 0.45 || (h.sprint && h.stam > 0.1));
+      }
       else {                                                // V21: nobody left to push at: keep moving round the map, away from the zombies (they used to line up along one wall and run on the spot)
         if (!h.roam || (h.roamT -= dt) <= 0 || Math.hypot(h.roam.x - h.x, h.roam.y - h.y) < 70) {
           let best = null, bs = -1;
@@ -284,11 +349,11 @@ function zdtmUpdateHumans(g, dt) {
         }
         tx = h.roam.x; ty = h.roam.y;
       }
-      const sd = steerDir(g, h, { x: clamp(tx, 40, A.width - 40), y: clamp(ty, 40, A.height - 40), spot: 1 }); vx = sd.x * 0.75; vy = sd.y * 0.75;
+      const sd = steerDir(g, h, { x: clamp(tx, 40, A.width - 40), y: clamp(ty, 40, A.height - 40), spot: 1 }); vx = sd.x * pace; vy = sd.y * pace;
     }
     if (sprint && h.stam > 0.08) { h.stam = Math.max(0, (h.stam || 1) - dt * 0.32); h.sprint = true; } else { h.stam = Math.min(1, (h.stam === undefined ? 1 : h.stam) + dt * 0.22); h.sprint = false; }
     const l = Math.hypot(vx, vy); if (l > 1) { vx /= l; vy /= l; }
-    const sp = H.speed * 1.05 * (h.sprint ? CONFIG.ai.allySprint : 1);
+    const sp = h.sprint ? Z.npcSprint : Z.npcSpeed;
     // shoot
     if (live && tgt && h.reactT <= 0 && h.reloadT <= 0 && td < B.range * (tgt.team ? Z.npcRange : 1) && h.shootT <= 0) {
       const a = Math.atan2(tgt.y - h.y, tgt.x - h.x);
@@ -305,7 +370,7 @@ function zdtmUpdateHumans(g, dt) {
       if (Math.random() < 0.5) say(g, h.x, h.y - 22, 'Sock out!', TEAM[h.team].color);
     }
     // facing: the target, else where I'm going
-    const wantF = tgt ? Math.atan2(tgt.y - h.y, tgt.x - h.x) : (vx || vy) ? Math.atan2(vy, vx) : h.face;
+    const wantF = tgt ? Math.atan2(tgt.y - h.y, tgt.x - h.x) : duel && (h.cv || still) ? Math.atan2(duel.y - h.y, duel.x - h.x) : (vx || vy) ? Math.atan2(vy, vx) : h.face;
     h.face = turnTo(h.face || 0, wantF, dt * 9);
     let mvx = vx * sp, mvy = vy * sp;
     if (g.zones.length) [mvx, mvy] = groundMove(g, h, mvx, mvy, dt);

@@ -327,6 +327,7 @@ const CONFIG = {
     sweepSec: 10,
     // Darts picked up in the sweep -> Z Creds: 1 at per[0], 2 at per[1], 3 at per[2]. Never more than max.
     creds: { per: [15, 45, 90], max: 3, hardcoreMax: 1, hardcoreAt: 20 },
+    zdtmWinCred: 1,        // V26: winning the ZTDM match (not a round) pays this on top of the sweep
     credChests: [1, 2],    // hidden brown treasure chests per map, 1 Cred each
     krampusPerStage: 2,
     score: { stage: 250, boss: 150, brain: 2, zdtmRound: 150, zdtmTag: 20, zombieTag: 100 },   // zombieTag: each human you tag after you turned
@@ -338,8 +339,8 @@ const CONFIG = {
     superSweep: { sec: 10, magnetMult: 2.5, capPct: 15 },
     stages: [
       { kind: 'zdtm', map: 'warehouse', name: 'ZTDM' },
-      { stage: 'park', tOff: 0, zcount: 24, scenarios: ['supply', 'rescue'], bosses: ['zena', 'gingerbread'],
-        types: { basic: 0, fast: 15, noodle: 50, spitter: 100 } },
+      { stage: 'park', tOff: 0, zcount: 24, ramp: { from: 14, sec: 90 }, scenarios: ['supply', 'rescue'], bosses: ['zena', 'gingerbread'],      // V26: the horde builds up to zcount
+        types: { basic: 0, fast: 45, noodle: 90, spitter: 130 } },
       { stage: 'lot', tOff: 220, zcount: 30, scenarios: ['escort', 'hold'], bosses: ['mod', 'oz'],
         types: { basic: 0, fast: 0, noodle: 0, spitter: 30, shield: 0, sapper: 60, boomer: 90, tank: 120 } },
       { stage: 'forest', tOff: 420, zcount: 38, scenarios: ['extract', 'fires'], bosses: ['zanta', 'bfz', 'mallsanta'], sink: true,
@@ -348,16 +349,36 @@ const CONFIG = {
   },
   scenarios: {
     supply:  { name: 'Supply Run', crates: 4, slow: 0.75, goal: 'Carry 4 supply crates back to base' },
-    rescue:  { name: 'Rescue', breakSec: 6, goal: 'Break the barricade around your trapped squad-mate' },
+    rescue:  { name: 'Rescue', breakSec: 4, near: 0.67, goal: 'Break the barricade around your trapped squad-mate' },
     escort:  { name: 'Escort', followR: 230, speed: 46, dist: 1700, goal: 'Walk the VIP to safety - they only move while you are close' },
     hold:    { name: 'Hold the Line', zones: 3, needSec: 45, cover: 6, coverGap: 44, ringR: 150, waveEvery: 12, waveN: 6, goal: 'Hold 3 zones in a row, 45 seconds each (the clock only runs inside the ring)' },
     extract: { name: 'Extraction', sec: 240, goal: 'Reach the van before time runs out' },
     fires:   { name: 'Signal Fires', n: 3, holdSec: 5, waveN: 10, goal: 'Light 3 flares - stand still next to each one' },
   },
   // Between stages: one-use power-ups bought with Z Creds. 1 item = 1, 2 = 3, 3 = 6 (each extra costs one more).
+  // V26: one tip on the campaign's end screen, by what tagged you (or the mission that failed)
+  tips: {
+    basic: 'Keep moving. A basic zombie is slower than you, even without sprinting.',
+    fast: 'Fast zombies slip in from the side. Shoot them before the slow ones and save your sprint.',
+    noodle: 'Noodles reach further than they look. Keep a few steps away and shoot them first.',
+    shield: 'Darts bounce off the front of a shield. Walk around it, or throw a sock.',
+    spitter: 'Spitters stop to throw. Step sideways, and get a squad-mate to tag you up if you are hit.',
+    tank: 'A dart only stuns a tank for 3 seconds. Use that time to leave, not to get close.',
+    boomer: 'Shoot a boomer from far away, then stay out of the orange ring for 15 seconds.',
+    jack: 'Jack only wants his rum. Follow the arrow to the bottle.',
+    demon: 'Darts do nothing to the demon. Put your squad and some cover between you.',
+    possessed: 'A purple squad-mate is possessed. Get away from them until they are free again.',
+    'squad-mate': 'A tagged squad-mate comes back as a zombie. Move away from them right away.',
+    martyr: 'Someone yelling MARTYR can tag anyone for 15 seconds. Run first, shoot later.',
+    conga: 'Never cross a conga line. Wait for the end of it.',
+    elite: 'Elites are tough. Circle one from a distance: it drops a treasure chest.',
+    boss: 'Circle a boss at a distance and keep your sprint for when it charges.',
+    fail: 'Go straight for the mission and follow the arrow. Your squad fights better next to you.',
+  },
   shop: {
     motto: "Pick up your darts, get a cred! Useful if you're alive or dead!",
     offer: 6,              // items shown per visit
+    afterZdtm: ['antidote'],   // V26: always for sale between ZTDM and stage 2 (the other slots stay random)
     items: [
       { id: 'antidote', name: 'Antidote',     passive: true, desc: 'One tag does not turn you.' },
       { id: 'cloak',    name: 'Cloak',        desc: 'Zombies ignore you. Auto-fire pauses; firing, a sock or a special breaks it (30s max).' },
@@ -374,13 +395,17 @@ const CONFIG = {
   },
   // ---- ZTDM: Red vs Blue, 10 v 10, plus a horde made of whoever gets tagged ----
   zdtm: {
-    roundSec: 300, perTeam: 10, convertSec: 2.5,
-    extrasFromSec: 180, extraChance: 0.35,   // turned zombies sometimes come back with a noodle or shield
-    tankAt: 210,                             // and a tank + a boomer join at 3:30
+    roundSec: 180, perTeam: 10, convertSec: 2.5,      // V26: 3-minute rounds
+    extrasFromSec: 75, extraChance: 0.35,   // turned zombies sometimes come back with a noodle or shield
+    tankAt: 120, heavies: ['tank', 'tank', 'boomer'],   // and two tanks + a boomer join at 2:00
     npcSockEvery: [24, 38],                  // NPC humans throw socks, but fewer and slower than you
     preChat: ["I'm going left!", "I'm going right!", "Idk where I'm going!", "Ig I'm following you", 'Up the middle!', 'Watch our backs!', "I've got the flank!", 'Stick together!', "Who's got socks?", 'Camping this corner, no shame'],
     lastBoomerSec: 30, lastTanksSec: 45,   // one team wiped out: a boomer 30 s later, 2 tanks 45 s after that
     npcAim: 0.28, npcReact: [0.5, 1], npcRange: 0.6, npcRate: [2.6, 3.8],
+    npcSpeed: 130, npcSprint: 185,         // V26: they play it like paintball: fast, from cover, in roles
+    npcOnPlayer: 2,                        // at most this many enemies target you at once
+    roles: { back: 3, flank: 3 },          // per team; everyone else is a front player who pushes
+    peekOut: [1.1, 1.9], peekIn: [0.4, 0.9],
     maps: ['warehouse', 'garage', 'gym', 'playground', 'quad'],
     bestOf: [3, 5, 7],
   },

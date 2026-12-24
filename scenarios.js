@@ -27,7 +27,7 @@ function scnStart(g, id) {
       S.crates.push({ x: pos.x, y: pos.y, state: 'ground' });
     }
   } else if (id === 'rescue') {
-    const pos = freeSpot(g, far().x, far().y, 0, 300, 70);
+    const f = far(), pos = freeSpot(g, p.x + (f.x - p.x) * C.near, p.y + (f.y - p.y) * C.near, 0, 300, 70);      // V26: a third closer
     const h = makeHuman(g, 0, 0); h.x = pos.x; h.y = pos.y; initAlly(g, h); h.trapped = true; h.pin = { x: pos.x, y: pos.y };
     g.humans.push(h); S.mate = h; S.breakT = 0;
     // a ring of crates with one gap (facing away from you): zombies can still squeeze in

@@ -151,7 +151,7 @@ function newGame(run) {
     g.base = freeSpot(g, sp[0], sp[1], 0, 160, 70);
   }
   g.colT = CONFIG.zombies.tactics.columnEverySec; g.formation = null;
-  const zc = ZD ? 0 : S ? S.zcount : CONFIG.zombies.count;
+  const zc = ZD ? 0 : S ? hordeSize(S, 0) : CONFIG.zombies.count;
   for (let i = 0; i < zc; i++) spawnZombie(g);
   const nh = ZD ? 0 : S ? S.squad : CONFIG.humans.count + (st.allies || 0);
   for (let i = 0; i < nh; i++) g.humans.push(makeHuman(g, CONFIG.humans.startMinDist, CONFIG.humans.startMaxDist));   // you start with allies
@@ -652,12 +652,14 @@ function stunEnemy(e, sec, bossSec) {
   e.stun = Math.max(e.stun, sec);
 }
 
+// V26: how many zombies a campaign stage keeps on the map; stage 2 starts smaller and builds up
+const hordeSize = (S, t) => (S.ramp ? Math.round(S.ramp.from + (S.zcount - S.ramp.from) * clamp(t / S.ramp.sec, 0, 1)) : S.zcount);
 function updateZombies(g, dt) {
   const Z = CONFIG.zombies, p = g.p, scale = zombieSpeedScale(g), bdef = Z.types.boomer;
   // keep the population at the fixed count
   let alive = 0; for (const z of g.zombies) if (!z.dead && !z.debug) alive++;
   g.spawnT -= dt;
-  const want = g.sandbox ? 0 : (g.zdtm ? 2 : g.story ? g.story.zcount : Z.count) + g.converts;   // dev sandbox: no horde   // converted humans join the horde permanently
+  const want = g.sandbox ? 0 : (g.zdtm ? 2 : g.story ? hordeSize(g.story, g.t) : Z.count) + g.converts;   // dev sandbox: no horde   // converted humans join the horde permanently
   if (alive < want && g.spawnT <= 0) { spawnZombie(g); g.spawnT = 0.12; }
   else if (alive > want) {
     let victim = null, vs = -1;
@@ -1841,7 +1843,7 @@ function runStats(g) {
     turnedBy: g.phase === 2 || !r.win ? (g.turnedBy || 'unknown') : null, bosses: g.bossKills || 0,
     blaster: CONFIG.blasters[g.p.blaster].id, special: g.special ? g.special.id + ':' + g.spLvl : null,
     picks: (g.picks || []).slice(0, 40), allies: g.humans.filter((h) => h.state === 'active').length,
-    run: g.story || g.zdtm ? { stage: g.storyIdx, score: g.result && g.result.score, kind: g.zdtm ? 'zdtm' : 'story', scn: g.scn && g.scn.id } : null,
+    run: g.story || g.zdtm ? { stage: g.storyIdx, score: g.result && g.result.score, kind: g.zdtm ? 'zdtm' : 'story', scn: g.scn && g.scn.id, passed: (typeof Run !== 'undefined' && Run.s && Run.s.passed || []).slice() } : null,
   };
 }
 

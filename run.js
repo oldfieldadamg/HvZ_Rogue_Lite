@@ -268,7 +268,7 @@ function stageClear(g) {
   g.banner = null;                                   // V25: the card says it
   const s = Run.s, SC = CONFIG.story.score;
   g.stageDone = true; g.bossMusic = false;
-  if (s) { s.stages++; s.bosses++; s.score += SC.stage + SC.boss; }
+  if (s) { (s.passed = s.passed || []).push(g.scn ? g.scn.id : '?'); s.stages++; s.bosses++; s.score += SC.stage + SC.boss; }
   sfx(g, 'evolve'); buzz(g, 120);
   confetti(g, g.p.x, g.p.y, 80, 340, 1.1);
   const last = !s || s.idx >= CONFIG.story.stages.length - 1;
@@ -347,8 +347,9 @@ function updateSweep(g, dt) {
   if (W.t <= 0 && g.zdEnd && typeof zdFinish === 'function') { zdFinish(g); return; }   // standalone ZTDM: sweep, then the result
   if (W.t <= 0) {
     const creds = credsFor(W.got, g.ammoLim || (Run.s && Run.s.hard));
-    g.bag = { t: 0, darts: W.got, creds, chests: g.credFound || 0 };
-    if (Run.s) { Run.s.creds += creds + (g.credFound || 0); Run.s.sweeps.push(W.got); Run.s.brains += g.coins || 0; Run.s.score += (g.coins || 0) * CONFIG.story.score.brain; }
+    const M = g.zdtm, win = M && M.story && M.winner === M.team ? CONFIG.story.zdtmWinCred : 0;      // V26: the match win pays too
+    g.bag = { t: 0, darts: W.got, creds, chests: g.credFound || 0, win };
+    if (Run.s) { Run.s.creds += creds + win + (g.credFound || 0); Run.s.sweeps.push(W.got); Run.s.brains += g.coins || 0; Run.s.score += (g.coins || 0) * CONFIG.story.score.brain; }
     g.coins = 0; g.credFound = 0;
     g.sweep = null; g.mode = 'bag'; sfx(g, 'chest');
   }
@@ -370,7 +371,9 @@ function shopPrice(bought) { return bought + 1; }      // 1 item = 1, 2 items = 
 function openShop(g) {
   const SH = CONFIG.shop, ninja = isNinja(g);
   const pool = SH.items.filter((it) => !(ninja && it.noNinja)).sort(() => Math.random() - 0.5).slice(0, SH.offer);
-  g.shop = { offer: pool.map((it) => it.id), bought: 0, msg: '' };
+  const offer = pool.map((it) => it.id);
+  if (g.zdtm) for (const id of SH.afterZdtm) if (!offer.includes(id)) offer[Math.floor(Math.random() * offer.length)] = id;
+  g.shop = { offer, bought: 0, msg: '' };
   g.mode = 'shop';
 }
 const shopItem = (id) => CONFIG.shop.items.find((it) => it.id === id);
@@ -472,7 +475,14 @@ function finishStory(g, win, why) {
     r.story = { score: s.score, zdtmWins: s.zdtmWins, zdtmTags: s.zdtmTags, stages: s.stages, bosses: s.bosses, brains: s.brains, creds: s.creds, zTags: s.zTags || 0, superSweep: s.superSweep || null,
       reached: s.idx + 1, stageName: (CONFIG.story.stages[s.idx] || {}).name || (g.stage && g.stage.name), hard: s.hard };
     r.score = s.score;
+    if (!win) r.tip = runTip(g);
   }
+}
+// V26: what to do better next time
+function runTip(g) {
+  const T = CONFIG.tips, by = g.turnedBy, has = (o) => Object.prototype.hasOwnProperty.call(o, by);
+  if (g.phase !== 2 && !by) return T.fail;
+  return has(T) ? T[by] : has(CONFIG.bosses) || by === 'zanta' ? T.boss : '';
 }
 
 // ------------------------------------------------------- FINAL STAND!! ----

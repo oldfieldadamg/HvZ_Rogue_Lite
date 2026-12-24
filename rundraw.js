@@ -166,6 +166,7 @@ function drawBag(ctx, g) {
   text(ctx, n + ' darts', cx, cy + 150 * s, 26, '#9bd1ff', 'center');
   if (t > 2.6) {
     text(ctx, '+' + b.creds + ' Z CRED' + (b.creds === 1 ? '' : 'S') + (b.chests ? '   +' + b.chests + ' from chests' : ''), cx, cy + 190 * s, 26, '#ffd166', 'center');
+    if (b.win) text(ctx, 'ZTDM WIN  +' + b.win, cx, cy + (UI.h - cy < 235 * s ? 168 : 218) * s, 18, '#7bf0a0', 'center');
     drawIcon(ctx, 'zcred', cx - 130 * s, cy + 190 * s, 26 * s);
   }
 }
@@ -230,7 +231,9 @@ function drawRunEnd(ctx, g) {
   ctx.fillStyle = 'rgba(8,20,35,0.9)'; ctx.fillRect(0, 0, UI.w, UI.h);
   let y = side ? 26 * s : UI.h * 0.1;
   text(ctx, r.win ? (zd ? 'MATCH WON!' : 'YOU SURVIVED THE NIGHT!') : (zd ? 'MATCH OVER' : 'CAMPAIGN OVER'), cx, y, side || UI.w < 620 * s ? 28 : 44, r.win ? CONFIG.theme.gold : '#8fd14f', 'center'); y += (side ? 26 : 40) * s;
-  text(ctx, r.reason, cx, y, 15, '#cfe6ff', 'center', false); y += (side ? 26 : 40) * s;
+  text(ctx, r.reason, cx, y, 15, '#cfe6ff', 'center', false);
+  if (r.tip) { y += (side ? 18 : 24) * s; fit(ctx, 'TIP: ' + r.tip, cx, y, 14, '#ffd166', 'center', false, side ? 2 * Math.min(cx - 8, bx - 124 * s - cx) : UI.w - 24); }      // V26
+  y += (side ? 24 : 40) * s;
   const rows = [];
   if (st) {
     rows.push(['Reached', 'Stage ' + st.reached + ' - ' + st.stageName]);
