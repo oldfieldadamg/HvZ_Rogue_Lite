@@ -3,6 +3,16 @@
 // returning players see a "WHAT'S NEW" popup once per new version (title screen), and can reopen it any time.
 
 const CHANGELOG = [
+  { v: 'V26', date: '2026-12-23', title: 'Faster ZTDM, fairer start', items: [
+    'ZTDM: 3-minute rounds. Two tanks and a boomer show up at 2:00. Two wins in a row still take the match.',
+    'ZTDM PLAYERS mean it now: they sprint to cover at GO, lean out to shoot, flank, and push when they have the numbers.',
+    'WIN THE ZTDM MATCH in the campaign and you get 1 extra Z Cred on top of your dart sweep.',
+    'THE SHOP after ZTDM always sells the Antidote. Everything else in there is still luck.',
+    'TOUCH STICK: much more room to run at full speed. Push out to the dashed circle to sprint.',
+    'STAGE 2 starts calmer: a smaller horde that builds up, special zombies later, and a shorter Rescue.',
+    'TAGGED? The campaign end screen gives you one tip for next time.',
+    'DEV MENU: the NEW tab has buttons for the ZTDM heavies and the dart count after a win.',
+  ] },
   { v: 'V25', date: '2026-12-23', title: 'Controllers, and a big clean-up', items: [
     'CONTROLLERS: plug in or pair an Xbox, PlayStation or similar pad. Works in play and in all menus.',
     'SETTINGS > CONTROLLER shows a picture of what every button does, whatever is printed on yours. You can also set your own buttons.',

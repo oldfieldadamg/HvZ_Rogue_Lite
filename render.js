@@ -968,7 +968,7 @@ function drawHUD(ctx, g, showDebug) {
     const smax = staminaMax(g), sk = clamp((p.stam === undefined ? smax : p.stam) / smax, 0, 1);
     ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fillRect(12, 44 * s, bw, 5 * s);
     ctx.fillStyle = p.exh ? '#ff6b6b' : p.dashT > 0 ? '#ffd166' : '#7bf0a0'; ctx.fillRect(12, 44 * s, bw * sk, 5 * s);
-    if (p.exh || (g.story ? UI.w / 2 > 18 + 530 * s : !narrow)) text(ctx, p.exh ? 'WINDED' : Input.isTouch ? 'SPRINT: push stick to edge' : Pad.active ? 'left trigger: sprint' : 'SHIFT sprint', 18 + bw, 46 * s, 10, p.exh ? '#ff6b6b' : 'rgba(207,230,255,0.75)', 'left', false);
+    if (p.exh || (g.story ? UI.w / 2 > 18 + 530 * s : !narrow)) text(ctx, p.exh ? 'WINDED' : Input.isTouch ? 'SPRINT: push stick further out' : Pad.active ? 'left trigger: sprint' : 'SHIFT sprint', 18 + bw, 46 * s, 10, p.exh ? '#ff6b6b' : 'rgba(207,230,255,0.75)', 'left', false);
     // tag pips
     text(ctx, 'Tags', 12, 58 * s, 12, '#cfe6ff', 'left', false);
     const pips = [['base', '#ffffff'], ['antidote', '#ff9ecb'], ['armor', '#9bb7ff']];

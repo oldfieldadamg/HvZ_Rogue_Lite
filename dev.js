@@ -31,7 +31,7 @@ const Dev = {
       add('tornado', 'Tornadoes now', '#6b5a3a'); add('bolt', 'Lightning now', '#8a7a1a');
     };
     if (this.tab === 'new') {                          // everything V22, V21, V20 and V19 added, in one place
-      add('status', 'Version, save + offline copy', '#1d6b8a'); add('drop', 'Save run + reload (try RESUME)', '#1d6b8a'); add('pin', 'PIN screen (practice, nothing saved)', '#1d6b8a'); add('crowd', 'V25: big crowd');
+      add('status', 'Version, save + offline copy', '#1d6b8a'); add('drop', 'Save run + reload (try RESUME)', '#1d6b8a'); add('pin', 'PIN screen (practice, nothing saved)', '#1d6b8a'); add('crowd', 'V25: big crowd'); add('v26z', 'V26: ZTDM (press again: jump to 1:55)', '#1d6b8a'); add('v26w', 'V26: campaign ZTDM won, dart count + shop', '#1d6b8a');
       const T21 = (id, label) => add('spawn:' + id, label, '#6b4a9a');
       add('lineup', 'MODEL LINE-UP (everybody, frozen)', onCol); add('freeze', 'Freeze: ' + (this.speed < 0.01 ? 'ON' : 'off'), this.speed < 0.01 ? onCol : '#3a4656');
       add('rum', 'Jack + his rum near me', '#6b4a9a'); T21('tank', 'Tank (orange vest)'); T21('fast', 'Fast zombie (new run)'); T21('boomer', 'Boomer (skull staff)');
@@ -146,6 +146,8 @@ const Dev = {
     if (k === 'zgo') { this.open = false; H.startZdtm(+a); return; }
     if (k === 'sandbox') { this.open = false; this.sandbox(H); return; }
     if (k === 'crowd') { this.open = false; if (!(g && g.p) || g.zdtm || g.mode !== 'playing') { this.sandbox(H); g = H.game ? H.game() : window.__hvz.game; } if (g && g.p) for (let i = 0; i < 40; i++) { if (i < 14) g.humans.push(makeHuman(g, 60, 260)); const z = spawnZombie(g, 180, 420); if (z) z.debug = true; } return; }      // V25: names and shouts in a big fight
+    if (k === 'v26z') { this.open = false; if (g && g.zdtm && g.zr && g.zr.phase === 'live' && g.mode === 'playing') { g.dev = true; g.zdT = Math.max(g.zdT, 115); } else if (!(g && g.zdtm && g.mode !== 'end')) H.startZdtm(3); return; }
+    if (k === 'v26w') { this.open = false; if (!(g && g.zdtm && g.zdtm.story && Run.s && g.mode !== 'end')) { H.startStory(); g = H.game ? H.game() : window.__hvz.game; } if (!g || !g.zdtm) return; g.dev = true; Run.s.dev = true; if (g.mode === 'zpick') zdtmPick(g, 'red', 'meowser'); g.intro = null; g.mode = 'playing'; g.zr.phase = 'done'; g.zdtm.winner = g.zdtm.team; g.darts.length = 0; g.sweep = { t: 0.01, got: 50 }; return; }      // V26
     if (k === 'pin') { this.open = false; H.act('title'); H.act('pin'); Pin.practice = true; return; }              // V24
     if (k === 'drop') { if (Resume.now()) location.reload(); else this.note = 'No run to save'; return; }   // V23: what a phone does when it drops the page
     if (k === 'status') {                              // V22: what is running, where the save goes, what works offline

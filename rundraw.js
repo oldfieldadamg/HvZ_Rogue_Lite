@@ -232,7 +232,8 @@ function drawRunEnd(ctx, g) {
   let y = side ? 26 * s : UI.h * 0.1;
   text(ctx, r.win ? (zd ? 'MATCH WON!' : 'YOU SURVIVED THE NIGHT!') : (zd ? 'MATCH OVER' : 'CAMPAIGN OVER'), cx, y, side || UI.w < 620 * s ? 28 : 44, r.win ? CONFIG.theme.gold : '#8fd14f', 'center'); y += (side ? 26 : 40) * s;
   text(ctx, r.reason, cx, y, 15, '#cfe6ff', 'center', false);
-  if (r.tip) { y += (side ? 18 : 24) * s; fit(ctx, 'TIP: ' + r.tip, cx, y, 14, '#ffd166', 'center', false, side ? 2 * Math.min(cx - 8, bx - 124 * s - cx) : UI.w - 24); }      // V26
+  if (r.tip) { y += (side ? 18 : 24) * s; const w = side ? 2 * Math.min(cx - 8, bx - 124 * s - cx) : UI.w - 24, t = 'TIP: ' + r.tip, k = t.indexOf('. ') + 1; ctx.font = Math.round(14 * s) + 'px system-ui, Arial, sans-serif';
+    if (k && ctx.measureText(t).width > w) { fit(ctx, t.slice(0, k), cx, y, 14, '#ffd166', 'center', false, w); y += 15 * s; fit(ctx, t.slice(k + 1), cx, y, 14, '#ffd166', 'center', false, w); } else fit(ctx, t, cx, y, 14, '#ffd166', 'center', false, w); }      // V26: two lines on a small phone
   y += (side ? 24 : 40) * s;
   const rows = [];
   if (st) {

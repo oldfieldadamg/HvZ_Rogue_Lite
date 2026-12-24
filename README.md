@@ -10,11 +10,12 @@ A Christmas-themed survivors rogue-lite (Vampire Survivors style) based on Human
 
 ## Versions
 
-Current version: **V25**. In the game, returning players get a **WHAT'S NEW** popup the first time they open a new
-version; the **V25 - WHAT'S NEW** button (top right of the title screen) shows it again, with every older version below.
+Current version: **V26**. In the game, returning players get a **WHAT'S NEW** popup the first time they open a new
+version; the **V26 - WHAT'S NEW** button (top right of the title screen) shows it again, with every older version below.
 
 | Version | Date | Highlights | Details |
 |---|---|---|---|
+| **V26** | 2026-12-23 | 3-minute ZTDM with players who use cover and push, touch stick with room for full speed, easier stage 2, match win credit, Antidote always sold after ZTDM | [V26](#v26-faster-ztdm-fairer-start) |
 | **V25** | 2026-12-23 | Controller support, bug fixes from a full code review, screens that fit small phones, cleaner big fights, faster 3D | [V25](#v25-clean-up) |
 | **V24** | 2026-12-22 | A 4-digit PIN per name protects online progress (needs the new Firebase rules) | [V24](#v24-a-pin-for-your-name) |
 | **V23** | 2026-12-22 | A run survives the phone closing the game: RESUME RUN on the title screen | [V23](#v23-resume-your-run) |
@@ -235,6 +236,17 @@ Push to GitHub, then Settings -> Pages -> "Deploy from a branch" -> `main` / roo
 - **Run stats**: every finished run sends anonymous numbers (no name) to the database's `runs` list:
   stage, mode, character, survival time, what turned you, level-up picks, special, phone or not, FPS.
   Open **`stats.html`** to see what is killing people and which picks work. Needs the `runs` rule (EVENT.md).
+
+## V26: faster ZTDM, fairer start
+
+Design and targets: `docs/superpowers/specs/2026-12-23-v26-design.md`. Checks: `tests/v26.js`.
+
+- **ZTDM clock** (`CONFIG.zdtm`): 3-minute rounds, noodles and shields from 1:15, two tanks and a boomer at 2:00 (`heavies`). Still best of 3 in the campaign, two wins in a row end it.
+- **ZTDM players** (`zdtm.js`): three back players with Seagulls, three flankers, the rest push. They sprint to cover at GO (`zdRush`), move from cover to cover, lean out to shoot and reload hidden (`zdCover`), and push when the other side is short of players, reloading or just lost someone. At most `npcOnPlayer` (2) enemies target you at once.
+- **Credits and shop:** winning the campaign's ZTDM match pays `story.zdtmWinCred` on top of the sweep. The shop after ZTDM always offers `shop.afterZdtm` (Antidote); the other slots and later shops are random.
+- **Touch stick** (`input.js`): full speed at 50 px, sprint from 100, sprint stops below 85. Close to a screen edge, reaching the edge counts as sprint.
+- **Stage 2:** the horde builds up from 14 to 24 in 90 seconds (`ramp`), fast 0:45, noodles 1:30, spitters 2:10. The trapped squad-mate in Rescue is a third closer and out in 4 seconds.
+- **End screen tip** (`CONFIG.tips`), chosen by what tagged you. Run stats also list the missions you passed (`run.passed`).
 
 ## V25: clean-up
 
