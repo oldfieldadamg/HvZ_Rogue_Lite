@@ -187,6 +187,9 @@ function zdtmZombieHit(g, z, byPlayer) {
 function zdJoin(g, type, near, hunter) {
   const b = type === 'boomer' && g.zombies.find((z) => z.type === 'boomer' && !z.dead && !z.rest);
   if (b) { if (hunter) b.hunter = true; return b; }
+  if (type === 'tank') {                             // V27: never more than two tanks: the ones already here go after the survivors
+    const T = g.zombies.filter((z) => z.type === 'tank' && !z.dead); if (T.length >= 2) { const o = T.find((z) => !z.hunter) || T[0]; if (hunter) o.hunter = true; return o; }
+  }
   const z = zdSpecial(g, type), q = freeSpot(g, g.base.x, g.base.y, 0, near, z.r); z.x = q.x; z.y = q.y; z.zchk = true; if (hunter) z.hunter = true; return z;
 }
 function zdSpecial(g, type) { const z = spawnZombie(g, 0, 0, type); z.debug = true; return z; }
@@ -249,6 +252,28 @@ function zdCover(g, h, foe, goal, maxD, needPeek) {
   }
   return best;
 }
+// V27: tagged: run to where nobody can see you, and only there start turning. True once it is done.
+function zdTurning(g, h, dt) {
+  const Z = CONFIG.zdtm, sp = CONFIG.humans.speed * 1.5;
+  if (h.turnMax !== Z.turnSec) { h.turnMax = h.outT = Z.turnSec; h.turnT = 0; h.lookT = 0; h.hideAt = null; }
+  h.turnT += dt; h.lookT -= dt;
+  if (h.lookT <= 0) {
+    h.lookT = 0.4; h.inSight = seenByHumans(g, h);
+    if (h.inSight) {                                   // who is closest to seeing you: hide from them
+      let foe = null, bd = Infinity; const look = (e) => { const d = (e.x - h.x) ** 2 + (e.y - h.y) ** 2; if (d < bd) { bd = d; foe = e; } };
+      if (g.phase === 1) look(g.p); for (const o of g.humans) if (!o.dead && o.state === 'active') look(o);
+      const c = foe && zdCover(g, h, foe, h, 520, false);
+      if (c) h.hideAt = { x: c.hide.x, y: c.hide.y, spot: 1 };
+      else if (foe) { const d = Math.sqrt(bd) || 1; h.hideAt = null; h.ox = (h.x - foe.x) / d; h.oy = (h.y - foe.y) / d; }
+    } else h.hideAt = null;
+  }
+  if (h.inSight) {
+    if (h.hideAt && Math.hypot(h.hideAt.x - h.x, h.hideAt.y - h.y) > 6) { const q = steerDir(g, h, h.hideAt); h.x += q.x * sp * dt; h.y += q.y * sp * dt; h.face = Math.atan2(q.y, q.x); }
+    else if (!h.hideAt) { h.x += h.ox * sp * dt; h.y += h.oy * sp * dt; }
+    resolve(g, h);
+  } else if ((h.outT -= dt) <= 0 && seenByHumans(g, h)) { h.outT = 0.4; h.inSight = true; h.lookT = 0; }      // spotted at the last moment: hide again
+  return h.outT <= 0 || h.turnT >= Z.turnMaxSec;
+}
 // GO: everyone runs for cover on their own part of the field
 function zdRush(g) {
   const A = CONFIG.arena;
@@ -269,9 +294,8 @@ function zdtmUpdateHumans(g, dt) {
   for (const h of g.humans) {
     if (h.dead) continue;
     if (h.state === 'tagged') {
-      h.outT -= dt;
-      if (h.outT <= 0) { const team = h.team; convertHuman(g, h); const z = g.zombies[g.zombies.length - 1]; if (z) z.team = team; continue; }
-      h.x += h.ox * H.speed * 0.7 * dt; h.y += h.oy * H.speed * 0.7 * dt; resolve(g, h); continue;
+      if (zdTurning(g, h, dt)) { const team = h.team; convertHuman(g, h); const z = g.zombies[g.zombies.length - 1]; if (z) z.team = team; }
+      continue;
     }
     if (g.sweep) continue;
     if (h.stunT > 0) { h.stunT -= dt; continue; }

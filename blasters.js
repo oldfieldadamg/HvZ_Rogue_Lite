@@ -183,7 +183,7 @@ const BLASTERS = (function () {
       const m = MAPS[mid], cv = canvas(mid); k *= m.s || 1;
       ctx.save(); ctx.translate(x, y); ctx.rotate(a);
       if (Math.cos(a) < 0) ctx.scale(1, -1);         // keep it upright when aiming left
-      ctx.translate(-(kick || 0) * 3, 0);
+      ctx.translate(-(kick || 0) * 0.8, 0);            // V27: foam blasters barely recoil
       ctx.imageSmoothingEnabled = false;
       ctx.drawImage(cv, -m.gx * k, -m.gy * k, cv.width * k, cv.height * k);
       ctx.restore();

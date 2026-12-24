@@ -47,7 +47,7 @@ const Theme = {
       krampus: { title: 'CAMPUZ ZECURITY', lines: ['He is here for one of your squad-mates, and NOTHING stops his golf cart.', 'Darts bounce right off. He throws someone in the back and drives off to join the horde.', 'Get out of the way - he will flatten you if you stand in front of the cart.', 'Chase him down and hit the cart with a SOCK BOMB while someone is in the back: they jump out!'] },
       special: { lines: ['A gold star crate just appeared (gold star on the minimap).', 'Grab it to unlock your special move. Later stars level it up or swap it for another one.'] },
       ammo: { lines: ['You start with 50 darts. Every shot is a dart you have to pick back up.', 'Walk over your spent darts to grab them. Supply crates can hold dart resupplies.', 'MOAB uses darts too (carry up to 500). The Proton Pack has its own 200 balls.'] },
-      zanta: { title: 'THE DEAN', lines: ['The boss: 400 HP of zombie administration.', 'His tag ALWAYS turns you, even with Antidote or Body Armor.', 'Sock grenades stun him. Take him down for bonus Brains!'] },
+      zanta: { title: 'THE DEAN', lines: ['The last boss: zombie administration. A blue shield blocks everything - a sock breaks it.', 'His tag ALWAYS turns you, even with Antidote or Body Armor.', 'Sock grenades stun him. Take him down for bonus Brains!'] },
     },
   },
 
@@ -69,7 +69,7 @@ const Theme = {
     if (id === 'gingerbread') return stageIdx === 1 ? 'mod' : 'zena';
     return id === 'mallsanta' ? 'bfz' : id;
   },
-  POOLS: { park: ['zena', 'mod'], lot: ['mod', 'oz'], forest: ['zanta', 'bfz'] },
+  POOLS: { park: ['zena', 'mod', 'oz', 'bfz'], lot: ['zena', 'mod', 'oz', 'bfz'], forest: ['zanta', 'zanta', 'zena', 'mod', 'oz', 'bfz'] },
 
   _saved: null,
   _find(list, k) { return list.find((x) => x.id === k || x.weapon === k); },

@@ -60,9 +60,9 @@ const CONFIG = {
     { id: 'outlaw', jam: 0.02,  name: 'Dart Zone Outlaw', damage: 1.5, cooldown: 0.38, mag: 5,   reload: 1.0, count: 1, spread: 0,    jitter: 0.02, speed: 560, range: 420, pierce: 0, color: '#fb8500' },
     { id: 'stryfe', jam: 0.012,  name: 'Stryfe',           damage: 1.5, cooldown: 0.25, mag: 14,  reload: 1.5, count: 1, spread: 0,    jitter: 0.05, speed: 580, range: 450, pierce: 0, color: '#ff6b35' },
     { id: 'fdl3', jam: 0.006,    name: 'FDL-3',            damage: 2,   cooldown: 0.16, mag: 22,  reload: 2.0, count: 1, spread: 0,    jitter: 0.06, speed: 620, range: 480, pierce: 1, color: '#e63946' },
-    { id: 'proton', jam: 0.0008, loud: true,   name: 'Proton Pack',      damage: 2.5, cooldown: 0.10, mag: 500, reload: 5.5, count: 2, spread: 0.10, jitter: 0.05, speed: 660, range: 560, pierce: 3, color: '#ffe600', ball: true, manual: true },  // yellow Rival balls
+    { id: 'proton', jam: 0.0008, loud: true,   name: 'Proton Pack',      damage: 2.5, cooldown: 0.10, mag: 500, reload: 5.5, count: 2, spread: 0.10, jitter: 0.05, speed: 660, range: 560, pierce: 3, color: '#ffe600', ball: true, manual: true, fromStage: 3 },  // yellow Rival balls. fromStage: the campaign stage it may show up in (V27)
     // MOAB (Mother Of All Blasters): ONE magazine of 500, 50 darts per second, then back to the blaster before it (oneMag). manual: fires only while you hold FIRE. Offered from level 'minLevel'.
-    { id: 'moab', jam: 0.0003, loud: true,     name: 'MOAB',             damage: 1.5, cooldown: 0.02, mag: 500, reload: 8.0, count: 1, spread: 0, jitter: 0.12, speed: 700, range: 520, pierce: 1, color: '#d62828', minLevel: 10, manual: true, oneMag: true },
+    { id: 'moab', jam: 0.0003, loud: true,     name: 'MOAB',             damage: 1.5, cooldown: 0.02, mag: 500, reload: 8.0, count: 1, spread: 0, jitter: 0.12, speed: 700, range: 520, pierce: 1, color: '#d62828', minLevel: 10, manual: true, oneMag: true, fromStage: 4 },
     // ZTDM classes only (never offered as upgrades). Same reload, same 22-round mag.
     // OFD Meowser: small Mauser-shaped flywheel pistol - fast, sprays, short range.
     { id: 'meowser', zdtm: true, jam: 0.008, name: 'OFD Meowser',     damage: 1.5, cooldown: 0.17, mag: 22, reload: 2.2, count: 1, spread: 0, jitter: 0.13, speed: 560, range: 330, pierce: 0, color: '#ff7a1a' },
@@ -234,7 +234,7 @@ const CONFIG = {
     chase: ['brainssss', 'braaains', 'BRAINS!', 'stop running plz', 'come here, human', 'just a little tag', 'nom nom'],
     out: ["I'm tired", 'when is lunch', 'my legs hurt', 'who has a Stryfe?', 'I need a nap', 'ow my bandana', 'brb'],
     late: ["I'm SO tired", 'are we there yet', 'is it lunch yet', 'my feet hurt', 'why so many darts'],
-    spit: ['DODGEBALL!', 'catch!', 'heads up!'],
+    spit: ['DODGEBALL!', 'catch!', 'heads up!', 'If you can dodge a wrench, you can dodge a horde egg!'],
     human: ['Reloading!', 'Cover me!', "I'm good!", 'Stay behind me!', 'Anyone have a sock?'],
     hitChance: 0.4,        // how often a zombie complains when it's tagged out
     hit: ['aww man', 'this zucks', 'NOOO', 'not again', 'lucky shot', 'ugh, fine', 'that was my good bandana', 'I was so close', 'rude', 'ow ow ow', 'I want a recount', 'zombie down :('],
@@ -339,11 +339,11 @@ const CONFIG = {
     superSweep: { sec: 10, magnetMult: 2.5, capPct: 15 },
     stages: [
       { kind: 'zdtm', map: 'warehouse', name: 'ZTDM' },
-      { stage: 'park', tOff: 0, zcount: 18, ramp: { from: 12, sec: 240 }, xpMult: 1.6, scenarios: ['supply', 'rescue'], bosses: ['zena', 'gingerbread'],      // V26: the horde builds up to zcount; level-ups cost less here (story.xpMult elsewhere)
+      { stage: 'park', tOff: 0, zcount: 18, ramp: { from: 12, sec: 240 }, calm: true, scenarios: ['supply', 'rescue'], bosses: ['zena', 'gingerbread', 'mod', 'oz', 'bfz', 'mallsanta'],      // V26: the horde builds up to zcount. V27: calm = no weather, only day or night; any mini boss, in its stage version (bossTiers)
         types: { basic: 0, fast: 90, noodle: 150, spitter: 200 } },
-      { stage: 'lot', tOff: 220, zcount: 30, scenarios: ['escort', 'hold'], bosses: ['mod', 'oz'],
+      { stage: 'lot', tOff: 220, zcount: 30, scenarios: ['escort', 'hold'], bosses: ['zena', 'gingerbread', 'mod', 'oz', 'bfz', 'mallsanta'],
         types: { basic: 0, fast: 0, noodle: 0, spitter: 30, shield: 0, sapper: 60, boomer: 90, tank: 120 } },
-      { stage: 'forest', tOff: 420, zcount: 38, scenarios: ['extract', 'fires'], bosses: ['zanta', 'bfz', 'mallsanta'], sink: true,
+      { stage: 'forest', tOff: 420, zcount: 38, scenarios: ['extract', 'fires'], bosses: ['zanta', 'zanta', 'zanta', 'zena', 'gingerbread', 'mod', 'oz', 'bfz', 'mallsanta'], sink: true,
         types: { basic: 0, fast: 0, noodle: 0, spitter: 0, shield: 0, sapper: 30, boomer: 45, tank: 60, demon: 100, jack: 140 } },
     ],
   },
@@ -395,7 +395,8 @@ const CONFIG = {
   },
   // ---- ZTDM: Red vs Blue, 10 v 10, plus a horde made of whoever gets tagged ----
   zdtm: {
-    roundSec: 180, perTeam: 10, convertSec: 2.5,      // V26: 3-minute rounds
+    roundSec: 180, perTeam: 10,            // V26: 3-minute rounds
+    turnSec: 2.5, turnMaxSec: 14,          // V27: a tagged human first runs out of sight, then takes turnSec to turn (after turnMaxSec wherever they are)
     extrasFromSec: 75, extraChance: 0.35,   // turned zombies sometimes come back with a noodle or shield
     tankAt: 120, heavies: ['tank', 'tank', 'boomer'],   // and two tanks + a boomer join at 2:00
     npcSockEvery: [24, 38],                  // NPC humans throw socks, but fewer and slower than you
@@ -403,7 +404,7 @@ const CONFIG = {
     lastBoomerSec: 30, lastTanksSec: 45,   // one team wiped out: a boomer 30 s later, 2 tanks 45 s after that
     npcAim: 0.28, npcReact: [0.5, 1], npcRange: 0.6, npcRate: [2.6, 3.8],
     npcSpeed: 130, npcSprint: 185,         // V26: they play it like paintball: fast, from cover, in roles
-    npcOnPlayer: 2,                        // at most this many enemies target you at once
+    npcOnPlayer: 3,                        // at most this many enemies target you at once
     roles: { back: 3, flank: 3 },          // per team; everyone else is a front player who pushes
     peekOut: [1.1, 1.9], peekIn: [0.4, 0.9],
     maps: ['warehouse', 'garage', 'gym', 'playground', 'quad'],
@@ -487,6 +488,15 @@ const CONFIG = {
     victim: ['NOOOO', 'I WANT MOMMY', 'HELP ME!', 'TELL MY MOM I LOVE HER', "I'VE BEEN GOOD! MOSTLY!", 'NOT THE SACK!'],
   },
 
+  // V27: campaign bosses come in versions, one per stage (2, 3, 4). hp = health per boss, set so the fight lasts about 20 s with an
+  // FDL-3 in stage 2, 25 s with a Proton Pack in stage 3 and 35 s in stage 4 (nobody helping, no upgrades).
+  // ward = a shield: blocks everything for 'sec' seconds, a sock breaks it. quick: attacks come this much faster.
+  bossTiers: {
+    hp: { zena: [170, 560, 600], gingerbread: [125, 620, 900], mod: [245, 1000, 1130], oz: [210, 950, 1200], bfz: [250, 1050, 1130], mallsanta: [200, 800, 960], zanta: [400, 400, 1180] },
+    mark: ['', ' II', ' III'], speed: [1, 1.04, 1.1], quick: [1, 1, 1.35],
+    ward: [null, { every: [9, 12], sec: 1.6 }, { every: [7, 10], sec: 2.4 }],
+  },
+
   zanta: {                 // zombie Santa boss
     name: 'Zanta',
     hp: 400,
@@ -516,7 +526,7 @@ const CONFIG = {
     tank:    { title: 'TANK', lines: ['Cannot be eliminated - darts only STUN it for 3 seconds.', 'When the stun wears off it ALWAYS gets one step and a swipe - back off first.', 'Other zombies hide behind it as a dart shield. Keep moving!'] },
     special: { title: 'SPECIAL MOVES', lines: ['A gold star gift just appeared (gold star on the minimap).', 'Grab it to unlock your special move. Later stars level it up or swap it for another one.'] },
     ammo:    { title: 'HARDCORE: LIMITED DARTS', lines: ['You start with 50 darts. Every shot is a dart you have to pick back up.', 'Walk over your spent darts (they glint) to grab them. Gift boxes can hold dart resupplies.', 'The MOAB uses darts too (carry up to 500). The Proton Pack has its own 200 balls.'] },
-    zanta:   { title: 'ZANTA', lines: ['The boss: zombie Santa with 400 HP.', 'His tag ALWAYS turns you, even with Antidote or Body Armor.', 'Sock grenades stun him. Take him down for bonus Brains!'] },
+    zanta:   { title: 'ZANTA', lines: ['The last boss: zombie Santa. A blue shield blocks everything - a sock breaks it.', 'His tag ALWAYS turns you, even with Antidote or Body Armor.', 'Sock grenades stun him. Take him down for bonus Brains!'] },
     gingerbread: { title: 'GINGERBREAD MAN', lines: ['Not much health - but take him down and he CRUMBLES into 3 fast minis.', 'Each mini splits once more. Keep the darts coming until every crumb is gone.'] },
     mod:     { title: 'THE MOD', lines: ['A referee who is NOT on your side.', '"RULE CHECK!" - a whistle, then every human in his sight freezes for 2 seconds. Get behind cover when he winds up!', 'He also calls "That\'s a tag!" on squad-mates near him.'] },
     oz:      { title: 'THE OZ', lines: ['One of your squad-mates was the Original Zombie all along.', 'Fast, and dodges darts. Keep shooting - every dodge has a cooldown.'] },
@@ -533,7 +543,8 @@ const CONFIG = {
     // squad-mate names (Club Z13). Allies pick from these, no repeats.
     names: ['Tim', 'Jolt King', 'Alex', 'Adam', 'Brown Sugar', 'Spike', 'Luke', 'Squirrelslaya', 'LightningEagle', 'Talonaxe', 'Allen',
             'Chase4306', 'Cody', 'Br0puNs3l', 'Ognuvuh', 'GSP', 'Monkweygoose', 'Turkey', 'Big Al', 'Eric', 'Ki'],
-    runoffEverySec: [35, 60],   // every so often one squad-mate wanders off on their own
+    runoffEverySec: [70, 120],   // every so often one squad-mate wanders off on their own
+    keepUp: { from: 230, to: 140, over: 1.15 },   // V27: further than 'from' away they run at your speed x over until they are within 'to'
     count: 10,
     startMinDist: 120, startMaxDist: 450,   // where they start around you
     speed: 85,             // zombies are slightly faster
@@ -583,7 +594,7 @@ const CONFIG = {
     joinUrl: 'oldfieldadamg.github.io/HvZ_Rogue_Lite',           // e.g. 'yourname.github.io/hvz' (blank = this page's address)
   },
 
-  version: 'V26',
+  version: 'V27',
 
   leaderboard: {
     stats: 1,               // also send anonymous run stats (no name) to <remoteUrl>/runs, for balancing: see ?stats

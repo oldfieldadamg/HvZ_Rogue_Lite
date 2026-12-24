@@ -41,6 +41,7 @@ const Store = {
       stage: String(entry.stage || 'yard').slice(0, 12),
       date: Date.now(), v: CONFIG.version, theme: typeof Theme === 'undefined' || Theme.xmas ? 'xmas' : 'normal', wx: String(entry.wx || '').slice(0, 60),
     };
+    if (entry.dev) e.dev = true;                       // V27: shown with a DEV tag and without a rank
     if (!entry.kind && entry.pts !== undefined) e.pts = Math.round(entry.pts);   // V16: classic ranks by points
     if (entry.kind === 'run' || entry.kind === 'zdtm') {   // V10: runs rank by score
       e.kind = entry.kind === 'zdtm' ? 'zdtm' : 'run'; e.sec = Math.round(entry.score || 0); e.hs = Math.round((entry.sec || 0) * 10) / 10;
@@ -48,8 +49,8 @@ const Store = {
       if (e.kind === 'run' && entry.seed) e.seed = String(entry.seed).toUpperCase().replace(/[^A-Z0-9.\-]/g, '').slice(0, 48);
     }
     const d = this.load();
-    const grp = (x) => (x.kind || x.mode) + (x.v === e.v ? '' : ' old'), n = {}; d.scores = this.sortScores((d.scores || []).concat(e)).filter((x) => (n[grp(x)] = (n[grp(x)] || 0) + 1) <= CONFIG.leaderboard.maxEntries * 3);
-    if (!e.kind && (!this.thisVer(d.best) || e.sec > d.best.sec)) d.best = e;
+    const grp = (x) => (x.dev ? 'dev ' : '') + (x.kind || x.mode) + (x.v === e.v ? '' : ' old'), n = {}; d.scores = this.sortScores((d.scores || []).concat(e)).filter((x) => (n[grp(x)] = (n[grp(x)] || 0) + 1) <= CONFIG.leaderboard.maxEntries * 3);
+    if (!e.kind && !e.dev && (!this.thisVer(d.best) || e.sec > d.best.sec)) d.best = e;
     this.save(d);
     if (!(e.kind && e.sec <= 0)) this.postRemote(e);   // a 0-point run stays local
     return e;
@@ -64,7 +65,7 @@ const Store = {
   // a copy running on this computer or on the home network (a phone trying it out over Wi-Fi) is a test: it reads the shared board but never writes to it
   isLocalTest() { return typeof location !== 'undefined' && /^(localhost|127\.0\.0\.1|\[::1\]|10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+|.+\.local)$/.test(location.hostname) && !/[?&]remote/.test(location.search); },
   send(path, body) {
-    if (!this.hasRemote() || this.isLocalTest() || (path !== 'bugs' && typeof Dev !== 'undefined' && Dev.on)) return;   // dev games never post (bug reports still do)
+    if (!this.hasRemote() || this.isLocalTest() || (path !== 'bugs' && !(body && body.dev) && typeof Dev !== 'undefined' && Dev.on)) return;   // dev games only post when they are marked as dev (bug reports always do)
     const d = this.load(); d.outbox = (d.outbox || []).concat([{ path, body }]).slice(-60); this.save(d);
     this.flush();
   },
@@ -116,8 +117,11 @@ const Store = {
       : mode === 'run' ? this.isRun(e) && !ev(e) && (sf === null || (e.seed || '') === sf)
       : !e.kind && (e.mode || 'hardcore') === mode;
     const pick = (list) => {                         // V15: each name once, with its best score (lists are sorted best first)
-      const seen = new Set(), out = [];
-      for (const e of list) { if (!keep(e)) continue; const k = String(e.name || '').trim().toLowerCase(); if (seen.has(k)) continue; seen.add(k); out.push(e); if (out.length >= CONFIG.leaderboard.maxEntries) break; }
+      const seen = new Set(), out = [], M = CONFIG.leaderboard.maxEntries; let n = 0, nd = 0;
+      for (const e of list) {                          // V27: dev runs come on top of the real ones (3 at most) and never hide a real score
+        if (!keep(e)) continue; const k = (e.dev ? 'dev|' : '') + String(e.name || '').trim().toLowerCase(); if (seen.has(k)) continue;
+        if (e.dev ? nd >= 3 : n >= M) continue; seen.add(k); out.push(e); if (e.dev) nd++; else n++;
+      }
       return out;
     };
     if (this.hasRemote() && this.remote.entries) return { entries: pick(this.remote.entries), source: 'Shared leaderboard' };

@@ -269,7 +269,7 @@ const World3D = (function () {
     if (quality < 2) put(P.blob, x, 0.5, z, 15 * size, 1, 12 * size, 0, WHITE, 1);
   }
   const prop = (id, F, x, y, z, th, be, k) => inst(chr(id, 'all'), joint(Tm, F, x * U, y * U, z * U, th || 0, be || 0), ONE, (k || 1) * LOOK.model);
-  function gun(id, kick) { const p = P.guns[id] || P.guns.outlaw; if (p && !UI.noGuns) part(p, 9.6 - (kick || 0) * 3.5, 20.4, GZ, (kick || 0) * 0.12, 0.78, 0.78, 0.78, WHITE, 0.45); }
+  function gun(id, kick) { const p = P.guns[id] || P.guns.outlaw; if (p && !UI.noGuns) part(p, 9.6 - (kick || 0) * 0.9, 20.4, GZ, (kick || 0) * 0.025, 0.78, 0.78, 0.78, WHITE, 0.45); }
   const sizeOf = (r) => (r >= 30 ? 2 : r >= 18 ? 1.5 : 1);
   const allyId = (h) => h.char || 'ally' + (Math.abs(h.look | 0) % 8);
   const vestOf = (team, n) => (team ? 'v' + team + (Math.abs(n | 0) % 4) : null);
@@ -297,11 +297,20 @@ const World3D = (function () {
     if (z.frozen > 0) put(P.ball, z.x, 16, z.y, z.r + 7, 24, z.r + 7, 0, col('#bfe8ff'));
     if (stun) stars(z.x, 50 * s, z.y, t, 3);
   }
+  // V27: stage 3 bosses glow, stage 4 bosses have an aura; the blue bubble is the shield
+  function bossLook(b, t, s) {
+    if (b.tier > 0 && !b.gen) {
+      const c = b.tier > 1 ? '#c14dff' : '#ffb03a', u = 0.5 + 0.5 * Math.sin(t * 3);
+      halo(c, b.x, 34 * s, b.y, 62 * s, 0.2 + 0.08 * u); glow(c, b.x, b.y, 130, 0.6 + 0.2 * u);
+      if (b.tier > 1) { ring(c, b.x, b.y, b.r + 22 + 7 * u, 0.8); for (let i = 0; i < 6; i++) { const a = t * 1.6 + i * 1.047, q = b.r + 26; halo(i % 2 ? '#ff5ad0' : c, b.x + Math.cos(a) * q, 10 + ((t * 26 + i * 11) % 60) * s * 0.7, b.y + Math.sin(a) * q, 9, 0.8); } }
+    }
+  }
   const BOSSSIZE = { zena: 1.5, bfz: 2.5, gingerbread: 1.5, mod: 1.5, oz: 1, mallsanta: 2.4, krampus: 1.7 };
   function boss(b, t) {
     const s = b.boss === 'gingerbread' && b.gen ? (b.gen === 1 ? 1 : 0.75) : BOSSSIZE[b.boss] || 1.5, walk = step(b), a = b.act === 'wind' || b.act === 'crouch' ? b.face : b.fa !== undefined && b.boss !== 'krampus' ? b.fa : b.face, B0 = C0.bosses[b.boss] || {};
     if (b.hidden) { halo('#9fc4ff', b.x, 30, b.y, 40, 0.12 + 0.06 * Math.sin(t * 9)); return; }
     if (b.boss === 'krampus' && !Theme.xmas) { golfCart(b, t); return; }
+    bossLook(b, t, s);
     const stun = b.stun > 0, hands = b.boss === 'krampus' && b.act !== 'hunt', charge = b.boss === 'zena' && (b.act === 'charge' || b.act === 'wind');
     person(b.boss, b.x, b.y, a, s, walk, b.wp, { arms: stun || hands ? 'down' : 'pose', bare: stun, dazed: stun, wob: Math.sin((b.wp || 0) * 2.2) * 0.15, flash: b.flash > 0 ? 0.3 : 0, dim: stun ? 0.8 : 1, lift: b.lift || 0, lean: stun ? 0.1 : charge ? 0.5 : undefined });
     glow(b.boss === 'krampus' ? '#ff2b2b' : '#ff7a2a', b.x, b.y, 110, 0.4 + 0.1 * Math.sin(t * 4));
@@ -377,7 +386,7 @@ person('basic0', p.x, p.y, Math.atan2(p.dy, p.dx), 1.08, walk, p.wp, { bare: out
     for (const q of g.gems) if (near(q.x, q.y, 10)) { const k = q.big ? 9 : 5, c = q.big ? '#ff3b5c' : q.xp >= 5 ? '#ffd166' : q.xp >= 2 ? '#7bdcb5' : '#3ddc84'; put(P.gem, q.x, k + 2 + Math.sin(t * 3 + q.x) * 1.5, q.y, k * 0.75, k * 1.15, k * 0.75, t * 2 + q.x, col(c), 1.1); glow(c, q.x, q.y, 24, 0.4); }
     const dg = dartsGlow(g);
     for (const d of g.darts) if (near(d.x, d.y, 10)) { if (d.ball) put(P.ball, d.x, 3, d.y, 3.4, 3.4, 3.4, 0, col('#ffe600')); else put(P.dart, d.x, 1.6, d.y, 1, 1, 1, d.a, WHITE, 0.45); if (dg && ((d.mine && g.ammoLim) || g.zdtm || g.sweep)) glow('#ffe9a0', d.x, d.y, 15, g.sweep ? 0.8 : 0.5); }
-    for (const b of g.bullets) if (near(b.x, b.y, 10)) { if (b.ball) put(P.ball, b.x, GH, b.y, 3.6, 3.6, 3.6, 0, col('#ffe600'), 1.3); else put(P.dart, b.x, GH, b.y, 1.15, 1.15, 1.15, Math.atan2(b.vy, b.vx), WHITE, 0.62); }
+    for (const b of g.bullets) if (near(b.x, b.y, 10)) { if (b.ball) put(P.ball, b.x, GH, b.y, 3.6, 3.6, 3.6, 0, col('#ffe600'), 1.3); else put(P.dart, b.x, GH, b.y, b.long ? 2.3 : 1.15, 1.15, 1.15, Math.atan2(b.vy, b.vx), WHITE, 0.62); }
     if (g.rum) { const R = g.rum, up = R.held ? 66 : 4 + Math.abs(Math.sin(R.bob)) * 5; root(Hd, R.x, up, R.y, t * 1.6, 1.28); prop('p_rum', Hd, 0, 0, 0); if (!R.held) { glow('#7bf0a0', R.x, R.y, 60, 0.7); ring('#7bf0a0', R.x, R.y, 20 + 3 * Math.sin(t * 4)); } }      // V21
     for (const b of g.balls) {                            // V19: lobbed at the target, then it bounces on
       const D = b.dist || 320, u = Math.max(0, (2.2 - b.life) * Math.hypot(b.vx, b.vy) / D), y = u < 1 ? 24 + 4 * u * (1 - u) * clamp(D * 0.24, 20, 90) - 6 * u : 7 + 34 * Math.abs(Math.cos((u - 1) * 7)) * Math.exp(-(u - 1) * 2.6) * 0.4;
@@ -464,7 +473,7 @@ person('basic0', p.x, p.y, Math.atan2(p.dy, p.dx), 1.08, walk, p.wp, { bare: out
     { const q = snow.geometry.attributes.position, a = q.array, ox = fx - 800, oz = fy - 800; snow.visible = (Theme.xmas ? !(g.wx && (Weather.wet(g) || g.wx.now === 'heat')) : !!g.wx && g.wx.now === 'snow') && quality > 0 && C0.visual.snowfall > 0 && !g.stage.indoor; if (snow.visible) { for (let i = 0; i < a.length; i += 3) { a[i + 1] -= UI.dt * (55 + (i % 7) * 9); a[i] += UI.dt * (14 + Math.sin(t + i) * 10); if (a[i + 1] < 0) a[i + 1] += 600; let x = (a[i] - ox) % 1600; if (x < 0) x += 1600; a[i] = ox + x; let zz = (a[i + 2] - oz) % 1400; if (zz < 0) zz += 1400; a[i + 2] = oz + zz; } q.needsUpdate = true; } }
     things(g, t, near); missions(g, t);
     for (const zz of g.zombies) if (!zz.gone) { if (near(zz.x, zz.y, 40)) { up3 = zz.wxUp || 0; zombie(g, zz, t); up3 = 0; } else { zz.lx = zz.x; zz.ly = zz.y; } }
-    if (g.zanta) { const q = g.zanta; const sn = q.stun > 0; person(Theme.xmas ? 'zanta' : 'dean', q.x, q.y, q.fa !== undefined ? q.fa : 1.57, 1.9, step(q), q.wp, { arms: sn ? 'down' : 'pose', bare: sn, dazed: sn, wob: Math.sin((q.wp || 0) * 2.2) * 0.12, flash: q.flash > 0 ? 0.3 : 0, dim: sn ? 0.8 : 1, lean: sn ? 0.1 : undefined }); glow('#ff2b2b', q.x, q.y, 150, 0.6 + 0.15 * Math.sin(t * 4)); if (q.stun > 0) stars(q.x, 105, q.y, t, 4); }
+    if (g.zanta) { const q = g.zanta; bossLook(q, t, 1.9); const sn = q.stun > 0; person(Theme.xmas ? 'zanta' : 'dean', q.x, q.y, q.fa !== undefined ? q.fa : 1.57, 1.9, step(q), q.wp, { arms: sn ? 'down' : 'pose', bare: sn, dazed: sn, wob: Math.sin((q.wp || 0) * 2.2) * 0.12, flash: q.flash > 0 ? 0.3 : 0, dim: sn ? 0.8 : 1, lean: sn ? 0.1 : undefined }); glow('#ff2b2b', q.x, q.y, 150, 0.6 + 0.15 * Math.sin(t * 4)); if (q.stun > 0) stars(q.x, 105, q.y, t, 4); }
     if (g.bosses) for (const b of g.bosses) if (!b.dead) boss(b, t);
     if (g.krampus) boss(g.krampus, t);
     for (const q of g.humans) if (!q.dead && (near(q.x, q.y, 40) || q.state === 'snatched')) { up3 = q.wxUp || 0; human(g, q, t); up3 = 0; }
@@ -527,8 +536,14 @@ person('basic0', p.x, p.y, Math.atan2(p.dy, p.dx), 1.08, walk, p.wp, { bare: out
       else if (Q.id === 'escort') at2(Q.goal, 90, 'SAFE ZONE', '#7bf0a0'); else if (Q.id === 'hold') at2(Q.ring, Q.ring.r, 'HOLD THE LINE', Q.inside ? '#7bf0a0' : '#ffd166'); else if (Q.id === 'extract') at2(Q.van, 95, 'THE VAN', '#7bf0a0');
       else if (Q.id === 'fires') for (const f of Q.flares) if (!f.lit) { at2(f, 55, f.t > 0 ? Math.ceil(C0.scenarios.fires.holdSec - f.t) + 's' : 'FLARE', '#ff8a3c'); if (f.t > 0) arc(f.x, f.y, 44, clamp(f.t / C0.scenarios.fires.holdSec, 0, 1), '#ffd166'); }
     }
+    for (const b of (g.bosses || []).concat(g.zanta || [])) if (!b.dead && !b.hidden && !b.gen && (b.tier > 0 || b.ward > 0)) {      // V27: aura and shield, drawn on top so they show on snow in daylight too
+      const m = b.zanta ? 1.9 : BOSSSIZE[b.boss] || 1.5, [x, y] = project(b.x, b.y, 24 * m), R = 40 * m * k * LOOK.people, u = 0.5 + 0.5 * Math.sin(t * 3); if (x < -R || x > W + R || y < -R || y > H + R) continue;
+      const c = b.tier > 1 ? '170,50,255' : '255,150,20', gr = ctx.createRadialGradient(x, y, R * 0.35, x, y, R * (1.15 + 0.1 * u)); gr.addColorStop(0, 'rgba(' + c + ',0)'); gr.addColorStop(0.5, 'rgba(' + c + ',' + (0.38 + 0.12 * u) + ')'); gr.addColorStop(1, 'rgba(' + c + ',0)');
+      if (b.tier > 0) { ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(x, y, R * 1.25, 0, 6.3); ctx.fill(); }
+      if (b.ward > 0) { ctx.fillStyle = 'rgba(60,140,255,0.3)'; ctx.strokeStyle = '#2f8cff'; ctx.lineWidth = 4 + Math.sin(t * 20); ctx.beginPath(); ctx.arc(x, y, R, 0, 6.3); ctx.fill(); ctx.stroke(); }
+    }
     if (g.decoy) txt('DECOY', g.decoy.x, g.decoy.y, 70, '#ff8a8a', 12);
-    for (const h of g.humans) if (h.state === 'tagged') arc(h.x, h.y, h.r + 6, clamp(1 - h.outT / C0.humans.convertSec, 0, 1), '#7bdc7b');
+    for (const h of g.humans) if (h.state === 'tagged' && !h.dead) { const [a, b] = project(h.x, h.y, 0); if (a > 0 && a < W && b > 0 && b < H) arc(h.x, h.y, h.r + 6, clamp(1 - h.outT / (h.turnMax || C0.humans.convertSec), 0, 1), '#7bdc7b'); }      // V27: only for people on screen
     if (g.base) txt(g.zdtm ? 'ZOMBIE SPAWN' : 'ZOMBIE BASE', g.base.x, g.base.y, 0, '#a0ff82', 14);
     const S = staminaMax(g), [a, b] = project(p.x, p.y, 0), r = (p.r + 9) * k, ell = (u, c) => { ctx.strokeStyle = c; ctx.lineWidth = 3.5; ctx.beginPath(); ctx.ellipse(a, b, r, r * Math.sin(LOOK.pitch), 0, -Math.PI / 2, -Math.PI / 2 + 6.283 * u); ctx.stroke(); };
     if (g.phase === 1 && p.stam !== undefined && p.stam < S - 0.5) { const u = p.stam / S; ell(1, 'rgba(0,0,0,0.4)'); ell(u, p.exh ? (Math.floor(t * 6) % 2 ? '#ff5050' : '#ffb36b') : u < 0.3 ? '#ffb36b' : '#7bf0a0'); }

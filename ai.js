@@ -341,7 +341,7 @@ function squadRunoff(g, act, dt) {
     const cand = act.filter((h) => !(h.stunT > 0) && g.helper !== h);
     const h = cand.find((o) => o.pers === 'scout' || o.pers === 'brave') || pick(cand);
     if (h) {
-      const a = rand(0, 6.283), A = CONFIG.arena, r = rand(480, 650);
+      const a = rand(0, 6.283), A = CONFIG.arena, r = g.story ? rand(300, 420) : rand(480, 650);
       h.rogue = { x: clamp(p.x + Math.cos(a) * r, 60, A.width - 60), y: clamp(p.y + Math.sin(a) * r, 60, A.height - 60), t: rand(6, 10) };
       if (C.runoffSelf) say(g, h.x, h.y - 22, pick(C.runoffSelf), '#cfe6ff');
       h.awaySaid = false;
@@ -479,11 +479,15 @@ function updateHumans(g, dt) {
       if (rd > 150) { const q = steerDir(g, h, rally); vx = q.x * 0.95; vy = q.y * 0.95; sprint = rd > 420; }   // V19: separated: get back to the others
       else { const k = rally === h ? 0.28 : 0.45; vx = Math.cos(h.wa) * k; vy = Math.sin(h.wa) * k; }
     }
+    // V27: left behind: drop everything and run at your speed until they are back with you
+    const K = H.keepUp, pd = Math.hypot(p.x - h.x, p.y - h.y), stay = g.phase !== 1 || g.zdtm || h.trapped || h.rogue || needT || g.rallyT > 0 || (g.scn && g.scn.id === 'escort' && !g.scnDone);
+    h.keep = !stay && (pd > K.from || (h.keep && pd > K.to)) && !(best && d < 60);
+    if (h.keep) { const q = steerDir(g, h, p); vx = q.x; vy = q.y; sprint = true; }
     // stamina
     if (sprint && h.stam > 0.08 && (vx || vy)) { h.stam = Math.max(0, h.stam - dt * 0.32); h.sprint = true; }
     else { h.stam = Math.min(1, h.stam + dt * 0.22); h.sprint = false; }
-    const sp = base * (h.sprint ? AI.allySprint : 1) * (h.stam <= 0.05 ? 0.8 : 1);
-    vx *= sp; vy *= sp;
+    const sp = base * (h.sprint ? AI.allySprint : 1) * (h.stam <= 0.05 ? 0.8 : 1), run = h.keep ? CONFIG.player.speed * g.mods.speed * Math.max(1, p.sm || 1) * K.over : 0;
+    vx *= Math.max(sp, run); vy *= Math.max(sp, run);
 
     // where am I watching? each ally glances around on their own clock
     h.lookT -= dt;

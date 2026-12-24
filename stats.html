@@ -36,7 +36,7 @@
   function bar(f) { return '<span class="bar" style="width:' + Math.round(f * 120) + 'px"></span> ' + Math.round(f * 100) + '%'; }
   function render() {
     const v = document.getElementById('ver').value, m = document.getElementById('mode').value;
-    const runs = all.filter((r) => (!v || r.v === v) && (!m || r.mode === m));
+    const runs = all.filter((r) => !r.dev && (!v || r.v === v) && (!m || r.mode === m));      // dev runs don't count
     if (!runs.length) { document.getElementById('out').innerHTML = '<p>No runs yet.</p>'; return; }
     const secs = runs.map((r) => r.sec || 0), wins = runs.filter((r) => r.win).length, touch = runs.filter((r) => r.touch).length;
     let h = '<h2>Overview</h2>' + table(['', ''], [

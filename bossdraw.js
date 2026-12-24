@@ -3,8 +3,21 @@
 // (squad names, speech bubbles, boss names). Labels are drawn AFTER the pixel-art pass and the
 // night lighting, at full screen resolution, so names stay sharp and readable on phones.
 
+// V27: stage 3 bosses glow, stage 4 bosses have an aura; the blue bubble is the shield
+function drawBossLook(ctx, b, t) {
+  if (b.hidden) return; const y = b.y - (b.lift || 0) - b.r * 0.5;
+  if (b.tier > 0 && !b.gen) {
+    const c = b.tier > 1 ? '193,77,255' : '255,176,58', u = 0.5 + 0.5 * Math.sin(t * 3), R = b.r * 2.3 + 6 * u, gr = ctx.createRadialGradient(b.x, y, b.r * 0.5, b.x, y, R);
+    gr.addColorStop(0, 'rgba(' + c + ',0.75)'); gr.addColorStop(1, 'rgba(' + c + ',0)'); ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(b.x, y, R, 0, 6.3); ctx.fill();
+    if (b.tier > 1) for (let i = 0; i < 8; i++) { const a = t * 1.6 + i * 0.785, q = b.r * 1.9 + 4 * u; ctx.fillStyle = i % 2 ? '#ff5ad0' : '#d58bff'; ctx.beginPath(); ctx.arc(b.x + Math.cos(a) * q, y + Math.sin(a) * q, 3.5, 0, 6.3); ctx.fill(); }
+  }
+}
+function drawBossWard(ctx, b, t) {
+  if (!(b.ward > 0) || b.hidden) return; const y = b.y - (b.lift || 0) - b.r * 0.5;
+  ctx.fillStyle = 'rgba(60,140,255,0.3)'; ctx.strokeStyle = '#2f8cff'; ctx.lineWidth = 3 + Math.sin(t * 20); ctx.beginPath(); ctx.arc(b.x, y, b.r * 1.7, 0, 6.3); ctx.fill(); ctx.stroke();
+}
 function drawBoss(ctx, b, t) {
-  const B = CONFIG.bosses[b.boss];
+  const B = CONFIG.bosses[b.boss]; drawBossLook(ctx, b, t);
   if (b.boss === 'zena' && b.act === 'wind') {         // charge telegraph: a red lane
     const L = b.speed * B.chargeMult * B.chargeSec + b.r, k = 1 - b.actT / B.chargeWind;
     ctx.globalAlpha = 0.25 + 0.35 * k; ctx.strokeStyle = '#ff3b3b'; ctx.lineWidth = b.r * 1.6; ctx.lineCap = 'butt';
@@ -67,7 +80,8 @@ function drawBossBars(ctx, g) {
     ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(x, y, bw, h);
     ctx.fillStyle = b.zanta ? '#c8102e' : '#e0561b'; ctx.fillRect(x, y, bw * clamp(b.hp / b.maxHp, 0, 1), h);
     ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.strokeRect(x, y, bw, h);
-    const tag = b.stun > 0 ? ' (stunned)' : b.hidden ? " (can't see him!)" : '';
+    if (b.ward > 0) { ctx.strokeStyle = '#7fc4ff'; ctx.lineWidth = 4; ctx.strokeRect(x, y, bw, h); }
+    const tag = b.ward > 0 ? ' (SHIELD - throw a sock!)' : b.stun > 0 ? ' (stunned)' : b.hidden ? " (can't see him!)" : '';
     text(ctx, b.name.toUpperCase() + tag, UI.w / 2, y + h / 2, 11, '#fff', 'center');
   });
 }

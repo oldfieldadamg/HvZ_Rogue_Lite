@@ -29,7 +29,7 @@ const Weather = {
     const C = CONFIG.weather, r = this.rng(g), pool = Object.assign({}, g.story ? (g.story.idx >= 3 ? C.last : C.mid) : { none: 1 }), F = this.force;
     const rDay = r(), rKind = r(), rNE = r(); if (typeof Theme !== 'undefined' && Theme.xmas) pool.snow = 0;
     let k = rKind * Object.values(pool).reduce((a, b) => a + b, 0), kind = 'none'; for (const id in pool) { if (k < pool[id]) { kind = id; break; } k -= pool[id]; }
-    g.wx = { kind: F.kind || kind, now: 'none', day: F.day === null ? rDay < C.dayChance : F.day, light: 1, gust: 0, dir: rNE * 6.283, t: 0, ne: Math.floor(rNE * 3), torT: C.tornado.every, litT: C.lightning.every, rainT: 0, windT: 0, sweatT: 0, tor: [], strikes: [], chars: [], bolts: [], sweat: [], flash: 0 };
+    g.wx = { kind: F.kind || (g.story && g.story.calm ? 'none' : kind), now: 'none', day: F.day === null ? rDay < C.dayChance : F.day, light: 1, gust: 0, dir: rNE * 6.283, t: 0, ne: Math.floor(rNE * 3), torT: C.tornado.every, litT: C.lightning.every, rainT: 0, windT: 0, sweatT: 0, tor: [], strikes: [], chars: [], bolts: [], sweat: [], flash: 0 };
     if (g.story && typeof Run !== 'undefined' && Run.s) (Run.s.wx = Run.s.wx || [])[g.story.idx - 1] = this.tag(g);     // goes with the score
     this.sync(g); g.wx.light = this.target(g); g.wx.told = null;
   },

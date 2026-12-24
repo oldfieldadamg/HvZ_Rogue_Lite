@@ -45,7 +45,9 @@ function beginFrame(ctx, canvas) {
   UI.z = clamp(Math.min(w, h) / 640, 0.7, 1.25);  // world zoom
   UI.prevButtons = UI.buttons; UI.buttons = [];   // taps are tested against last frame's buttons
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  if (sa.l || sa.t || sa.r || sa.b) { ctx.fillStyle = '#071423'; ctx.fillRect(0, 0, W, H); ctx.translate(sa.l, sa.t); ctx.beginPath(); ctx.rect(0, 0, w, h); ctx.clip(); }
+  if (UI.sealed) { ctx.restore(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); }      // V27: let go of the last frame's edge, so the notch margins are painted fresh every frame (they were painted once, and anything drawn there stayed)
+  UI.sealed = !!(sa.l || sa.t || sa.r || sa.b); if (UI.sealed) ctx.save();
+  if (UI.sealed) { ctx.fillStyle = '#071423'; ctx.fillRect(0, 0, W, H); ctx.translate(sa.l, sa.t); ctx.beginPath(); ctx.rect(0, 0, w, h); ctx.clip(); }
   if (!snowPattern) makeSnow(ctx);
 }
 
@@ -174,16 +176,17 @@ function drawBoard(ctx, displayMode, mode) {
     button(ctx, 'bm:seed', isEv ? 'NEXT EVENT' : 'NEXT BEST SEED', cx + 105 * s, UI.h * 0.09 + 100 * s, 130, 26, '#6b4a9a', 11);
     Seed.filter = Seed.clean(sEl.value) || null;
   } else sEl.style.display = 'none';
-  const rowH = Math.min(46 * s, (UI.h * 0.62) / CONFIG.leaderboard.maxEntries), y0 = UI.h * 0.09 + (isRun ? 126 : 112) * s;
+  const rowH = Math.min(46 * s, (UI.h * 0.62) / Math.max(CONFIG.leaderboard.maxEntries, B.entries.length)), y0 = UI.h * 0.09 + (isRun ? 126 : 112) * s;
   const evQR = isEv && Seed.isEvent(Seed.urlSeed), qrOn = displayMode && (evQR || UI.w > 700), qW = qrOn ? Math.min(UI.h * 0.3, 240 * s) + 40 : 0;   // projector QR sits on the right
   const colW = Math.min(620 * s, UI.w - 30 - qW), x0 = qrOn ? 15 + Math.max(0, (UI.w - qW - 30 - colW) / 2) : cx - colW / 2;
   if (!B.entries.length) text(ctx, 'No scores yet. Be the first!', cx, y0 + 40, 22, '#fff', 'center');
   const narrowB = colW < 480 * Math.max(1, s * 0.8);
-  B.entries.forEach((e, i) => {
-    const y = y0 + i * rowH;
-    ctx.fillStyle = i % 2 ? 'rgba(255,255,255,0.06)' : 'rgba(255,255,255,0.12)'; ctx.fillRect(x0, y - rowH / 2 + 2, colW, rowH - 4);
-    const col = i === 0 ? CONFIG.theme.gold : '#fff', fs = Math.min(24, rowH / s * 0.55);
-    text(ctx, (i + 1) + '.', x0 + 12, y, fs, col);
+  let place = 0;
+  B.entries.forEach((e, row) => {
+    const y = y0 + row * rowH, i = e.dev ? -1 : place++;    // V27: dev runs are listed, but take no place
+    ctx.fillStyle = row % 2 ? 'rgba(255,255,255,0.06)' : 'rgba(255,255,255,0.12)'; ctx.fillRect(x0, y - rowH / 2 + 2, colW, rowH - 4);
+    const col = i === 0 ? CONFIG.theme.gold : e.dev ? '#b9c4d2' : '#fff', fs = Math.min(24, rowH / s * 0.55);
+    text(ctx, e.dev ? '\u2013' : (i + 1) + '.', x0 + 12, y, fs, col);
     if (i === 0) {                                     // the top score wears the crown
       const k = fs * s * 0.5, x = x0 + 46 * s, yy = y - fs * s * 0.15;
       ctx.fillStyle = '#ffd166'; ctx.strokeStyle = '#7a5200'; ctx.lineWidth = 1.5; ctx.beginPath();
@@ -192,7 +195,8 @@ function drawBoard(ctx, displayMode, mode) {
     }
     const nm = e.name.length > (narrowB ? 10 : 16) ? e.name.slice(0, narrowB ? 9 : 15) + '.' : e.name;
     const flat = rowH < 30, sd = isRun && e.seed && !flat;      // V25: low rows (a phone held sideways) have one line each
-    fit(ctx, nm, x0 + 60 * s, y - (sd ? fs * 0.18 * s : 0), fs, col, 'left', true, colW * (narrowB ? 0.6 : 0.42) - 68 * s);
+    const ny = y - (sd ? fs * 0.18 * s : 0), nmax = colW * (narrowB ? 0.6 : 0.42) - 68 * s, tagW = e.dev ? fs * 2 * s : 0; fit(ctx, nm, x0 + 60 * s, ny, fs, col, 'left', true, nmax - tagW);
+    if (e.dev) { const used = Math.min(ctx.measureText(nm).width, nmax - tagW); text(ctx, 'DEV', x0 + 60 * s + used + fs * 0.35 * s, ny, fs * 0.72, '#ff9a3c', 'left'); }
     if (sd) text(ctx, 'seed ' + e.seed, x0 + 60 * s, y + fs * 0.42 * s, fs * 0.42, '#c9a6ff', 'left', false);
     text(ctx, isRun || e.pts !== undefined ? (isRun ? e.sec : e.pts) + ' pts' + (e.hard && narrowB ? '  HC' : '') : fmtTime(e.sec), x0 + colW * (narrowB ? 0.6 : 0.42), y, fs, col);
     if (narrowB) return;   // phones: rank, name, score only
@@ -221,7 +225,7 @@ function drawBoard(ctx, displayMode, mode) {
       const rx = x0 + colW + 24 * s, rw = UI.w - rx - 16;
       if (rw > 170) {
         text(ctx, 'JUST IN', rx, y0 - 26 * s, 16, CONFIG.theme.gold);
-        R.slice(0, Math.max(0, Math.floor((UI.h - Math.min(UI.h * 0.3, 240 * s) - 110 * s - y0) / (34 * s)))).forEach((e, i) => { const yy = y0 + i * 34 * s; text(ctx, e.name, rx, yy, 15, '#fff'); text(ctx, e.kind ? e.sec + ' pts CAMPAIGN' : fmtTime(e.sec) + ' ' + (e.mode === 'upgrades' ? 'UPG' : 'HC'), rx, yy + 15 * s, 12, '#9fc4e8', 'left', false); });
+        R.slice(0, Math.max(0, Math.floor((UI.h - Math.min(UI.h * 0.3, 240 * s) - 110 * s - y0) / (34 * s)))).forEach((e, i) => { const yy = y0 + i * 34 * s; text(ctx, e.name + (e.dev ? '  DEV' : ''), rx, yy, 15, e.dev ? '#ffb36b' : '#fff'); text(ctx, e.kind ? e.sec + ' pts CAMPAIGN' : fmtTime(e.sec) + ' ' + (e.mode === 'upgrades' ? 'UPG' : 'HC'), rx, yy + 15 * s, 12, '#9fc4e8', 'left', false); });
       }
     }
     text(ctx, 'Tap anywhere to open the game', cx, UI.h - 24 * s, 13, '#9fc4e8', 'center', false);
@@ -392,9 +396,9 @@ function dartShape(ctx, x, y, a, len) {
 }
 
 // V17: many darts at once: one stroke per colour instead of two per dart
-function dartsShape(ctx, list) {
+function dartsShape(ctx, list, size) {
   if (!list.length) return;
-  const h = CONFIG.darts.length / 2, m = h - CONFIG.darts.length * 0.3; ctx.lineCap = 'butt'; ctx.lineWidth = CONFIG.darts.width;
+  const h = CONFIG.darts.length / 2 * (size || 1), m = h - CONFIG.darts.length * 0.3; ctx.lineCap = 'butt'; ctx.lineWidth = CONFIG.darts.width;
   for (const [col, a, b] of [['#d62828', -h, m], ['#2ecc40', m, h]]) {
     ctx.strokeStyle = col; ctx.beginPath();
     for (const d of list) { const an = d.a !== undefined ? d.a : Math.atan2(d.vy, d.vx), c = Math.cos(an), s = Math.sin(an); ctx.moveTo(d.x + c * a, d.y + s * a); ctx.lineTo(d.x + c * b, d.y + s * b); }
@@ -532,7 +536,7 @@ function drawAmmo(ctx, g) {
   if (g.ammoLim) {                                  // hardcore: how many darts are left in your pouch
     const lw = text(ctx, b.name, cx - w / 2, y - 12 * s, 13, CONFIG.theme.gold, 'left');
     text(ctx, '+' + pool + (b.ball ? ' balls' : ' darts'), cx - w / 2 + (typeof lw === 'number' ? lw : ctx.measureText(b.name).width) + 10 * s, y - 12 * s, 12, pool <= 0 ? '#ff6b6b' : pool < mag ? '#ffd166' : '#9bd1ff', 'left');
-  } else text(ctx, b.name + (b.manual ? '  (aim + fire)' : ''), cx - w / 2, y - 12 * s, 13, CONFIG.theme.gold, 'left');
+  } else text(ctx, b.name + (b.manual ? '  ' + (typeof Pad !== 'undefined' && Pad.active ? '(aim + hold trigger)' : Input.isTouch ? '(hold FIRE)' : '(aim + hold click)') : ''), cx - w / 2, y - 12 * s, 13, CONFIG.theme.gold, 'left');
   const by = y + 6 * s;
   if (mag <= 24) {
     const gap = 3 * s, pw = clamp((w - (mag - 1) * gap) / mag, 5 * s, 26 * s), tot = mag * pw + (mag - 1) * gap, x0 = cx - tot / 2, ph = 20 * s;
@@ -771,8 +775,8 @@ function drawWorld(ctx, g) {
   }
   drawVsGround(ctx, g, vis, t);
   for (const zb of g.zombies) if (!zb.gone && vis(zb.x, zb.y, zb.r + 10)) { if (zb.wxUp) { ctx.save(); ctx.translate(0, -zb.wxUp); drawZombie(ctx, zb, t); ctx.restore(); } else drawZombie(ctx, zb, t); }
-  if (g.zanta) drawZanta(ctx, g.zanta, t);
-  if (g.bosses) for (const b of g.bosses) if (vis(b.x, b.y, b.r + 200)) drawBoss(ctx, b, t);
+  if (g.zanta) { drawBossLook(ctx, g.zanta, t); drawZanta(ctx, g.zanta, t); drawBossWard(ctx, g.zanta, t); }
+  if (g.bosses) for (const b of g.bosses) if (vis(b.x, b.y, b.r + 200)) { drawBoss(ctx, b, t); drawBossWard(ctx, b, t); }
   if (g.krampus && vis(g.krampus.x, g.krampus.y, 200)) drawKrampus(ctx, g.krampus, t);
 
   for (const h of g.humans) if (vis(h.x, h.y, 20) && !(h.state === 'snatched' && !Theme.xmas && CONFIG.visual.sprites)) {      // (in the golf cart: drawn with it)
@@ -791,7 +795,7 @@ function drawWorld(ctx, g) {
     if (h.state === 'active') armsGun(ctx, h.x, h.y, h.r, h.face || 0, '#2b5fa8', false, '#ff8a00');
     disc(ctx, h.x, h.y, h.r, h.state === 'tagged' ? '#9fb4c8' : '#5aa9ff', '#1b4b8a'); shade(ctx, h.x, h.y, h.r); hat(ctx, h.x, h.y - h.r * 0.2, h.r * 0.8);
     }
-    if (h.state === 'tagged') { ctx.strokeStyle = '#7bdc7b'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(h.x, h.y, h.r + 4, 0, 6.3 * clamp(1 - h.outT / CONFIG.humans.convertSec, 0, 1)); ctx.stroke(); }
+    if (h.state === 'tagged') { ctx.strokeStyle = '#7bdc7b'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(h.x, h.y, h.r + 4, 0, 6.3 * clamp(1 - h.outT / (h.turnMax || CONFIG.humans.convertSec), 0, 1)); ctx.stroke(); }
     ctx.restore(); ctx.globalAlpha = 1;
   }
 
@@ -873,7 +877,7 @@ function drawWorld(ctx, g) {
   for (const b of g.bullets) if (vis(b.x, b.y, 10)) {
     if (b.ball) disc(ctx, b.x, b.y, 3.2, b.color, '#a38900');
   }
-  dartsShape(ctx, g.bullets.filter((b) => !b.ball && vis(b.x, b.y, 10)).map((b) => ({ x: b.x, y: b.y, vx: b.vx, vy: b.vy })));
+  for (const long of [false, true]) dartsShape(ctx, g.bullets.filter((b) => !b.ball && !!b.long === long && vis(b.x, b.y, 10)).map((b) => ({ x: b.x, y: b.y, vx: b.vx, vy: b.vy })), long ? 1.9 : 1);      // V27: the MOAB shoots full-length darts
   for (const b of g.balls) if (vis(b.x, b.y, 12)) {          // spitter dodgeballs
     disc(ctx, b.x, b.y, 6.5, '#e23b3b', '#7a1010');
     ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(b.x, b.y, 4.2, b.spin, b.spin + 2.2); ctx.stroke();
@@ -1148,7 +1152,7 @@ function drawEnd(ctx, g) {
   text(ctx, 'Humans tagged as a zombie: ' + r.tally, cx, y0 + 134 * s * sc, 18 * sc, '#9be37b', 'center');
   text(ctx, 'Zombies tagged by blasters: ' + g.kills, cx, y0 + 162 * s * sc, 16 * sc, '#cfe6ff', 'center', false);
   text(ctx, 'Saved to the ' + (g.run.mode === 'hardcore' ? 'HARDCORE' : 'UPGRADES') + ' leaderboard' + (Store.hasRemote() ? ' (shared)' : ' (this device)'), cx, y0 + 192 * s * sc, 14, CONFIG.theme.gold, 'center', false);
-  if (r.dev) text(ctx, 'Dev menu was used: this run is not scored', cx, y0 + 218 * s * sc, 15 * sc, '#ff9a9a', 'center');
+  if (r.dev) text(ctx, 'DEV run: on the board with a DEV tag, no rank, no Brains', cx, y0 + 218 * s * sc, 15 * sc, '#ff9a9a', 'center');
   else if (r.brains) text(ctx, '+' + r.brains.earned + ' Brains   (total ' + r.brains.total + ')', cx, y0 + 218 * s * sc, 20 * sc, '#ff9ecb', 'center');
   if ((r.brains && r.brains.unlocked)) text(ctx, 'NEW STAGE UNLOCKED: ' + (r.brains && r.brains.unlocked), cx, y0 + 244 * s * sc, 16 * sc, '#7bf0a0', 'center');
   const by = wide ? UI.h / 2 - 66 * s : y0 + ((r.brains && r.brains.unlocked) ? 290 : 264) * s;

@@ -118,13 +118,14 @@ function chestItem(g) {
   for (const id in g.inv.p) if (g.inv.p[id] < CONFIG.vs.passives[id].max) opts.push(['p:' + id, CONFIG.vs.passives[id].name]);
   if (opts.length) {
     const [id, name] = pick(opts);
+    const lv = () => (id === 'sock' ? g.p.sockLvl : id === 'cane' ? g.p.caneLvl : id[0] === 'w' ? g.inv.w[id.slice(2)] : g.inv.p[id.slice(2)]) || 0, was = lv();
     if (id === 'sock') g.p.sockLvl++; else if (id === 'cane') g.p.caneLvl++; else vsApply(g, id);
-    return { title: name, desc: 'Level up!' };
+    return { title: name, desc: 'Lv ' + was + ' \u2192 ' + lv() };       // V27: so the next card's level is no surprise
   }
   g.coins += 25;
   return { title: CONFIG.words.coinTitle, desc: '+25 ' + CONFIG.words.coins };
 }
-function closeChest(g) { if (g.mode === 'chest' && g.chestOpen && g.chestOpen.t > 0.8) { g.chestOpen = null; g.mode = 'playing'; } }
+function closeChest(g) { if (g.mode === 'chest' && g.chestOpen && g.chestOpen.t > 0.8) { g.chestOpen = null; g.mode = 'playing'; if (g.choices && !g.spChoice) g.choices = pickChoices(g); } }      // V27: cards that were waiting still showed the old levels
 
 // ------------------------------------------------------- lamps & pickups ----
 function spawnLamp(g) {

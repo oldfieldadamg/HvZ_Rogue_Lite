@@ -605,6 +605,7 @@ function damageEnemy(g, e, dmg, byPlayer) {
   if (g.zdtm && !e.big) { zdtmZombieHit(g, e, byPlayer); return; }
   if (e.big) {
     if (e.hidden || e.air) return;
+    if (e.ward > 0) { if (byPlayer && g.t - (e.wardSay || -9) > 0.7) { e.wardSay = g.t; say(g, e.x, e.y - e.r - 8, 'BLOCKED', '#9bd1ff'); sfx(g, 'hit'); } return; }      // V27
     e.hp -= dmg; e.flash = 0.1; if (byPlayer) sfx(g, 'hit');
     if (e.boss === 'bfz') e.stag = CONFIG.bosses.bfz.staggerSec;   // staggered until 3s without a hit
     if (e.hp > 0) return;
@@ -835,7 +836,8 @@ function spawnZanta(g) {
   // start in the corner farthest from the player
   const cx = p.x < A.width / 2 ? A.width - 160 : 160, cy = p.y < A.height / 2 ? A.height - 160 : 160;
   const pos = freeSpot(g, cx, cy, 0, 120, Zc.radius);
-  g.zanta = { zanta: true, big: true, name: CONFIG.zanta.name, x: pos.x, y: pos.y, r: Zc.radius, hp: Zc.hp, maxHp: Zc.hp, speed: Zc.speed, stun: 0, flash: 0, wa: 0, wt: 1, idle: false };
+  g.zanta = { zanta: true, big: true, stunImm: 0, name: CONFIG.zanta.name, x: pos.x, y: pos.y, r: Zc.radius, hp: Zc.hp, maxHp: Zc.hp, speed: Zc.speed, stun: 0, flash: 0, wa: 0, wt: 1, idle: false };
+  if (g.story) bossTier(g.zanta, 'zanta', g.story.idx - 1);
   banner(g, CONFIG.words.zantaIn, '#ff4d4d', 4); introduce(g, 'zanta');
   return g.zanta;
 }
@@ -843,7 +845,7 @@ function updateZanta(g, dt) {
   const Zc = CONFIG.zanta;
   if (!g.zantaSpawned && !g.story && !g.zdtm && g.t >= CONFIG.run.zantaSpawnSec) spawnZanta(g);
   const z = g.zanta; if (!z) return;
-  z.flash = Math.max(0, z.flash - dt);
+  z.flash = Math.max(0, z.flash - dt); bossWard(g, z, dt);
   if (z.stun > 0) { z.stun -= dt; return; }
   if (Zc.taunt && (z.sayT = (z.sayT === undefined ? 1.2 : z.sayT) - dt) <= 0) {   // The Dean has things to say
     z.sayT = rand(Zc.sayEvery[0], Zc.sayEvery[1]);
@@ -923,7 +925,7 @@ function shoot(g, tx, ty) {
   for (let i = 0; i < shots; i++) {
     const a = base + (i - (shots - 1) / 2) * b.spread * acc + rand(-b.jitter, b.jitter) * acc;
     g.bullets.push({ x: p.x, y: p.y, vx: Math.cos(a) * b.speed, vy: Math.sin(a) * b.speed,
-      life: b.range * g.mods.range * rng / b.speed, dmg: b.damage * g.mods.dmg, pierce: b.pierce, owner: 'p', hit: [], color: b.color, ball: !!b.ball, mine: true, team: g.zdtm ? p.team : undefined });
+      life: b.range * g.mods.range * rng / b.speed, dmg: b.damage * g.mods.dmg, pierce: b.pierce, owner: 'p', hit: [], color: b.color, ball: !!b.ball, long: b.id === 'moab' || undefined, mine: true, team: g.zdtm ? p.team : undefined });
   }
   const rapid = p.eff.rapid > 0 ? CONFIG.powerups.rapid.mult : 1;
   p.fireT += b.cooldown * rapid / g.mods.fire;   // accumulates, so very fast blasters (MOAB) can fire several times per frame
@@ -1114,6 +1116,7 @@ function updateGrenades(g, dt) {
         if (!isTarget(e)) continue;
         if (Math.hypot(e.x - gr.x, e.y - gr.y) < r + e.r) {
           if (e.shield && !e.big) { e.shield = false; say(g, e.x, e.y - e.r - 8, 'SHIELD BUSTED!', '#ffd166'); }
+          if (e.ward > 0) breakWard(g, e);
           stunEnemy(e, stunSec, S.bossStunSec); damageEnemy(g, e, dmg, !gr.ally);
         }
       }
@@ -1753,7 +1756,7 @@ function pickChoices(g) {
   const add = (id, title, desc, w) => { if (!g.banished || !g.banished[id]) pool.push({ id, title: title || U[id].title, desc: desc || U[id].desc, weight: w || U[id].weight }); };
   const nb0 = CONFIG.blasters[p.blaster + 1];
   if (isNinja(g)) ninjaChoices(g, add);                // the Sock Ninja is never offered a blaster
-  else if (nb0 && !nb0.zdtm) {
+  else if (nb0 && !nb0.zdtm && !(g.story && nb0.fromStage > g.story.idx + 1)) {      // V27: Proton Pack from stage 3, MOAB from stage 4
     const nb = nb0;
     if (!nb.minLevel || g.level >= nb.minLevel) add('blaster', nb.name, nb.id === 'moab' ? 'The Mother Of All Blasters: ONE magazine of ' + nb.mag + ', ' + Math.round(1 / nb.cooldown) + ' darts a second. Then it is back to your ' + CONFIG.blasters[p.blaster].name + '. Hold FIRE' : 'Blaster upgrade: ' + nb.mag + ' rounds per magazine' + (nb.manual ? '. Hold FIRE to shoot' : ''));
   }
@@ -1772,6 +1775,7 @@ function pickChoices(g) {
     for (let i = pool.length - 1; i >= 0; i--) if (full && ((pool[i].id === 'sock' && !p.sockLvl) || (pool[i].id === 'cane' && !p.caneLvl))) pool.splice(i, 1);
   }
   const out = [];
+  if (g.story && g.story.idx >= 2 && nb0 && !nb0.oneMag) { const i = pool.findIndex((c) => c.id === 'blaster'); if (i >= 0) out.push(pool.splice(i, 1)[0]); }      // V27: from stage 3 on there is always a blaster card until you hold a Proton Pack
   while (out.length < 3 && pool.length) {
     let total = 0; for (const c of pool) total += c.weight;
     let r = Math.random() * total, idx = 0;

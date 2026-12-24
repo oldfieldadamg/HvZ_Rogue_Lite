@@ -256,8 +256,8 @@ function spawnStageBoss(g) {
   }
   g.stageBossId = id; g.stageBossOn = true;
   if (id === 'zanta') spawnZanta(g);
-  else if (id === 'oz') spawnOZ(g, { stageBoss: true });
-  else spawnBoss(g, id, { stageBoss: true });
+  else if (id === 'oz') spawnOZ(g, { stageBoss: true, tier: g.story.idx - 1 });
+  else spawnBoss(g, id, { stageBoss: true, tier: g.story.idx - 1 });
   if (typeof Music !== 'undefined' && Music.setBoss) g.bossMusic = true;
 }
 function stageBossDead(g) {
@@ -290,6 +290,7 @@ function startSweep(g, sup) {
   const p = g.p, SS = CONFIG.story.superSweep;
   g.bullets.length = 0; p.tapQ = null; p.fireT = 0;   // no stray darts flying as the sweep starts
   g.sweep = { t: sup ? SS.sec : CONFIG.story.sweepSec, got: 0, max: sup ? SS.sec : CONFIG.story.sweepSec, super: !!sup };
+  g.gems.length = 0;                                 // V27: a sweep is for darts only, no XP
   g.bullets = []; g.blasts = []; g.beams = []; p.stunT = 0; p.carrying = null; p.needBase = false; p.invuln = 0; g.cut = null;   // nobody has a blaster out, nobody is stunned
   for (const h of g.humans) { h.stunT = 0; h.possessed = null; if (h.state === 'tagged') h.state = 'active'; }
   g.p.martyrT = 0;

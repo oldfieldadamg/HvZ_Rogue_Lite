@@ -10,11 +10,12 @@ A Christmas-themed survivors rogue-lite (Vampire Survivors style) based on Human
 
 ## Versions
 
-Current version: **V26**. In the game, returning players get a **WHAT'S NEW** popup the first time they open a new
-version; the **V26 - WHAT'S NEW** button (top right of the title screen) shows it again, with every older version below.
+Current version: **V27**. In the game, returning players get a **WHAT'S NEW** popup the first time they open a new
+version; the **V27 - WHAT'S NEW** button (top right of the title screen) shows it again, with every older version below.
 
 | Version | Date | Highlights | Details |
 |---|---|---|---|
+| **V27** | 2026-12-23 | Boss versions per stage with shields, Proton Pack from stage 3 and MOAB from stage 4, no XP in dart sweeps, a squad that keeps up, turning behind cover in ZTDM, DEV tag on the board | [V27](#v27-bosses-that-fight-back) |
 | **V26** | 2026-12-23 | 3-minute ZTDM with players who use cover and push, touch stick with room for full speed, easier stage 2, match win credit, Antidote always sold after ZTDM | [V26](#v26-faster-ztdm-fairer-start) |
 | **V25** | 2026-12-23 | Controller support, bug fixes from a full code review, screens that fit small phones, cleaner big fights, faster 3D | [V25](#v25-clean-up) |
 | **V24** | 2026-12-22 | A 4-digit PIN per name protects online progress (needs the new Firebase rules) | [V24](#v24-a-pin-for-your-name) |
@@ -236,6 +237,19 @@ Push to GitHub, then Settings -> Pages -> "Deploy from a branch" -> `main` / roo
 - **Run stats**: every finished run sends anonymous numbers (no name) to the database's `runs` list:
   stage, mode, character, survival time, what turned you, level-up picks, special, phone or not, FPS.
   Open **`stats.html`** to see what is killing people and which picks work. Needs the `runs` rule (EVENT.md).
+
+## V27: bosses that fight back
+
+Design: [docs/superpowers/specs/2026-12-23-v27-design.md](docs/superpowers/specs/2026-12-23-v27-design.md). Numbers in `config.js`.
+
+- **Bosses:** `bossTiers` holds the health per boss for stages 2, 3 and 4, the shield (`ward`), speed and attack rate. Zanta only in stage 4.
+- **Blasters:** `fromStage` on the Proton Pack (3) and the MOAB (4); from stage 3 a blaster card is always offered until you hold a Proton Pack. Classic has no lock.
+- **Sweeps:** XP gems are removed when a dart sweep starts.
+- **Stage 2:** `calm` = no weather; normal XP per level.
+- **Squad:** `humans.keepUp`: too far away, they run at your speed until they are back.
+- **ZTDM:** `turnSec`, `turnMaxSec`: tagged humans hide first, then turn. `npcOnPlayer` 3. Two tanks at most.
+- **Leaderboard:** dev runs carry `dev: true`: orange DEV tag, no rank, no Brains, left out of `stats.html`.
+- **Tests:** `node tests/v27.js`. Dev menu, NEW tab: John Zena in each version, MOAB in hand.
 
 ## V26: faster ZTDM, fairer start
 

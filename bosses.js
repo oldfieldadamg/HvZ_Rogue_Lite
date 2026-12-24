@@ -13,6 +13,21 @@ function bossesInit(g) {
   g.bossPlan = (g.story || g.zdtm ? [] : (CONFIG.bosses && CONFIG.bosses.schedule) || []).map((s) => ({ at: s.at, id: pick(s.pool), done: false }));
 }
 
+// V27: the version of a boss for stage 2, 3 or 4 (tier 0, 1, 2)
+function bossTier(b, id, tier) {
+  const T = CONFIG.bossTiers, base = b.maxHp; if (!T.hp[id]) return;
+  b.tier = clamp(tier, 0, 2); b.hp = b.maxHp = T.hp[id][b.tier]; b.hpK = b.hp / base; b.speed *= T.speed[b.tier]; b.quick = T.quick[b.tier]; b.name += T.mark[b.tier];
+  const W = T.ward[b.tier]; if (W) { b.ward = 0; b.wardT = W.every[0] * 0.6; }
+}
+function bossWard(g, b, dt) {
+  const W = b.tier && CONFIG.bossTiers.ward[b.tier]; if (!W || b.gen) return;
+  if (b.ward > 0) { b.ward -= dt; return; }
+  if ((b.wardT -= dt) > 0 || b.hidden || b.stun > 0) return;
+  b.ward = W.sec; b.wardT = rand(W.every[0], W.every[1]); sfx(g, 'announce');
+  say(g, b.x, b.y - b.r - 22, 'SHIELD UP!', '#9bd1ff'); if (!g.wardTold && g.phase === 1) { g.wardTold = true; banner(g, 'His shield blocks everything. A sock breaks it!', '#9bd1ff', 3); }
+}
+function breakWard(g, b) { if (!(b.ward > 0)) return; b.ward = 0; say(g, b.x, b.y - b.r - 22, 'SHIELD BROKEN!', '#ffd166'); sfx(g, 'crash'); puff(g, b.x, b.y, '#9bd1ff', 16, 200, 0.5); }
+
 function spawnBoss(g, id, opts) {
   const B = CONFIG.bosses[id], p = g.p; opts = opts || {};
   const pos = opts.at || freeSpot(g, p.x, p.y, 650, 1100, B.radius);        // arrives from out of sight
@@ -21,6 +36,7 @@ function spawnBoss(g, id, opts) {
   if (id === 'mallsanta') { b.shield = true; b.shieldArc = B.arc; b.cd2 = rand(B.bellEvery[0], B.bellEvery[1]); }
   if (id === 'mod') { b.cd = rand(B.checkEvery[0], B.checkEvery[1]); b.cd2 = rand(B.callEvery[0], B.callEvery[1]); }
   if (id === 'gingerbread') b.gen = 0;
+  if (opts.tier !== undefined) bossTier(b, id, opts.tier);
   g.bosses.push(b);
   if (g.phase === 1 && !opts.quiet) { banner(g, B.announce, '#ff4d4d', 4); introduce(g, id); }
   if (!opts.quiet) sfx(g, 'zanta');
@@ -44,7 +60,7 @@ function bossDown(g, b, byPlayer) {
     for (let i = 0; i < B.split; i++) {
       const a = i / B.split * 6.283 + rand(-0.3, 0.3), pos = freeSpot(g, b.x + Math.cos(a) * 30, b.y + Math.sin(a) * 30, 0, 50, B.kidR[k]);
       const c = spawnBoss(g, 'gingerbread', { at: pos, quiet: true, stageBoss: b.stageBoss });
-      c.gen = k + 1; c.hp = c.maxHp = B.kidHp[k]; c.r = B.kidR[k]; c.speed = B.kidSpeed[k]; c.name = k === 0 ? 'Gingerbread Kid' : 'Crumb';
+      c.gen = k + 1; c.tier = b.tier; c.hpK = b.hpK; c.hp = c.maxHp = Math.round(B.kidHp[k] * (b.hpK || 1)); c.r = B.kidR[k]; c.speed = B.kidSpeed[k]; c.name = k === 0 ? 'Gingerbread Kid' : 'Crumb';
     }
     confetti(g, b.x, b.y, 30, 240, 0.7, undefined, 0, ['#b8742a', '#ffffff', '#ff3b3b']); sfx(g, 'out');
     say(g, b.x, b.y - b.r - 20, k === 0 ? "You can't catch ALL of me!" : 'Crumbs!', '#ffd9a0');
@@ -70,11 +86,12 @@ function updateBosses(g, dt) {
     if (b.dead) continue;
     const B = CONFIG.bosses[b.boss];
     b.flash = Math.max(0, b.flash - dt); b.stunImm = Math.max(0, b.stunImm - dt);
+    bossWard(g, b, dt);
     if (b.stun > 0) { b.stun -= dt; b.act = null; b.hidden = false; b.air = false; b.lift = 0; continue; }
     const prey = nearestPrey(g, b.x, b.y, 1e5);
     let vx = 0, vy = 0, d = 1e9;
     if (prey) d = Math.hypot(prey.x - b.x, prey.y - b.y);
-    b.cd -= dt;
+    b.cd -= dt * (b.quick || 1); if (b.quick) b.cd2 -= dt * (b.quick - 1);      // cd2 also counts down below
     const chase = (mult) => { if (!prey) return; const sd = steerDir(g, b, prey); vx = sd.x * b.speed * mult; vy = sd.y * b.speed * mult; b.face = Math.atan2(sd.y, sd.x); };
 
     if (b.boss === 'zena') {

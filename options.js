@@ -86,13 +86,13 @@ const Bug = {
   },
   status() {
     if (this.state === 'local') return 'This is a test copy on a computer: nothing was sent.';
-    return Store.bugState === 'sent' ? 'Sent. Thank you!' : 'Saved. It goes out as soon as there is a connection.';
+    return Store.bugState === 'sent' ? 'Sent. Thank you!' : Store.bugState === 'held' ? 'NOT sent: the server refused it. Kept on this phone, next try when you reopen the game.' : 'Sending... (no connection? It goes out later by itself.)';
   },
   draw(ctx, el) {
     backdrop(ctx);
     const s = UI.s, cx = UI.w / 2, w = Math.min(520 * s, UI.w - 24), short = UI.h < 480;
     text(ctx, 'REPORT A BUG', cx, 28 * s, 28, CONFIG.theme.gold, 'center');
-    if (this.state) { el.style.display = 'none'; text(ctx, this.status(), cx, UI.h * 0.4, 18, '#fff', 'center'); button(ctx, 'bugback', 'BACK', cx, UI.h * 0.4 + 70 * s, 200, 46, CONFIG.theme.green); return; }
+    if (this.state) { el.style.display = 'none'; fit(ctx, this.status(), cx, UI.h * 0.4, 18, '#fff', 'center', true, UI.w - 24 * s); button(ctx, 'bugback', 'BACK', cx, UI.h * 0.4 + 70 * s, 200, 46, CONFIG.theme.green); return; }
     const ask = 'What went wrong? This sends your comment, the picture and technical details - not your name.';
     if (UI.w < 560) wrapText(ctx, ask, cx, 50 * s, UI.w - 24, 11, '#cfe6ff'); else text(ctx, ask, cx, 54 * s, 12, '#cfe6ff', 'center', false);
     const side = short && UI.w > UI.h, ih = side ? UI.h - 150 * s : Math.min(UI.h * 0.32, 230 * s), top = (UI.w < 560 ? 84 : 72) * s; let ty = top;

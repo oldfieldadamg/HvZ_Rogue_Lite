@@ -3,6 +3,18 @@
 // returning players see a "WHAT'S NEW" popup once per new version (title screen), and can reopen it any time.
 
 const CHANGELOG = [
+  { v: 'V27', date: '2026-12-23', title: 'Bosses that fight back', items: [
+    'BOSSES come in three versions: any mini boss can show up in stages 2, 3 and 4, and every stage makes them tougher. From stage 3 they glow, in stage 4 they have an aura.',
+    'BOSS SHIELDS: from stage 3 a blue shield blocks everything for a moment. A sock breaks it.',
+    'BIG BLASTERS: the Proton Pack starts in stage 3 and the MOAB in stage 4. From stage 3 you are always offered the next blaster until you have a Proton Pack.',
+    'DART SWEEPS are for darts only: no more XP lying around.',
+    'STAGE 2: normal XP again, and no weather, only day or night.',
+    'YOUR SQUAD keeps up with you now and wanders off less.',
+    'ZTDM: tagged players run out of sight before they turn, up to three enemies come for you, and never more than two tanks.',
+    'CHESTS show which level you get, and waiting cards always show the right one.',
+    'DEV RUNS are on the board with an orange DEV tag and take no place from anybody.',
+    'SMALLER THINGS: less blaster recoil, full-length MOAB darts, a clearer ammo label, an honest message if a bug report is refused, and a new line for the Spitter.',
+  ] },
   { v: 'V26', date: '2026-12-23', title: 'Faster ZTDM, fairer start', items: [
     'ZTDM: 3-minute rounds. Two tanks and a boomer show up at 2:00. Two wins in a row still take the match.',
     'ZTDM PLAYERS mean it now: they sprint to cover at GO, lean out to shoot, flank, and push when they have the numbers.',
