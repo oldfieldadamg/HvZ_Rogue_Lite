@@ -1081,12 +1081,12 @@ function drawHUD(ctx, g, showDebug) {
       text(ctx, 'SPECIAL', sx2, sy2, 12, '#fff', 'center');
     } else Input.specialBtn.r = 0;
     if (Input.joy) {
-      const j = Input.joy, dx = j.x - j.ox, dy = j.y - j.oy, l = Math.hypot(dx, dy) || 1, m = Math.min(l, Input.JOY_R);
-      const spr = l > Input.JOY_R * 1.15, mm = Math.min(l, Input.JOY_R * 1.3);
-      ctx.beginPath(); ctx.arc(j.ox, j.oy, Input.JOY_R, 0, 6.3); ctx.strokeStyle = 'rgba(255,255,255,0.6)'; ctx.lineWidth = 3; ctx.stroke();
-      ctx.beginPath(); ctx.arc(j.ox, j.oy, Input.JOY_R * 1.15, 0, 6.3); ctx.strokeStyle = spr ? 'rgba(123,240,160,0.9)' : 'rgba(123,240,160,0.3)'; ctx.lineWidth = 2; ctx.setLineDash([6, 6]); ctx.stroke(); ctx.setLineDash([]);
+      const j = Input.joy, dx = j.x - j.ox, dy = j.y - j.oy, l = Math.hypot(dx, dy) || 1, R = Input.joyRange();
+      const spr = !!Input.joySprint, mm = Math.min(l, R.on * 1.08);
+      ctx.beginPath(); ctx.arc(j.ox, j.oy, R.full, 0, 6.3); ctx.strokeStyle = 'rgba(255,255,255,0.6)'; ctx.lineWidth = 3; ctx.stroke();
+      ctx.beginPath(); ctx.arc(j.ox, j.oy, R.on, 0, 6.3); ctx.strokeStyle = spr ? 'rgba(123,240,160,0.9)' : 'rgba(123,240,160,0.45)'; ctx.lineWidth = 2; ctx.setLineDash([6, 6]); ctx.stroke(); ctx.setLineDash([]);
       ctx.beginPath(); ctx.arc(j.ox + dx / l * mm, j.oy + dy / l * mm, 24, 0, 6.3); ctx.fillStyle = spr ? 'rgba(123,240,160,0.8)' : 'rgba(255,255,255,0.6)'; ctx.fill();
-      if (spr) text(ctx, 'SPRINT', j.ox, j.oy - Input.JOY_R * 1.15 - 12, 11, '#7bf0a0', 'center', false);
+      if (spr) text(ctx, 'SPRINT', j.ox, Math.max(14, j.oy - R.on - 12), 11, '#7bf0a0', 'center', false);
     }
   } else { Input.fireBtn.r = 0; Input.sockBtn.r = 0; Input.specialBtn.r = 0; Input.baseBtn.r = 0; }
   if (DEBUG.stats) {

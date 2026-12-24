@@ -59,7 +59,7 @@ python -m http.server 8000     # then open http://localhost:8000
 
 **Controls**
 - Computer: WASD / arrows to move, **Shift to sprint**. Blasters fire automatically. Space or mouse click = manual shot (click aims at the cursor). E = character special.
-- Phone: drag anywhere to move (virtual joystick); **push the stick past its ring to sprint**. Blasters fire automatically. FIRE button = manual shot, SPECIAL button = character special. Portrait and landscape both work; on iPhone, Share -> Add to Home Screen gives a full-screen app.
+- Phone: drag anywhere to move (virtual joystick); **push the stick out to the dashed circle to sprint**. Blasters fire automatically. FIRE button = manual shot, SPECIAL button = character special. Portrait and landscape both work; on iPhone, Share -> Add to Home Screen gives a full-screen app.
 - **Stamina** (green bar under XP): sprinting drains it, it refills after a short rest. Run it empty and you are WINDED (slower until it recovers to 35%).
 - **Esc / P** or the pause button: pause menu (Resume, Settings/Debug, Restart, Quit). The game also auto-pauses when the tab is hidden.
 - **M** or the speaker button: music on/off (music and sound-effects volumes in Settings). Twelve public-domain carols are arranged live in the browser (melody + automatic bass/chords + drums and 16-bit arpeggios that kick in as the fight heats up); each stage has its own playlist and Zanta gets a Carol of the Bells boss theme. Every action has a synthesized sound effect. Audio starts after your first tap or key press.

@@ -277,6 +277,7 @@
         // If the game logic itself is what's slow, don't pile more on.
         const steps = rawDt > 0.05 && (UI.updMs || 0) < 9 ? Math.min(3, Math.ceil(rawDt / 0.05)) : 1, sdt = steps > 1 ? Math.min(rawDt, 0.15) / steps : dt;
         const inp = { mx: mv.x, my: mv.y, firing: Input.firing(), aim, aimDown: Input.mouse.down || (Pad.active && Pad.aiming), special: Input.pressed.includes('e'), reload: Input.pressed.includes('r'), sock: Input.pressed.includes('q'), sprint: Input.sprinting() };
+        if (Input.sprintHit) { Input.sprintHit = false; buzz(game, 15); }      // V26: feel where sprint starts
         for (let i = 0; i < steps && game.mode === 'playing' || !i; i++) {
           const u0 = performance.now(); updateGame(game, sdt * (typeof Dev !== 'undefined' ? Dev.speed : 1), inp);
           UI.updMs = (UI.updMs || 0) * 0.9 + (performance.now() - u0) * 0.1; inp.special = inp.reload = inp.sock = false;   // one press, one action

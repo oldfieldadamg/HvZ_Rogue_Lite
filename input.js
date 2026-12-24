@@ -18,7 +18,19 @@ const Input = {
   scrollMode: false,    // set by main on scrolling screens (settings)
   scrollDy: 0,
   isTouch: typeof matchMedia === 'function' && !!matchMedia('(pointer: coarse)').matches,      // V25: a phone sees the touch help from the start
-  JOY_R: 60,
+  // V26: thumb distances from the centre (px): full speed, sprint starts, sprint stops. A wide band in between = run without sprinting.
+  JOY_R: 50, SPRINT_ON: 100, SPRINT_OFF: 85, sprintHit: false,
+  // Started close to a screen edge? Then reaching the edge counts as sprint. Returns { full, on, off } for where the thumb is heading.
+  joyRange() {
+    const j = this.joy, dx = j.x - j.ox, dy = j.y - j.oy, l = Math.hypot(dx, dy);
+    let on = this.SPRINT_ON;
+    if (l > 6) {
+      const ux = dx / l, uy = dy / l, L = -UI.ox, T = -UI.oy;
+      const ex = ux > 0.01 ? (UI.w - j.ox) / ux : ux < -0.01 ? (L - j.ox) / ux : Infinity, ey = uy > 0.01 ? (UI.h - j.oy) / uy : uy < -0.01 ? (T - j.oy) / uy : Infinity;
+      on = clamp(Math.min(ex, ey) - 6, 24, this.SPRINT_ON);
+    }
+    return { full: Math.min(this.JOY_R, on * 0.75), on, off: on * this.SPRINT_OFF / this.SPRINT_ON };
+  },
 
   init(canvas) {
     window.addEventListener('keydown', (e) => {
@@ -92,7 +104,7 @@ const Input = {
     if (this.joy) {
       const dx = this.joy.x - this.joy.ox, dy = this.joy.y - this.joy.oy;
       const l = Math.hypot(dx, dy);
-      if (l > 6) { const m = Math.min(1, l / this.JOY_R); x += dx / l * m; y += dy / l * m; }
+      if (l > 6) { const m = Math.min(1, l / this.joyRange().full); x += dx / l * m; y += dy / l * m; }
     }
     x += Pad.x; y += Pad.y;
     const l = Math.hypot(x, y);
@@ -103,13 +115,14 @@ const Input = {
   // Manual fire requested? (Space, mouse button, or on-screen FIRE button.)
   firing() { return !!(this.keys[' '] || this.mouse.down || this.fireId !== null || Pad.fire); },
 
-  // Sprint: hold Shift, or push the touch stick past its ring.
+  // Sprint: hold Shift, or push the touch stick out to the dashed circle.
   sprinting() {
     if (this.keys['shift'] || Pad.sprint) return true;
     if (!this.joy) { this.joySprint = false; return false; }
     // with a gap between "start" and "stop" so a thumb resting near the ring doesn't flicker sprint on/off every frame
     const l = Math.hypot(this.joy.x - this.joy.ox, this.joy.y - this.joy.oy);
-    if (l > this.JOY_R * 1.2) this.joySprint = true; else if (l < this.JOY_R * 0.95) this.joySprint = false;
+    const R = this.joyRange();
+    if (l >= R.on) { if (!this.joySprint) this.sprintHit = true; this.joySprint = true; } else if (l < R.off) this.joySprint = false;
     return !!this.joySprint;
   },
 
