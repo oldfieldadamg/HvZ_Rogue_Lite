@@ -1,5 +1,5 @@
 'use strict';
-// Music and sound effects, synthesized live with WebAudio (no audio files).
+// Music and sound effects, synthesized live with WebAudio. V28: plus a few recorded tracks (TRACKS), all CC0 / public domain.
 // All tunes are traditional public-domain carols. Each stage has its own playlist; the music is
 // auto-arranged: the melody is harmonized bar by bar (I / IV / V / vi ...), with a bass line,
 // chords, a 16-bit arpeggio and drums that come in as the action heats up. Zanta gets a boss
@@ -139,9 +139,11 @@ const Music = {
 
   init() {
     for (const id in this.SONGS) { const s = this.SONGS[id]; s.id = id; s.seq = this.parse(s.notes); s.chords = s.prog ? this.progression(s) : this.harmonize(s); this.songs[id] = s; }
+    for (const id in this.TRACKS) this.songs[id] = Object.assign({ id, bpm: 120, seq: [], chords: [] }, this.TRACKS[id]);
     // V13: the music is its own radio, decoupled from the game: every song in a shuffled loop, no stage
     // playlists, boss switches or tempo changes (those caused the glitches)
     this.playlist = this.themed();
+    while (this.songs[this.playlist[0]].file) this.playlist.push(this.playlist.shift());   // start with one that needs no download
     this.song = this.songs[this.playlist[0]];
     this.off = !!Store.load().musicOff;
     const unlock = () => { this.start(); this.iosUnlock(); };
@@ -150,12 +152,48 @@ const Music = {
     window.addEventListener('keydown', unlock);
     document.addEventListener('visibilitychange', () => {
       if (!this.ctx) return;
-      if (document.hidden) this.ctx.suspend(); else if (this.ctx.state !== 'running') this.ctx.resume();
+      if (document.hidden) { this.ctx.suspend(); if (this.el) this.el.pause(); } else if (this.ctx.state !== 'running') this.ctx.resume();
     });
   },
   // carols at Christmas, EDM otherwise (the ZTDM metal track plays in both)
-  themed() { const x = typeof Theme === 'undefined' || Theme.xmas; return Object.keys(this.songs).filter((id) => id === 'doom' || !this.songs[id].edm === x).sort(() => Math.random() - 0.5); },
-  retheme() { if (!Object.keys(this.songs).length) return; this.playlist = this.themed(); this.plIdx = 0; this.pass = 0; this.switchTo(this.playlist[0]); },
+  // V28: recorded tracks (OpenGameArt, licence CC0). They come over the network one at a time while another song plays, and stay
+  // on the phone after that; without signal the radio simply skips them. gain evens out how loud they are.
+  TRACKS: {
+    heavybattle: { name: 'Heavy Battle', by: 'MintoDog', file: 'heavy-battle', gain: 0.86 }, angryduck: { name: 'Ente Evil', by: 'TinyWorlds', file: 'angry-duck', gain: 0.8 },
+    chase: { name: 'Chase', by: 'Wolfgang_', file: 'chase', gain: 1 }, awake: { name: 'Awake!', by: 'cynicmusic', file: 'awake', gain: 1 },
+    blackdiamond: { name: 'Black Diamond', by: 'Joth', file: 'black-diamond', gain: 1.15, winter: true }, became: { name: 'I Became a Zombie', by: 'megupets', file: 'became-a-zombie', gain: 1 },
+    ghostland: { name: 'Ghost Land', by: 'HydroGene', file: 'ghost-land', gain: 1.2, winter: true }, drive: { name: 'Drive', by: 'Zane Little Music', file: 'drive', gain: 1 },
+  },
+  MUSIC_CACHE: 'hvz-z13-music', el: null, elGain: null, elSong: null, blobs: {}, loading: null,
+  fetchTrack(id) {                                    // -> blobs[id]; one at a time, at most two kept in memory
+    const s = this.songs[id]; if (!s || !s.file || this.blobs[id] || this.loading || typeof fetch === 'undefined') return;
+    const cn = typeof navigator !== 'undefined' && navigator.connection; if (cn && cn.saveData) return;
+    this.loading = id; const url = 'assets/music/' + s.file + '.mp3';
+    (async () => {
+      let c = null, r = null; try { c = await caches.open(this.MUSIC_CACHE); r = await c.match(url); } catch (e) { /* no storage: just play it */ }
+      if (!r) { r = await fetch(url); if (!r.ok) throw new Error(url); if (c) await c.put(url, r.clone()).catch(() => {}); }
+      const u = URL.createObjectURL(await r.blob()); this.blobs[id] = u;
+      for (const k of Object.keys(this.blobs)) if (Object.keys(this.blobs).length > 2 && k !== id && k !== this.elSong) { URL.revokeObjectURL(this.blobs[k]); delete this.blobs[k]; }
+    })().catch(() => { s.missing = true; }).then(() => { this.loading = null; });
+  },
+  // the next song that can start right now; the first recorded one after it is fetched meanwhile
+  advance(skip) {
+    const L = this.playlist, n = L.length; let k = 1; while (k < n) { const s = this.songs[L[(this.plIdx + k) % n]]; if (!s.file || this.blobs[s.id]) break; k++; }
+    const was = !!this.song.file; this.stopTrack(); this.plIdx = (this.plIdx + k) % n; this.song = this.songs[L[this.plIdx]]; this.noteIdx = 0; this.pass = 0; this.ahead();
+    if (this.ctx) { this.nextT = was ? this.ctx.currentTime + 0.3 : skip ? Math.max(this.nextT, this.ctx.currentTime + 0.3) : this.nextT; this.fileAt = this.nextT; }   // notes already queued ring out first
+  },
+  ahead() { const L = this.playlist; for (let k = 1; k < L.length; k++) { const s = this.songs[L[(this.plIdx + k) % L.length]]; if (s.file && !s.missing) { this.fetchTrack(s.id); return; } } },
+  stopTrack() { if (this.el) this.el.pause(); this.elSong = null; },
+  playTrack(song) {                                   // called again and again while it plays: keeps it in step with pause and mute
+    const c = this.ctx;
+    if (!this.el) { this.el = new Audio(); this.elGain = c.createGain(); c.createMediaElementSource(this.el).connect(this.elGain); this.elGain.connect(this.master); this.el.onended = () => { if (this.elSong) this.advance(true); }; this.el.onerror = () => { if (this.elSong) { this.songs[this.elSong].missing = true; this.advance(true); } }; }
+    if (this.elSong !== song.id) { this.elSong = song.id; this.elGain.gain.value = song.gain * 0.6; this.el.src = this.blobs[song.id]; this.elTries = 0; }
+    if (this.el.paused && !this.el.ended && this.isOn()) { const p = this.el.play(); if (p && p.catch) p.catch(() => { if (++this.elTries > 6 && this.elSong === song.id) this.advance(true); }); }
+    else if (!this.el.paused && !this.isOn()) this.el.pause();
+  },
+  nowPlaying() { const s = this.song; return s ? s.name + (s.by ? ' - ' + s.by : '') : ''; },
+  themed() { const x = typeof Theme === 'undefined' || Theme.xmas; return Object.keys(this.songs).filter((id) => id === 'doom' || (this.songs[id].file ? !x || this.songs[id].winter : false) || (!this.songs[id].file && !this.songs[id].edm === x)).sort(() => Math.random() - 0.5); },
+  retheme() { if (!Object.keys(this.songs).length) return; this.playlist = this.themed(); while (this.songs[this.playlist[0]].file) this.playlist.push(this.playlist.shift()); this.stopTrack(); this.plIdx = 0; this.pass = 0; this.switchTo(this.playlist[0]); if (this.started) this.ahead(); },
   // 'Am F C G' -> one chord per bar, for as long as the tune is
   progression(s) {
     const N = { C: 0, D: 2, Eb: 3, E: 4, F: 5, G: 7, Ab: 8, A: 9, Bb: 10, B: 11 }, bars = Math.ceil(s.seq.reduce((a, n) => a + n.beats, 0) / s.bar), out = [];
@@ -220,7 +258,7 @@ const Music = {
     this.noise = buf;
     this.applyVolume();
     this.nextT = c.currentTime + 0.3;
-    this.timer = setInterval(() => this.tick(), 100);
+    this.timer = setInterval(() => this.tick(), 100); if (this.isOn()) this.ahead();
   },
 
   // V19: called by the timer AND by every drawn frame. Phones hold timers back while a heavy page (3D) keeps drawing,
@@ -269,10 +307,11 @@ const Music = {
 
   step() {
     const song = this.song, spb = 60 / this.tempo();
+    if (song.file) { if (!this.blobs[song.id]) { this.advance(); return; } if (this.ctx.currentTime >= (this.fileAt || 0) - 0.1) this.playTrack(song); this.nextT = this.ctx.currentTime + 2.05; return; }
     if (song.edm && this.noteIdx >= song.seq.length && (this.pass = (this.pass || 0) + 1) < 4) this.noteIdx = 0;   // the next section of the same track
     else if (this.noteIdx >= song.seq.length) this.pass = 0;
     if (this.noteIdx >= song.seq.length) {            // song over: short pause, next carol in the playlist
-      if (!this.boss) { this.plIdx = (this.plIdx + 1) % this.playlist.length; this.song = this.songs[this.playlist[this.plIdx]]; }
+      if (!this.boss) this.advance();
       this.noteIdx = 0; this.nextT += spb * 2; return;
     }
     if (this.noteIdx === 0) this.songBeat = -(song.pickup || 0);

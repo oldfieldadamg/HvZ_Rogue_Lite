@@ -14,6 +14,7 @@ const Options = {
       ['wx', 'Weather', Weather.on ? 'ON' : 'OFF', Weather.on, 'Campaign stages 2 to 4: rain, wind, heat, fog, tornadoes, lightning.'],
       ['tod', 'Time of day', Weather.tod ? 'ON' : 'OFF', Weather.tod, 'Some maps by daylight. Off: always night.'],
       ['music', 'Music', Music.isOn() ? 'ON' : 'OFF', Music.isOn(), ''],
+      ['song', 'Next song', 'NEXT', Music.isOn(), Music.isOn() ? 'Now playing: ' + Music.nowPlaying() : ''],
       ['sfx', 'Sound effects', CONFIG.audio.sfx > 0 ? 'ON' : 'OFF', CONFIG.audio.sfx > 0, ''],
       ['vib', 'Vibration', CONFIG.haptics.on ? 'ON' : 'OFF', !!CONFIG.haptics.on, 'Android phones only.'],
       ['low', 'Low effects', CONFIG.visual.low ? 'ON' : 'OFF', !!CONFIG.visual.low, 'For slower phones.'],
@@ -27,6 +28,7 @@ const Options = {
     else if (id === 'wx') { Weather.on = !Weather.on; this.save('wx', Weather.on ? 1 : 0); }
     else if (id === 'tod') { Weather.tod = !Weather.tod; this.save('tod', Weather.tod ? 1 : 0); }
     else if (id === 'music') { if (!(CONFIG.audio.volume > 0)) { this.setting('audio.volume', 35); Music.off = true; } Music.toggle(); }
+    else if (id === 'song') { if (Music.started) Music.advance(true); }
     else if (id === 'sfx') { this.setting('audio.sfx', CONFIG.audio.sfx > 0 ? 0 : 55); Music.applyVolume(); }
     else if (id === 'vib') this.setting('haptics.on', CONFIG.haptics.on ? 0 : 1);
     else if (id === 'low') this.setting('visual.low', CONFIG.visual.low ? 0 : 1);

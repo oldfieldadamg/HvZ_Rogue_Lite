@@ -3,8 +3,8 @@
 // outside the map. Everything is instanced: one mesh per basic shape. Only what the camera can see is sent to the
 // graphics chip (cull), so a big map costs no more than a small one.
 function World3DEnv(T, H) {
-  const { col, hash, paint, at, merge, lam, seeThrough, scene, radial } = H, A = CONFIG.arena;
-  const GEO = shapes(), MAT = { body: seeThrough(lam({ vertexColors: true })), plain: seeThrough(lam({})), lit: new T.MeshBasicMaterial({}) };
+  const { col, hash, paint, at, merge, lam, seeThrough, scene, MOOD } = H, A = CONFIG.arena;
+  const GEO = shapes(), MAT = { body: seeThrough(lam({ vertexColors: true })), plain: seeThrough(lam({})), tree: seeThrough(lam({ vertexColors: true }), { sway: 0.055, sway0: 0.7 }), grass: MOOD.patch(lam({ vertexColors: true, }), { sway: 0.34 }), lit: new T.MeshBasicMaterial({}) };
   // light and mood. hemi/moon: strength; warm = indoor colours; sky = fog and background; edge: what is around the map
   const THEME = {
     yard: { sky: '#0a1430', edge: 'yard' }, lake: { sky: '#0a1734', edge: 'lake' }, shop: { sky: '#1a0d06', edge: 'walls', wall: '#8a3b2c', trim: '#e8d8b8', warm: 1 },
@@ -22,7 +22,7 @@ function World3DEnv(T, H) {
     for (let i = 0; i < 8; i++) cane.push(cyl(0.3, 0.3, 0.36, 0, 0.18 + i * 0.36, 0, i % 2 ? '#ffffff' : '#d01733', 9));
     for (let i = 0; i < 8; i++) cane.push(paint(at(new T.TorusGeometry(0.62, 0.3, 7, 2, Math.PI / 8).rotateZ(i * Math.PI / 8), -0.62, 2.88, 0), i % 2 ? '#d01733' : '#ffffff'));
     cane.push(cyl(0.3, 0.3, 0.3, -1.24, 2.74, 0, '#d01733', 9), ball(0.42, 0, 0.05, 0, '#f4f8ff', 8));
-    const roof = new T.CylinderGeometry(0.577, 0.577, 1, 3).rotateX(Math.PI / 2).rotateY(Math.PI / 2); roof.computeBoundingBox(); { const b = roof.boundingBox; roof.translate(0, -b.min.y, 0).scale(1 / (b.max.x - b.min.x), 1 / (b.max.y - b.min.y), 1 / (b.max.z - b.min.z)); }
+    const roof = new T.CylinderGeometry(0.577, 0.577, 1, 3).rotateX(-Math.PI / 2).rotateY(Math.PI / 2); roof.computeBoundingBox(); { const b = roof.boundingBox; roof.translate(0, -b.min.y, 0).scale(1 / (b.max.x - b.min.x), 1 / (b.max.y - b.min.y), 1 / (b.max.z - b.min.z)); }
     const rs = new T.Shape(); [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.34], [0.4, 0.5], [-0.4, 0.5], [-0.5, 0.34]].forEach(([x, y], i) => (i ? rs.lineTo(x, y) : rs.moveTo(x, y))); rs.closePath();
     const blob = (r, x, y, z, c) => paint(at(new T.IcosahedronGeometry(r, 1), x, y, z), c), limb = (h, r, x, y, z, rx, rz, c) => paint(at(at(new T.CylinderGeometry(r * 0.45, r, h, 5), 0, h / 2, 0).rotateX(rx).rotateZ(rz), x, y, z), c);
     return {
@@ -37,6 +37,9 @@ function World3DEnv(T, H) {
       snowman: merge([ball(1, 0, 0.8, 0, '#f6faff'), ball(0.74, 0, 2.05, 0, '#f6faff'), ball(0.54, 0, 3.0, 0, '#f6faff'), cyl(0.62, 0.62, 0.09, 0, 3.4, 0, '#1c1c26', 12), cyl(0.4, 0.42, 0.62, 0, 3.72, 0, '#1c1c26', 12), cyl(0.43, 0.43, 0.13, 0, 3.5, 0, '#c8102e', 12),
         paint(at(new T.TorusGeometry(0.5, 0.14, 6, 12).rotateX(Math.PI / 2), 0, 2.62, 0), '#c8102e'), paint(at(new T.BoxGeometry(0.14, 0.62, 0.24), 0.62, 2.3, 0.22), '#c8102e'), paint(at(new T.ConeGeometry(0.1, 0.6, 6).rotateZ(-Math.PI / 2), 0.78, 2.98, 0), '#ff8a1c'),
         ball(0.075, 0.48, 3.14, -0.19, '#15151c', 6), ball(0.075, 0.48, 3.14, 0.19, '#15151c', 6), ball(0.08, 0.72, 2.2, 0, '#15151c', 6), ball(0.08, 0.72, 1.92, 0, '#15151c', 6), paint(at(new T.CylinderGeometry(0.05, 0.07, 1.3, 5).rotateX(1.05), 0, 2.45, 1.15), '#5b3a1e'), paint(at(new T.CylinderGeometry(0.05, 0.07, 1.3, 5).rotateX(-1.05), 0, 2.45, -1.15), '#5b3a1e')]),
+      // V28: what grows between things
+      tuft: merge([0, 1, 2, 3, 4, 5, 6].map((i) => { const a = i * 0.9, h = 0.7 + hash(i) * 0.6, g = new T.BufferGeometry(), c = Math.cos(a), s = Math.sin(a), d = 0.12 + hash(i + 3) * 0.22, w = 0.075; g.setAttribute('position', new T.BufferAttribute(new Float32Array([0, 1, 2, 1, 0, 2].flatMap((q) => [[c * d - s * w, 0, s * d + c * w], [c * d + s * w, 0, s * d - c * w], [c * (d + 0.4 * h), h, s * (d + 0.4 * h)]][q])), 3)); g.setAttribute('normal', new T.BufferAttribute(new Float32Array([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0]), 3)); return paint(g, i % 3 ? '#f0f4e0' : '#c8d0b0'); })),
+      flower: merge([paint(at(new T.CylinderGeometry(0.03, 0.03, 0.9, 4), 0, 0.45, 0), '#5a7a3a')].concat([0, 1, 2, 3, 4].map((i) => paint(at(new T.SphereGeometry(0.13, 5, 4).scale(1, 0.5, 1), Math.cos(i * 1.257) * 0.17, 0.92, Math.sin(i * 1.257) * 0.17), '#ffffff')), [paint(at(new T.SphereGeometry(0.1, 5, 4), 0, 0.96, 0), '#ffd94a')])),
       // car bodies: nose at +x, 1 long, 1 wide, about 0.6 high (scaled by the car's size)
       box: new T.BoxGeometry(1, 1, 1), rbox: new T.ExtrudeGeometry(rs, { depth: 1, bevelEnabled: false }).translate(0, 0, -0.5), cyl: new T.CylinderGeometry(1, 1, 1, 10), oct: new T.CylinderGeometry(1, 1, 1, 8), cone: new T.ConeGeometry(1, 1, 8), ball: new T.SphereGeometry(1, 10, 7), rock: new T.IcosahedronGeometry(1, 0), tire: new T.TorusGeometry(0.72, 0.28, 7, 14).rotateX(Math.PI / 2),
       disc: new T.CircleGeometry(1, 12).rotateX(-Math.PI / 2), ring: new T.RingGeometry(0.95, 1, 40).rotateX(-Math.PI / 2), roof, bulb: new T.SphereGeometry(1, 6, 5), star: new T.OctahedronGeometry(1.25),
@@ -75,22 +78,22 @@ function World3DEnv(T, H) {
       }
     };
   }
-  const own = (m) => { extras.push(m); scene.add(m); return m; };
+  const GR = (o, k) => MOOD.patch(lam(o), Object.assign({ ground: 1 }, k)), own = (m) => { extras.push(m); scene.add(m); return m; };
   function drop(keep) { if (!keep) { for (const m of extras) { scene.remove(m); m.geometry.dispose(); if (m.material.map) m.material.map.dispose(); m.material.dispose(); } extras = []; } if (env) for (const k in env.kinds) { scene.remove(env.kinds[k].m); env.kinds[k].m.dispose(); } env = null; }
 
   function floors(g) {
     const st = g.stage, G = st.ground, snow = G.kind === 'snow', plane = (w, h, y, m) => { const q = new T.Mesh(new T.PlaneGeometry(w, h).rotateX(-Math.PI / 2), m); q.position.set(A.width / 2, y, A.height / 2); q.receiveShadow = true; return own(q); };
-    ground = plane(A.width, A.height, 0, lam({ map: G.kind === 'grass' ? canvasTex(512, grassPic(G), A.width / 512, A.height / 512) : snow ? canvasTex(512, snowPic(G), A.width / 512, A.height / 512) : canvasTex(512, floorPic(G), A.width / 256, A.height / 256) }));
-    const W = A.width + 4400, Hh = A.height + 4400; plane(W, Hh, -1.5, st.indoor ? lam({ color: THEME[st.id].sky }) : lam({ map: canvasTex(512, Theme.xmas ? snowPic(snow ? G : { base: '#cfd9e6', dark: '#a9b8ca' }) : grassPic(G.kind === 'grass' ? G : { base: '#5f6b48', dark: '#4c573a', light: '#748058' }), W / 512, Hh / 512) }));
+    ground = plane(A.width, A.height, 0, GR({ map: G.kind === 'grass' ? canvasTex(512, grassPic(G), A.width / 512, A.height / 512) : snow ? canvasTex(512, snowPic(G), A.width / 512, A.height / 512) : canvasTex(512, floorPic(G), A.width / 256, A.height / 256) }, { relief: G.kind === 'grass' ? 0.55 : snow ? 0.4 : 0.3 }));
+    const W = A.width + 4400, Hh = A.height + 4400; plane(W, Hh, -1.5, st.indoor ? lam({ color: THEME[st.id].sky }) : GR({ map: canvasTex(512, Theme.xmas ? snowPic(snow ? G : { base: '#cfd9e6', dark: '#a9b8ca' }) : grassPic(G.kind === 'grass' ? G : { base: '#5f6b48', dark: '#4c573a', light: '#748058' }), W / 512, Hh / 512) }, { relief: 0.55, gloss: 0 }));
     env.belts = [];
     for (const z of g.zones || []) {
       if (z.kind === 'ice' && !Theme.xmas) {               // the mud bowl
         const t = canvasTex(1024, (x) => { const r = mulberry32(Math.round(z.x + z.y)); x.fillStyle = '#5a3d22'; x.fillRect(0, 0, 1024, 1024); for (let i = 0; i < 170; i++) { const X = r() * 1024, Y = r() * 1024, q = 24 + r() * 80, g2 = x.createRadialGradient(X, Y, 0, X, Y, q), s = r() < 0.5 ? '34,20,8' : '130,96,58'; g2.addColorStop(0, 'rgba(' + s + ',.4)'); g2.addColorStop(1, 'rgba(' + s + ',0)'); x.fillStyle = g2; x.fillRect(X - q, Y - q, q * 2, q * 2); } for (let i = 0; i < 70; i++) { const X = r() * 1024, Y = r() * 1024, a = r() * 6, l = 40 + r() * 120; x.lineWidth = 3 + r() * 3; x.strokeStyle = r() < 0.7 ? 'rgba(24,13,5,.55)' : 'rgba(170,135,95,.4)'; for (const o of [0, 12]) { x.beginPath(); x.moveTo(X, Y + o); x.quadraticCurveTo(X + Math.cos(a) * l * 0.5 + 10, Y + o + Math.sin(a) * l * 0.5, X + Math.cos(a) * l, Y + o + Math.sin(a) * l); x.stroke(); } } }, 1, 1);
-        const m = own(new T.Mesh(new T.CircleGeometry(1, 72).rotateX(-Math.PI / 2), new T.MeshPhongMaterial({ map: t, specular: '#3a3026', shininess: 30 }))); m.scale.set(z.rx, 1, z.ry); m.position.set(z.x, 0.5, z.y); m.receiveShadow = true;
+        const m = own(new T.Mesh(new T.CircleGeometry(1, 72).rotateX(-Math.PI / 2), MOOD.patch(new T.MeshPhongMaterial({ map: t, specular: '#6a5a48', shininess: 34 }), { ground: 1, gloss: 0.42, relief: 0.9 }))); m.scale.set(z.rx, 1, z.ry); m.position.set(z.x, 0.5, z.y); m.receiveShadow = true;
         const q = own(new T.Mesh(new T.RingGeometry(0.985, 1.03, 72).rotateX(-Math.PI / 2), lam({ color: '#3f2a14' }))); q.scale.set(z.rx, 1, z.ry); q.position.set(z.x, 0.8, z.y); q.receiveShadow = true;
       } else if (z.kind === 'ice') {
         const t = canvasTex(1024, (x) => { const r = mulberry32(Math.round(z.x + z.y)), gr = x.createLinearGradient(0, 0, 1024, 1024); gr.addColorStop(0, '#a9d2ee'); gr.addColorStop(0.45, '#6fa9d6'); gr.addColorStop(0.6, '#77b0da'); gr.addColorStop(1, '#b4daf2'); x.fillStyle = gr; x.fillRect(0, 0, 1024, 1024); for (let i = 0; i < 60; i++) { const X = r() * 1024, Y = r() * 1024, q = 30 + r() * 90, g2 = x.createRadialGradient(X, Y, 0, X, Y, q); g2.addColorStop(0, r() < 0.5 ? 'rgba(255,255,255,.22)' : 'rgba(40,96,160,.2)'); g2.addColorStop(1, 'rgba(120,170,220,0)'); x.fillStyle = g2; x.fillRect(X - q, Y - q, q * 2, q * 2); } x.strokeStyle = 'rgba(240,250,255,.55)'; for (let i = 0; i < 110; i++) { x.lineWidth = 0.6 + r() * 1.4; let X = r() * 1024, Y = r() * 1024, a = r() * 6; x.beginPath(); x.moveTo(X, Y); for (let k = 0; k < 4; k++) { a += r() - 0.5; X += Math.cos(a) * 26; Y += Math.sin(a) * 40; x.lineTo(X, Y); } x.stroke(); } }, 1, 1);
-        const m = own(new T.Mesh(new T.CircleGeometry(1, 72).rotateX(-Math.PI / 2), new T.MeshPhongMaterial({ map: t, specular: '#26384e', shininess: 24 }))); m.scale.set(z.rx, 1, z.ry); m.position.set(z.x, 0.5, z.y); m.receiveShadow = true;
+        const m = own(new T.Mesh(new T.CircleGeometry(1, 72).rotateX(-Math.PI / 2), MOOD.patch(new T.MeshPhongMaterial({ map: t, specular: '#4a6a90', shininess: 40 }), { ground: 1, gloss: 0.8, relief: 0.25 }))); m.scale.set(z.rx, 1, z.ry); m.position.set(z.x, 0.5, z.y); m.receiveShadow = true;
         const q = own(new T.Mesh(new T.RingGeometry(0.985, 1.03, 72).rotateX(-Math.PI / 2), lam({ color: '#f6faff' }))); q.scale.set(z.rx, 1, z.ry); q.position.set(z.x, 0.8, z.y); q.receiveShadow = true;
       } else {
         const L = z.dx ? z.w : z.h, wd = z.dx ? z.h : z.w, dir = z.dx || z.dy, t = canvasTex(64, (x) => { x.fillStyle = '#4a4f58'; x.fillRect(0, 0, 64, 64); x.fillStyle = '#3c4048'; x.fillRect(0, 0, 3, 64); x.fillRect(32, 0, 3, 64); x.strokeStyle = '#ffd166'; x.lineWidth = 6; x.beginPath(); x.moveTo(20, 14); x.lineTo(40, 32); x.lineTo(20, 50); x.stroke(); }, L / 40, 1);
@@ -102,7 +105,7 @@ function World3DEnv(T, H) {
   // ---- building blocks ----
   function build(g) {
     const keep = env && env.g === g ? env.belts : null;    // same game, one piece of cover came or went: the painted ground stays (painting it again took 50 ms)
-    drop(keep); sig = g.obstacles.slice(); env = { g, kinds: {}, trees: [], glows: [], signs: [], belts: keep || [] };
+    drop(keep); sig = g.obstacles.slice(); env = { g, kinds: {}, trees: [], glows: [], live: [], belts: keep || [] };
     const L = {}, E = new T.Euler(), Q = new T.Quaternion(), Ps = new T.Vector3(), Sc = new T.Vector3(), M4 = new T.Matrix4(), st = g.stage, th = THEME[st.id] || THEME.yard;
     for (const k in GEO) L[k] = { M: [], K: [], P: [], tw: [] };
     const X9 = Theme.xmas, sid = !X9 && st.id === 'shop' ? 'warehouse' : st.id;     // X9: Christmas. The Dart Factory has plain factory walls
@@ -111,7 +114,7 @@ function World3DEnv(T, H) {
     // a local frame: place parts around (x, z), turned by ry
     const fr = (x, z, ry) => { const c = Math.cos(ry), s = Math.sin(ry), f = { p: (a, b) => [x + a * c + b * s, z - a * s + b * c], a(k, lx, y, lz, sx, sy, sz, cc, rx, rz, r2) { add(k, x + lx * c + lz * s, y, z - lx * s + lz * c, sx, sy, sz, cc, ry + (r2 || 0), rx, rz); return f; } }; return f; };
     const bulb = (x, y, z, r, i, ph) => { if (!X9) return; add('bulb', x, y, z, r, r, r, '#ffffff'); L.bulb.tw.push(col(BULB_COLORS[i % 5]), ph); };
-    const lamp = (x, y, z, c, r, k) => env.glows.push([x, y, z, c, r, k]), SN = X9 ? '#f4f8ff' : null, WHT = '#f4f8ff', WD = '#9a6234', WD2 = '#6e4426';
+    const lamp = (x, y, z, c, r, k) => env.glows.push([x, y, z, c, r, k]), live = (k, x, y, z, s) => env.live.push([k, x, y, z, s || 1]), SN = X9 ? '#f4f8ff' : null, WHT = '#f4f8ff', WD = '#9a6234', WD2 = '#6e4426';
     const WR = ['#c8102e', '#1c7a4c', '#2a5bc0', '#d9a21b', '#8a3bb8', '#e8eef5'], RB = ['#ffd166', '#ffffff', '#ffd166', '#c8102e', '#ffd166', '#c8102e'];
     const gift = (x, z, w, d, h, y, n, ry) => {
       if (!X9) { const c = ['#b98a54', '#a87a46', '#c49660'][n % 3]; add('box', x, y + h / 2, z, w, h, d, c, ry); add('box', x, y + h / 2 + 0.6, z, Math.min(7, w * 0.2), h, d + 0.8, '#e0cfa4', ry); add('box', x, y + h + 0.2, z, w * 0.96, 0.8, 1.2, '#7a5528', ry); return; }   // cardboard
@@ -192,6 +195,7 @@ function World3DEnv(T, H) {
       cpillar(o) { const X = o.x + o.w / 2, Z = o.y + o.h / 2; add('box', X, 52, Z, o.w, 104, o.h, '#9a9ea4'); for (let i = 0; i < 4; i++) add('box', X, 8 + i * 8, Z, o.w + 1.6, 8, o.h + 1.6, i % 2 ? '#1a1a1c' : '#e8b70a'); add('box', X, 105, Z, o.w + 8, 6, o.h + 8, '#7d8187'); },
       default(o, s, f, len, wd) { if (o.shape === 'circle') OB.rock(o, s); else f.a('box', 0, 18, 0, len, 36, wd, '#66758f'); },
     };
+    const OLDCAR = OB.car;
     if (!X9) Object.assign(OB, {
       tree(o, s) { const k = o.r, ry = hash(s + 1) * 6; if (o.pine) add('pine2', o.x, 0, o.y, k, k * (1.05 + hash(s) * 0.35), k, '#ffffff', ry); else if (o.cane) add('bare', o.x, 0, o.y, k * 1.15, k * (1 + hash(s) * 0.3), k * 1.15, '#ffffff', ry); else add('leafy', o.x, 0, o.y, k * 1.12, k * (1.1 + hash(s) * 0.25), k * 1.12, hash(s + 9) < 0.25 ? '#ffc070' : '#ffffff', ry); },
       snowman(o, s) { add('scarecrow', o.x, 0, o.y, o.r, o.r, o.r, '#ffffff', -Math.PI / 2 + (hash(s) - 0.5) * 1.4); },
@@ -202,6 +206,10 @@ function World3DEnv(T, H) {
         const n = Math.min(60, Math.round(len * wd / 80)); for (let i = 0; i < n; i++) { const u = (hash(s + i * 3) - 0.5) * (len - 18), v = (hash(s + i * 5) - 0.5) * (wd - 18), a = hash(s + i * 7) * 6; f.a('box', u, 28 + hash(s + i) * 6, v, 13, 4.4, 4.4, ['#ff7a1a', '#2b8fe0', '#d62828', '#3fae5a'][i % 4], 0, (hash(s + i * 11) - 0.5) * 0.8, a); }
       },
       snowbank(o, s, f, len, wd) { const n = Math.max(3, Math.round(len / 24)); for (let i = 0; i < n; i++) f.a('rock', ((i + 0.5) / n - 0.5) * (len - 14), 8 + hash(s + i) * 5, (hash(s + i * 3) - 0.5) * 7, 19, 16 + hash(s + i) * 9, wd * 0.52, i % 2 ? '#6e5030' : '#7d5c36', 0, 0, hash(s + i) * 6); f.a('ball', 0, 0, 0, len * 0.52, 9, wd * 0.6, '#5e4326'); },
+    });
+    const NEW = World3DProps({ add, fr, lamp, hash, live, X9, env }); Object.assign(OB, NEW, {
+      lakeA: X9 ? NEW.icehut : NEW.mudtruck, lakeB: X9 ? NEW.rowboat : NEW.haybales, press: X9 ? OB.bench : NEW.dartpress, gazebo: NEW.bandstand, cartcorral: NEW.cartreturn,
+      car(o, s, f, len, wd) { if (o.old) { OLDCAR(o, s, f, len, wd); return; } NEW.car2(o, s, f, len, wd); if (!st.indoor) add('ball', o.x + o.w / 2, 40, o.y + o.h / 2, o.w * 0.24, 3.4, o.h * 0.24, SN); (env.cars = env.cars || []).push(o); },
     });
     for (const o of g.obstacles) {
       const s = Math.floor(o.x * 7 + o.y * 13), rect = o.shape !== 'circle', h = !rect || o.w >= o.h, f = rect ? fr(o.x + o.w / 2, o.y + o.h / 2, h ? 0 : Math.PI / 2) : null;
@@ -220,9 +228,9 @@ function World3DEnv(T, H) {
       rock(d) { add('rock', d.x, 3 * d.s, d.y, 9 * d.s, 7 * d.s, 7 * d.s, '#7d8aa0', d.a); add('ball', d.x, 8 * d.s, d.y, 6.5 * d.s, 2.6 * d.s, 5 * d.s, SN, d.a); },
     };
     if (!X9) Object.assign(DC, {
-      mound(d) { if (!st.indoor) add('disc', d.x, 0.45, d.y, 24 * d.s, 1, 13 * d.s, '#6b5434', d.a); },
+      mound() {}, sawdust() {}, oil() {}, scuff() {},
       stake(d) { add('cyl', d.x, 13, d.y, 0.9, 26, 0.9, '#c9d0d8'); add('box', d.x + 7, 22, d.y, 13, 8, 0.8, '#ff7a1a'); },
-      slush(d) { add('disc', d.x, 0.5, d.y, 17 * d.s, 1, 9 * d.s, '#1d2733', d.a); },
+      slush() {},
       crack(d) { add('disc', d.x, 0.9, d.y, 26 * d.s, 1, 4 * d.s, '#3a2512', d.a); },
       block(d) { add('box', d.x, 2.4, d.y, 14, 4.6, 4.6, ['#ff7a1a', '#2b8fe0', '#d62828'][Math.floor(d.a) % 3], d.a); },
     });
@@ -242,7 +250,14 @@ function World3DEnv(T, H) {
       const seg = 160; for (const y of [12, 25]) { for (let x = 0; x < Wd; x += seg) for (const z of [-10, Ht + 10]) add('box', Math.min(x + seg / 2, Wd), y, z, seg, 4, 3, '#eef3fb'); for (let z = 0; z < Ht; z += seg) for (const x of [-10, Wd + 10]) add('box', x, y, Math.min(z + seg / 2, Ht), 3, 4, seg, '#eef3fb'); }
       for (let i = 0; i < Wd / 40; i++) for (const z of [-10, Ht + 10]) bulb(i * 40 + 20, 31 - (i % 2) * 3, z, 2.6, i, i * 1.3); for (let i = 0; i < Ht / 40; i++) for (const x of [-10, Wd + 10]) bulb(x, 31 - (i % 2) * 3, i * 40 + 20, 2.6, i, i * 1.3);
     };
+    // V28: grass, flowers and litter between things (looks only: you walk straight through)
+    if (!st.indoor) {
+      const G = st.ground, soft = G.kind !== 'asphalt', n = X9 ? 380 : soft ? 2100 : 260, tones = X9 ? ['#b9a878', '#a8966a'] : [G.light, G.base, '#6f8a45', '#8a9a50', G.light];
+      for (let i = 0; i < n; i++) { const cx = hash(i * 0.37 + 2) * A.width, cz = hash(i * 0.71 + 5) * A.height, m = soft ? 1 + Math.floor(hash(i + 0.3) * 3) : 1; for (let j = 0; j < m; j++) { const x = cx + (hash(i + j * 9.1) - 0.5) * 34, z = cz + (hash(i + j * 5.3) - 0.5) * 26; if ((g.zones || []).some((q) => inZone(q, x, z))) continue; const k = (soft ? 10 : 7) + hash(i + j * 2.2) * 9; add('tuft', x, 0, z, k, k, k, tones[(i + j) % tones.length], hash(i + j) * 6); } }
+      if (!X9 && soft) for (let i = 0; i < 420; i++) { const c = Math.floor(i / 7), x = hash(c * 1.9 + 4) * A.width + (hash(i) - 0.5) * 90, z = hash(c * 2.7 + 8) * A.height + (hash(i + 0.5) - 0.5) * 70; if ((g.zones || []).some((q) => inZone(q, x, z))) continue; const k = 9 + hash(i * 3) * 5; add('flower', x, 0, z, k, k, k, ['#ffffff', '#ffd2ec', '#ffe27a', '#c9b8ff'][c % 4], i); }
+    } else for (let i = 0; i < 150; i++) add('box', hash(i + 0.2) * A.width, 0.7, hash(i + 0.6) * A.height, 5 + hash(i) * 8, 0.5, 4 + hash(i * 3) * 5, ['#d8d2c2', '#b89a6a', '#8a9098', '#c8c0a8'][i % 4], i);
     const house = (x, z, w, d, h, c, ry) => {
+      live('smoke', x + (w * 0.28) * Math.cos(ry), h * 1.45 + 36, z - (w * 0.28) * Math.sin(ry) - d * 0.1, 1.5);
       const f = fr(x, z, ry); f.a('box', 0, h / 2, 0, w, h, d, c).a('roof', 0, h, 0, w * 1.12, h * 0.72, d * 1.16, X9 ? '#eef4ff' : '#5c3a3a').a('roof', 0, h - 6, 0, w * 1.16, h * 0.7, d * 1.12, '#4a2c30').a('box', w * 0.28, h * 1.45, -d * 0.1, 26, 60, 26, '#6b3a34').a('box', w * 0.28, h * 1.45 + 32, -d * 0.1, 32, 6, 32, SN);
       for (const u of [-0.32, 0.32]) f.a('lit', u * w, h * 0.5, d / 2 + 1, 40, 44, 3, '#ffc766').a('box', u * w, h * 0.5, d / 2 + 1, 4, 46, 6, WHT).a('box', u * w, h * 0.5, d / 2 + 1, 44, 4, 6, WHT); f.a('box', 0, h * 0.32, d / 2 + 1, 38, h * 0.64, 4, '#7a2230'); { const [a, b] = f.p(0, d / 2 + 50); lamp(a, 2, b, '#ffc766', 150, 0.35); }
       for (let j = 0; j < 12; j++) { const [a, b] = f.p((j / 11 - 0.5) * w * 1.08, d * 0.58); bulb(a, h - 4, b, 4, j, j); }
@@ -281,12 +296,12 @@ function World3DEnv(T, H) {
     if (!keep) floors(g);
     for (const k in L) {
       const l = L[k], n = l.P.length / 4; if (!n) continue; const geo = GEO[k]; if (!geo.boundingSphere) geo.computeBoundingSphere(); const gr = geo.boundingSphere.radius + geo.boundingSphere.center.length();
-      const flat = k === 'lit' || k === 'bulb' || k === 'star', m = new T.InstancedMesh(geo, flat ? MAT.lit : geo.attributes.color ? MAT.body : MAT.plain, n); m.instanceColor = new T.InstancedBufferAttribute(new Float32Array(n * 3), 3); m.instanceMatrix.setUsage(T.DynamicDrawUsage); m.instanceColor.setUsage(T.DynamicDrawUsage); m.castShadow = !flat && k !== 'disc' && k !== 'ring'; m.receiveShadow = !flat; m.frustumCulled = false; scene.add(m);
+      const flat = k === 'lit' || k === 'bulb' || k === 'star', m = new T.InstancedMesh(geo, flat ? MAT.lit : TREES[k] ? MAT.tree : k === 'tuft' || k === 'flower' ? MAT.grass : geo.attributes.color ? MAT.body : MAT.plain, n); m.instanceColor = new T.InstancedBufferAttribute(new Float32Array(n * 3), 3); m.instanceMatrix.setUsage(T.DynamicDrawUsage); m.instanceColor.setUsage(T.DynamicDrawUsage); m.castShadow = !flat && k !== 'disc' && k !== 'ring' && k !== 'tuft' && k !== 'flower'; m.receiveShadow = !flat; m.frustumCulled = false; scene.add(m);
       const P = new Float32Array(l.P); for (let i = 0; i < n; i++) P[i * 4 + 3] *= gr; env.kinds[k] = { m, n, M: new Float32Array(l.M), K: new Float32Array(l.K), P, vis: new Int32Array(n), tw: l.tw };
     }
     env.th = th; env.cx = NaN; env.vis = 0; return env;
   }
-  GEO.lit = GEO.box;
+  GEO.lit = GEO.box; const TREES = { leafy: 1, pine: 1, pine2: 1, bare: 1, tree: 1 };
 
   // send only what the camera sees (plus a margin, so this runs a few times a second, not every frame)
   function cull(cam, fx, fy, D, tx, ty, force) {

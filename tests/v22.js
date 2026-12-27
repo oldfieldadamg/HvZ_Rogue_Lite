@@ -43,7 +43,7 @@ function worker(src, site, store) {
   return { install: () => fire('install'), activate: () => fire('activate'), say: (d) => fire('message', { data: d }), ask: async (f) => (await fire('fetch', { request: { method: 'GET', url: 'https://s/' + f } })).body };
 }
 async function offline() {
-  const src = read('sw.js'), V = /const VERSION = '(V\d+)'/.exec(src)[1], list = [...src.matchAll(/'([\w./-]+\.(?:js|json|html|png|jpg))'/g)].map((m) => m[1]).concat('./');
+  const src = read('sw.js'), V = /const VERSION = '(V\d+)'/.exec(src)[1], list = [...src.matchAll(/'([\w./-]+\.(?:js|json|html|png|jpg|webp))'/g)].map((m) => m[1]).concat('./');
   check('sw.js and config.js name the same version', read('config.js').includes("version: '" + V + "'") && src.includes('hvz-z13-' + V.toLowerCase()), V);
   const site = (v) => { const files = {}; for (const f of list) files[f] = f === 'config.js' ? "version: '" + v + "'" : f + ' ' + v; return { files, hits: [], down: false }; };
   const next = src.replace("'" + V + "'", "'V99'").replace('hvz-z13-' + V.toLowerCase(), 'hvz-z13-v99'), store = { 'hvz-z13-v21': { 'game.js': 'old' } };

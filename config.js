@@ -594,7 +594,7 @@ const CONFIG = {
     joinUrl: 'oldfieldadamg.github.io/HvZ_Rogue_Lite',           // e.g. 'yourname.github.io/hvz' (blank = this page's address)
   },
 
-  version: 'V27',
+  version: 'V28',
 
   leaderboard: {
     stats: 1,               // also send anonymous run stats (no name) to <remoteUrl>/runs, for balancing: see ?stats

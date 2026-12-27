@@ -273,7 +273,7 @@ safe('zdtm standalone', () => {
 });
 safe('3D view and offline files', () => {               // V18
   const src = fs.readFileSync(path.join(root, 'world3d-env.js'), 'utf8'), theme = src.slice(src.indexOf('const THEME'), src.indexOf('const THEME') + 2600);
-  const obst = src.slice(src.indexOf('const OB = {'), src.indexOf('const DC = {')), deco = src.slice(src.indexOf('const DC = {')), noTheme = [], noModel = new Set();
+  const obst = src.slice(src.indexOf('const OB = {'), src.indexOf('const DC = {')) + fs.readFileSync(path.join(root, 'world3d-props.js'), 'utf8') + 'lakeA( lakeB( press( gazebo( cartcorral(', deco = src.slice(src.indexOf('const DC = {')), noTheme = [], noModel = new Set();
   const stages = run('STAGES.concat(EXTRA_STAGES)');
   for (const st of stages) {
     if (!new RegExp('\\b' + st.id + ': \\{').test(theme)) noTheme.push(st.id);
@@ -283,10 +283,10 @@ safe('3D view and offline files', () => {               // V18
   }
   check('every map has a 3D look', stages.length >= 11 && !noTheme.length, stages.length + ' maps ' + noTheme);
   check('every obstacle and decoration has a 3D model', !noModel.size, [...noModel].join());
-  const sw = fs.readFileSync(path.join(root, 'sw.js'), 'utf8'), names = [...sw.matchAll(/'([\w./-]+\.(?:js|json|html|png|jpg))'/g)].map((m) => m[1]);
+  const sw = fs.readFileSync(path.join(root, 'sw.js'), 'utf8'), names = [...sw.matchAll(/'([\w./-]+\.(?:js|json|html|png|jpg|webp))'/g)].map((m) => m[1]);
   check('every offline file exists', names.length > 30 && names.every((f) => fs.existsSync(path.join(root, f))), names.filter((f) => !fs.existsSync(path.join(root, f))).join());
   const main = fs.readFileSync(path.join(root, 'main.js'), 'utf8');
-  check('the 3D files are loaded and cached', ['lib/three.min.js', 'world3d-guns.js', 'world3d-env.js', 'world3d.js'].every((f) => main.includes("'" + f + "'") && sw.includes("'" + f + "'")));
+  check('the 3D files are loaded and cached', ['lib/three.min.js', 'world3d-guns.js', 'world3d-mood.js', 'world3d-props.js', 'world3d-env.js', 'world3d.js'].every((f) => main.includes("'" + f + "'") && sw.includes("'" + f + "'")));
 });
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 process.exitCode = fail ? 1 : 0;   // (not process.exit: that can cut off the output)

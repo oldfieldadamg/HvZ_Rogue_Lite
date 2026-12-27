@@ -6,7 +6,7 @@
 const World3D = (function () {
   const T = window.THREE, C0 = CONFIG;
   const LOOK = { dayHemi: 3.3, daySun: 3.9, fov: 28, pitch: 0.94, zoom: 1.0, people: 1.28, night: 1, model: 1.15 };   // pitch: 0 = level with the ground, 1.57 = straight down
-  let R = null, cv = null, scene, cam, moon, lamp, flash, hemi, snow, ENV = null, env = null, GUNS = null, P = {}, bad = false, W = 0, H = 0, shown = false;
+  let MOOD = null, R = null, cv = null, scene, cam, moon, lamp, flash, hemi, snow, ENV = null, env = null, GUNS = null, P = {}, bad = false, W = 0, H = 0, shown = false;
   const GH = 28;                                          // how high blasters are held (darts fly at this height)
   const PHONE = (navigator.maxTouchPoints || 0) > 1 && Math.min(screen.width, screen.height) < 900;
   // a phone that had to step down in quality starts there for a week
@@ -48,11 +48,11 @@ const World3D = (function () {
     + 'float ts = dc.r > 0.75 && dc.b > 0.7 ? 0.16 : 0.62; diffuseColor.rgb *= 1.0 + (tv - 0.46) * ts;\n';
 
   // Trees and walls between the camera and you dissolve into dots, so nobody can hide behind them
-  function seeThrough(mat) {
+  function seeThrough(mat, o) {
+    o = o || {}; const key = 'see' + JSON.stringify(o); mat.customProgramCacheKey = () => key;
     mat.onBeforeCompile = (s) => {
-      s.uniforms.uPl = uPlayer; s.uniforms.uCa = uCam; s.uniforms.uTx = { value: sheet() };
-      s.vertexShader = 'varying vec3 vWP;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vec4 wp4 = vec4(transformed, 1.0);\n#ifdef USE_INSTANCING\n wp4 = instanceMatrix * wp4;\n#endif\n vWP = (modelMatrix * wp4).xyz;');
-      s.fragmentShader = 'varying vec3 vWP; uniform vec3 uPl; uniform vec3 uCa; uniform sampler2D uTx;\n' + s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n' + SURFACE).replace('void main() {',
+      MOOD.inject(s, o); s.uniforms.uPl = uPlayer;
+      s.fragmentShader = 'uniform vec3 uPl;\n' + s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n' + SURFACE).replace('void main() {',
         'void main() {\n vec3 ax = uPl - uCa; float L = length(ax); ax /= L; float along = dot(vWP - uCa, ax); float off = length(vWP - uCa - ax * along);\n if (along < L - 16.0 && off < 62.0) { float keep = smoothstep(30.0, 62.0, off) * 0.8 + 0.2; vec2 q = mod(floor(gl_FragCoord.xy), 4.0); float b = mod(q.x * 2.0 + q.y * 3.0 + q.x * q.y, 5.0) / 5.0; if (b >= keep) discard; }');
     };
     return mat;
@@ -120,7 +120,7 @@ const World3D = (function () {
     const sc = moon.shadow.camera; sc.left = sc.bottom = -820; sc.right = sc.top = 820; sc.near = 100; sc.far = 2300; scene.add(moon, moon.target);
     lamp = new T.PointLight('#ffd6a0', 200, 520, 1); flash = new T.PointLight('#ffb950', 0, 340, 1); scene.add(lamp, flash);
 
-    ENV = World3DEnv(T, { col, hash, paint, at, merge, lam, seeThrough, scene }); GUNS = World3DGuns(T, paint, merge); loadModels();
+    MOOD = World3DMood(T, { col, hash, sheet, uCam, LOOK }); ENV = World3DEnv(T, { col, hash, paint, at, merge, lam, seeThrough, scene, MOOD }); GUNS = World3DGuns(T, paint, merge); loadModels();
 
     // falling snow
     const n = 420, pos = new Float32Array(n * 3); for (let i = 0; i < n; i++) { pos[i * 3] = hash(i) * 1600; pos[i * 3 + 1] = hash(i + 0.5) * 600; pos[i * 3 + 2] = hash(i + 0.7) * 1400; }
@@ -128,7 +128,7 @@ const World3D = (function () {
     snow = new T.Points(sg, new T.PointsMaterial({ color: '#ffffff', size: 5, sizeAttenuation: true, transparent: true, opacity: 0.85, map: radial([[0, 'rgba(255,255,255,1)'], [0.5, 'rgba(255,255,255,.7)'], [1, 'rgba(255,255,255,0)']]), depthWrite: false })); snow.frustumCulled = false; scene.add(snow);
 
     // pools
-    const body = lam({}), shiny = new T.MeshBasicMaterial({}), S = { cast: true };
+    const body = MOOD.patch(lam({}), { thing: 1 }), shiny = new T.MeshBasicMaterial({}), S = { cast: true };
     const sph = (r, a, b) => new T.SphereGeometry(r, a || 12, b || 9);
     P.belt = Pool(new T.CylinderGeometry(6.5, 6.5, 2.2, 10).scale(0.9, 1, 1.05), body, 40);
     P.party = Pool(at(new T.ConeGeometry(4.4, 11, 8), 0, 13, 0), body, 80);
@@ -137,7 +137,7 @@ const World3D = (function () {
     P.gem = Pool(new T.OctahedronGeometry(1), shiny, 240);
     P.dart = Pool(merge([paint(at(new T.CylinderGeometry(1.5, 1.5, 7, 6).rotateZ(Math.PI / 2), -1.6, 0, 0), '#e23434'), paint(at(new T.CylinderGeometry(1.75, 1.75, 3, 6).rotateZ(Math.PI / 2), 3.4, 0, 0), '#35d84a')]), lam({ vertexColors: true, emissive: '#241010' }), 620);
     P.fx = Pool(new T.BoxGeometry(1, 1, 1), shiny, 420);
-    P.guns = {}; const gm = lam({ vertexColors: true, emissive: '#14141c' }); for (const id in GUNS) P.guns[id] = Pool(GUNS[id].geo, gm, 26, S);
+    P.guns = {}; const gm = MOOD.patch(lam({ vertexColors: true, emissive: '#14141c' }), { rim: 1 }); for (const id in GUNS) P.guns[id] = Pool(GUNS[id].geo, gm, 26, S);
     const flat = new T.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), add = (map, o) => new T.MeshBasicMaterial(Object.assign({ map, transparent: true, depthWrite: false, blending: T.AdditiveBlending, fog: false }, o));
     P.print = Pool(new T.CircleGeometry(1, 7).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ transparent: true, opacity: 0.22, depthWrite: false }), 330, { order: 1 });
     P.blob = Pool(flat.clone(), new T.MeshBasicMaterial({ map: radial([[0, 'rgba(0,0,0,.55)'], [0.6, 'rgba(0,0,0,.3)'], [1, 'rgba(0,0,0,0)']]), color: '#0a1230', transparent: true, depthWrite: false }), 320, { order: 2 });
@@ -148,6 +148,8 @@ const World3D = (function () {
     P.beam = Pool(at(new T.CylinderGeometry(1, 1, 1, 8, 1, true), 0, 0.5, 0), add(null), 16, { order: 6 });
     P.tor = Pool(sph(1, 14, 8), new T.MeshLambertMaterial({ transparent: true, opacity: 0.42, depthWrite: false }), 24, { order: 5 });
     P.puff = Pool(sph(1, 14, 10), add(null, { opacity: 0.55 }), 14, { order: 5 });
+    P.mist = Pool(new T.PlaneGeometry(2, 2).rotateX(-LOOK.pitch), add(MOOD.cloudPic(), { depthTest: false }), 260, { order: 6 });
+    P.cone = Pool(at(new T.CylinderGeometry(0.07, 1, 1, 20, 1, true), 0, 0.5, 0), MOOD.cone(), 60, { order: 5 });
     P.icon = {};
   }
   function iconPool(id) {                                 // pickups: the little pixel icons, standing up and facing the camera
@@ -158,13 +160,9 @@ const World3D = (function () {
 
   // the mood of the stage: sky, moonlight, how dark
   let NG = 1, moodAt = 1, up3 = 0, snowCover = null;
-  function mood(g) {
-    const th = env.th, d = (g.stage.dark || 1) / LOOK.night, w = th.warm || 0, mix = (a, b) => new T.Color(a).lerp(new T.Color(b), Math.min(1, w)); scene.background.set(th.sky); scene.fog.color.set(th.sky);
-    hemi.color.copy(mix('#7390e2', '#ffe0ba')); hemi.groundColor.copy(mix('#26305c', '#5a4030')); hemi.intensity = (g.stage.indoor ? 0.95 : 0.72) / d; moon.color.copy(mix('#9db8ff', '#ffe8c8')); moon.intensity = (g.stage.indoor ? 0.85 : 0.95) / d; env.lamp = g.stage.indoor ? 0.75 : 1;
-    const day = 1 - wxNight(g); NG = wxNight(g); moodAt = NG;           // V20: daylight
-    LOOK.model = 1.75 - 0.6 * day;                         // people stand out a little more in the dark
-    const sn = Theme.xmas && !g.stage.indoor ? 0.62 : 1;   // white snow needs less daylight than grass
-    if (day > 0) { const to = (o, c) => o.lerp(new T.Color(c), day); to(scene.background, '#9cc4e6'); to(scene.fog.color, '#9cc4e6'); to(hemi.color, '#e6f1ff'); to(hemi.groundColor, '#8b8a72'); to(moon.color, '#fff1d0'); hemi.intensity += (LOOK.dayHemi * sn - hemi.intensity) * day; moon.intensity += (LOOK.daySun * sn - moon.intensity) * day; env.lamp *= 1 - day * 0.9; }
+  function mood(g) {                                      // V28: colours and strengths per map are in world3d-mood.js
+    NG = wxNight(g); moodAt = NG; env.lamp = g.stage.indoor ? 0.75 : 1 - (1 - NG) * 0.9; LOOK.model = 1.15 + 0.6 * NG;           // people stand out a little more in the dark
+    MOOD.light(g, NG, { scene, hemi, moon });
   }
 
   // ---- people ----
@@ -181,7 +179,7 @@ const World3D = (function () {
     const D = MODELS3D, raw = (b) => { const t = atob(b), a = new Uint8Array(t.length); for (let i = 0; i < t.length; i++) a[i] = t.charCodeAt(i); return a.buffer; };
     MV = new DataView(raw(D.v)); MI = new Uint16Array(raw(D.i)); D.v = D.i = null;
     const c = document.createElement('canvas'); c.width = 2048; c.height = 1024; const tex = new T.CanvasTexture(c); tex.colorSpace = T.SRGBColorSpace; tex.anisotropy = 4;
-    const im = new Image(); im.onload = () => { c.getContext('2d').drawImage(im, 0, 0); tex.needsUpdate = true; }; im.src = D.img; MMAT = lam({ vertexColors: true, map: tex });
+    const im = new Image(); im.onload = () => { c.getContext('2d').drawImage(im, 0, 0); tex.needsUpdate = true; }; im.src = D.img; MMAT = MOOD.patch(lam({ vertexColors: true, map: tex }), { rim: 1 });
   }
   const LIN = new Float32Array(256).map((_, i) => Math.pow(i / 255, 2.2));      // sRGB byte -> linear
   function partGeo([v0, vn, i0, n]) {
@@ -409,7 +407,7 @@ person('basic0', p.x, p.y, Math.atan2(p.dy, p.dx), 1.08, walk, p.wp, { bare: out
     for (const u of g.pickups) if (near(u.x, u.y, 20) && !(u.life < 6 && Math.floor(u.life * 6) % 2)) { const c1 = u.kind === 'coin1', id = PICKUP_ICON[u.kind] || 'star'; icon(id === 'coin' ? coinIcon() : id, u.x, (c1 ? 10 : 17) + Math.sin(u.bob) * 3, u.y, c1 ? 14 : 25); glow(u.kind === 'freeze' ? '#9bd1ff' : '#ffd166', u.x, u.y, c1 ? 16 : 34, 0.45); }
     for (const c of g.chests) { put(P.box, c.x, 11, c.y, 34, 18, 22, 0, col(Theme.xmas ? '#c8102e' : '#7a4f26')); put(P.box, c.x, 23, c.y, 36, 8, 24, 0, col(Theme.xmas ? '#e02a45' : '#94632f')); put(P.box, c.x, 16, c.y, 6, 24, 25, 0, col('#ffd166')); glow('#ffd166', c.x, c.y, 80, 0.6 + 0.2 * Math.sin(t * 5)); }
     if (g.credChests) for (const c of g.credChests) if (!c.got) { put(P.box, c.x, 9, c.y, 26, 16, 18, 0, col('#7a4a1a')); put(P.box, c.x, 9, c.y, 6, 17, 19, 0, col('#ffd166')); }
-    for (const l of g.lamps) if (near(l.x, l.y, 160)) { if (!Theme.xmas) { put(P.box, l.x, 25, l.y, 4, 50, 4, 0.5, col('#3a424e')); put(P.box, l.x, 3, l.y, 11, 6, 11, 0.5, col('#2f353e')); } else for (let q = 0; q < 6; q++) put(P.box, l.x, 4 + q * 8, l.y, 5, 8, 5, 0.5, col(q % 2 ? '#d01733' : '#ffffff')); const on = 0.8 + 0.2 * Math.sin(l.flick * 9); put(P.box, l.x, 50, l.y, 13, 3, 13, 0, col('#2a2a3a')); if (NG > 0.15) put(P.fx, l.x, 59, l.y, 13, 15, 13, 0, col('#ffe9a0'), on * 1.2); else put(P.box, l.x, 59, l.y, 10, 15, 10, 0, col('#cfd6d8')); put(P.box, l.x, 68, l.y, 9, 3, 9, 0, col('#2a2a3a')); if (NG > 0.15) halo('#ffdf90', l.x, 60, l.y, 36, 0.7 * on * NG); glow('#ffd890', l.x, l.y, 130, 0.42 * on); }
+    for (const l of g.lamps) if (near(l.x, l.y, 160)) { if (!Theme.xmas) { put(P.box, l.x, 25, l.y, 4, 50, 4, 0.5, col('#3a424e')); put(P.box, l.x, 3, l.y, 11, 6, 11, 0.5, col('#2f353e')); } else for (let q = 0; q < 6; q++) put(P.box, l.x, 4 + q * 8, l.y, 5, 8, 5, 0.5, col(q % 2 ? '#d01733' : '#ffffff')); const on = 0.8 + 0.2 * Math.sin(l.flick * 9); put(P.box, l.x, 50, l.y, 13, 3, 13, 0, col('#2a2a3a')); if (NG > 0.15) put(P.fx, l.x, 59, l.y, 13, 15, 13, 0, col('#ffe9a0'), on * 1.2); else put(P.box, l.x, 59, l.y, 10, 15, 10, 0, col('#cfd6d8')); put(P.box, l.x, 68, l.y, 9, 3, 9, 0, col('#2a2a3a')); if (NG > 0.15) halo(MOOD.look(g.stage.id).lamp || '#ffdf90', l.x, 60, l.y, 44, 0.8 * on * NG); }
     for (const s of g.sentries) if (!(s.life < 1.5 && Math.floor(s.life * 8) % 2)) { if (C0.vs.weapons.sentry.follow) { scout(s); continue; } const k = 1 + s.pop; put(P.box, s.x, 6 * k, s.y, 11 * k, 12 * k, 9 * k, -0, col('#2b5fa8')); put(P.box, s.x, 18 * k, s.y, 13 * k, 13 * k, 10 * k, 0, col('#d01733')); put(P.ball, s.x, 29 * k, s.y, 6, 6, 6, 0, col('#f2c79b')); put(P.box, s.x, 38 * k, s.y, 10, 12, 10, 0, col('#1a1a2e')); stick(P.stick, s.x, 20, s.y, s.x + Math.cos(s.face) * 20, 20, s.y + Math.sin(s.face) * 20, 2, col('#2a2a3a')); }
     for (const s of g.snowballs) { put(P.ball, s.x, s.h + 6, s.y, s.big ? 9 : 5.5, s.big ? 9 : 5.5, s.big ? 9 : 5.5, 0, col('#ffffff'), 1.2); put(P.blob, s.x, 0.6, s.y, 9, 1, 8, 0, WHITE); }
     for (const q of g.grenades) { const d = Math.hypot(q.tx - q.x, q.ty - q.y); if (!q.d0 || d > q.d0) q.d0 = Math.max(1, d); const u = 1 - d / q.d0, y = 12 + 8 * (1 - u) + 4 * u * (1 - u) * clamp(q.d0 * 0.36, 14, 95); if (q.butter) { put(P.box, q.x, y, q.y, 17, 8, 9, q.life * 9, col('#ffe680')); } else icon('sock', q.x, y, q.y, q.mini ? 15 : 23); put(P.blob, q.x, 0.6, q.y, 9, 1, 7, 0, WHITE); }
@@ -422,9 +420,9 @@ person('basic0', p.x, p.y, Math.atan2(p.dy, p.dx), 1.08, walk, p.wp, { bare: out
     for (const f of g.fx) { if (n >= mx) break; if (!near(f.x, f.y, 6)) continue; n++; const u = f.life / f.max, h = hash(f.r * 91.7 + f.max * 13), y = 4 + (18 + 40 * h) * Math.sin(Math.min(1, (1 - u) * 0.85 + 0.12) * Math.PI), q = f.r * 1.5 * Math.min(1, u * 2); put(P.fx, f.x, y, f.y, q, q, q, f.x + t * 6, col(f.color)); }
     // lights that belong to the scenery
     if (frameN & 1) ENV.twinkle(t); ENV.belts(t);
-    for (const q of env.glows) if (near(q[0], q[2], q[4])) { const o = near(q[0], q[2], 0) ? 1 : 0.7; glow(q[3], q[0], q[2], q[4], q[5] * o); if (q[1] > 20) halo(q[3], q[0], q[1], q[2], q[4] * 0.3, 0.55); }
+    for (const q of env.glows) if (near(q[0], q[2], q[4])) { const o = near(q[0], q[2], 0) ? 1 : 0.7; if (q[1] > 20) halo(q[3], q[0], q[1], q[2], q[4] * 0.3, 0.55); }
     if (env.cars) for (const o of env.cars) if (o.alarmT > 0) { const x = o.x + o.w / 2, y = o.y + o.h / 2, f = Math.floor(t * 6) % 2, c = f ? '#ff3030' : '#3080ff'; glow(c, x, y, 150, 0.9); halo(c, x, 30, y, 70, 0.6); }
-    for (const o of env.trees) if (near(o.x, o.y, 200)) { glow('#ffcf8a', o.x, o.y, o.r * 5, 0.3); halo('#ffe27a', o.x, o.r * 3.8, o.y, 22, 0.5); if (quality > 1) for (let j = 0; j < 4; j++) { const s = Math.floor(o.x * 7 + o.y * 13), a = j * 1.57 + hash(s) * 6; glow(BULB_COLORS[(j + s) % 5], o.x + Math.cos(a) * o.r * 1.9, o.y + Math.sin(a) * o.r * 1.9, o.r * 1.5, 0.22 + 0.14 * Math.sin(t * 3 + j * 1.7)); } }
+    for (const o of env.trees) if (near(o.x, o.y, 200)) { halo('#ffe27a', o.x, o.r * 3.8, o.y, 22, 0.5); if (quality > 1) for (let j = 0; j < 4; j++) { const s = Math.floor(o.x * 7 + o.y * 13), a = j * 1.57 + hash(s) * 6; glow(BULB_COLORS[(j + s) % 5], o.x + Math.cos(a) * o.r * 1.9, o.y + Math.sin(a) * o.r * 1.9, o.r * 1.5, 0.22 + 0.14 * Math.sin(t * 3 + j * 1.7)); } }
   }
   // campaign missions: what 2D draws in drawRunGround
   function missions(g, t) {
@@ -466,12 +464,12 @@ person('basic0', p.x, p.y, Math.atan2(p.dy, p.dx), 1.08, walk, p.wp, { bare: out
     cam.position.set(fx + shakeX, 10 + Math.sin(LOOK.pitch) * D, fy + Math.cos(LOOK.pitch) * D + shakeY); cam.lookAt(fx + shakeX, 10, fy + shakeY); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); scene.fog.near = D * 1.05; scene.fog.far = D * 1.05 + 1500;
     if (g !== runG) { runG = g; slow = 0; }
     UI.p3 = true; UI.zw = z; UI.camX = fx - w / z / 2; UI.camY = fy - h / z / 2; uPlayer.value.set(p.x, 18, p.y); uCam.value.copy(cam.position);
-    { let force = false; if (ENV.stale(g)) { env = ENV.build(g); mood(g); force = true; } else if (Math.abs(wxNight(g) - moodAt) > 0.004) mood(g); const ty = Math.tan(LOOK.fov * Math.PI / 360); ENV.cull(cam, fx, fy, D, ty * w / h, ty, force); }
+    { let force = false; if (ENV.stale(g)) { env = ENV.build(g); MOOD.bake(env, g); mood(g); force = true; } else if (Math.abs(wxNight(g) - moodAt) > 0.004) mood(g); const ty = Math.tan(LOOK.fov * Math.PI / 360); ENV.cull(cam, fx, fy, D, ty * w / h, ty, force); }
     const vw = w / z / 2 + 170, up = h / z / 2 / Math.sin(LOOK.pitch) * 1.45 + 120, dn = h / z / 2 / Math.sin(LOOK.pitch) * 0.95 + 110, near = (x, y, r) => Math.abs(x - fx) < vw * (y < fy ? 1.25 : 1) + r && y > fy - up - r && y < fy + dn + r;
-    const st = 1520 / 2048 * 4, mx = Math.round(fx / st) * st, mz = Math.round((fy - 120) / st) * st; moon.position.set(mx - 420, 880, mz - 330); moon.target.position.set(mx, 0, mz); moon.target.updateMatrixWorld();
-    lamp.position.set(p.x, 120, p.y + 14); lamp.intensity = (p.eff.cloak > 0 ? 110 : 210) * env.lamp; lamp.color.set(p.eff.cloak > 0 ? '#7fdcff' : '#ffd6a0'); flash.position.set(p.x + Math.cos(p.aim || 0) * 34, 34, p.y + Math.sin(p.aim || 0) * 34); flash.intensity = p.kick > 0.3 && g.phase === 1 ? p.kick * 150 : 0;
+    const st = 1520 / 2048 * 4, mx = Math.round(fx / st) * st, mz = Math.round((fy - 120) / st) * st; const kd = MOOD.key; moon.position.set(mx + kd[0], kd[1], mz + kd[2]); moon.target.position.set(mx, 0, mz); moon.target.updateMatrixWorld();
+    lamp.position.set(p.x, 120, p.y + 14); lamp.intensity = (p.eff.cloak > 0 ? 110 : 210) * env.lamp; lamp.color.set(p.eff.cloak > 0 ? '#7fdcff' : '#ffd6a0'); flash.position.set(p.x + Math.cos(p.aim || 0) * 34, 34, p.y + Math.sin(p.aim || 0) * 34); flash.intensity = p.kick > 0.3 && g.phase === 1 ? p.kick * 190 : 0; if (g.blasts.length) { const b = g.blasts[g.blasts.length - 1], u = b.t / b.max; flash.position.set(b.x, 40, b.y); flash.color.set(b.fart ? '#9be37b' : '#ff9a4a'); flash.intensity = 620 * u; } else flash.color.set('#ffb950');
     { const q = snow.geometry.attributes.position, a = q.array, ox = fx - 800, oz = fy - 800; snow.visible = (Theme.xmas ? !(g.wx && (Weather.wet(g) || g.wx.now === 'heat')) : !!g.wx && g.wx.now === 'snow') && quality > 0 && C0.visual.snowfall > 0 && !g.stage.indoor; if (snow.visible) { for (let i = 0; i < a.length; i += 3) { a[i + 1] -= UI.dt * (55 + (i % 7) * 9); a[i] += UI.dt * (14 + Math.sin(t + i) * 10); if (a[i + 1] < 0) a[i + 1] += 600; let x = (a[i] - ox) % 1600; if (x < 0) x += 1600; a[i] = ox + x; let zz = (a[i + 2] - oz) % 1400; if (zz < 0) zz += 1400; a[i + 2] = oz + zz; } q.needsUpdate = true; } }
-    things(g, t, near); missions(g, t);
+    MOOD.frame(g, t, UI.dt || 0.016, cam); MOOD.lamps(g); for (const k of ['tuft', 'flower']) { const q = env.kinds[k]; if (q) q.m.visible = quality > 0 && q.m.count > 0; } things(g, t, near); missions(g, t); MOOD.live(g, t, near, { P, put, part, B, halo, quality, NG, fx, fy });
     for (const zz of g.zombies) if (!zz.gone) { if (near(zz.x, zz.y, 40)) { up3 = zz.wxUp || 0; zombie(g, zz, t); up3 = 0; } else { zz.lx = zz.x; zz.ly = zz.y; } }
     if (g.zanta) { const q = g.zanta; bossLook(q, t, 1.9); const sn = q.stun > 0; person(Theme.xmas ? 'zanta' : 'dean', q.x, q.y, q.fa !== undefined ? q.fa : 1.57, 1.9, step(q), q.wp, { arms: sn ? 'down' : 'pose', bare: sn, dazed: sn, wob: Math.sin((q.wp || 0) * 2.2) * 0.12, flash: q.flash > 0 ? 0.3 : 0, dim: sn ? 0.8 : 1, lean: sn ? 0.1 : undefined }); glow('#ff2b2b', q.x, q.y, 150, 0.6 + 0.15 * Math.sin(t * 4)); if (q.stun > 0) stars(q.x, 105, q.y, t, 4); }
     if (g.bosses) for (const b of g.bosses) if (!b.dead) boss(b, t);

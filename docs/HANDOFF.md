@@ -44,7 +44,8 @@ Read this first, then README.md (Versions table and per-version notes) and chang
 
 ## Still open
 - **PIN per name (V24):** built, but only active once the user has published the rules from EVENT.md (live check on 2026-12-22: `claimed/x.json` answers 401 = not published). `Meta.pinState` 'old' means not published. `tests/v24.js` runs the exact rules text from EVENT.md in a small imitation of Firebase; it has not run against the real one.
-- **V27 open points:** boss health was set with a robot that stands still and shoots; real fights with a squad and upgrades will be shorter. The green lines in the iPhone margin (3D) were never reproduced: `beginFrame` now repaints the margins every frame and turning rings are only drawn on screen. Bug reports need the `bugs` rule in Firebase (EVENT.md 2.3). V28 = Foam Sword ladder and better builds.
+- **V28 open points:** the new 3D light costs about 20 to 30% more graphics work than V27 (measured on a PC, not on a phone); quality steps lower it by themselves. The eight tracks were chosen by their descriptions: the user may still drop some (delete the line in `Music.TRACKS`, the file and the README credit). `tests/v10.js` "as one line, without jumping" (conga) fails once in a while by chance, in V27 too.
+- **V27 open points:** boss health was set with a robot that stands still and shoots; real fights with a squad and upgrades will be shorter. The green lines in the iPhone margin (3D) were never reproduced: `beginFrame` now repaints the margins every frame and turning rings are only drawn on screen. Bug reports need the `bugs` rule in Firebase (EVENT.md 2.3). The Foam Sword ladder and better builds moved to V29.
 - **V26 open points:** the stage targets (stage 2: 2 in 3 pass, most runs end in stage 3, 1 in 9 completed runs won) need real players; robots only show the direction. V27 = stages 3 and 4. Pinned: one-tap start, chests and power-ups that float, spin and glow.
 - **V25 open points:** controllers were only tested with a pretend pad (`tests/v25.js`), never a real one. 3D not yet tried on a real phone since the one-mesh characters.
 - **Scores can still be faked:** nothing ties a score to a PIN. Matters for events with prizes.
@@ -102,6 +103,7 @@ Read this first, then README.md (Versions table and per-version notes) and chang
 - Browser-pane trap: `localhost:8137` kept running old files even after a forced refetch. Use a server that sends `Cache-Control: no-store`, on another port.
 
 ## Rolling back
+- **Back to V27:** revert `v27..HEAD` as below. No rules or save format changed in V28. Only the look: remove `world3d-mood.js` from `main.js` and `sw.js` is NOT enough, `world3d-env.js` uses it. Only the music: empty `Music.TRACKS`.
 - **Back to V26:** revert `v26..HEAD` as below. No save format changed in V27; scores and stats can carry `dev: true`.
 - **Back to V25:** revert `v25..HEAD` as below. No rules or save format changed in V26. To undo only a part, change its numbers in `config.js` (`zdtm`, `story.stages[1]`, `scenarios.rescue`) or `JOY_R`, `SPRINT_ON`, `SPRINT_OFF` in `input.js`.
 - **Back to V24:** revert `v24..HEAD` as below. No rules or save format changed in V25.

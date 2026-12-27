@@ -139,6 +139,38 @@ function groundMove(g, e, vx, vy, dt) {
   return [vx, vy];
 }
 
+// V28: some pieces of cover become one of the new props. They take the place of a piece that was already there (same
+// spot, about the same size), so routes and difficulty stay what they were. [kind, how many, w, h (or r), instead of, 1 = may stand upright]
+const PROPS = {
+  yard: [['doghouse', 3, 74, 66, ['gifts']], ['woodpile', 4, 130, 44, ['gifts', 'fence'], 1], ['cans', 4, 62, 44, ['gifts', 'snowman']]],
+  lake: [['lakeA', 4, 100, 70, ['hut']], ['lakeB', 6, 130, 48, ['reeds', 'rock', 'pine', 'tree'], 1]],
+  shop: [['press', 5, 170, 60, ['bench'], 1], ['pallets', 5, 100, 60, ['toys', 'gifts'], 1]],
+  lot: [['dumpster', 4, 88, 48, ['snowbank'], 1], ['hotdogs', 2, 96, 52, ['snowbank', 'tree']]],
+  forest: [['hollowlog', 7, 140, 46, ['tree', 'rock', 'reeds'], 1], ['camp', 4, 150, 84, ['tree', 'rock']]],
+  park: [['gazebo', 1, 64, 0, ['tree', 'picnic', 'swing']], ['hotdogs', 3, 96, 52, ['picnic']], ['playtower', 2, 140, 60, ['slide']], ['roundabout', 2, 42, 0, ['swing', 'snowman']]],
+  warehouse: [['forklift', 4, 104, 50, ['crate'], 1], ['pallets', 8, 100, 60, ['crate'], 1]],
+  garage: [['booth', 3, 110, 56, ['car', 'barrier']], ['dumpster', 3, 88, 48, ['car', 'barrier'], 1]],
+  gym: [['vault', 5, 88, 44, ['mat'], 1]],
+  playground: [['playtower', 4, 140, 60, ['slide', 'climber']], ['roundabout', 4, 42, 0, ['climber', 'swing']]],
+  quad: [['helpphone', 3, 18, 0, ['tree', 'pbench']], ['foodtruck', 2, 160, 62, ['planter', 'tree']], ['bikes', 4, 104, 40, ['pbench', 'planter'], 1], ['modtent', 1, 120, 92, ['tree', 'planter']], ['barricade', 3, 150, 46, ['pbench', 'tree', 'planter'], 1], ['airdrop', 2, 62, 62, ['tree', 'planter']]],
+};
+function placeProps(st, obs, zones) {
+  const A = CONFIG.arena, rng = mulberry32((st.seed || 1) + 28), cx = A.width / 2, cy = A.height / 2, gap = st.id === 'forest' ? 34 : 44;
+  for (const [kind, count, w0, h0, from, turn] of PROPS[st.id] || []) {
+    const pool = obs.map((o, i) => [rng(), i]).filter(([, i]) => from.includes(obs[i].kind) && !obs[i].prop).sort((a, b) => a[0] - b[0]);
+    for (let n = 0, k = 0; k < pool.length && n < count; k++) {
+      const i = pool[k][1], old = obs[i], up = turn && rng() < 0.4, w = h0 ? (up ? h0 : w0) : w0 * 2, h = h0 ? (up ? w0 : h0) : w0 * 2, x = Math.round(old.bx + old.bw / 2 - w / 2), y = Math.round(old.by + old.bh / 2 - h / 2);
+      if (x < 70 || y < 70 || x + w > A.width - 70 || y + h > A.height - 70) continue;
+      const mx = x + w / 2, my = y + h / 2; if (!st.zdtm && Math.hypot(mx - cx, my - cy) < 290) continue;
+      if (st.zdtm && (mx < 350 || mx > A.width - 350) && Math.abs(my - cy) < 290) continue;
+      if (old.kind !== 'hut' && zones.some((z) => [0, 0.5, 1].some((a) => [0, 0.5, 1].some((b) => inZone(z, x + w * a, y + h * b))))) continue;
+      if (obs.some((q, j) => j !== i && x < q.bx + q.bw + gap && x + w + gap > q.bx && y < q.by + q.bh + gap && y + h + gap > q.by)) continue;
+      obs[i] = Object.assign({ kind, prop: 1, bx: x, by: y, bw: w, bh: h }, h0 ? { shape: 'rect', x, y, w, h } : { shape: 'circle', x: mx, y: my, r: w0 }); n++;
+    }
+  }
+  return obs;
+}
+
 function buildStageObstacles(st) {
   const A = CONFIG.arena, rng = mulberry32(st.seed), obs = [];
   const zones = buildZones(st, rng);
@@ -166,7 +198,7 @@ function buildStageObstacles(st) {
     o.bx = px; o.by = py; o.bw = bw; o.bh = bh;
     obs.push(o);
   }
-  return { obs, zones };
+  return { obs: placeProps(st, obs, zones), zones };
 }
 
 function obstacleAt(g, x, y) {

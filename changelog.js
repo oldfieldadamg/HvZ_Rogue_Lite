@@ -3,6 +3,16 @@
 // returning players see a "WHAT'S NEW" popup once per new version (title screen), and can reopen it any time.
 
 const CHANGELOG = [
+  { v: 'V28', date: '2026-12-27', title: 'The maps come alive', items: [
+    'NEW THINGS ON EVERY MAP: food trucks, camps, playground towers, forklifts, dumpsters, dog houses, a donut-topped truck on campus and more. All of it is cover.',
+    '3D LIGHT: every map has its own mood. Moonlit woods, orange parking lamps, a pink sunset at the playground. Lamps throw real shadows.',
+    '3D REFLECTIONS: wet asphalt, mud and polished floors shine back at you.',
+    '3D LIFE: campfires, smoke, mist, fireflies, leaves in the wind, rats indoors, and crows that fly off when you come running.',
+    'NEW MUSIC: eight recorded tracks, from metal to chiptune, mixed in with our own songs. At Christmas you hear two of them between the carols.',
+    'SETTINGS > NEXT SONG skips a song and shows what is playing.',
+    'MUSIC AND YOUR DATA: songs load one at a time (2 to 4 MB each) and stay on your phone. With data saver on, or without signal, you hear our own songs.',
+    '3D RUNNING SLOWLY? The game lowers the detail by itself. SETTINGS > 3D graphics turns it off.',
+  ] },
   { v: 'V27', date: '2026-12-23', title: 'Bosses that fight back', items: [
     'BOSSES come in three versions: any mini boss can show up in stages 2, 3 and 4, and every stage makes them tougher. From stage 3 they glow, in stage 4 they have an aura.',
     'BOSS SHIELDS: from stage 3 a blue shield blocks everything for a moment. A sock breaks it.',

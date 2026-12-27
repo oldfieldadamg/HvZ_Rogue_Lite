@@ -134,7 +134,7 @@ function newGame(run) {
   // stage: map, ground zones and gimmicks
   g.stage = typeof stageById === 'function' ? stageById(run.stage || 'yard') : { id: 'yard', name: 'Snowy Backyard' };
   if (g.stage.id !== 'yard' && typeof buildStageObstacles === 'function') { const b = buildStageObstacles(g.stage); g.obstacles = b.obs; g.zones = b.zones; }
-  else g.obstacles = buildObstacles();
+  else { g.obstacles = buildObstacles(); if (typeof placeProps === 'function') placeProps(g.stage, g.obstacles, []); }
   const st = run.start, S = run.story || null, ZD = run.zdtm || null;
   g.story = S; g.zdtm = ZD; g.tOff = S ? S.tOff || 0 : 0; g.xpMult = S ? S.xpMult || CONFIG.story.xpMult : 1;
   g.char = (typeof Meta !== 'undefined' && Meta.charDef) ? Meta.charDef(run.char) : (CONFIG.meta.characters.find((c) => c.id === run.char) || CONFIG.meta.characters[0]);

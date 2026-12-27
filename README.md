@@ -10,11 +10,12 @@ A Christmas-themed survivors rogue-lite (Vampire Survivors style) based on Human
 
 ## Versions
 
-Current version: **V27**. In the game, returning players get a **WHAT'S NEW** popup the first time they open a new
-version; the **V27 - WHAT'S NEW** button (top right of the title screen) shows it again, with every older version below.
+Current version: **V28**. In the game, returning players get a **WHAT'S NEW** popup the first time they open a new
+version; the **V28 - WHAT'S NEW** button (top right of the title screen) shows it again, with every older version below.
 
 | Version | Date | Highlights | Details |
 |---|---|---|---|
+| **V28** | 2026-12-27 | New props on every map, light and mood per map in 3D (shadows, reflections, mist, fire, animals), eight recorded music tracks, Next song in Settings | [V28](#v28-the-maps-come-alive) |
 | **V27** | 2026-12-23 | Boss versions per stage with shields, Proton Pack from stage 3 and MOAB from stage 4, no XP in dart sweeps, a squad that keeps up, turning behind cover in ZTDM, DEV tag on the board | [V27](#v27-bosses-that-fight-back) |
 | **V26** | 2026-12-23 | 3-minute ZTDM with players who use cover and push, touch stick with room for full speed, easier stage 2, match win credit, Antidote always sold after ZTDM | [V26](#v26-faster-ztdm-fairer-start) |
 | **V25** | 2026-12-23 | Controller support, bug fixes from a full code review, screens that fit small phones, cleaner big fights, faster 3D | [V25](#v25-clean-up) |
@@ -237,6 +238,14 @@ Push to GitHub, then Settings -> Pages -> "Deploy from a branch" -> `main` / roo
 - **Run stats**: every finished run sends anonymous numbers (no name) to the database's `runs` list:
   stage, mode, character, survival time, what turned you, level-up picks, special, phone or not, FPS.
   Open **`stats.html`** to see what is killing people and which picks work. Needs the `runs` rule (EVENT.md).
+
+## V28: the maps come alive
+
+- **Props:** `PROPS` in `stages.js` says which piece of cover becomes which prop. They replace a piece on the same spot, so routes stay the same. 3D models: `world3d-props.js`. 2D pictures: `assets/props.webp`, cut up by `PROP_ART` in `stagedraw.js`.
+- **Light and mood (3D):** `world3d-mood.js`. `LOOKS` holds the sky, light, fog, mist and gloss per map, by night and by day. The bundled three.js has no `ShaderMaterial`: patch a `MeshBasicMaterial` instead.
+- **Music:** `Music.TRACKS` in `audio.js`. The files are fetched one at a time while another song plays and kept in the cache `hvz-z13-music`, which updates leave alone. `winter: true` = also at Christmas. Authors and licence: [Music credits](#music-credits).
+- **Speed:** about 20 to 30% more graphics work than V27 on a PC; not measured on a phone.
+- **Tests:** `node tests/v28.js`. Dev menu, NEW tab: walk to the next new prop, next song.
 
 ## V27: bosses that fight back
 
@@ -566,3 +575,7 @@ Without a remote URL, `?board` shows that device's local scores.
 **Two boards:** *Upgrades* runs and *Hardcore* runs (no upgrades, no unlocks, Survivor only) are ranked separately. Use the tabs on the leaderboard screen; the `?board` projector view opens on the mode you last played.
 
 **Shared saves:** with the same `remoteUrl`, your Brains, Workshop upgrades and unlocked characters are saved per player name at `/saves/<name>.json`, so the same name has the same progress on any device. (Anyone typing your name gets your save: fine for a club event, not for anything public.) Without a remote URL, saves stay in that browser.
+
+## Music credits
+
+The recorded tracks in `assets/music` come from [OpenGameArt](https://opengameart.org) and are CC0 (public domain): Heavy Battle by MintoDog, Ente Evil by TinyWorlds, Chase by Wolfgang_, Awake! by cynicmusic, Black Diamond by Joth, I Became a Zombie by megupets, Ghost Land by HydroGene, Drive by Zane Little Music. All other songs are played live by `audio.js`.

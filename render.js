@@ -303,6 +303,7 @@ function treeBulbs(o) {
 
 function drawObstacle(ctx, o, t) {
   if (o.temp !== undefined && o.temp < 2.5 && Math.floor(t * 8) % 2) ctx.globalAlpha = 0.45;
+  if (drawProp(ctx, o)) { ctx.globalAlpha = 1; return; }
   if (!Theme.xmas && drawPlainObstacle(ctx, o, t)) { ctx.globalAlpha = 1; return; }
   if (drawStageObstacle(ctx, o, t)) { ctx.globalAlpha = 1; return; }
   if (o.kind === 'tree') {
