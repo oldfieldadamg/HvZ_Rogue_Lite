@@ -10,7 +10,7 @@ function World3DEnv(T, H) {
     yard: { sky: '#0a1430', edge: 'yard' }, lake: { sky: '#0a1734', edge: 'lake' }, shop: { sky: '#1a0d06', edge: 'walls', wall: '#8a3b2c', trim: '#e8d8b8', warm: 1 },
     lot: { sky: '#0a0f1c', edge: 'mall' }, forest: { sky: '#06110f', edge: 'woods' }, park: { sky: '#0c1630', edge: 'city' },
     warehouse: { sky: '#0d0f12', edge: 'walls', wall: '#5d6a74', trim: '#e8b70a', warm: 0.5 }, garage: { sky: '#0a0b0e', edge: 'walls', wall: '#777b80', trim: '#e8b70a', warm: 0.25 },
-    gym: { sky: '#170d06', edge: 'walls', wall: '#b9a182', trim: '#c8102e', warm: 1 }, playground: { sky: '#0c1630', edge: 'yard' }, quad: { sky: '#0a1430', edge: 'campus' },
+    gym: { sky: '#170d06', edge: 'walls', wall: '#b9a182', trim: '#c8102e', warm: 1 }, playground: { sky: '#0c1630', edge: 'yard' }, quad: { sky: '#0a1430', edge: 'campus' }, campus: { sky: '#0a1430', edge: 'real' },
   };
   let env = null, sig = [], ground = null, extras = [];
 
@@ -211,6 +211,7 @@ function World3DEnv(T, H) {
       lakeA: X9 ? NEW.icehut : NEW.mudtruck, lakeB: X9 ? NEW.rowboat : NEW.haybales, press: X9 ? OB.bench : NEW.dartpress, gazebo: NEW.bandstand, cartcorral: NEW.cartreturn,
       car(o, s, f, len, wd) { if (o.old) { OLDCAR(o, s, f, len, wd); return; } NEW.car2(o, s, f, len, wd); if (!st.indoor) add('ball', o.x + o.w / 2, 40, o.y + o.h / 2, o.w * 0.24, 3.4, o.h * 0.24, SN); (env.cars = env.cars || []).push(o); },
     });
+    OB.building = () => {}; if (st.id === 'campus') CampusWorld.windows(add, fr, hash);
     for (const o of g.obstacles) {
       const s = Math.floor(o.x * 7 + o.y * 13), rect = o.shape !== 'circle', h = !rect || o.w >= o.h, f = rect ? fr(o.x + o.w / 2, o.y + o.h / 2, h ? 0 : Math.PI / 2) : null;
       (OB[o.kind] || OB.default)(o, s, f, rect ? Math.max(o.w, o.h) : 0, rect ? Math.min(o.w, o.h) : 0);
@@ -253,8 +254,8 @@ function World3DEnv(T, H) {
     // V28: grass, flowers and litter between things (looks only: you walk straight through)
     if (!st.indoor) {
       const G = st.ground, soft = G.kind !== 'asphalt', n = X9 ? 380 : soft ? 2100 : 260, tones = X9 ? ['#b9a878', '#a8966a'] : [G.light, G.base, '#6f8a45', '#8a9a50', G.light];
-      for (let i = 0; i < n; i++) { const cx = hash(i * 0.37 + 2) * A.width, cz = hash(i * 0.71 + 5) * A.height, m = soft ? 1 + Math.floor(hash(i + 0.3) * 3) : 1; for (let j = 0; j < m; j++) { const x = cx + (hash(i + j * 9.1) - 0.5) * 34, z = cz + (hash(i + j * 5.3) - 0.5) * 26; if ((g.zones || []).some((q) => inZone(q, x, z))) continue; const k = (soft ? 10 : 7) + hash(i + j * 2.2) * 9; add('tuft', x, 0, z, k, k, k, tones[(i + j) % tones.length], hash(i + j) * 6); } }
-      if (!X9 && soft) for (let i = 0; i < 420; i++) { const c = Math.floor(i / 7), x = hash(c * 1.9 + 4) * A.width + (hash(i) - 0.5) * 90, z = hash(c * 2.7 + 8) * A.height + (hash(i + 0.5) - 0.5) * 70; if ((g.zones || []).some((q) => inZone(q, x, z))) continue; const k = 9 + hash(i * 3) * 5; add('flower', x, 0, z, k, k, k, ['#ffffff', '#ffd2ec', '#ffe27a', '#c9b8ff'][c % 4], i); }
+      for (let i = 0; i < n; i++) { const cx = hash(i * 0.37 + 2) * A.width, cz = hash(i * 0.71 + 5) * A.height, m = soft ? 1 + Math.floor(hash(i + 0.3) * 3) : 1; for (let j = 0; j < m; j++) { const x = cx + (hash(i + j * 9.1) - 0.5) * 34, z = cz + (hash(i + j * 5.3) - 0.5) * 26; if ((g.zones || []).some((q) => inZone(q, x, z))) continue; if (st.id === 'campus' && CampusWorld.wayD(x, z) < 12) continue; const k = (soft ? 10 : 7) + hash(i + j * 2.2) * 9; add('tuft', x, 0, z, k, k, k, tones[(i + j) % tones.length], hash(i + j) * 6); } }
+      if (!X9 && soft) for (let i = 0; i < 420; i++) { const c = Math.floor(i / 7), x = hash(c * 1.9 + 4) * A.width + (hash(i) - 0.5) * 90, z = hash(c * 2.7 + 8) * A.height + (hash(i + 0.5) - 0.5) * 70; if ((g.zones || []).some((q) => inZone(q, x, z))) continue; if (st.id === 'campus' && CampusWorld.wayD(x, z) < 14) continue; const k = 9 + hash(i * 3) * 5; add('flower', x, 0, z, k, k, k, ['#ffffff', '#ffd2ec', '#ffe27a', '#c9b8ff'][c % 4], i); }
     } else for (let i = 0; i < 150; i++) add('box', hash(i + 0.2) * A.width, 0.7, hash(i + 0.6) * A.height, 5 + hash(i) * 8, 0.5, 4 + hash(i * 3) * 5, ['#d8d2c2', '#b89a6a', '#8a9098', '#c8c0a8'][i % 4], i);
     const house = (x, z, w, d, h, c, ry) => {
       live('smoke', x + (w * 0.28) * Math.cos(ry), h * 1.45 + 36, z - (w * 0.28) * Math.sin(ry) - d * 0.1, 1.5);
@@ -291,9 +292,10 @@ function World3DEnv(T, H) {
         for (let i = 0; i < 5; i++) add('lit', X0 - 200 + i * 100, 56, -156, 82, 100, 4, '#ffd78a'); for (let i = 0; i < 12; i++) if (Math.abs(i - 5.5) > 2) { add('lit', X0 - 1050 + i * 190, 60, -198, 130, 84, 4, i % 2 ? '#ffc766' : '#bfe0ff'); add('box', X0 - 1050 + i * 190, 116, -188, 150, 12, 30, WR[i % 5]); } lamp(X0, 2, -90, '#ffd78a', 420, 0.35);
         for (let i = 0; i < 9; i++) { lampPost(i * 400, -60); lampPost(i * 400, Ht + 70); } for (const [x, z] of [[-420, 300], [-420, 1100], [Wd + 420, 500], [Wd + 420, 1400]]) tower(x, z, 300, 260, 180 + hash(x + z) * 120, '#59626e', 0.4); woods(70, 'pine', 260, 700, (x, z) => z < 0 && x > 200 && x < Wd - 200);
       } else if (th.edge === 'city') { woods(150, 'pine', 70, 380); for (let i = 0; i < 13; i++) tower(i * 280 - 160, -620 - hash(i) * 240, 190 + hash(i * 3) * 70, 160, 330 + hash(i * 7) * 520, ['#3a465c', '#46506a', '#524a5c'][i % 3], 0.45); for (let i = 0; i < 6; i++) for (const x of [-640, Wd + 640]) tower(x, i * 330, 220, 200, 300 + hash(i * 11 + x) * 300, '#3f4a62', 0.45); for (let i = 0; i < 7; i++) lampPost(i * 500, -60); }
+      else if (th.edge === 'real') woods(230, 'pine', 50, 900, CampusWorld.taken);
       else { tower(560, -260, 620, 200, 190, '#8a4a3a', 0.6); tower(2680, -260, 640, 200, 190, '#8a4a3a', 0.6); add('box', X0, 170, -290, 420, 340, 220, '#96523f'); add('box', X0, 420, -290, 130, 200, 130, '#a35a45'); add('lit', X0, 450, -222, 80, 80, 5, '#fff3d0'); add('box', X0, 462, -218, 5, 30, 4, '#1c1c26'); add('box', X0 + 11, 450, -218, 24, 5, 4, '#1c1c26'); add('cone', X0, 580, -290, 110, 130, 110, X9 ? SN : '#3f6a5c', 0.785); for (let i = 0; i < 6; i++) { add('cyl', X0 - 150 + i * 60, 90, -170, 9, 180, 9, '#efe9dc'); } add('box', X0, 188, -170, 380, 18, 40, '#efe9dc'); add('lit', X0, 60, -178, 60, 110, 4, '#ffd78a'); tower(-300, 900, 220, 640, 170, '#7c4436', 0.5); tower(Wd + 300, 900, 220, 640, 170, '#7c4436', 0.5); woods(120, 'pine', 80, 700, (x, z) => z < 0 && z > -400); for (let i = 0; i < 8; i++) lampPost(i * 430, -60); }
     }
-    if (!keep) floors(g);
+    if (!keep) { floors(g); if (st.id === 'campus') CampusWorld.build3d(T, own, lam, seeThrough); }
     for (const k in L) {
       const l = L[k], n = l.P.length / 4; if (!n) continue; const geo = GEO[k]; if (!geo.boundingSphere) geo.computeBoundingSphere(); const gr = geo.boundingSphere.radius + geo.boundingSphere.center.length();
       const flat = k === 'lit' || k === 'bulb' || k === 'star', m = new T.InstancedMesh(geo, flat ? MAT.lit : TREES[k] ? MAT.tree : k === 'tuft' || k === 'flower' ? MAT.grass : geo.attributes.color ? MAT.body : MAT.plain, n); m.instanceColor = new T.InstancedBufferAttribute(new Float32Array(n * 3), 3); m.instanceMatrix.setUsage(T.DynamicDrawUsage); m.instanceColor.setUsage(T.DynamicDrawUsage); m.castShadow = !flat && k !== 'disc' && k !== 'ring' && k !== 'tuft' && k !== 'flower'; m.receiveShadow = !flat; m.frustumCulled = false; scene.add(m);

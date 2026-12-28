@@ -4,11 +4,13 @@
 // The game itself always comes from that copy; the browser looks for a new sw.js each time the game is opened, and main.js
 // reloads the title screen when a new version is ready. The shared leaderboard (Firebase, another site) is not touched here:
 // storage.js keeps unsent scores in an outbox and sends them later.
-const VERSION = 'V28';             // must be CONFIG.version: a half-published update is refused and tried again next time
-const CACHE = 'hvz-z13-v28';
+const VERSION = 'V29';             // must be CONFIG.version: a half-published update is refused and tried again next time
+const CACHE = 'hvz-z13-v29';
 const FILES = ['./', 'index.html', 'manifest.json', 'config.js', 'theme.js', 'storage.js', 'meta.js', 'settings.js', 'audio.js', 'pad.js', 'input.js',
   'game.js', 'ai.js', 'stages.js', 'vs.js', 'bosses.js', 'scenarios.js', 'run.js', 'cutscene.js', 'zdtm.js', 'weather.js', 'rundraw.js', 'sprites.js', 'blasters.js', 'themedraw.js', 'weatherdraw.js', 'vsdraw.js', 'bossdraw.js',
-  'stagedraw.js', 'render.js', 'menus.js', 'changelog.js', 'qr.js', 'dev.js', 'resume.js', 'pin.js', 'options.js', 'main.js', 'assets/z13-logo.jpg', 'assets/props.webp', 'assets/icon-192.png', 'assets/icon-512.png', 'assets/icon-maskable-512.png', 'manifest-dev.json', 'manifest-event.json'];
+  'stagedraw.js', 'render.js', 'menus.js', 'changelog.js', 'qr.js', 'dev.js', 'resume.js', 'pin.js', 'options.js', 'main.js', 'assets/z13-logo.jpg', 'assets/props.webp', 'assets/icon-192.png', 'assets/icon-512.png', 'assets/icon-maskable-512.png', 'manifest-dev.json', 'manifest-event.json',
+  // V29: the campaign (its own page)
+  'campaign.html', 'campaign/app.js', 'campaign/campus-data.js', 'campaign/campus.js', 'campaign/cast.js', 'campaign/escort.js', 'campaign/hall.js', 'campaign/mod.js', 'campaign/names.js', 'campaign/slides.js', 'campaign/start.js', 'assets/campaign/art-campus.jpg', 'assets/campaign/art-hall.jpg', 'assets/campaign/art-z13.jpg', 'assets/campaign/pt-ally2.jpg', 'assets/campaign/pt-basic0.jpg', 'assets/campaign/pt-basic2.jpg', 'assets/campaign/pt-blur.jpg', 'assets/campaign/pt-boomer.jpg', 'assets/campaign/pt-dean.jpg', 'assets/campaign/pt-engineer.jpg', 'assets/campaign/pt-fast.jpg', 'assets/campaign/pt-ninja.jpg', 'assets/campaign/pt-ofd.jpg', 'assets/campaign/pt-prof.jpg', 'assets/campaign/pt-shield.jpg', 'assets/campaign/pt-sniper.jpg', 'assets/campaign/pt-survivor.jpg'];
 // The 3D view: only for people who switch 3D on (main.js sends '3d' / '2d'). KEEP remembers that choice between versions.
 const KEEP = 'hvz-z13-keep3d';
 const FILES3D = ['lib/three.min.js', 'world3d-guns.js', 'world3d-mood.js', 'world3d-props.js', 'world3d-env.js', 'world3d-models.js', 'world3d.js', 'manifest-3d.json'];

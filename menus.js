@@ -156,7 +156,7 @@ function drawHomeApp(ctx) {
 function drawSeed(ctx, el) {
   backdrop(ctx);
   const s = UI.s, cx = UI.w / 2, w = Math.min(UI.w - 30, 460 * s);
-  text(ctx, 'Z13 CAMPAIGN', cx, 46 * s, 30, CONFIG.theme.gold, 'center');
+  text(ctx, 'Z13 RUN', cx, 46 * s, 30, CONFIG.theme.gold, 'center');
   text(ctx, 'EVENT SEED', cx, 92 * s, 16, '#fff', 'center');
   let y = 112 * s;
   for (const ln of wrapLines(ctx, 'Everyone who types the same seed gets the same missions and bosses, and their scores share a leaderboard category. No seed = a random campaign.', w, 13 * s)) { text(ctx, ln, cx, y, 13, '#cfe6ff', 'center', false); y += 18 * s; }

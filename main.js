@@ -46,7 +46,7 @@
     begin(newGame(r));
   }
   // V23: the run is kept in this browser, so it survives the phone closing the game (resume.js)
-  const saveRun = () => !!game && Resume.save(game, lastKind, zBestOf, nameEl.value.trim());
+  const saveRun = () => !!game && !window.CAMPUS_GO && Resume.save(game, lastKind, zBestOf, nameEl.value.trim());
   function resumeRun() {
     const r = Resume.load(); if (!r) return;
     nameEl.value = r.name; Store.setName(r.name); Meta.use(r.name); lastKind = r.kind; zBestOf = r.best;
@@ -54,7 +54,7 @@
   }
   Resume.now = saveRun;
   seedEl.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); seedEl.blur(); if (screen === 'seed') act('seedgo'); } });
-  function again() { if (lastKind === 'story') startStory(); else if (lastKind === 'zdtm') startZdtm(zBestOf); else startRun(); }
+  function again() { if (window.CAMPUS_GO && game && game.stage.id === 'campus') return window.CAMPUS_GO(); if (lastKind === 'story') startStory(); else if (lastKind === 'zdtm') startZdtm(zBestOf); else startRun(); }
   function openBoard() { const ev = Seed.isEvent(Seed.urlSeed); seedEl.value = ev ? Seed.urlSeed : ''; screen = 'board'; boardTimer = 0; boardMode = ev ? 'event' : 'run'; Store.fetchRemote(); }
 
   // Android/desktop Chrome hands us an install prompt; iPhone needs the Share menu (shown as steps)
@@ -121,6 +121,7 @@
     else if (id.indexOf('char:') === 0) { const c = id.slice(5); if (Meta.owns(c)) Meta.select(c); else Meta.unlock(c); }
     else if (id === 'bm:up') boardMode = 'upgrades';
     else if (id === 'bm:hc') boardMode = 'hardcore';
+    else if (id === 'title' && window.CAMPUS_GO) { paused = false; Campaign.go('campus'); }
     else if (id === 'title') { saveRun(); screen = 'title'; if (game) { Music.setBoss(false); Music.setPlaylist(stageById('yard').music); } game = null; paused = false; if (displayMode) history.replaceState(null, '', location.pathname); }
     else if (id === 'options') { optReturn = screen; screen = 'options'; }
     else if (id === 'optback') screen = optReturn;
@@ -193,7 +194,7 @@
   let slowT = 0;
   // V25: the next frame is asked for first, so one error costs one frame and not the whole run
   let lastErr = '';
-  function frame(now) { requestAnimationFrame(frame); try { tick(now); } catch (e) { Input.endFrame(); if (lastErr !== String(e)) { lastErr = String(e); console.error(e); } } }
+  function frame(now) { requestAnimationFrame(frame); if (window.CAMPUS_HOLD) { last = now; return; } try { tick(now); } catch (e) { Input.endFrame(); if (lastErr !== String(e)) { lastErr = String(e); console.error(e); } } }
   function tick(now) {
     const rawDt = (now - last) / 1000;
     const dt = clamp(rawDt, 0, 0.05); last = now;   // never negative (rAF stamps can trail performance.now)

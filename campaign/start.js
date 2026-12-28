@@ -1,0 +1,104 @@
+'use strict';
+// The campaign screens (app.js) on top, the missions underneath. The Test menu only shows in dev mode.
+{
+  const H = window.__hvz, $ = (i) => document.getElementById(i), cool = CONFIG.humans.shootCooldown, horde = CONFIG.zombies.count, crates = CONFIG.scenarios.supply.crates, N = Invite.C.crates, wake = Invite.C.breakAt;
+  // Approved 2026-12-27: tags = getting tagged counts (off: the test page keeps you safe), levels = the three difficulties differ
+  const RULES = Object.assign(Invite.RULES, { tags: true, levels: true });
+  const LEVELS = { easy: { zombies: 17, saved: 1, plan: 21, you: 140 }, medium: { zombies: 20, plan: 17, you: 200 }, hard: { zombies: 24, breakAt: [230, 380], plan: 13, you: 240 } }, m2 = () => Invite.mission === 'escort', lv = () => { const L = m2() ? Escort.LEVELS : LEVELS; return (RULES.levels && L[level]) || L.medium; }, floor = Invite.C.floor;
+  let day = 1, safe = null, play = 1, shown = null, level = 'medium', side = 'humans', line = null, told = null, open = 0, trick = 'lunge';
+  const isSafe = () => (safe === null ? !RULES.tags : !!safe);
+  Invite.mates = [['ninja', 'Tess'], ['sniper', 'Moss'], ['engineer', 'Dee'], ['ofd', 'Ollie']];
+  const mood = () => { Weather.force.kind = 'none'; Weather.force.day = !!day; const g = H.game; if (g) Weather.pick(g, 'none', !!day); };
+  const roll = () => { const used = new Set(['Club Z13']); Invite.names = Invite.SQUADS.slice(1).map(() => Names.squad(used)); Invite.troll = 1 + Math.floor(Math.random() * 4); };
+  const live = () => { const g = H.game, I = g && g.invite; return I && !I.over && g.phase === 2 ? g : null; };
+  const mission = window.CAMPUS_GO = () => {
+    Run.end(); $('over').hidden = true; shown = line = null; told = {}; H.paused = false; Invite.C.crates = N; Invite.C.breakAt = lv().breakAt || wake; Invite.C.plan = lv().plan; Invite.C.you = lv().you; Invite.C.zombies = lv().zombies; Invite.C.floor = lv().floor || floor; Escort.lv = m2() ? lv() : Escort.LEVELS.medium; if (!Invite.names) roll();
+    CONFIG.zombies.count = play ? lv().zombies : horde; CONFIG.humans.shootCooldown = cool; CONFIG.scenarios.supply.crates = crates;
+    const r = Meta.runConfig(); r.stage = 'campus'; const g = newGame(r); g.dev = true; H.begin(g); if (play) Invite.setup(g); g.mode = 'playing'; mood();
+    if (play && lv().saved) g.p.armor = true;
+    if (play && m2()) banner(g, 'SATURDAY AFTERNOON: push the cart to the lab', '#ffd166', 4); else if (play) banner(g, 'SATURDAY MORNING: bring ' + Invite.C.crates + ' crates to base', '#ffd166', 4);
+    window.CAMPUS_HOLD = false; Input.endFrame();
+  };
+  const up = updateGame; updateGame = (g, dt, inp) => { if (g.stage.id === 'campus') { if (isSafe() && g.phase === 1) g.p.invuln = Math.max(g.p.invuln || 0, 1); if (!play) { g.zombies.length = 0; g.spawnT = 99; if (g.bosses) g.bosses.length = 0; } } return up(g, dt, inp); };
+
+  // ---- what the campaign screens ask for
+  window.CampaignGame = {
+    ready3d: () => new Promise((ok) => { const w = () => (UI.load3d === 'loading' ? setTimeout(w, 60) : ok()); w(); }),
+    hold() { window.CAMPUS_HOLD = true; for (const i of ['bar', 'squads', 'order', 'over', 'offer']) $(i).hidden = true; try { if (Music.el) Music.el.pause(); } catch (e) { /* no music then */ } },
+    roll,
+    pick(n) { Invite.mission = n === 2 ? 'escort' : 'supply'; label(); },
+    dress(Deck, s, l) { level = l; const g = s === 'zombies' && live(); if (!Invite.names) roll(); Deck.SQ.length = 0; Invite.SQUADS.forEach((q, i) => Deck.SQ.push([i ? Invite.names[i - 1] : q.name, q.color])); Deck.info.z = g ? g.zombies.filter((z) => !z.dead).length + 1 : lv().zombies; Deck.info.h = g ? g.humans.filter((h) => !h.dead).length : m2() ? (s === 'zombies' ? 19 : 20) : 25; Deck.info.late = Invite.troll; },
+    facts(s, l) {
+      level = l; const g = s === 'zombies' && live();
+      if (m2()) return Escort.facts(s, lv(), g);
+      if (s === 'humans') return { facts: [[String(N), 'crates to carry back to base'], ['5', 'minutes (not 6)'], [String(lv().zombies), 'zombies who heard the same plan']], sq: 'You are with Club Z13' };
+      if (!g) return null; const I = g.invite, h = g.humans.filter((o) => !o.dead).length;
+      return { facts: [[String(Invite.C.crates - g.scn.got), 'crates they still need'], [fmtSec(Math.max(0, Invite.C.limit - I.t)), 'left to hold out'], [String(h), 'humans, slightly crunchy']] };
+    },
+    play(s, l, m) {
+      side = s; level = l; play = 1; trick = m || trick; label();
+      if (s === 'zombies') { if (!live()) { mission(); const g = H.game, p = g.p, z = g.zombies.filter((o) => !o.dead).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0]; if (z) { const s = freeSpot(g, z.x, z.y, 20, 80, p.r); p.x = s.x; p.y = s.y; } becomeZombie(g, false); g.p.needBase = false; g.p.invuln = 1.5; g.banner = null; } H.game.invite.move = trick; told.tag = 9; window.CAMPUS_HOLD = false; Input.endFrame(); radio('The Dean', m2() ? 'Follow the arrow to the cart. Then stand there. You were born for this.' : 'Follow the squad on your arrow. Breathe loudly.'); }
+      else mission();
+    },
+  };
+
+  // ---- voices in your ear: the plot moves on while you carry crates
+  const radio = (who, text) => { line = { text: who + ': ' + text, till: performance.now() + 6500 }; };
+  const MOD = [[1, 'One crate down. It is warm. That is normal.'], [5, 'Five. Please stop shaking them. They shake back.'], [10, 'Ten. The label says "Chef\'s Surprise". What a coincidence.'], [14, 'One more! Nobody open anything.']];
+  function story(g, I) {
+    const once = (k, f) => { if (!told[k]) { told[k] = 1; f(); return true; } };
+    const N = I.news; if (N && N !== told.news) { told.news = N; const o = 'on the ' + N.every + 's'; radio(g.phase === 1 ? 'Head mod' : 'The Dean', g.phase === 1 ? (N.longer ? 'You are losing people, so zombie respawns are now ' + o + '. Breathe.' : 'Too easy? Zombie respawns are now ' + o + '. You did this.') : (N.longer ? 'The humans complained. Respawns are now ' + o + '. Boo.' : 'Good news! Respawns are now ' + o + '. Bring friends.')); return; }
+    if (I.ms) return I.ms.story(g, I, once, radio);
+    if (g.phase === 1) {
+      for (const [n, t] of MOD) if (g.scn.got >= n && once('c' + n, () => radio('Head mod', t))) return;
+      if (g.zombies.some((z) => z.state === 'planted') && once('boom', () => radio('Head mod', 'Did you hear a boom? Act natural.'))) return;
+      const q = I.squads.find((s, i) => i && !s.n && s.gone && !told['q' + i]); if (q && once('q' + q.i, () => radio('Head mod', q.name + ' have gone quiet. They were never quiet.'))) return;
+      if (I.t > 240) once('late', () => radio('Head mod', 'One minute. The snacks have started without us.'));
+    } else {
+      if (g.zombies.some((z) => z.state === 'planted') && once('zboom', () => radio('The Dean', 'Bub is booming. Everybody say thank you, Bub.'))) return;
+      if (g.tally > 0 && once('ztag', () => radio('The Dean', 'Your first tag. I am putting it on the fridge.'))) return;
+      if (I.t > 240) once('zlate', () => radio('The Dean', 'One minute. Office hours are almost over.'));
+    }
+  }
+  const ending = (g, o) => {
+    if (g.invite.ms) return g.invite.ms.ending(g, o);
+    if (g.phase === 2) return o.won ? ['They got the crates', 'Fifteen crates of us, delivered to their front door. The Dean calls that a win.'] : !o.left ? ['Full house', 'Everybody came to the meeting. There are not enough chairs.'] : ['The horde held', 'The crates stayed put. The Dean gave you a B plus.'];
+    return o.won ? ['Snacks secured!', 'All fifteen crates say "Chef\'s Surprise". Nobody saw that coming. (Everybody saw that coming.)'] : !o.left ? ['Everyone turned', 'The next meeting is behind the kitchen. Bring a chair.'] : ['Out of time', 'The crates are still by the library. One of them waved.'];
+  };
+
+  const label = () => { $('modb').textContent = 'Mod: ' + (Invite.mod ? 'on' : 'off'); $('live').textContent = 'Live balance: ' + (RULES.live ? 'on' : 'off'); $('zed').textContent = play ? 'Mission' : 'Just walk'; $('tagme').textContent = 'Safe: ' + (isSafe() ? 'on' : 'off'); $('day').textContent = day ? 'Day' : 'Night'; $('mis').textContent = m2() ? 'Mission: 2' : 'Mission: 1'; $('skipa').hidden = $('dean').hidden = !m2(); };
+  $('test').onclick = () => { open = 1 - open; $('bar').classList.toggle('open', !!open); $('test').setAttribute('aria-expanded', String(!!open)); };
+  $('leave').onclick = $('over3').onclick = () => Campaign.go('campus');
+  $('modb').onclick = () => { Invite.mod = !Invite.mod; label(); const g = H.game; if (g && g.invite) { g.invite.mod = Invite.mod; for (const z of g.zombies) { z.ord = null; if (z.mode === 'order') { z.mode = 'wander'; z.wt = 0; } } } };
+  $('live').onclick = () => { RULES.live = !RULES.live; label(); };      // waits for an OK: off unless you tap it
+  $('turn').onclick = () => { const g = H.game; if (!g || !g.invite || g.invite.over || g.phase !== 1) return; g.p.x = clamp(g.p.x, 60, CONFIG.arena.width - 60); becomeZombie(g, false); };      // straight to the other side, the same way a tag does it
+  $('zed').onclick = () => { play = 1 - play; label(); mission(); };
+  $('tagme').onclick = () => { safe = isSafe() ? 0 : 1; label(); if (!safe && H.game) H.game.p.invuln = 2; };
+  $('day').onclick = () => { day = 1 - day; label(); mood(); };
+  $('again').onclick = $('over2').onclick = () => mission();
+  $('mis').onclick = () => { Campaign.choose(m2() ? 1 : 2); label(); mission(); };
+  $('skipa').onclick = () => { const g = H.game; if (!g || !g.invite || !g.invite.ms || g.invite.over) return; g.scn.s = Math.min(g.scn.R.len - 150, g.scn.s + g.scn.R.len * 0.15); Escort.update(g, g.invite, 0); if (g.phase === 1) { const q = freeSpot(g, g.scn.cart.x, g.scn.cart.y, 45, 90, 14); g.p.x = q.x; g.p.y = q.y; } for (const h of g.humans) if (!h.dead) { const q = freeSpot(g, g.scn.cart.x, g.scn.cart.y, 50, 190, 14); h.x = q.x; h.y = q.y; } for (const q of g.invite.squads) if (!q.me) { q.a.x = g.scn.cart.x; q.a.y = g.scn.cart.y; q.jobT = 0; } };
+  $('dean').onclick = () => { const g = H.game; if (!g || !g.invite || !g.invite.ms || g.scn.answered || g.phase !== 1 || g.scn.s > Escort.FORK - 60) return; g.scn.asked = true; g.scn.offer = { t: Escort.K.offerSec }; };
+  $('yes').onclick = () => { const g = H.game; if (g && g.scn) Escort.answer(g, true); $('offer').hidden = true; };
+  $('no').onclick = () => { const g = H.game; if (g && g.scn) Escort.answer(g, false); $('offer').hidden = true; };
+  addEventListener('keydown', (e) => { const g = H.game; if ((e.key === 'y' || e.key === 'n') && !$('offer').hidden && g && g.scn && g.scn.offer) (e.key === 'y' ? $('yes') : $('no')).click(); });
+  const esc = (s) => String(s).replace(/[<&]/g, (c) => (c === '<' ? '&lt;' : '&amp;'));
+  const rows = (I) => I.squads.map((q) => '<div><i style="background:' + q.color + '"></i>' + esc(q.name) + ' <b>' + (q.troll ? (I.over ? 'trolls, human again tomorrow' : I.revealed ? 'zombies today!' : 'running late') : q.n ? q.n + (q.n > q.size ? '' : '/' + q.size) : q.joined ? 'joined ' + esc(q.joined) : 'turned') + '</b></div>').join('');
+  Theme.set(false); UI.set3d(!/2d/.test(location.search)); label(); $('test').hidden = !Dev.on; document.querySelector('#app .mock').hidden = !Dev.on; for (const i of ['bar', 'squads', 'order', 'offer']) $(i).hidden = true;
+  setInterval(() => {
+    if (window.CAMPUS_HOLD) return;
+    const g = H.game, I = g && g.invite; $('where').textContent = (g && g.stage.id === 'campus' ? CampusWorld.place(g.p.x, g.p.y) + (Dev.on ? ' - ' : '') : '') + (Dev.on ? Math.round(UI.fps || 0) + ' fps' : '') + (UI.load3d === 'failed' ? ' - 3D did not load' : '');
+    const calm = g && g.mode === 'playing' && !H.paused; $('bar').hidden = !calm; $('squads').hidden = !I || !calm || I.t < 4.6; if (!I) { $('order').hidden = true; return; }
+    $('squads').innerHTML = rows(I) + '<div>Horde <b>' + (g.zombies.filter((z) => !z.dead).length + (g.phase === 2 ? 1 : 0)) + '</b></div>' + (I.every ? '<div>Respawn <b>' + Invite.clock(I.next) + ' (' + Math.max(0, Math.ceil(I.next - I.t)) + 's)</b></div>' : '');
+    if (calm && !I.over) {
+      if (g.phase === 2 && !told.tag) told.tag = I.t;
+      if (told.tag && told.tag !== 9 && I.t - told.tag > 1.6) { told.tag = 9; return Campaign.go('tagged'); }       // over to the other hall; the clock waits
+      if (g.phase === 1 || told.tag === 9) story(g, I);
+    }
+    { const f = calm && !I.over && g.scn && g.scn.offer; $('offer').hidden = !f; if (f) $('no').textContent = 'No thanks (' + Math.ceil(f.t) + ')'; }
+    const T = I.groups[1].focus, orders = g.phase === 2 && I.ms ? (I.groups.some((G) => G.attack > 0) ? 'Your orders: into the ring - CHARGE!' : 'Your orders: stop the cart. Go in together') : g.phase === 2 && I.mod && T && T.n ? 'Your orders: trail ' + T.name + (I.groups[1].attack ? ' - CHARGE!' : ', wait for the charge') : open ? (RULES.live && I.e !== undefined ? 'Mods: ' + (I.mercy ? 'calling the horde back' : I.e < -0.25 ? 'easing off' : I.e > 0.35 ? 'turning it up' : 'on plan') + '. ' : '') + I.note : '', r = line && performance.now() < line.till;
+    $('order').textContent = r ? line.text : orders; $('order').classList.toggle('radio', !!r); $('order').hidden = !calm || !$('order').textContent;
+    if (I.over && shown !== I) { shown = I; const o = I.over, [t, s] = ending(g, o); g.mode = 'result'; $('overT').textContent = t; $('overS').innerHTML = '<p>' + s + '</p><p>' + (I.ms ? I.ms.summary(g, o) : o.got + ' of ' + Invite.C.crates + ' crates in ' + fmtSec(o.t) + '. ' + o.left + ' of ' + o.start + ' humans made it.') + '</p>' + rows(I); $('over').hidden = false; }
+  }, 200);
+  CONFIG.intros.on = 0;
+}

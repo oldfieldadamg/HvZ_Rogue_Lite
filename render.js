@@ -110,7 +110,7 @@ function drawTitle(ctx, nameEl) {
   text(ctx, Theme.xmas ? 'HvZ' : 'CLUB Z13', L, y + 22 * s, wide ? 44 : 52, CONFIG.theme.gold, 'center'); y += 56 * s;
   text(ctx, Theme.xmas ? 'CHRISTMAS SURVIVORS' : 'SURVIVORS', L, y, wide ? 24 : 28, '#fff', 'center'); y += 26 * s;
   text(ctx, Theme.xmas ? 'Club Z13  -  Detroit' : 'Humans vs Zombies  -  Detroit', L, y, 13, '#ff9ecb', 'center'); y += 22 * s;
-  fit(ctx, 'Z13 CAMPAIGN: a ZTDM match, then 3 stages - beat each boss.', L, y, 13, '#cfe6ff', 'center', false, wide ? 2 * Math.min(L - 6, R - 134 * s - L) : UI.w - 16); y += 34 * s;
+  fit(ctx, 'Z13 RUN: a ZTDM match, then 3 stages - beat each boss.', L, y, 13, '#cfe6ff', 'center', false, wide ? 2 * Math.min(L - 6, R - 134 * s - L) : UI.w - 16); y += 34 * s;
   text(ctx, 'Your name', L, y - 6 * s, 13, '#cfe6ff', 'center', false);
   nameEl.style.display = 'block';
   nameEl.style.left = (UI.ox + L - 110 * s) + 'px'; nameEl.style.top = (UI.oy + y + 4 * s) + 'px';
@@ -133,7 +133,7 @@ function drawTitle(ctx, nameEl) {
   const bx = R, sv = Resume.peek();
   if (sv) { button(ctx, 'resumerun', 'RESUME RUN', bx, y + 18 * s, 250, 42, CONFIG.theme.green, 20); text(ctx, sv.label + (sv.name ? ' - ' + sv.name : ''), bx, y + 49 * s, 11, '#bfe9a6', 'center', false); y += 60 * s; }
   else if (Resume.note) { text(ctx, Resume.note, bx, y, 11, '#ffd166', 'center', false); y += 12 * s; }
-  button(ctx, 'story', 'Z13 CAMPAIGN', bx, y + 24 * s, 250, 50, CONFIG.theme.red); y += 56 * s;
+  button(ctx, 'story', 'Z13 RUN', bx, y + 24 * s, 250, 50, CONFIG.theme.red); y += 56 * s;
   button(ctx, 'stages', 'CLASSIC', bx - 64 * s, y + 18 * s, 122, 36, '#8a2a3a', 14);   // Classic: pick a map first
   button(ctx, 'zdtm', 'ZTDM', bx + 64 * s, y + 18 * s, 122, 36, '#5a1a6a', 14); y += 42 * s;
   button(ctx, 'mode', hard ? 'MODE: HARDCORE' : 'MODE: NORMAL', bx, y + 18 * s, 250, 36, hard ? '#7a1a1a' : '#2c6e49', 16); y += 40 * s;
@@ -162,7 +162,7 @@ function drawBoard(ctx, displayMode, mode) {
   if (displayMode && isEv) Seed.filter = Seed.urlSeed || null;   // projector: the event in the link (no typing box)
   const cx = UI.w / 2, s = UI.s, B = Store.board(mode);
   text(ctx, isEv ? 'Z13 EVENT' : 'LEADERBOARD', cx, UI.h * 0.09, 40, isEv ? '#ff5a5a' : CONFIG.theme.gold, 'center');
-  text(ctx, B.source + (isEv ? ' - ' + (Seed.filter ? 'event ' + Seed.filter : 'all event seeds') + ', best score per player' : isRun ? ' - ' + CONFIG.version + ' Z13 Campaign, best score per player' : ' - ' + CONFIG.version + ' classic, ranked by points'), cx, UI.h * 0.09 + 30 * s, 13, '#cfe6ff', 'center', false);
+  text(ctx, B.source + (isEv ? ' - ' + (Seed.filter ? 'event ' + Seed.filter : 'all event seeds') + ', best score per player' : isRun ? ' - ' + CONFIG.version + ' Z13 Run, best score per player' : ' - ' + CONFIG.version + ' classic, ranked by points'), cx, UI.h * 0.09 + 30 * s, 13, '#cfe6ff', 'center', false);
   const tw = Math.min(112, (UI.w / s - 24) / 4 - 6), tg = (tw + 8) * s;
   button(ctx, 'bm:ev', 'EVENT', cx - tg * 1.5, UI.h * 0.09 + 62 * s, tw, 34, isEv ? '#a30f27' : '#33506b', 13);
   button(ctx, 'bm:run', 'CAMPAIGN', cx - tg * 0.5, UI.h * 0.09 + 62 * s, tw, 34, mode === 'run' ? '#a30f27' : '#33506b', 13);
@@ -225,7 +225,7 @@ function drawBoard(ctx, displayMode, mode) {
       const rx = x0 + colW + 24 * s, rw = UI.w - rx - 16;
       if (rw > 170) {
         text(ctx, 'JUST IN', rx, y0 - 26 * s, 16, CONFIG.theme.gold);
-        R.slice(0, Math.max(0, Math.floor((UI.h - Math.min(UI.h * 0.3, 240 * s) - 110 * s - y0) / (34 * s)))).forEach((e, i) => { const yy = y0 + i * 34 * s; text(ctx, e.name + (e.dev ? '  DEV' : ''), rx, yy, 15, e.dev ? '#ffb36b' : '#fff'); text(ctx, e.kind ? e.sec + ' pts CAMPAIGN' : fmtTime(e.sec) + ' ' + (e.mode === 'upgrades' ? 'UPG' : 'HC'), rx, yy + 15 * s, 12, '#9fc4e8', 'left', false); });
+        R.slice(0, Math.max(0, Math.floor((UI.h - Math.min(UI.h * 0.3, 240 * s) - 110 * s - y0) / (34 * s)))).forEach((e, i) => { const yy = y0 + i * 34 * s; text(ctx, e.name + (e.dev ? '  DEV' : ''), rx, yy, 15, e.dev ? '#ffb36b' : '#fff'); text(ctx, e.kind ? e.sec + ' pts RUN' : fmtTime(e.sec) + ' ' + (e.mode === 'upgrades' ? 'UPG' : 'HC'), rx, yy + 15 * s, 12, '#9fc4e8', 'left', false); });
       }
     }
     text(ctx, 'Tap anywhere to open the game', cx, UI.h - 24 * s, 13, '#9fc4e8', 'center', false);
@@ -941,26 +941,26 @@ function drawHUD(ctx, g, showDebug) {
   if (g.phase === 1) drawChestArrows(ctx, g);
   const over = !g.story && !g.zdtm && g.t >= dur;
   // timer (a run shows its objective instead)
-  const remaining = dur - g.t;
+  const remaining = g.invite ? Math.max(0, Invite.C.limit - g.invite.t) : dur - g.t;
   if (g.story || g.zdtm) drawRunTop(ctx, g);
   else text(ctx, over ? 'OVERTIME' : fmtTime(remaining), UI.w / 2, 24 * s, 30, over ? '#ff6b6b' : '#fff', 'center');
   let alive = 0; for (const h of g.humans) if (h.state === 'active') alive++;
   const narrow = UI.w < 560;   // phone in portrait: shorter labels, buttons under the minimap
-  const phaseLabel = narrow ? (g.phase === 1 ? (over ? 'Beat Zanta!' : 'Survive!') + '  Allies ' + alive : 'Tagged ' + g.tally + '  Left ' + alive)
+  const phaseLabel = g.invite && g.invite.ms ? (g.phase === 1 ? 'Cart to the lab' : 'Stop the cart!  Tagged ' + g.tally) : g.invite && g.phase === 1 ? 'Crates to base  ' + g.scn.got + '/' + Invite.C.crates : narrow ? (g.phase === 1 ? (over ? 'Beat Zanta!' : 'Survive!') + '  Allies ' + alive : 'Tagged ' + g.tally + '  Left ' + alive)
     : g.phase === 1 ? (over ? 'Defeat Zanta to win!' : 'HUMAN - survive!') + '   Allies: ' + alive : 'ZOMBIE - hunt the humans! Tagged: ' + g.tally + '   Left: ' + alive;
   if (!g.story && !g.zdtm) text(ctx, phaseLabel, UI.w / 2, 50 * s, narrow ? 12 : 14, g.phase === 1 ? '#cfe6ff' : '#9be37b', 'center');
   if (g.phase === 2 && g.p.needBase && !g.sweep) {
     const P2 = g.p, bx = g.base.x - P2.x, by = g.base.y - P2.y, a = Math.atan2(by, bx), pulse = 0.6 + 0.4 * Math.sin(performance.now() / 180);
     const far = Math.round(nearestHumanDist(g, P2) / (P2.r * 2)), needFar = CONFIG.player.respawnBodies;
-    const status = P2.baseT > 0 ? 'Back to base in ' + P2.baseT.toFixed(1) + 's'
+    const status = g.invite && Invite.outText(g) ? Invite.outText(g) : P2.baseT > 0 ? 'Back to base in ' + P2.baseT.toFixed(1) + 's'
       : P2.hideT > 0 ? 'Respawning ' + Math.max(0, (CONFIG.player.respawnHideSec || 1.5) - P2.hideT).toFixed(1) + '...'
       : P2.seen ? 'A human can see you - get behind cover'
       : !P2.farOk ? 'Too close - get ' + needFar + ' body lengths away (' + Math.min(far, needFar) + '/' + needFar + ')' : 'Hold still out of sight...';
     const nb = g.story ? (g.zanta ? 1 : 0) + (g.bosses || []).length : 0;       // (below the boss bars)
-    const oy0 = (narrow ? Math.max(UI.runTopBottom || 0, 160 * s) + 14 * s : (g.story || g.zdtm ? 100 : 72) * s) + (nb ? nb * 20 + 8 : 0) * s; UI.outY = oy0;
+    const oy0 = (narrow ? Math.max(UI.runTopBottom || 0, 160 * s) + 14 * s : (g.story || g.zdtm ? 100 : 72) * s) + (nb ? nb * 20 + 8 : 0) * s + (g.invite && g.invite.ms ? (narrow ? UI.h * 0.19 + 34 : 56 * s) : 0); UI.outY = oy0;
     text(ctx, 'OUT', UI.w / 2, oy0, 22, '#ff8888', 'center');
     text(ctx, status + (P2.baseT > 0 ? '' : narrow ? '' : '   (or ' + (Pad.active ? (Pad.custom ? 'your reload button' : 'the left button of the four') : Input.isTouch ? 'tap BASE' : 'press R') + ' for the base)'), UI.w / 2, oy0 + 22 * s, narrow ? 13 : 15, '#ffd166', 'center');
-    ctx.save(); ctx.translate(UI.w / 2 + Math.cos(a) * 70 * s, 110 * s + Math.sin(a) * 28 * s); ctx.rotate(a); ctx.globalAlpha = pulse;
+    ctx.save(); ctx.translate(UI.w / 2 + Math.cos(a) * 70 * s, (g.invite && g.invite.ms ? oy0 + 62 * s : 110 * s) + Math.sin(a) * 28 * s); ctx.rotate(a); ctx.globalAlpha = pulse;
     ctx.fillStyle = '#7bdc7b'; ctx.beginPath(); ctx.moveTo(14 * s, 0); ctx.lineTo(-8 * s, -9 * s); ctx.lineTo(-8 * s, 9 * s); ctx.fill(); ctx.restore();
   }
 
@@ -1034,11 +1034,12 @@ function drawHUD(ctx, g, showDebug) {
   ctx.fillStyle = 'rgba(10,25,40,0.55)'; ctx.fillRect(mx, my, mw, mh); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.strokeRect(mx, my, mw, mh);
   const kx = mw / A.width, ky = mh / A.height;
   ctx.fillStyle = 'rgba(255,255,255,0.35)';
-  for (const o of g.obstacles) ctx.fillRect(mx + o.bx * kx, my + o.by * ky, Math.max(1.5, o.bw * kx), Math.max(1.5, o.bh * ky));
+  for (const o of g.obstacles) if (o.poly) { ctx.save(); ctx.beginPath(); ctx.rect(mx, my, mw, mh); ctx.clip(); ctx.beginPath(); o.poly.forEach((q) => ctx.lineTo(mx + q[0] * kx, my + q[1] * ky)); ctx.fill(); ctx.restore(); } else ctx.fillRect(mx + o.bx * kx, my + o.by * ky, Math.max(1.5, o.bw * kx), Math.max(1.5, o.bh * ky));
+  if (g.invite && g.invite.ms) g.invite.ms.mini(ctx, mx, my, kx, ky, g);
   ctx.fillStyle = '#7bdc4f'; for (const z of g.zombies) if (z.x > 0 && z.y > 0 && z.x < A.width && z.y < A.height) ctx.fillRect(mx + z.x * kx - 1, my + z.y * ky - 1, 2, 2);
   ctx.fillStyle = '#ffd166'; for (const pr of g.presents) { const z2 = pr.kind === 'special' ? 3 + Math.sin(performance.now() / 150) : 1.5; ctx.fillRect(mx + pr.x * kx - z2, my + pr.y * ky - z2, z2 * 2, z2 * 2); }
-  for (const h of g.humans) if (h.state === 'active') { ctx.fillStyle = h.team ? TEAM[h.team].color : h.vip ? '#ffd166' : '#5aa9ff'; ctx.fillRect(mx + h.x * kx - 1.5, my + h.y * ky - 1.5, 3, 3); }
-  if (typeof scnTarget === 'function' && g.story) { const tg = scnTarget(g); if (tg) { ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(mx + tg.x * kx, my + tg.y * ky, 5 + Math.sin(performance.now() / 150), 0, 6.3); ctx.stroke(); } }
+  for (const h of g.humans) if (h.state === 'active') { ctx.fillStyle = h.team ? TEAM[h.team].color : h.vip ? '#ffd166' : h.sq ? h.sq.color : '#5aa9ff'; ctx.fillRect(mx + h.x * kx - 1.5, my + h.y * ky - 1.5, 3, 3); }
+  if (typeof scnTarget === 'function' && (g.story || g.invite)) { const tg = scnTarget(g); if (tg) { ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(mx + tg.x * kx, my + tg.y * ky, 5 + Math.sin(performance.now() / 150), 0, 6.3); ctx.stroke(); } }
   if (g.krampus) { ctx.fillStyle = Math.floor(performance.now() / 200) % 2 ? '#ff2b2b' : '#fff'; ctx.beginPath(); ctx.arc(mx + clamp(g.krampus.x, 0, A.width) * kx, my + clamp(g.krampus.y, 0, A.height) * ky, 4, 0, 6.3); ctx.fill(); }
   if (g.zanta) { ctx.fillStyle = '#ff2b2b'; ctx.beginPath(); ctx.arc(mx + g.zanta.x * kx, my + g.zanta.y * ky, 4, 0, 6.3); ctx.fill(); }
   if (g.bosses) for (const b of g.bosses) if (!b.hidden) { ctx.fillStyle = '#ff7a2a'; ctx.beginPath(); ctx.arc(mx + b.x * kx, my + b.y * ky, 4, 0, 6.3); ctx.fill(); }
@@ -1099,6 +1100,7 @@ function drawHUD(ctx, g, showDebug) {
     text(ctx, 'FPS ' + Math.round(UI.fps || 0) + '  zombies a' + c.active + ' o' + c.out + ' c' + c.circling + ' p' + c.planted + '  darts ' + g.darts.length + '  bullets ' + g.bullets.length, UI.w / 2, UI.h - 96 * s, 12, '#ffe', 'center', false);
   }
   if (typeof drawRunHUD === 'function') drawRunHUD(ctx, g);
+  if (g.invite) Invite.hud(ctx, g);
   if (showDebug) text(ctx, 'ESC pause   M music' + (typeof Dev !== 'undefined' && Dev.on ? '   DEBUG  ] +1 min   L level up   t=' + fmtTime(g.t) : ''), UI.w / 2, UI.h - 14 * s, 12, 'rgba(255,255,255,0.7)', 'center', false);
 }
 

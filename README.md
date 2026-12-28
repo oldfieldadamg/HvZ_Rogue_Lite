@@ -10,11 +10,12 @@ A Christmas-themed survivors rogue-lite (Vampire Survivors style) based on Human
 
 ## Versions
 
-Current version: **V28**. In the game, returning players get a **WHAT'S NEW** popup the first time they open a new
-version; the **V28 - WHAT'S NEW** button (top right of the title screen) shows it again, with every older version below.
+Current version: **V29**. In the game, returning players get a **WHAT'S NEW** popup the first time they open a new
+version; the **V29 - WHAT'S NEW** button (top right of the title screen) shows it again, with every older version below.
 
 | Version | Date | Highlights | Details |
 |---|---|---|---|
+| **V29** | 2026-12-28 | The campaign: start screen, two missions with 3D briefings on both sides | [V29](#v29-the-campaign) |
 | **V28** | 2026-12-27 | New props on every map, light and mood per map in 3D (shadows, reflections, mist, fire, animals), eight recorded music tracks, Next song in Settings | [V28](#v28-the-maps-come-alive) |
 | **V27** | 2026-12-23 | Boss versions per stage with shields, Proton Pack from stage 3 and MOAB from stage 4, no XP in dart sweeps, a squad that keeps up, turning behind cover in ZTDM, DEV tag on the board | [V27](#v27-bosses-that-fight-back) |
 | **V26** | 2026-12-23 | 3-minute ZTDM with players who use cover and push, touch stick with room for full speed, easier stage 2, match win credit, Antidote always sold after ZTDM | [V26](#v26-faster-ztdm-fairer-start) |
@@ -238,6 +239,15 @@ Push to GitHub, then Settings -> Pages -> "Deploy from a branch" -> `main` / roo
 - **Run stats**: every finished run sends anonymous numbers (no name) to the database's `runs` list:
   stage, mode, character, survival time, what turned you, level-up picks, special, phone or not, FPS.
   Open **`stats.html`** to see what is killing people and which picks work. Needs the `runs` rule (EVENT.md).
+
+## V29: the campaign
+- The start screen (in `index.html`) offers **Z13**, the normal game, or the **Campaign**. Links with `?event`, `?seed`, `?board` or `?dev` skip it.
+- The campaign is its own page, `campaign.html`: the same game files plus the folder `campaign/`. That way its slower pace and its rules never reach the normal game.
+- Mission 1 "Get the snacks" and Mission 2 "Push the professor", each with a human and a zombie briefing, three difficulties, and a switch of sides when you are tagged.
+- It sends no scores or run statistics, and it cannot change a player's upgrades, saved run or seeds. Bug reports do work.
+- `campaign.html?dev` shows the Test menu (skip, turn zombie, restart and more).
+- Map data: OpenStreetMap contributors, ODbL (openstreetmap.org/copyright). Building names are made up.
+- The button Z13 CAMPAIGN is now called **Z13 RUN**.
 
 ## V28: the maps come alive
 

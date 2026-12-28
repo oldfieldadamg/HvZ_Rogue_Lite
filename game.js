@@ -116,7 +116,7 @@ function newGame(run) {
     obstacles: [], zones: [], stage: null, nav: null,
     t: 0, phase: 1, mode: 'playing', // mode: playing | levelup | end
     p: {
-      x: A.width / 2, y: A.height / 2, r: P.radius, dx: 1, dy: 0,
+      x: run.stage === 'campus' ? CAMPUS.start[0] : A.width / 2, y: run.stage === 'campus' ? CAMPUS.start[1] : A.height / 2, r: P.radius, dx: 1, dy: 0,
       antidote: false, armor: false, invuln: 0,
       eff: { speed: 0, rapid: 0, shield: 0, cloak: 0 },
       fireT: 0.3, blaster: 0, ammo: CONFIG.blasters[0].mag, reloadT: 0, jamT: 0, jamTotal: 3, reloadTotal: 1, kick: 0, aim: 0, aimT: 0, sockLvl: 0, sockT: 2, caneLvl: 0, caneA: 0,

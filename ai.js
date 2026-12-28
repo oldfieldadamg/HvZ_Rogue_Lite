@@ -374,6 +374,51 @@ function syncAllyGuns(g) {
     if (want !== h.gun) { h.gun = want; h.mag = ALLY_GUN[want].mag; h.ammo = h.mag; h.reloadT = 0; }
   }
 }
+// Squad on the move (goes into ai.js, see build.js). Everyone gets a lane beside or just ahead of you and runs at your pace,
+// so nobody chases the same spot behind you. Standing still: the old loose ring.
+function squadTravel(g, act, p, dt) {
+  const m = p.mo || (p.mo = { x: 0, y: 0, hx: 1, hy: 0, t: 0, n: 0, go: false }), dx = m.lx === undefined ? 0 : p.x - m.lx, dy = m.lx === undefined ? 0 : p.y - m.ly;
+  m.lx = p.x; m.ly = p.y;
+  if (dt > 0 && dx * dx + dy * dy < 3600) { const f = Math.min(1, dt * 6); m.x += (dx / dt - m.x) * f; m.y += (dy / dt - m.y) * f; }
+  m.sp = Math.hypot(m.x, m.y);
+  m.go = g.phase === 1 && !g.zdtm && !(g.rallyT > 0) && !(g.scn && g.scn.id === 'escort' && !g.scnDone) && m.sp > (m.go ? 28 : 52);
+  if (!m.go) { m.t = 0; return null; }
+  { const f = Math.min(1, dt * 3.5), l = Math.hypot(m.hx += (m.x / m.sp - m.hx) * f, m.hy += (m.y / m.sp - m.hy) * f) || 1; m.hx /= l; m.hy /= l; }
+  const L = act.filter((h) => h.name && !h.vip && !h.trapped && !h.possessed && !h.rogue && !(h.stunT > 0));
+  m.t -= dt;
+  const turned = m.ax !== undefined && m.hx * m.ax + m.hy * m.ay < 0.8;
+  if (m.t <= 0 || m.n !== L.length || turned) {                       // who runs where: keep the order they are already in, so nobody crosses over
+    m.t = 2.5; m.n = L.length; m.ax = m.hx; m.ay = m.hy;
+    const S = L.map((h, i) => { const s = i % 2 ? 1 : -1, r = i >> 1; return { a: s * (72 + (r % 2) * 66), f: (r % 2 ? -12 : 48) - (r >> 1) * 88 }; }).sort((a, b) => a.a - b.a || a.f - b.f);
+    const by = L.map((h) => ({ h, a: (h.x - p.x) * -m.hy + (h.y - p.y) * m.hx })).sort((a, b) => a.a - b.a);
+    by.forEach((o, i) => { o.h.lane = S[i]; o.h.laneI = i; });
+  }
+  return m;
+}
+// where that lane is right now: a wall on your side? squeeze in, or run on the other side. Single file only when there is no room at all
+function laneSpot(g, h, p, m, dt) {
+  h.laneT = (h.laneT || 0) - dt;
+  const at = (k) => { const o = k < 0, a = o ? -h.lane.a * 0.75 : h.lane.a * k, f = o ? h.lane.f - 62 + (h.laneI % 2) * 124 : h.lane.f; return { x: p.x + m.hx * f - m.hy * a, y: p.y + m.hy * f + m.hx * a }; };
+  if (h.laneT <= 0 || h.laneK === undefined) {
+    h.laneT = 0.2 + (h.laneI % 4) * 0.03; h.laneK = 0;
+    for (const k of [1, 0.75, -1]) { const s = at(k); if (!pointBlocked(g, s.x, s.y) && segClear(g, p.x, p.y, s.x, s.y, h.r)) { h.laneK = k; break; } }
+    const s = h.laneK ? at(h.laneK) : p; h.laneSee = segClear(g, h.x, h.y, s.x, s.y, h.r);
+  }
+  if (h.laneK) return at(h.laneK);
+  const b = 46 + h.laneI * 36; return { x: p.x - m.hx * b, y: p.y - m.hy * b };
+}
+function laneMove(g, h, p, m, dt, cap) {
+  const s = laneSpot(g, h, p, m, dt), dx = s.x - h.x, dy = s.y - h.y, d = Math.hypot(dx, dy) || 1, top = Math.min(cap, m.sp * 1.4 + 50);
+  if (!h.laneSee && d > 60) { const q = steerDir(g, h, p); return [q.x * top, q.y * top]; }
+  const k = Math.min(170, d * 2.4) / d; let vx = m.x + dx * k, vy = m.y + dy * k; const l = Math.hypot(vx, vy); if (l > top) { vx *= top / l; vy *= top / l; } return [vx, vy];
+}
+// nobody stands inside somebody else, least of all you
+function elbowRoom(h, act, p, R) {
+  let x = 0, y = 0;
+  for (const o of [p, ...act]) if (o !== h) { const dx = h.x - o.x, dy = h.y - o.y, d2 = dx * dx + dy * dy; if (d2 < R * R) { const d = Math.sqrt(d2) || 1, k = (R - d) / R * 110; x += (d2 ? dx / d : Math.cos(h.slotA)) * k; y += (d2 ? dy / d : Math.sin(h.slotA)) * k; } }
+  return [x, y];
+}
+
 function updateHumans(g, dt) {
   const H = CONFIG.humans, p = g.p, AI = CONFIG.ai;
   if (g.phase === 1 && !g.zdtm) syncAllyGuns(g);
@@ -388,6 +433,7 @@ function updateHumans(g, dt) {
     h.slotA += Math.sin(g.t * 0.13 + h.scan) * dt * 0.05;   // slow, individual drift
   }
 
+  const tv = g.invite ? squadTravel(g, act, p, dt) : null;      // campaign only
   // stunned humans (you or allies) are cured when another human touches them
   const free = act.filter((h) => !(h.stunT > 0));
   const need = (g.phase === 1 && p.stunT > 0) ? p : (act.find((h) => h.stunT > 0) || null);
@@ -482,12 +528,15 @@ function updateHumans(g, dt) {
     // V27: left behind: drop everything and run at your speed until they are back with you
     const K = H.keepUp, pd = Math.hypot(p.x - h.x, p.y - h.y), stay = g.phase !== 1 || g.zdtm || h.trapped || h.rogue || needT || g.rallyT > 0 || (g.scn && g.scn.id === 'escort' && !g.scnDone);
     h.keep = !stay && (pd > K.from || (h.keep && pd > K.to)) && !(best && d < 60);
-    if (h.keep) { const q = steerDir(g, h, p); vx = q.x; vy = q.y; sprint = true; }
+    const trav = tv && h.lane && !stay && !(best && d < (pd > K.from ? 60 : 110));      // on the move with you, unless a zombie is right there
+    if (trav) sprint = tv.sp > base; else if (h.keep) { const q = steerDir(g, h, p); vx = q.x; vy = q.y; sprint = true; }
     // stamina
     if (sprint && h.stam > 0.08 && (vx || vy)) { h.stam = Math.max(0, h.stam - dt * 0.32); h.sprint = true; }
     else { h.stam = Math.min(1, h.stam + dt * 0.22); h.sprint = false; }
     const sp = base * (h.sprint ? AI.allySprint : 1) * (h.stam <= 0.05 ? 0.8 : 1), run = h.keep ? CONFIG.player.speed * g.mods.speed * Math.max(1, p.sm || 1) * K.over : 0;
     vx *= Math.max(sp, run); vy *= Math.max(sp, run);
+    if (trav) [vx, vy] = laneMove(g, h, p, tv, dt, CONFIG.player.speed * g.mods.speed * Math.max(1, p.sm || 1) * 1.38);
+    if (g.invite && !h.trapped && !h.pin && !needT && !(g.rallyT > 0)) { const e = elbowRoom(h, act, p, 60); vx += e[0]; vy += e[1]; }
 
     // where am I watching? each ally glances around on their own clock
     h.lookT -= dt;

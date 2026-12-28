@@ -16,7 +16,7 @@ function drawRunGround(ctx, g, vis, t) {
   }
   const S = g.scn;
   if (S && !g.scnDone) {
-    if (S.id === 'supply') {
+    if (S.id === 'cart') Escort.draw2d(ctx, S, t, ring); else if (S.id === 'supply') {
       ring(ctx, S.home.x, S.home.y, S.home.r, '#7bf0a0', t, 'BASE  ' + S.got + '/' + CONFIG.scenarios.supply.crates);
       for (const c of S.crates) if (c.state !== 'carried' && vis(c.x, c.y, 30)) crate(ctx, c.x, c.y, c.state === 'ground' && Math.sin(t * 6) > 0);
     } else if (S.id === 'rescue') {
@@ -104,7 +104,7 @@ function drawRunHUD(ctx, g) {
     drawIcon(ctx, 'brain', rx - 26 * s, ry, 16 * s); text(ctx, '' + (S.brains + (g.coins || 0)), rx - 16 * s, ry, 13, '#ff9ecb', 'left');
   }
   // objective arrow at the screen edge when it's off-screen
-  const tg = g.story && typeof scnTarget === 'function' ? scnTarget(g) : null;
+  const tg = (g.story || g.invite) && typeof scnTarget === 'function' ? scnTarget(g) : null;
   if (tg && g.phase === 1 && !g.cut) {
     const [sx, sy] = worldToScreen(tg.x, tg.y);
     if (sx < 0 || sy < 0 || sx > UI.w || sy > UI.h) {
@@ -230,7 +230,7 @@ function drawRunEnd(ctx, g) {
   const r = g.result, s = UI.s, side = UI.h < 520 && UI.w > UI.h * 1.3, cx = side ? UI.w * 0.34 : UI.w / 2, bx = side ? UI.w * 0.82 : cx, st = r.story, zd = r.zdtm;   // short landscape phone: buttons on the right
   ctx.fillStyle = 'rgba(8,20,35,0.9)'; ctx.fillRect(0, 0, UI.w, UI.h);
   let y = side ? 26 * s : UI.h * 0.1;
-  text(ctx, r.win ? (zd ? 'MATCH WON!' : 'YOU SURVIVED THE NIGHT!') : (zd ? 'MATCH OVER' : 'CAMPAIGN OVER'), cx, y, side || UI.w < 620 * s ? 28 : 44, r.win ? CONFIG.theme.gold : '#8fd14f', 'center'); y += (side ? 26 : 40) * s;
+  text(ctx, r.win ? (zd ? 'MATCH WON!' : 'YOU SURVIVED THE NIGHT!') : (zd ? 'MATCH OVER' : 'RUN OVER'), cx, y, side || UI.w < 620 * s ? 28 : 44, r.win ? CONFIG.theme.gold : '#8fd14f', 'center'); y += (side ? 26 : 40) * s;
   text(ctx, r.reason, cx, y, 15, '#cfe6ff', 'center', false);
   if (r.tip) { y += (side ? 18 : 24) * s; const w = side ? 2 * Math.min(cx - 8, bx - 124 * s - cx) : UI.w - 24, t = 'TIP: ' + r.tip, k = t.indexOf('. ') + 1; ctx.font = Math.round(14 * s) + 'px system-ui, Arial, sans-serif';
     if (k && ctx.measureText(t).width > w) { fit(ctx, t.slice(0, k), cx, y, 14, '#ffd166', 'center', false, w); y += 15 * s; fit(ctx, t.slice(k + 1), cx, y, 14, '#ffd166', 'center', false, w); } else fit(ctx, t, cx, y, 14, '#ffd166', 'center', false, w); }      // V26: two lines on a small phone
@@ -260,7 +260,7 @@ function drawRunEnd(ctx, g) {
   else if (r.brains) { text(ctx, '+' + r.brains.earned + ' Brains banked   (total ' + r.brains.total + ')', cx, y, 18, '#ff9ecb', 'center'); y += 28 * s; }
   if (Settings.tampered()) text(ctx, 'Custom settings are on - this score does NOT count toward the leaderboard', cx, y, 12, '#ff5a5a', 'center');
   else if (zd) text(ctx, 'Separate ZTDM matches have no leaderboard', cx, y, 12, '#cfe6ff', 'center', false);
-  else text(ctx, 'Saved to the CAMPAIGN leaderboard' + (Store.hasRemote() && r.score > 0 ? ' (shared)' : ' (this device)'), cx, y, 12, CONFIG.theme.gold, 'center', false); y += 30 * s;
+  else text(ctx, 'Saved to the Z13 RUN leaderboard' + (Store.hasRemote() && r.score > 0 ? ' (shared)' : ' (this device)'), cx, y, 12, CONFIG.theme.gold, 'center', false); y += 30 * s;
   if (!zd && Seed.code) {                             // save this campaign's seed to play it again or share it
     const sv = Seed.saved().includes(Seed.code);
     text(ctx, 'Seed: ' + Seed.code, cx, y, 13, '#cfe6ff', 'center', false);

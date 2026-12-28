@@ -177,7 +177,7 @@ const World3D = (function () {
   const U = 21.1, CH = {}, CP = []; let MV = null, MI = null, MMAT = null;       // U: Blender units -> body units
   function loadModels() {
     const D = MODELS3D, raw = (b) => { const t = atob(b), a = new Uint8Array(t.length); for (let i = 0; i < t.length; i++) a[i] = t.charCodeAt(i); return a.buffer; };
-    MV = new DataView(raw(D.v)); MI = new Uint16Array(raw(D.i)); D.v = D.i = null;
+    MV = new DataView(raw(D.v)); MI = new Uint16Array(raw(D.i)); if (typeof CAMPUS === 'undefined' || typeof Cast !== 'undefined') D.v = D.i = null;
     const c = document.createElement('canvas'); c.width = 2048; c.height = 1024; const tex = new T.CanvasTexture(c); tex.colorSpace = T.SRGBColorSpace; tex.anisotropy = 4;
     const im = new Image(); im.onload = () => { c.getContext('2d').drawImage(im, 0, 0); tex.needsUpdate = true; }; im.src = D.img; MMAT = MOOD.patch(lam({ vertexColors: true, map: tex }), { rim: 1 });
   }
@@ -269,7 +269,7 @@ const World3D = (function () {
   const prop = (id, F, x, y, z, th, be, k) => inst(chr(id, 'all'), joint(Tm, F, x * U, y * U, z * U, th || 0, be || 0), ONE, (k || 1) * LOOK.model);
   function gun(id, kick) { const p = P.guns[id] || P.guns.outlaw; if (p && !UI.noGuns) part(p, 9.6 - (kick || 0) * 0.9, 20.4, GZ, (kick || 0) * 0.025, 0.78, 0.78, 0.78, WHITE, 0.45); }
   const sizeOf = (r) => (r >= 30 ? 2 : r >= 18 ? 1.5 : 1);
-  const allyId = (h) => h.char || 'ally' + (Math.abs(h.look | 0) % 8);
+  const allyId = (h) => h.body || (typeof CAMPUS === 'undefined' ? h.char || 'ally' + (Math.abs(h.look | 0) % 8) : (h.body = h.char || 'ally' + (Math.abs(h.look | 0) % 8)));
   const vestOf = (team, n) => (team ? 'v' + team + (Math.abs(n | 0) % 4) : null);
   const glow = (c, x, z, r, k) => { if (NG > 0.15) put(P.glow, x, 0.9, z, r, 1, r, 0, col(c), (k === undefined ? 1 : k) * NG); }, halo = (c, x, y, z, r, k) => put(P.halo, x, y, z, r, r, r, 0, col(c), k), ring = (c, x, z, r, k) => { k = k === undefined ? 0.9 : k; k > 0.6 ? put(P.ring2, x, 1.2, z, r, 1, r, 0, col(c), 1) : put(P.ring, x, 1.2, z, r, 1, r, 0, col(c), k); };
   function stars(x, y, z, t, n) { y *= LOOK.people; for (let k = 0; k < n; k++) { const a = t * 5 + k * 6.283 / n; put(P.gem, x + Math.cos(a) * 13, y, z + Math.sin(a) * 13, 2.6, 2.6, 2.6, t * 3, col('#ffd166'), 1); } }
@@ -277,8 +277,9 @@ const World3D = (function () {
   const L4 = (walk, still) => (still ? 0 : walk);
   function zombie(g, z, t) {
     const def = C0.zombies.types[z.type], ty = z.type, out = z.state === 'out' || z.state === 'circling', walk = step(z), s = sizeOf(z.r) * (ty === 'fast' ? 0.92 : ty === 'demon' ? 1.06 : z.elite ? 1.1 : 1) * (ty === 'tank' ? 1.08 : ty === 'jack' ? 0.95 : 1);
-    const stun = z.stun > 0, off = out || stun, hop = z.conga && !stun && z.state === 'active' ? Math.abs(Math.sin(t * 7 + z.ci * 0.9)) * 11 : 0, wave = z.conga ? t * 1.2 + z.ci : z.wp, id = ty === 'basic' ? 'basic' + (z.sk | 0) : ty, boom = z.state === 'planted';
+    const stun = z.stun > 0, off = out || stun, hop = z.conga && !stun && z.state === 'active' ? Math.abs(Math.sin(t * 7 + z.ci * 0.9)) * 11 : 0, wave = z.conga ? t * 1.2 + z.ci : z.wp, id = z.body || (ty === 'basic' ? 'basic' + (z.sk | 0) : ty), boom = z.state === 'planted';
     const o = { bare: off, dazed: stun, arms: z.conga && !stun ? 'cheer' : off ? 'down' : 'pose', wob: Math.sin(z.wp * 2.2 + s * 9) * (ty === 'fast' ? 0.12 : ty === 'shield' || ty === 'sapper' || ty === 'noodle' ? 0.03 : 0.2), flash: z.flash > 0, dim: out ? 0.62 : z.tucked ? 0.6 : 1, lift: hop, party: z.conga ? ['#ff8cf0', '#ffd166', '#7bf0a0', '#9bd1ff'][z.ci % 4] : null };
+    if (z.body && !off) { ring(z.troll.color, z.x, z.y, z.r + 7, 0.7); }
     if (z.team && ty !== 'tank') { o.vest = vestOf(z.team, z.sk); o.vestDim = off ? 0.75 : 0.6; }
     if (off) o.lean = stun ? 0.12 : 0; else if (z.lw > 0) o.lean = 0.42; else if (ty === 'basic') o.lean = 0.1;
     if (ty === 'jack' && !off) { const k = Math.sin(t * 2.6 + z.sk); o.tilt = k * 0.27; o.lean = 0.12 + 0.08 * Math.sin(t * 1.9); o.wob = k * 0.75; }                 // stumbling
@@ -427,7 +428,7 @@ person('basic0', p.x, p.y, Math.atan2(p.dy, p.dx), 1.08, walk, p.wp, { bare: out
   // campaign missions: what 2D draws in drawRunGround
   function missions(g, t) {
     const S = g.scn; if (!S || g.scnDone) return; const zone = (x, y, r, c, k) => { ring(c, x, y, r); ring(c, x, y, r * (0.75 + 0.25 * ((t * 0.5) % 1)), 0.4); glow(c, x, y, r * 1.35, k || 0.22); };
-    if (S.id === 'supply') { zone(S.home.x, S.home.y, S.home.r, '#7bf0a0'); for (const q of S.crates) if (q.state !== 'carried') { put(P.box, q.x, 13, q.y, 27, 24, 24, 0.3, col('#a87444')); put(P.box, q.x, 13, q.y, 6, 25, 25, 0.3, col('#d01733')); put(P.box, q.x, 22, q.y, 28.5, 4, 25.5, 0.3, col('#7a4f26')); if (q.state === 'ground') glow('#ffd166', q.x, q.y, 55, 0.5 + 0.2 * Math.sin(t * 6)); } }
+    if (S.id === 'cart') Escort.draw3d({ put, stick, P, col, ring, glow, zone, person }, S, t); else if (S.id === 'supply') { zone(S.home.x, S.home.y, S.home.r, '#7bf0a0'); for (const q of S.crates) if (q.state !== 'carried') { const up = q.up || 0, u = 13 + 41 * up, w = 1 - 0.22 * up; put(P.box, q.x, u, q.y, 27 * w, 24 * w, 24 * w, 0.3, col('#a87444')); put(P.box, q.x, u, q.y, 6 * w, 25 * w, 25 * w, 0.3, col('#d01733')); put(P.box, q.x, u + 9 * w, q.y, 28.5 * w, 4 * w, 25.5 * w, 0.3, col('#7a4f26')); if (q.state === 'ground') glow('#ffd166', q.x, q.y, 55, 0.5 + 0.2 * Math.sin(t * 6)); } }
     else if (S.id === 'rescue') zone(S.mate.x, S.mate.y, 120, '#ffd166');
     else if (S.id === 'escort') { zone(S.goal.x, S.goal.y, 90, '#7bf0a0', 0.4); ring('#ffd166', S.vip.x, S.vip.y, C0.scenarios.escort.followR, 0.25); }
     else if (S.id === 'hold') zone(S.ring.x, S.ring.y, S.ring.r, S.inside ? '#7bf0a0' : '#ffd166');
@@ -529,7 +530,7 @@ person('basic0', p.x, p.y, Math.atan2(p.dy, p.dx), 1.08, walk, p.wp, { bare: out
     const arc = (x, y, rr, u, c) => { ctx.strokeStyle = c; ctx.lineWidth = 5; ctx.beginPath(); const n = Math.max(2, Math.ceil(40 * u)); for (let i = 0; i <= n; i++) { const an = -1.571 + 6.283 * u * i / n, [a, b] = project(x + Math.cos(an) * rr, y + Math.sin(an) * rr, 0); i ? ctx.lineTo(a, b) : ctx.moveTo(a, b); } ctx.stroke(); };
     const Q = g.scn; if (Q && !g.scnDone) {
       const at2 = (o, rr, s, c) => txt(s, o.x, o.y - rr - 12, 0, c, 14);
-      if (Q.id === 'supply') at2(Q.home, Q.home.r, 'BASE  ' + Q.got + '/' + C0.scenarios.supply.crates, '#7bf0a0');
+      if (Q.id === 'cart') { at2(Q.home, Q.home.r, 'THE LAB', '#7bf0a0'); { const said = []; for (const z of g.zombies) if (z.troll && z.state === 'active' && !z.dead && !said.some((o) => Math.hypot(o.x - z.x, o.y - z.y) < 190)) { said.push(z); txt(z.troll.name, z.x, z.y, 62, z.troll.color, 11); } } } else if (Q.id === 'supply') at2(Q.home, Q.home.r, 'BASE  ' + Q.got + '/' + C0.scenarios.supply.crates, '#7bf0a0');
       else if (Q.id === 'rescue') { at2(Q.mate, 120, 'BREAK IT OPEN', '#ffd166'); if (Q.breakT > 0) arc(Q.mate.x, Q.mate.y, 80, clamp(Q.breakT / C0.scenarios.rescue.breakSec, 0, 1), '#ffd166'); }
       else if (Q.id === 'escort') at2(Q.goal, 90, 'SAFE ZONE', '#7bf0a0'); else if (Q.id === 'hold') at2(Q.ring, Q.ring.r, 'HOLD THE LINE', Q.inside ? '#7bf0a0' : '#ffd166'); else if (Q.id === 'extract') at2(Q.van, 95, 'THE VAN', '#7bf0a0');
       else if (Q.id === 'fires') for (const f of Q.flares) if (!f.lit) { at2(f, 55, f.t > 0 ? Math.ceil(C0.scenarios.fires.holdSec - f.t) + 's' : 'FLARE', '#ff8a3c'); if (f.t > 0) arc(f.x, f.y, 44, clamp(f.t / C0.scenarios.fires.holdSec, 0, 1), '#ffd166'); }

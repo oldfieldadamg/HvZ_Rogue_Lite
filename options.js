@@ -11,7 +11,7 @@ const Options = {
     return [
       ['theme', 'Christmas mode', Theme.xmas ? 'ON' : 'OFF', Theme.xmas, 'Snow, Santa hats and carols - or grass, crates and EDM. New runs also get other bosses.'],
       ['3d', '3D graphics', UI.load3d === 'loading' ? 'LOADING' : UI.load3d === 'failed' ? 'NOT AVAILABLE' : UI.on3d ? 'ON' : 'OFF', UI.on3d, 'The same game in 3D. Turn it off if your phone gets hot or slow.'],
-      ['wx', 'Weather', Weather.on ? 'ON' : 'OFF', Weather.on, 'Campaign stages 2 to 4: rain, wind, heat, fog, tornadoes, lightning.'],
+      ['wx', 'Weather', Weather.on ? 'ON' : 'OFF', Weather.on, 'Z13 Run stages 2 to 4: rain, wind, heat, fog, tornadoes, lightning.'],
       ['tod', 'Time of day', Weather.tod ? 'ON' : 'OFF', Weather.tod, 'Some maps by daylight. Off: always night.'],
       ['music', 'Music', Music.isOn() ? 'ON' : 'OFF', Music.isOn(), ''],
       ['song', 'Next song', 'NEXT', Music.isOn(), Music.isOn() ? 'Now playing: ' + Music.nowPlaying() : ''],

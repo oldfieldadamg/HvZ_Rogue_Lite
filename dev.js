@@ -31,7 +31,7 @@ const Dev = {
       add('tornado', 'Tornadoes now', '#6b5a3a'); add('bolt', 'Lightning now', '#8a7a1a');
     };
     if (this.tab === 'new') {                          // everything V22, V21, V20 and V19 added, in one place
-      add('status', 'Version, save + offline copy', '#1d6b8a'); add('drop', 'Save run + reload (try RESUME)', '#1d6b8a'); add('pin', 'PIN screen (practice, nothing saved)', '#1d6b8a'); add('crowd', 'V25: big crowd'); add('v26z', 'V26: ZTDM (press again: jump to 1:55)', '#1d6b8a'); add('v26w', 'V26: campaign ZTDM won, dart count + shop', '#1d6b8a'); for (const i of [0, 1, 2]) add('v27b:' + i, 'V27: John Zena, stage ' + (i + 2) + ' version', '#6b4a9a'); add('v27m', 'V27: MOAB in hand', '#6b4a9a'); add('v28p', 'V28: go to the next new prop', '#1d6b8a'); add('v28s', 'V28: next song', '#1d6b8a');
+      add('status', 'Version, save + offline copy', '#1d6b8a'); add('drop', 'Save run + reload (try RESUME)', '#1d6b8a'); add('pin', 'PIN screen (practice, nothing saved)', '#1d6b8a'); add('crowd', 'V25: big crowd'); add('camp', 'V29: campaign with the Test menu'); add('v26z', 'V26: ZTDM (press again: jump to 1:55)', '#1d6b8a'); add('v26w', 'V26: campaign ZTDM won, dart count + shop', '#1d6b8a'); for (const i of [0, 1, 2]) add('v27b:' + i, 'V27: John Zena, stage ' + (i + 2) + ' version', '#6b4a9a'); add('v27m', 'V27: MOAB in hand', '#6b4a9a'); add('v28p', 'V28: go to the next new prop', '#1d6b8a'); add('v28s', 'V28: next song', '#1d6b8a');
       const T21 = (id, label) => add('spawn:' + id, label, '#6b4a9a');
       add('lineup', 'MODEL LINE-UP (everybody, frozen)', onCol); add('freeze', 'Freeze: ' + (this.speed < 0.01 ? 'ON' : 'off'), this.speed < 0.01 ? onCol : '#3a4656');
       add('rum', 'Jack + his rum near me', '#6b4a9a'); T21('tank', 'Tank (orange vest)'); T21('fast', 'Fast zombie (new run)'); T21('boomer', 'Boomer (skull staff)');
@@ -147,6 +147,7 @@ const Dev = {
     if (k === 'sandbox') { this.open = false; this.sandbox(H); return; }
     if (k === 'crowd') { this.open = false; if (!(g && g.p) || g.zdtm || g.mode !== 'playing') { this.sandbox(H); g = H.game ? H.game() : window.__hvz.game; } if (g && g.p) for (let i = 0; i < 40; i++) { if (i < 14) g.humans.push(makeHuman(g, 60, 260)); const z = spawnZombie(g, 180, 420); if (z) z.debug = true; } return; }      // V25: names and shouts in a big fight
     if (k === 'v28s') { Options.act('song'); this.note = Music.started ? 'Now playing: ' + Music.nowPlaying() : 'Music has not started yet'; return; }
+    if (k === 'camp') { location.href = 'campaign.html?dev'; return; }      // V29: the campaign with its Test menu
     if (k === 'v28p') {                                // V28: stand in front of the next new prop on this map
       const L = g && g.p && g.mode !== 'end' ? g.obstacles.filter((o) => o.prop) : []; if (!L.length) { this.note = 'Start a game first'; return; }
       const o = L[this.propI = ((this.propI === undefined ? -1 : this.propI) + 1) % L.length], q = freeSpot(g, o.bx + o.bw / 2, o.by + o.bh + 60, 0, 40, g.p.r + 4);

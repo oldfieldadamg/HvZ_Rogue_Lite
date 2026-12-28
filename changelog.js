@@ -3,6 +3,17 @@
 // returning players see a "WHAT'S NEW" popup once per new version (title screen), and can reopen it any time.
 
 const CHANGELOG = [
+  { v: 'V29', date: '2026-12-28', title: 'The campaign: one weekend on campus', items: [
+    'NEW START SCREEN: choose Z13, the game you know, or the new CAMPAIGN.',
+    'CAMPAIGN: an HvZ weekend with a story. Every mission starts with a briefing in a 3D lecture hall. You may raise your hand.',
+    'MISSION 1, GET THE SNACKS: bring 15 crates back to base with five squads. Walking and sprinting are slower here, so stay together.',
+    'MISSION 2, PUSH THE PROFESSOR: the cart only rolls while humans are near it. Watch out for zombies with lids.',
+    'GET TAGGED and you switch sides: the horde has its own meeting, its own orders, and you pick a lunge or a sprint.',
+    'HORDE RULES: one dart and you are out. Everybody comes back on the clock.',
+    'EASY, MEDIUM AND HARD change the size and the nerve of the horde.',
+    'THIS IS A FIRST LOOK: two missions are ready. The campaign has no leaderboard yet and keeps nothing between visits. Tell us what you think.',
+    'RENAMED: the old Z13 CAMPAIGN button is now Z13 RUN. Nothing else about it changed.',
+  ] },
   { v: 'V28', date: '2026-12-27', title: 'The maps come alive', items: [
     'NEW THINGS ON EVERY MAP: food trucks, camps, playground towers, forklifts, dumpsters, dog houses, a donut-topped truck on campus and more. All of it is cover.',
     '3D LIGHT: every map has its own mood. Moonlit woods, orange parking lamps, a pink sunset at the playground. Lamps throw real shadows.',
