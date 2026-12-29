@@ -364,6 +364,7 @@
       <div class="diff" role="radiogroup" aria-label="Difficulty"><button role="radio" aria-checked="false" data-d="Fewer zombies. More forgiving tags.">Easy</button><button role="radio" aria-checked="true" class="on" data-d="How a real invite feels.">Medium</button><button role="radio" aria-checked="false" data-d="A bigger, smarter horde.">Hard</button></div>
       <p class="dnote" id="dnote">How a real invite feels.</p>
       <button class="big" id="start" data-go="brief">Go to the briefing</button>
+      <button id="armb" data-go="armory"><b>Armory</b><span></span></button>
       <button id="fresh" hidden>Start a new weekend</button>
     </div>
     <small class="credit">Map data: OpenStreetMap contributors</small>
@@ -391,11 +392,14 @@
       <h1 id="dt">Get the snacks</h1>
       <ul class="facts" id="facts"></ul>
       <p id="aims" hidden></p>
+      <button id="load" data-go="armory" aria-label="Your loadout. Change it in the armory" hidden><canvas width="184" height="92"></canvas><div><b></b><span></span></div><em>Change</em></button>
       <div class="squad"><h2 id="sq"></h2><div class="heads" id="heads"></div></div>
       <div id="trick" hidden><h2>Your trick</h2><div class="diff two" id="moves" role="radiogroup" aria-label="Your trick"><button role="radio" aria-checked="true" class="on" data-m="lunge">Lunge</button><button role="radio" aria-checked="false" data-m="sprint">Sprint</button></div><p id="mnote"></p></div>
       <button class="big" id="go">Deploy</button>
     </div>
   </section>
+
+  <section class="screen" id="armory" aria-label="Armory" hidden></section>
 
   <div class="toast" id="toast" role="status"></div>
   <div class="mock"><button id="mockb" aria-expanded="false">Jump to</button><div id="mockm" hidden><button data-go="campus">Campus</button><button data-go="brief">Briefing</button><button data-go="deploy">Deploy</button><button data-go="tagged">If you get tagged</button><button data-go="zbrief">Zombie briefing</button></div></div>

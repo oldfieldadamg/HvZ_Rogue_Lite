@@ -10,6 +10,7 @@ const Profile = (() => {
   let preview = false;      // the test version can show what a new player would see
   const store = () => window.PROFILE_STORE || null, num = (v) => (typeof v === 'number' && isFinite(v) && v > 0 ? v : 0);
   const M = Object.assign(Object.create(Meta), { name: '', p: null, mode: 'upgrades', syncStatus: 'local', pinState: '', _timer: null });
+  const pageUse = Meta.use; M.use = pageUse; Meta.use = (n) => { pageUse.call(Meta, n); use(n); };      // whoever sets the name on this page sets it here too
   M._all = () => { try { return JSON.parse(store().get()) || {}; } catch (e) { return {}; } };
   M._write = (d) => { try { store().set(JSON.stringify(d)); } catch (e) { /* no storage: it lasts until the page closes */ } };
   M.hasRemote = () => !!(CONFIG.leaderboard && CONFIG.leaderboard.remoteUrl);
@@ -32,7 +33,7 @@ const Profile = (() => {
   }
   const get = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* private window */ } }, copies = () => { try { return obj(JSON.parse(get(COPY))); } catch (e) { return {}; } };
   let C = blank(), heard = [], busy = () => false;
-  const id = () => M.key(M.name), tell = () => { for (const f of heard) f(); };
+  const id = () => M.key(M.name), tell = (what) => { for (const f of heard) f(what); };
   function keep() { M.p.campaign = C; const all = copies(); all[id()] = C; set(COPY, JSON.stringify(all)); M._saveLocal(); }
   function save() {
     C.at = Date.now(); keep();
@@ -44,10 +45,10 @@ const Profile = (() => {
 
   // The weekend is read by stars.js from its own key, one per device. Hand it the one of this player.
   function week() {
-    if (busy()) return; let here = null; try { here = JSON.parse(get(WEEK)); } catch (e) { here = null; } const who = get(WHO);
+    if (busy()) return; let here = null; try { here = JSON.parse(get(WEEK)); } catch (e) { here = null; } const who = get(WHO), was = get(WEEK);
     if (here && here.v === 1 && (who === null || who === id()) && !(C.week && C.week.at > num(here.at))) { C.week = tidy({ week: here }).week; keep(); }      // played before there were profiles, or simply the same player
     else set(WEEK, JSON.stringify(C.week || { v: 1, done: {} }));
-    set(WHO, id()); Weekend.reload();
+    set(WHO, id()); Weekend.reload(); if (get(WEEK) !== was) tell('week');
   }
   function use(name) {
     name = String(name || '').slice(0, 16); if (M.p && M.key(name) === id()) { M.name = name; return; }
@@ -63,7 +64,7 @@ const Profile = (() => {
   const share = (list) => { const n = list.filter((x) => real(x.id)).length; return { n, of: list.length, pct: Math.floor(n / list.length * 100) }; };
   const progress = () => ({ all: share(items()), blasters: share(ARMORY.blasters), parts: share(ARMORY.parts.filter((p) => p.slot !== 'charm' && p.slot !== 'skin')), extras: share(ARMORY.parts.filter((p) => p.slot === 'charm' || p.slot === 'skin')) });
   // f changes the counters; you get back what that opened
-  function record(f) { const was = items().filter((x) => real(x.id)).map((x) => x.id); f(C); save(); const news = items().filter((x) => real(x.id) && !was.includes(x.id)); tell(); return news; }
+  function record(f) { const was = items().filter((x) => real(x.id)).map((x) => x.id); f(C); save(); const news = items().map((x) => x.id).filter((i) => real(i) && !was.includes(i)); tell(); return news; }
   const add = (n, k) => { C.count[n] = (C.count[n] || 0) + (k === undefined ? 1 : k); }, top = (n, k) => { if (k > (C.count[n] || 0)) C.count[n] = k; };
   const useOf = (i) => (C.use[i] = C.use[i] || {});
   // a round at the firing range: { mode, id, score, hits, shots, accuracy (0..1), streak }
