@@ -109,7 +109,7 @@ function drawRunHUD(ctx, g) {
     const [sx, sy] = worldToScreen(tg.x, tg.y);
     if (sx < 0 || sy < 0 || sx > UI.w || sy > UI.h) {
       const a = Math.atan2(sy - UI.h / 2, sx - UI.w / 2), m = 46 * s;
-      const ex = clamp(UI.w / 2 + Math.cos(a) * UI.w, m, UI.w - m), ey = clamp(UI.h / 2 + Math.sin(a) * UI.h, m + 40 * s, UI.h - m);
+      const ex = clamp(UI.w / 2 + Math.cos(a) * UI.w, m, UI.w - m), ey = clamp(UI.h / 2 + Math.sin(a) * UI.h, g.invite ? Math.max(UI.h * 0.19, 128) + 70 : m + 40 * s, UI.h - (g.invite ? 150 : 46) * s);      // campaign: clear of the panels
       ctx.save(); ctx.translate(ex, ey); ctx.rotate(a); ctx.fillStyle = '#ffd166'; ctx.globalAlpha = 0.75 + 0.25 * Math.sin(performance.now() / 160);
       ctx.beginPath(); ctx.moveTo(16 * s, 0); ctx.lineTo(-8 * s, -10 * s); ctx.lineTo(-8 * s, 10 * s); ctx.fill(); ctx.restore();
       text(ctx, tg.label, ex - Math.cos(a) * 26 * s, ey - Math.sin(a) * 22 * s, 11, '#ffd166', 'center');

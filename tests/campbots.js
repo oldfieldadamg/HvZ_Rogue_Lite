@@ -1,4 +1,4 @@
-// Robot players for the campaign missions: node tests/campbots.js <mission> <level> <games> [human|zombie|hang]   (not part of all.js)
+// Robot players for the campaign missions: node tests/campbots.js <mission> <level> <games> [human|zombie|hang] [yes|no] [live] [ace]   (ace = a player who is never tagged, in squads that shoot faster; not part of all.js)
 // The robot sprints now and then, can be tagged, and goes where the arrow points. Prints one line a game and the averages.
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm');
@@ -8,13 +8,14 @@ const { world } = new Function('read', 'vm', 'globalThis', cut('const FILES = ',
 const [M, LV, N, WHO] = [process.argv[2] || 'power', process.argv[3] || 'medium', +process.argv[4] || 4, process.argv[5] || 'human'], sum = { won: 0, left: 0, t: 0, tagged: 0, tally: 0 }, extra = process.argv[6];
 for (let n = 0; n < N; n++) {
   const W = world(); for (const f of ['campus-data', 'campus', 'names', 'mod', 'escort', 'jobs', 'night', 'power', 'rescue', 'final']) W.run(read('campaign/' + f + '.js').replace(/^'use strict';/, ''));
-  const I0 = W.run('Invite'), C = W.run('CONFIG'), ms = I0.missions[M], lv = ms.LEVELS[LV]; I0.mission = M; ms.lv = lv; Object.assign(I0.RULES, { tags: true, levels: true }); I0.troll = 1 + Math.floor(Math.random() * 4);
+  const I0 = W.run('Invite'), C = W.run('CONFIG'), ms = I0.missions[M] || null, lv = (ms ? ms.LEVELS : { easy: { zombies: 17, saved: 1, plan: 21, you: 140 }, medium: { zombies: 20, plan: 17, you: 200 }, hard: { zombies: 24, breakAt: [230, 380], plan: 13, you: 240 } })[LV]; I0.mission = M; if (ms) ms.lv = lv;      // supply: the numbers in start.js
+  Object.assign(I0.RULES, { tags: true, levels: true, live: process.argv[7] === 'live' }); I0.troll = 1 + Math.floor(Math.random() * 4);
   Object.assign(I0.C, { plan: lv.plan, you: lv.you, zombies: lv.zombies, floor: lv.floor === undefined ? 0.7 : lv.floor }); if (lv.breakAt) I0.C.breakAt = lv.breakAt; C.zombies.count = lv.zombies;
-  const r = W.run('defaultRun()'); r.stage = 'campus'; const g = W.run('newGame')(r); W.run('levelUp = () => {}'); I0.setup(g); g.mode = 'playing'; if (lv.saved) g.p.armor = true;
+  const r = W.run('defaultRun()'); r.stage = 'campus'; const g = W.run('newGame')(r); W.run('levelUp = () => {}'); I0.setup(g); const ace = process.argv[8] === 'ace'; if (ace) C.humans.shootCooldown *= 0.75; g.mode = 'playing'; if (lv.saved) g.p.armor = true;
   const up = W.run('updateGame'), steer = W.run('steerDir'), target = W.run('scnTarget'); let tag = null, off = 0;
   if (WHO === 'zombie') { const z = g.zombies[0]; g.p.x = z.x; g.p.y = z.y; W.run('becomeZombie')(g, false); g.p.needBase = false; g.invite.move = 'lunge'; }
   for (let i = 0; i < 330 * 30 && !g.invite.over; i++) {
-    const p = g.p; let to = target(g) || p; if (g.scn.offer) ms.answer(g, extra === 'yes');
+    const p = g.p; if (ace) p.invuln = 5; let to = target(g) || p; if (g.scn.offer) ms.answer(g, extra === 'yes');
     if (g.phase === 2) { if (tag === null && WHO !== 'zombie') tag = g.invite.t; let b = null, bd = 420; for (const h of g.humans) if (!h.dead && h.state === 'active') { const d = Math.hypot(h.x - p.x, h.y - p.y); if (d < bd) { bd = d; b = h; } } if (p.needBase) to = g.base; else if (b) to = b; }
     else { let zx = 0, zy = 0, c = 0; for (const z of g.zombies) if (z.state === 'active' && Math.hypot(z.x - p.x, z.y - p.y) < 120) { zx += z.x; zy += z.y; c++; } if (c) to = { x: p.x * 2 - zx / c, y: p.y * 2 - zy / c }; else if (WHO === 'hang') { to = p; } }
     const d = Math.hypot(to.x - p.x, to.y - p.y), s = d < (g.phase === 1 ? 60 : 8) ? { x: 0, y: 0 } : steer(g, p, { x: Math.max(30, Math.min(3170, to.x)), y: Math.max(30, Math.min(1970, to.y)), spot: 1 });

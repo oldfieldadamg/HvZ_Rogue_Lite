@@ -12,13 +12,15 @@ const Invite = (() => {
     pace: 0.85, you: 200,                         // how fast the other squads go about it (1 = the first version); how much the mods like to pick your squad
     hour: 10,                                     // the clock of the story: the mission starts at 10 (the escort at 2)
     every: 10, window: 4, zSpeed: 130,            // respawn on the 10s; how long that minute lasts (s); a zombie player's walking speed
+    late: 16,                                     // live balancing: how many extra zombies may turn up in one mission when it is too easy
     plan: 17, finish: 250,                        // live balancing: people the mods want left at the end, and when the last crate should come home
   };
   // Rule changes approved by the user on 2026-12-27 (all off = the mission as it was before).
   // base: zombies cannot enter the base ring. cast: only basic, fast and one Boomer. bub: a tagged player gets back in at a booming Boomer
-  // live (NOT approved yet, off): the mods compare people and crates with the plan all the time and speed the horde up or slow it down
+  // live: the mods compare people and progress with the plan all the time and speed the horde up or slow it down. On since the user's
+  // play notes of 2026-12-29 ("active moderating I don't think was working too well")
   // clock, dart1, moves: the horde's own rules, asked for by the user on 2026-12-27
-  const RULES = { clock: true, dart1: true, moves: true, live: false, base: true, cast: true, bub: true, boomAt: 95 };
+  const RULES = { clock: true, dart1: true, moves: true, live: true, base: true, cast: true, bub: true, boomAt: 95 };
   const SQUADS = [
     { name: 'Club Z13', color: '#ffd166', bold: 1.0, help: 0.6 },
     { name: 'Dart Side', color: '#ff7a7a', bold: 1.4, help: 0.3, who: ['Waffles', 'Pogo', 'Static', 'Rook', 'Nacho', 'Bolt'] },
@@ -152,12 +154,14 @@ const Invite = (() => {
   // Live balancing. I.e: -1 = the humans are in trouble, +1 = this is too easy. The mods only use what real ones use:
   // how long the stunned stay out, how many are on the field, how often and how long a group charges, and who gets left alone.
   function live2(g, I, left) {
-    const t = I.t, k = clamp((t - 20) / (C.finish - 20), 0, 1), wantL = I.start - (I.start - C.plan) * k, wantC = C.crates * k;
-    I.want = wantL; const raw = clamp((left - wantL) / 4 * 0.7 + ((I.ms ? I.ms.frac(g) * C.crates : g.scn.got) - wantC) / 4 * 0.3, -1, 0.8); I.e = I.e === undefined ? 0 : I.e + (raw - I.e) * (raw < I.e ? 0.2 : 0.04);      // quick to help, slow to push
+    const t = I.t, k = I.k = far(g, I), wantL = I.start - (I.start - C.plan) * k, wantC = C.crates * k;
+    I.want = wantL; const raw = clamp((left - wantL) / 4 * 0.7 + clamp(((I.ms ? I.ms.frac(g) * C.crates : g.scn.got) - wantC) / 4 * 0.3, -0.25, 0.25), -1, 1); I.e = I.e === undefined ? 0 : I.e + (raw - I.e) * (raw < I.e ? 0.2 : 0.04);      // quick to help, slow to push
     const e = I.e; I.wait = e > 0 ? 1 - 0.35 * e : 1 - 1.6 * e; I.cap = Math.round(C.zombies + 2 + 5 * e); I.pace = e > 0 ? 7 - 5 * e : 7 - 20 * e; I.len = 1 + 0.35 * e; I.reach = 1 + (e > 0 ? 0.25 : 0.4) * e;
     let on = 0; for (const z of g.zombies) if (!z.dead && z.state !== 'out') on++;
     if (on >= I.cap) for (const z of g.zombies) if (z.state === 'out' && !z.rest && z.outT < 0.7) z.outT = 0.7;      // enough on the field: the others wait their turn
     for (const q of I.squads) { q.hits = (q.hits || []).filter((s) => g.t - s < 15); const last = q.hits[q.hits.length - 1]; if (last && last !== q.told) { q.told = last; q.safe = g.t + (q.hits.length > 1 ? 16 : 8); I.push = I.big === q ? 0 : I.push; for (const G of I.groups) if (G.focus === q) { G.attack = 0; G.stay = 0; G.cd = Math.max(G.cd, 8); } for (const z of g.zombies) if (z.free > 0 && dist(z, q.a) < 420) z.free = 0; } }
+    // still too easy: a few more of them come back from lunch, out of sight, close to where the humans have to go
+    if (e > 0.4 && t > 45 && !I.hold && !(I.ms && I.ms.every) && t - (I.lateAt || 0) > 14 - 6 * e && (I.lateN = I.lateN || 0) < C.late && left > wantL + 2) { I.lateAt = t; const n = e > 0.75 ? 4 : 2, q = I.squads.filter((o) => o.n).sort((a, b) => b.n - a.n)[0]; if (q) { Jobs.add(g, I, (I.ms && I.ms.target && I.ms.target(g)) || q.a, n); I.lateN += n; } }
     if (e > 0.5 && t > 70 && t > (I.lastPush || 25) + 45 && !I.hold) I.more = true;
   }
   { const go = goOut; goOut = (g, z) => { go(g, z); if (g.invite && RULES.live && !RULES.clock && g.invite.wait) z.outT *= g.invite.wait; }; }
@@ -243,7 +247,8 @@ const Invite = (() => {
   const STEPS = [5, 10, 15, 20], perMin = () => C.limit / 180;
   const clock = (t) => { const m = Math.floor(t / perMin() + 1e-6), h = C.hour + Math.floor(m / 60); return ((h - 1) % 12 + 1) + ':' + String(m % 60).padStart(2, '0'); };
   const nextOn = (t, every) => { const s = every * perMin(); let n = Math.ceil((t + 0.5) / s) * s; return n; };
-  const wantLeft = (I) => I.start - (I.start - C.plan) * clamp((I.t - 20) / (C.finish - 20), 0, 1);
+  const far = (g, I) => Math.max(clamp((I.t - 20) / (C.finish - 20), 0, 1), RULES.live && I.ms ? clamp(I.ms.frac(g), 0, 1) : 0);      // how far along: the clock, or the mission if that is further
+  const wantLeft = (I) => I.start - (I.start - C.plan) * (I.k === undefined ? clamp((I.t - 20) / (C.finish - 20), 0, 1) : I.k);
   const waiting = (z) => !z.dead && z.state === 'out' && !z.rest;
   const headcount = (g) => g.humans.filter((h) => !h.dead).length + (g.phase === 1 ? 1 : 0);
   function horde(g, I, dt) {
@@ -266,6 +271,7 @@ const Invite = (() => {
   // the zombie player: the clock, and the trick
   { const up = updateZombiePlayer; updateZombiePlayer = (g, dt, inp) => {
     const I = g.invite, p = g.p; if (!I) return up(g, dt, inp);
+    if (p.needBase && p.baseT > 0 && inp.reload) { p.baseT = 0; inp.reload = false; return; }      // pressed again: stay out here after all
     if (RULES.clock && p.needBase) {
       p.respT = 9; p.hideT = 0; up(g, dt, inp); if (!p.needBase) return;
       p.lookT = (p.lookT || 0) - dt; if (p.lookT <= 0) { p.lookT = 0.1; p.atBase = dist(p, g.base) < CONFIG.player.baseRadius; p.seen = !p.atBase && seenByHumans(g, p); p.farOk = p.atBase || nearestHumanDist(g, p) >= CONFIG.player.respawnBodies * p.r * 2; }
@@ -295,12 +301,12 @@ const Invite = (() => {
     return p.baseT > 0 ? 'Back to base in ' + p.baseT.toFixed(1) + 's' : p.seen ? when + '. A human can see you: hide' : !p.farOk ? when + '. Too close to a human' : when + '. Good spot, wait here';
   }
   function hud(ctx, g) {                                       // the trick's button (touch), or its key
-    if (g.invite.ms) g.invite.ms.hud(ctx, g); const I = g.invite, p = g.p, B = Input.specialBtn; if (g.phase !== 2 || !RULES.moves || p.needBase || I.over) return;
-    const M = MOVES[I.move] || MOVES.lunge, s = UI.s, r = (Input.isTouch ? 44 : 34) * s, x = UI.w - r - 26, y = UI.h - r - 34, on = p.mvT > 0, rdy = !p.mvCd;
+    if (g.invite.ms) g.invite.ms.hud(ctx, g); const I = g.invite, p = g.p, B = Input.specialBtn; if (g.phase !== 2 || !RULES.moves || I.over) return;
+    const M = MOVES[I.move] || MOVES.lunge, s = UI.s, r = (Input.isTouch ? 44 : 34) * s, x = UI.w - r - 26, y = UI.h - r - 34, off = p.needBase, on = !off && p.mvT > 0, rdy = !off && !p.mvCd;      // out: the button stays where it is, so a late tap does nothing
     if (Input.isTouch) { B.x = x; B.y = y; B.r = r; }
     ctx.beginPath(); ctx.arc(x, y, r, 0, 6.3); ctx.fillStyle = on ? 'rgba(123,240,160,0.85)' : rdy ? 'rgba(46,120,50,0.85)' : 'rgba(40,52,46,0.7)'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#fff'; ctx.stroke();
-    if (!rdy && !on) { ctx.beginPath(); ctx.moveTo(x, y); ctx.arc(x, y, r, -Math.PI / 2, -Math.PI / 2 + 6.283 * (1 - p.mvCd / M.cd)); ctx.fillStyle = 'rgba(255,255,255,0.25)'; ctx.fill(); }
-    text(ctx, M.name, x, Input.isTouch ? y : y - 6 * s, 13, '#fff', 'center'); if (!Input.isTouch) text(ctx, Pad.active ? 'special' : 'E', x, y + 11 * s, 12, '#eaffea', 'center', false);
+    if (!rdy && !on && !off) { ctx.beginPath(); ctx.moveTo(x, y); ctx.arc(x, y, r, -Math.PI / 2, -Math.PI / 2 + 6.283 * (1 - p.mvCd / M.cd)); ctx.fillStyle = 'rgba(255,255,255,0.25)'; ctx.fill(); }
+    text(ctx, off ? 'OUT' : M.name, x, Input.isTouch || off ? y : y - 6 * s, 13, off ? '#9fb0a4' : '#fff', 'center'); if (!Input.isTouch && !off) text(ctx, Pad.active ? 'special' : 'E', x, y + 11 * s, 12, '#eaffea', 'center', false);
   }
 
   // ----------------------------------------------------------------- update ----

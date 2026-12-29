@@ -15,6 +15,15 @@ const over = (o) => Object.assign({ won: true, left: 20, start: 25, got: 15, t: 
 // finish a mission and take the cards you ask for, if they are on the table (they are put there)
 const play = (W, m, o, take, phase, tally) => { W.run("Invite.mission = '" + m + "'"); const g = { phase: phase || 1, tally: tally || 0, scn: {}, invite: { ms: W.run('Invite').missions[m] || null, start: 25 } }, r = W.K.finish(g, over(o), 'medium'), e = W.K.entry(r.n); for (const id of take || []) { if (!e.hand.includes(id)) e.hand[0] = id; if (!W.K.pick(r.n, id, 'medium')) throw new Error('could not take ' + id); } return Object.assign({ e }, r); };
 
+safe('the weekend goes in order', () => {
+  const W = camp(), K = W.K, M = ['night', 'supply', 'escort', 'power', 'rescue', 'final'], seen = [K.next()]; let r = null;
+  for (const m of M) { r = play(W, m, {}, []); if (m !== 'final') while (K.entry(r.n).owe) K.pick(r.n, K.entry(r.n).hand[0], 'medium'); seen.push(K.next()); }
+  check('one mission after the other, then the weekend is over', JSON.stringify(seen) === '[0,1,2,3,4,5,null]' && K.complete(), JSON.stringify(seen));
+  check('no cards after the last mission, only the total', r.last && r.e.owe === 0 && !r.e.hand.length && r.e.stars === 3 && K.total() === 15 && K.most === 15 && K.owed() === null);
+  const o = JSON.parse(W.run('localStorage').getItem('hvz-campaign-v1')); o.done[5].owe = 3; o.done[5].hand = ['shoes']; W.run('localStorage').setItem('hvz-campaign-v1', JSON.stringify(o)); K.reload(); check('cards an older version still owed for it are gone too', K.owed() === null && !K.entry(5).hand.length);
+  K.reset(); play(W, 'rescue', {}, []); r = play(W, 'final', {}, [], 2, 6); check('turning in the last mission deals nothing either', r.free === 0 && r.e.owe === 0); K.reset(); check('a new weekend starts on Friday', K.next() === 0 && !K.complete());
+});
+
 safe('stars', () => {
   const W = camp(), K = W.K, g = (phase, tally, scn, ms) => ({ phase, tally, scn: scn || {}, invite: { ms: ms || null, start: 25 } }), n = (l) => l.filter((s) => s.ok).length; W.run("Invite.mission = 'supply'");
   check('mission 1: three stars for 12 crates, 15 people and staying human', n(K.rate(g(1, 0), over({ won: false, got: 12, left: 15 }), 'medium')) === 3);
@@ -32,7 +41,7 @@ safe('cards', () => {
   r = play(W, 'supply', {}, ['blaster', 'armor', 'shoes']); check('armor or an antidote, not both', r.e.owe === 0 && !K.pool(1, 'medium').some((c) => c.save) && K.pool(1, 'medium').some((c) => c.id === 'ext'));
   check('the cards count from the next mission on', !Object.keys(K.gear(1)).length && K.gear(2).blaster === 1 && K.gear(2).armor === 1);
   play(W, 'escort', { left: 12 }, ['blaster', 'ext', 'bcar']); check('they last all weekend, armor for one mission', K.gear(3).blaster === 2 && K.gear(3).shoes === 1 && !K.gear(3).armor); check('two is the most of a kind', !K.pool(2, 'medium').some((c) => c.id === 'blaster'));
-  play(W, 'supply', { won: false, got: 3, left: 4 }, ['drills']); check('playing a mission again replaces its cards', K.gear(2).drills === 1 && !K.gear(2).blaster && Object.keys(K.gear(2)).length === 1);
+  play(W, 'supply', { won: false, got: 3, left: 4 }, ['drills']); check('playing a mission again (Test menu) replaces its cards', K.gear(2).drills === 1 && !K.gear(2).blaster && Object.keys(K.gear(2)).length === 1);
   const s = JSON.stringify(K.gear(3)); K.reload(); check('it is all there after closing the page', JSON.stringify(K.gear(3)) === s, s);
   K.reset(); play(W, 'supply', {}); K.reload(); check('cards still on the table are remembered', K.owed() === 1 && K.entry(1).hand.length === 5);
   W.run("localStorage.setItem('hvz-campaign-v1', '{\"v\":1,\"done\":{\"1\":{\"side\":\"x\"},\"9\":{},\"2\":{\"side\":\"humans\",\"stars\":99,\"owe\":99,\"hand\":[\"nope\"],\"picks\":7}}}')"); K.reload(); check('a damaged save does no harm', K.entry(1) === null && K.entry(2).stars === 3 && !K.entry(2).picks.length);

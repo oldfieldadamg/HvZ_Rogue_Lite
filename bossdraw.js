@@ -157,14 +157,15 @@ function drawLabels(ctx, g) {
   };
   g.floaters.filter((f) => !talk(f)).sort((a, b) => far(a) - far(b)).forEach(shout);
   // names: whoever needs help first, then who is on screen already, then the nearest. Yellow = reloading.
-  const list = [];
+  // (campaign: only your own squad, or the humans near you once you are a zombie: 25 names were too many)
+  const quiet = (o, me) => !!g.invite && !(g.phase === 1 ? me : far(o) < 48400), list = [];
   for (const h of g.humans) {
-    if (!h.name || h.dead) continue;
+    if (!h.name || h.dead || quiet(h, h.sq && h.sq.me)) continue;
     if (h.state === 'tagged') list.push([h, h.name + ' (tagged)', '#b8c4cf', undefined, 3]);
     else if (h.state === 'active') list.push([h, h.name + (h.stunT > 0 ? ' (stunned)' : ''), h.stunT > 0 ? '#ffb36b' : h.reloadT > 0 ? '#ffd166' : h.rogue ? '#ffc58a' : '#eaf4ff', g.zdtm && h.team ? teamCol(h.team) : undefined, h.stunT > 0 ? 0 : 1]);
   }
   // turned squad-mates keep their names (green)
-  for (const zz of g.zombies) if (zz.name && !zz.dead && zz.state !== 'out' && !zz.tucked) list.push([zz, zz.name, '#9be37b', 'rgba(8,30,12,0.8)', 2]);
+  for (const zz of g.zombies) if (zz.name && !zz.dead && zz.state !== 'out' && !zz.tucked && (zz.dean || zz.troll || !quiet(zz, false))) list.push([zz, zz.name, '#9be37b', 'rgba(8,30,12,0.8)', 2]);
   for (const l of list) l.push(l[4] * 1e9 - ((Tidy.shown.get(l[0]) || 0) > 0.5 ? 5e8 : 0) + Math.min(4e8, far(l[0])));
   list.sort((a, b) => a[5] - b[5]);
   for (const [o, str, col, bg] of list) { const [sx, sy] = under(o); if (on(sx, sy)) tidyPill(ctx, o, str, sx, sy, nameSize, col, bg); }

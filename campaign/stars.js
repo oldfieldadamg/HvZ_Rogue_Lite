@@ -1,9 +1,10 @@
 'use strict';
 // Stars and cards (approved by the user on 2026-12-27: one card per star). A mission pays up to three stars, every star lets
 // you keep one card out of five, and cards last all weekend. Nothing levels up during a mission. Numbers are first guesses.
-// What you own is never stored: it is worked out from the list of finished missions, so replaying one replaces its cards.
+// What you own is never stored: it is worked out from the list of finished missions. Missions are played in order, once each per weekend
+// (user's play notes, 2026-12-29), and nothing is dealt after the last one: there is no next mission to use a card in.
 const Weekend = (() => {
-  const KEY = 'hvz-campaign-v1', MAX = 3, HAND = 5, NO = { night: 0, supply: 1, escort: 2, power: 3, rescue: 4, final: 5 };
+  const KEY = 'hvz-campaign-v1', MAX = 3, HAND = 5, NO = { night: 0, supply: 1, escort: 2, power: 3, rescue: 4, final: 5 }, LAST = 5;
   const LINES = { supply: { easy: 18, medium: 15, hard: 11 }, escort: { easy: 13, medium: 11, hard: 7 } }, JOBS = { supply: '12 crates home', escort: 'Cart at the lab' }, TAGS = [2, 5];      // people left for the second star; tags for a zombie's first two
   const CARDS = {
     humans: [
@@ -33,10 +34,15 @@ const Weekend = (() => {
   function load() {
     if (S) return S; S = { v: 1, done: {} };
     try { const o = JSON.parse(localStorage.getItem(KEY)); if (o && o.v === 1 && o.done && typeof o.done === 'object') for (const n in o.done) { const e = o.done[n]; if (/^[0-5]$/.test(n) && e && CARDS[e.side]) S.done[n] = { side: e.side, stars: clamp(e.stars | 0, 0, MAX), owe: clamp(e.owe | 0, 0, MAX + 1), hand: (Array.isArray(e.hand) ? e.hand : []).filter(card), picks: (Array.isArray(e.picks) ? e.picks : []).filter(card) }; } } catch (e) { /* nothing saved, or not ours */ }
+    if (S.done[LAST]) { S.done[LAST].owe = 0; S.done[LAST].hand = []; }
     return S;
   }
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* private window: it lasts until the page closes */ } };
   const before = (n) => Object.keys(load().done).map(Number).filter((k) => k < n).sort((a, b) => a - b);
+
+  // the mission you can play now: the one after the last one you finished. null = the weekend is over
+  const next = () => { const k = Object.keys(load().done).map(Number), n = k.length ? Math.max(...k) + 1 : 0; return n > LAST ? null : n; };
+  const complete = () => next() === null, total = () => Object.values(load().done).reduce((a, e) => a + e.stars, 0), most = LAST * MAX;      // stars this weekend, out of 15 (Friday pays none)
 
   // which side you are on when mission n starts: tagged once means a zombie for the rest of the weekend (Friday does not count, everybody resets)
   const side = (n) => (before(n).some((k) => k > 0 && S.done[k].side === 'zombies') ? 'zombies' : 'humans');
@@ -86,8 +92,8 @@ const Weekend = (() => {
   function finish(g, o, level) {
     const n = NO[mission()], list = n ? rate(g, o, level) : [], was = side(n); load();
     const sd = n && g.phase === 2 ? 'zombies' : 'humans', stars = list.filter((s) => s.ok).length;
-    S.done[n] = { side: sd, stars, owe: stars + (!n || (sd === 'zombies' && was === 'humans') ? 1 : 0), hand: [], picks: [] };      // one free card after Friday, and one when you change sides
-    deal(n, level); save(); return { n, list, free: S.done[n].owe - stars };
+    S.done[n] = { side: sd, stars, owe: n === LAST ? 0 : stars + (!n || (sd === 'zombies' && was === 'humans') ? 1 : 0), hand: [], picks: [] };      // one free card after Friday, and one when you change sides
+    deal(n, level); save(); return { n, list, free: n === LAST ? 0 : S.done[n].owe - stars, last: n === LAST };
   }
 
   // ------------------------------------------------------------ what they do ----
@@ -120,5 +126,5 @@ const Weekend = (() => {
     const o = I.move === 'lunge' ? 'sprint' : 'lunge'; c[o] = Math.max(0, c[o] - dt); uz(g, dt, inp); }; }
 
   const list = (own) => Object.keys(own).map((id) => card(id).name + (own[id] > 1 ? ' x' + own[id] : ''));
-  return { NO, CARDS, LINES, TAGS, card, side, gear, pool, pick, owed, rate, goals, finish, apply, list, count, moves, entry: (n) => load().done[n] || null, any: () => Object.keys(load().done).length > 0, reset() { S = { v: 1, done: {} }; save(); }, reload() { S = null; return load(); } };
+  return { NO, LAST, next, complete, total, most, CARDS, LINES, TAGS, card, side, gear, pool, pick, owed, rate, goals, finish, apply, list, count, moves, entry: (n) => load().done[n] || null, any: () => Object.keys(load().done).length > 0, reset() { S = { v: 1, done: {} }; save(); }, reload() { S = null; return load(); } };
 })();
