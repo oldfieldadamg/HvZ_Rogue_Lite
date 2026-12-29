@@ -45,6 +45,12 @@ safe('final', () => {
   const W = camp(), g = start(W, 'final'); check('final: the driver sleeps first', g.scn.step === 'nap'); go(W, g, 40, calm); check('final: then everybody runs for the bus', g.scn.step !== 'nap', g.scn.step); go(W, g, 270, calm); check('final: held long enough, it leaves', g.invite.over && g.invite.over.won, JSON.stringify(g.invite.over));
   const h = start(W, 'final'); go(W, h, 310, (q) => { calm(q); if (q.scn.step === 'hold') crowd(q, q.scn.bus, 40); }); check('final: with the ring full of zombies it never does', h.invite.over && h.invite.over.won === false, JSON.stringify(h.invite.over));
 });
+safe('crowds', () => {
+  const W = camp(), g = start(W, 'final'), z = g.zombies.filter((o) => !o.dead).slice(0, 12), h = g.humans.filter((o) => !o.dead).slice(0, 8); z.forEach((o) => { o.x = 1500; o.y = 1000; }); h.forEach((o) => { o.x = 1900; o.y = 1000; });
+  for (let i = 0; i < 40; i++) W.run('Invite').apart(g); const near = (L) => { let m = 9; for (const a of L) for (const b of L) if (a !== b) m = Math.min(m, Math.hypot(a.x - b.x, a.y - b.y) / (a.r + b.r)); return m; }; check('twelve zombies on one spot step apart, eight people too', near(z) > 1 && near(h) > 1, [near(z), near(h)]);
+  const G = g.invite.groups; go(W, g, 3, (q) => { q.p.invuln = 5; }); const s = g.zombies.filter((o) => !o.dead && o.ord === G[1]); check('a waiting group has spots of its own, not one pile', s.length < 2 || new Set(s.map((o) => Math.round(o.sx / 10) + ',' + Math.round(o.sy / 10))).size > s.length * 0.7, s.length);
+  const L = W.run('Invite').missions.final.LEVELS; check('last stand: at most 5 on medium, 3 on hard, 10 on easy', L.medium.top === 5 && L.hard.top === 3 && L.easy.top === 10); check('last stand: the star for people left can be reached', ['easy', 'medium', 'hard'].every((l) => W.run('Invite').missions.final.stars[l] <= L[l].top));
+});
 safe('live balancing', () => {
   const W = camp(), g = start(W, 'final'), I = g.invite, n0 = g.zombies.length; check('live balancing is on', W.run('Invite').RULES.live === true);
   go(W, g, 110, (q) => { q.p.invuln = 5; for (const z of q.zombies) if (z.state === 'active') { z.x = 30; z.y = 30; } }); check('nobody lost: the mods turn it up and send more', I.e > 0.4 && I.lateN > 0 && g.zombies.length > n0, [I.e, I.lateN, g.zombies.length]);
@@ -65,6 +71,7 @@ safe('briefings', () => {
   const D = new Function(strip('decks') + '\nreturn DECKS;')(), src = strip('slides') + strip('slides2'), bad = [], long = [], ids = new Set([...src.matchAll(/^ {4}([a-z]\w*)\(\) \{/gm)].map((m) => m[1]));
   for (const m of [0, 3, 4, 5]) for (const s of ['humans', 'zombies']) { const d = D.deck[m][s]; if (d.steps.length < 5 || !D.ready[m][s].t) bad.push(m + s); for (const [id, cam, line] of d.steps) { if (!ids.has(id) || !d.hands[id] || !['faces', 'hero', 'slide', 'desk', 'back'].includes(cam)) bad.push(m + s + ' ' + id); if (line.length > 230) long.push(id); } }
   check('every briefing line has its slide, a camera and an answer to a raised hand', !bad.length, bad.join()); check('no line is too long for a phone', !long.length, long.join());
+  { const P = [...strip('slides').matchAll(/pick\(('(?:[^'\\]|\\.)*'(?:, '(?:[^'\\]|\\.)*'){5})\)/g)]; check('slides that come back have a line for every mission', P.length >= 8 && P.every((m) => new Set(m[1].split(/', '/)).size >= 5), P.length); }
   const all = strip('decks') + strip('slides2') + ['night', 'power', 'rescue', 'final'].map(strip).join(''); check('no school names, no long dashes', !/UNC|49er|Norm the|[\u2013\u2014]/.test(all)); const cp = read('campaign.html'); check('six missions on the list', [0, 1, 2, 3, 4, 5].every((n) => cp.includes('data-mission="' + n + '"><time>')) && !/Coming soon/.test(cp));
 });
 console.log(pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0);

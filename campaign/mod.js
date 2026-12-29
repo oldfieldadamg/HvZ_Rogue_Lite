@@ -12,6 +12,7 @@ const Invite = (() => {
     pace: 0.85, you: 200,                         // how fast the other squads go about it (1 = the first version); how much the mods like to pick your squad
     hour: 10,                                     // the clock of the story: the mission starts at 10 (the escort at 2)
     every: 10, window: 4, zSpeed: 130,            // respawn on the 10s; how long that minute lasts (s); a zombie player's walking speed
+    apart: 1.35,                                  // how far apart two characters stay, in body widths
     late: 16,                                     // live balancing: how many extra zombies may turn up in one mission when it is too easy
     plan: 17, finish: 250,                        // live balancing: people the mods want left at the end, and when the last crate should come home
   };
@@ -172,7 +173,7 @@ const Invite = (() => {
     // who is in which group: fill up whichever is shortest of people
     const Z = g.zombies.filter((z) => usable(z)), cnt = [0, 0, 0, 0]; for (const z of g.zombies) if (!z.dead && z.ord) cnt[z.ord.i]++;
     const tot = Math.max(1, g.zombies.filter((z) => !z.dead).length);
-    for (const z of Z) if (!z.ord) { let k = 0, w = -1e9; C.share.forEach((s, i) => { const v = s * tot - cnt[i]; if (v > w) { w = v; k = i; } }); z.ord = I.groups[k]; cnt[k]++; z.brk = rand(C.breakAt[0], C.breakAt[1]); z.sx = rand(-70, 70); z.sy = rand(-70, 70); }
+    for (const z of Z) if (!z.ord) { let k = 0, w = -1e9; C.share.forEach((s, i) => { const v = s * tot - cnt[i]; if (v > w) { w = v; k = i; } }); z.ord = I.groups[k]; cnt[k]++; z.brk = rand(C.breakAt[0], C.breakAt[1]); roam(z, Z); }
     const alive = I.squads.filter((q) => q.n > 0); if (!alive.length) return;
     // going too fast for them? the two mods agree to hold a group back for a bit
     I.lost = I.lost.filter((t) => g.t - t < C.holdWin); if (!I.hold && I.lost.length >= C.holdLoss) { I.hold = C.holdSec; I.lost = []; I.groups[1].attack = I.groups[2].attack = 0; I.note = 'Holding the horde back: losing people too fast'; }
@@ -191,17 +192,21 @@ const Invite = (() => {
       G.stay = (G.stay || 0) - 0.4;
       if (G.stay <= 0 || !G.focus || !G.focus.n) { const other = G === TR ? FL : TR; if (G === FL) I.both = Math.random() < C.together; G.focus = alive.slice().sort((a, b) => score(a) - score(b))[0]; G.focus.turn = g.t; G.stay = rand(28, 42); G.fresh = true;
         function score(q) { return (q.turn || -30) * 6 + (other.focus === q ? (G === FL && I.both ? -900 : 300) : 0) + dist(q.a, G) * 0.12 - q.n * 10 - (q.crate && q.crate.by === q ? 60 : 0) - (q.me ? C.you : 0) + (RULES.live && q.safe > g.t ? 2000 : 0); } }
-      const q = G.focus, mine = Z.filter((z) => z.ord === G), here = mine.filter((z) => dist(z, G) < 190).length, ready = mine.length > 0 && here >= mine.length * C.regroup && (!I.ms || I.ms.gather(g, I, G));
+      const q = G.focus, mine = Z.filter((z) => z.ord === G), here = mine.filter((z) => dist(z, G) < 270).length, ready = mine.length > 0 && here >= mine.length * C.regroup && (!I.ms || I.ms.gather(g, I, G));
       if (G === TR) { const D = I.hold ? C.trailHeld : q.slow > C.slowFor && !I.ms ? 150 : C.trail, t = I.ms ? I.ms.wait(g, I, G) : behind(q, D); G.x = t.x; G.y = t.y; if (!I.hold && G.cd <= 0 && ready && ((q.slow > C.slowFor && !I.ms) || I.t - (G.last || 0) > (I.ms ? I.ms.K.every : 24))) { charge(G, 'Trailers, push them!'); } }
       else { const t = I.ms ? I.ms.wait(g, I, G) : sideSpot(g, q, G); if (Math.hypot(t.x - G.x, t.y - G.y) > 90) { G.x = t.x; G.y = t.y; } const split = members(g, q).some((h) => dist(h, q.a) > 300); if (!I.hold && G.cd <= 0 && ready && ((I.ms ? I.t - (G.last || 0) > I.ms.K.every : q.slow > C.slowFor - 1) || split || (TR.focus === q && TR.attack > 0 && TR.attack < C.charge - 1.5))) charge(G, 'Flankers, go!'); }
       function charge(o, text) { o.attack = C.charge * (RULES.live ? I.len : 1); o.cd = C.charge + (RULES.live ? 5 + I.pace : 12); o.last = I.t; shout(g, o, text); }
     }
     // enough people lost: the horde is called back to the quietest corner until things have calmed down
-    if (RULES.live && I.mercy) { I.farT = (I.farT || 0) - 0.4; if (I.farT <= 0 || !I.far) { I.farT = 6; let bs = -1; for (const s of I.nooks) { let m = 1e9; for (const h of g.humans) if (live(h)) m = Math.min(m, dist(h, s)); if (g.phase === 1) m = Math.min(m, dist(g.p, s)); m = Math.min(m, 900) - dist(s, I.groups[1]) * 0.25; if (m > bs) { bs = m; I.far = s; } } } for (const G of I.groups) { G.x = I.far.x; G.y = I.far.y; G.attack = 0; } } else I.far = null;
+    if (RULES.live && I.mercy) { I.farT = (I.farT || 0) - 0.4; if (I.farT <= 0 || !I.far) { I.farT = 6; let bs = -1; for (const s of I.nooks) { let m = 1e9; for (const h of g.humans) if (live(h)) m = Math.min(m, dist(h, s)); if (g.phase === 1) m = Math.min(m, dist(g.p, s)); s.quiet = Math.min(m, 900) - dist(s, I.groups[1]) * 0.25; if (s.quiet > bs) { bs = s.quiet; I.far = s; } }
+      I.fars = [I.far]; for (const s of I.nooks.slice().sort((a, b) => b.quiet - a.quiet)) if (I.fars.length < I.groups.length && I.fars.every((o) => dist(o, s) > 420)) I.fars.push(s); }      // each group its own corner, not all of them in one
+      I.groups.forEach((G, i) => { const s = I.fars[i] || I.far; G.x = s.x; G.y = s.y; G.attack = 0; }); } else I.far = null;
     if (I.push > 0 && I.big && I.big.n) for (const G of I.groups) { G.attack = Math.max(G.attack, 0.8); G.focus = I.big; }
     else if (I.hold <= 0) I.note = (I.ms ? 'Ambush ahead' : 'Guards at a crate') + '. Trailers behind ' + TR.focus.name + (TR.attack ? ' (charging)' : '') + '. Flankers beside ' + FL.focus.name + (FL.attack ? ' (charging)' : '');
     if (I.push > 0) I.note = 'Full horde on ' + I.big.name + '!';
   }
+  // while they wait, a group strolls about its corner: everybody goes for a spot of their own, away from the others
+  function roam(z, Z) { let bs = -1; for (let k = 0; k < 5; k++) { const a = rand(0, 6.283), r = 40 + 150 * Math.sqrt(Math.random()), x = Math.cos(a) * r, y = Math.sin(a) * r; let m = 200; for (const o of Z) if (o !== z && o.ord === z.ord && o.sx !== undefined) m = Math.min(m, Math.hypot(o.sx - x, o.sy - y)); if (m > bs) { bs = m; z.sx = x; z.sy = y; } } }
   // the order, seen from one zombie
   zombieBrain = (g, z, def, dt, scale) => {
     const I = g.invite, G = z.ord; if (!I || !I.mod || !G || z.hunter) return old.zombieBrain(g, z, def, dt, scale);
@@ -212,10 +217,10 @@ const Invite = (() => {
     else if (z.see <= 0) { z.see = rand(0.15, 0.3); const n = nearestPrey(g, z.x, z.y, I.mercy ? 70 : z.brk * (I.ms ? I.ms.K.nose : 1) * (RULES.live ? I.reach || 1 : 1)); if (n && segClear(g, z.x, z.y, n.x, n.y, 2)) z.free = I.mercy ? 1.5 : rand(C.chase[0], C.chase[1]); }   // own idea: that one is mine
     if (z.free > 0) return old.zombieBrain(g, z, def, dt, scale);
     z.lurk = null; z.target = null; z.mode = 'order'; z.last = z.last || { x: z.x, y: z.y };
-    let sx = G.x + z.sx, sy = G.y + z.sy; if (pointBlocked(g, sx, sy)) { sx = G.x; sy = G.y; }
+    let sx = G.x + z.sx, sy = G.y + z.sy; if (pointBlocked(g, sx, sy)) { roam(z, g.zombies); sx = G.x + z.sx; sy = G.y + z.sy; }
     const d = Math.hypot(sx - z.x, sy - z.y), q = G.focus, look = q && q.n ? Math.atan2(q.a.y - z.y, q.a.x - z.x) : z.face;
-    if (d < 26) { z.sT = (z.sT || rand(1, 4)) - dt; if (z.sT <= 0) { z.sT = rand(2, 5); z.sx = rand(-80, 80); z.sy = rand(-80, 80); } return { vx: 0, vy: 0, want: look }; }
-    const far = Math.hypot(G.x - z.x, G.y - z.y) > 240, dir = d > 60 ? steerDir(g, z, far ? { x: G.x, y: G.y, spot: 1 } : { x: sx, y: sy, spot: 1 }) : { x: (sx - z.x) / d, y: (sy - z.y) / d }, sp = z.speed * scale * (far ? 1.05 : 0.7);
+    z.sT = (z.sT || rand(3, 7)) - dt; if (d < 26 || z.sT <= 0) { if (z.sT > 1.2 && d < 26) z.sT = rand(0.2, 1.2); if (z.sT <= 0) { z.sT = rand(4, 8); roam(z, g.zombies); } if (d < 26) return { vx: 0, vy: 0, want: look }; }      // there: a short look round, then on to the next spot
+    const far = Math.hypot(G.x - z.x, G.y - z.y) > 280, dir = d > 60 ? steerDir(g, z, far ? { x: G.x, y: G.y, spot: 1 } : { x: sx, y: sy, spot: 1 }) : { x: (sx - z.x) / d, y: (sy - z.y) / d }, sp = z.speed * scale * (far ? 1.05 : 0.6);
     return { vx: dir.x * sp, vy: dir.y * sp, want: Math.atan2(dir.y, dir.x) };
   };
   humanGroup = (g, z) => {                                     // charging with nobody in sight: head for the squad the mod pointed at
@@ -319,7 +324,20 @@ const Invite = (() => {
     if (!I.ms) done = S.got >= C.crates;
     if (done || I.t >= C.limit || !left) I.over = { won: done === true, left, start: I.start, got: S.got, t: I.t };
   }
-  const missions = {}, api = { missions, mission: 'supply', troll: 0, nearZ, headcount, wantLeft, hud, outText, clock, MOVES, C, RULES, SQUADS, names: null, mates: null, setup, update, members, get mod() { return modOn; }, set mod(v) { modOn = v; } };
+  // nobody stands inside anybody else: people, zombies on their way out and the ones at the base too. A human and a zombie may touch, that is a tag.
+  function apart(g) {
+    const L = [], p = g.p; if (g.mode === 'playing' && !(p.wxUp > 0)) L.push(p);
+    for (const h of g.humans) if (!h.dead && (h.state === 'active' || h.state === 'tagged') && !(h.wxUp > 0)) L.push(h);
+    for (const z of g.zombies) if (!z.dead && z.state !== 'circling' && !(z.wxUp > 0)) L.push(z);
+    L.sort((a, b) => a.x - b.x); const n = L.length, moved = new Set(), side = (e) => (e === p ? g.phase === 2 : !!e.type), fixed = (e) => (e === p ? 0.25 : e.state === 'planted' ? 0 : 1);
+    for (let k = 0; k < 4; k++) { let hit = false; for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+      const a = L[i], b = L[j], min = (a.r + b.r) * C.apart; let dx = b.x - a.x, dy = b.y - a.y; if (dx > min + 40) break; if (dx >= min || dx <= -min || dy >= min || dy <= -min || side(a) !== side(b)) continue;
+      let d = Math.hypot(dx, dy); if (d >= min) continue; if (d < 0.01) { const t = (i * 7 + j) * 2.4; dx = Math.cos(t); dy = Math.sin(t); d = 1; }
+      const fa = fixed(a), fb = fixed(b), w = fa + fb; if (!w) continue; const m = Math.min(min - d, 6) / d / w; a.x -= dx * m * fa; a.y -= dy * m * fa; b.x += dx * m * fb; b.y += dy * m * fb; moved.add(a); moved.add(b); hit = true;
+    } if (!hit) break; }
+    for (const e of moved) resolve(g, e);
+  }
+  const missions = {}, api = { apart, missions, mission: 'supply', troll: 0, nearZ, headcount, wantLeft, hud, outText, clock, MOVES, C, RULES, SQUADS, names: null, mates: null, setup, update, members, get mod() { return modOn; }, set mod(v) { modOn = v; } };
   return api;
 })();
-{ const u = updateGame; updateGame = (g, dt, inp) => { const r = u(g, dt, inp); Invite.update(g, dt, inp); return r; }; }
+{ const u = updateGame; updateGame = (g, dt, inp) => { const r = u(g, dt, inp); Invite.update(g, dt, inp); if (g.invite) Invite.apart(g); return r; }; }

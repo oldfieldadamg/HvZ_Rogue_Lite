@@ -58,7 +58,7 @@ const DECK2 = {
     ['zmove', 'slide', 'You keep your trick from this morning. Or swap it. We are a very modern horde.'],
     ['zcount', 'slide', 'That is how many are left. Save me a crunchy one.'],
     ['zcount', 'back', 'Go and stand somewhere. Make me proud.']],
-    hands: { z2welcome: 'Soup is a friend. You do not eat friends. Except lunch.', z2why: 'No, zombies can not take math. I checked.', z2plan: 'Leaning also counts as standing.', z2lids: 'The handle goes on your side, Marge.', z2guests: 'They are leaving after dinner. Everybody leaves after dinner.', zrules: 'Licking counts as chewing.', zmove: 'No noodles until you put the lids back.', zcount: 'There is no extra credit.' } },
+    hands: { z2welcome: 'Soup is a friend. You do not eat friends. Except lunch.', z2why: 'No, zombies can not take math. I checked.', z2plan: 'Leaning also counts as standing.', z2lids: 'The handle goes on your side, Marge.', z2guests: 'They are leaving after dinner. Everybody leaves after dinner.', zrules: 'You can not put a lid on somebody\'s head. I checked the rules.', zmove: 'No noodles until you put the lids back.', zcount: 'You may bring a friend to dinner. That is the whole idea.' } },
 };
 const READY = {
   humans: { t: 'Get the snacks', facts: [['15', 'crates to carry back to base'], ['5', 'minutes (not 6)'], ['15', 'zombies who heard the same plan']], sq: 'You are with the Noodle Wranglers', heads: [['survivor', 'You'], ['ninja', 'Tess'], ['sniper', 'Moss'], ['engineer', 'Dee'], ['ofd', 'Ollie']], go: 'Deploy' },

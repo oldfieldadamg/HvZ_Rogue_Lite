@@ -10,11 +10,12 @@ A Christmas-themed survivors rogue-lite (Vampire Survivors style) based on Human
 
 ## Versions
 
-Current version: **V29**. In the game, returning players get a **WHAT'S NEW** popup the first time they open a new
-version; the **V29 - WHAT'S NEW** button (top right of the title screen) shows it again, with every older version below.
+Current version: **V30**. In the game, returning players get a **WHAT'S NEW** popup the first time they open a new
+version; the **V30 - WHAT'S NEW** button (top right of the title screen) shows it again, with every older version below.
 
 | Version | Date | Highlights | Details |
 |---|---|---|---|
+| **V30** | 2026-12-29 | The whole campaign: six missions in order, stars and cards, live balancing, a real last stand, more music | [V30](#v30-the-whole-weekend) |
 | **V29** | 2026-12-28 | The campaign: start screen, two missions with 3D briefings on both sides | [V29](#v29-the-campaign) |
 | **V28** | 2026-12-27 | New props on every map, light and mood per map in 3D (shadows, reflections, mist, fire, animals), eight recorded music tracks, Next song in Settings | [V28](#v28-the-maps-come-alive) |
 | **V27** | 2026-12-23 | Boss versions per stage with shields, Proton Pack from stage 3 and MOAB from stage 4, no XP in dart sweeps, a squad that keeps up, turning behind cover in ZTDM, DEV tag on the board | [V27](#v27-bosses-that-fight-back) |
@@ -239,6 +240,15 @@ Push to GitHub, then Settings -> Pages -> "Deploy from a branch" -> `main` / roo
 - **Run stats**: every finished run sends anonymous numbers (no name) to the database's `runs` list:
   stage, mode, character, survival time, what turned you, level-up picks, special, phone or not, FPS.
   Open **`stats.html`** to see what is killing people and which picks work. Needs the `runs` rule (EVENT.md).
+
+## V30: the whole weekend
+
+- **Missions:** 0 Hold the line, 1 Get the snacks, 2 Push the professor, 3 Lights on, 4 Get the interns, 5 Catch the last bus. Played in order, one go each per weekend.
+- **Stars and cards:** one card per star (`campaign/stars.js`), saved on the device under `hvz-campaign-v1`. No accounts and no online copy.
+- **Live balancing:** `RULES.live` in `campaign/mod.js`. The last stand aims at no more than 5 people left on Medium, 3 on Hard and 7 to 10 on Easy (`top` and `plan` in `campaign/final.js`).
+- **Crowds:** `Invite.apart` keeps characters out of each other, in the campaign only; waiting groups stroll about their corner (`roam`).
+- **Music:** `campaign/radio.js`, six more songs and a mood per mission.
+- **Tests:** `node tests/stars.js`, `node tests/missions.js`; robot players: `node tests/campbots.js`.
 
 ## V29: the campaign
 - The start screen (in `index.html`) offers **Z13**, the normal game, or the **Campaign**. Links with `?event`, `?seed`, `?board` or `?dev` skip it.

@@ -3,6 +3,17 @@
 // returning players see a "WHAT'S NEW" popup once per new version (title screen), and can reopen it any time.
 
 const CHANGELOG = [
+  { v: 'V30', date: '2026-12-29', title: 'The whole weekend: six missions', items: [
+    'FOUR NEW MISSIONS: HOLD THE LINE, LIGHTS ON, GET THE INTERNS and CATCH THE LAST BUS.',
+    'ONE WEEKEND, IN ORDER: every mission gets one go, from Friday night to Sunday noon.',
+    'STARS AND CARDS: every star is worth one card before the next mission. Your weekend is saved on this device.',
+    'THE LAST STAND is a real one now: very few people get on that bus. On Hard, three at most.',
+    'LIVE BALANCING: the mods turn the horde up when it is too easy and hold it back when it hurts.',
+    'THE HORDE KEEPS MOVING: zombies prowl instead of standing in one spot, and nobody stands inside anybody else.',
+    'NEW MUSIC: six more songs, and every mission has its own mood.',
+    'A CALMER SCREEN: one short line for the squads (tap it for more), and BASE is far away from your trick button. Tap it again to cancel.',
+    'NEW SLIDES in every briefing. Kevin is still on the chart.',
+  ] },
   { v: 'V29', date: '2026-12-28', title: 'The campaign: one weekend on campus', items: [
     'NEW START SCREEN: choose Z13, the game you know, or the new CAMPAIGN.',
     'CAMPAIGN: an HvZ weekend with a story. Every mission starts with a briefing in a 3D lecture hall. You may raise your hand.',

@@ -5,9 +5,9 @@ const Final = (() => {
   const { dist, live, count, make, panel, crew } = Jobs, MOD = 'Head mod', DEAN = 'The Dean', DRIVER = 'Bus driver', LAB = { x: 2960, y: 1572, r: 120 }, STOP = { x: 250, y: 1540, r: 175 }, NAP = { x: 2190, y: 455, r: 150 }, WRONG = { x: 1500, y: 330, r: 165 };
   const GATES = [{ x: 1510, y: 515, r: 180 }, { x: 820, y: 515, r: 180 }, { x: 420, y: 1000, r: 180 }];
   const LEVELS = {
-    easy: { zombies: 19, shields: 3, saved: 1, plan: 11, you: 120, floor: 0.52, cool: 2.3, need: 105, wake: 7, more: 2 },
-    medium: { zombies: 23, shields: 5, plan: 7, you: 180, floor: 0.4, cool: 2.5, need: 120, wake: 9, more: 3 },
-    hard: { zombies: 28, shields: 7, plan: 5, you: 220, floor: 0.28, cool: 2.7, need: 115, wake: 11, more: 4, breakAt: [230, 380] },
+    easy: { zombies: 19, shields: 3, saved: 1, plan: 11, top: 10, you: 120, floor: 0.36, cool: 2.3, need: 90, wake: 7, more: 2 },
+    medium: { zombies: 23, shields: 5, plan: 6.3, top: 5, you: 180, floor: 0.24, cool: 2.5, need: 110, wake: 9, more: 3 },
+    hard: { zombies: 28, shields: 7, plan: 4.2, top: 3, you: 220, floor: 0.16, cool: 2.7, need: 82, wake: 11, more: 4, breakAt: [230, 380] },
   };
   function begin(g, I) {
     Invite.C.hour = 12; CONFIG.zombies.types.shield.max = api.lv.shields; g.typesAt = { basic: 0, fast: 10, shield: 10, boomer: 40 }; Jobs.zbase(g, I, GATES.concat(STOP, LAB, WRONG, NAP));
@@ -17,19 +17,22 @@ const Final = (() => {
   // where the horde waits: the next crossing nobody has passed yet, then the bus itself
   function watch(g) { const S = g.scn; if (S.step === 'nap') return [S.nap]; if (S.step === 'hold' || S.moved) return [S.bus]; while (S.gate < GATES.length && g.invite.squads.some((q) => q.n && (dist(q.a, GATES[S.gate]) < 150 || q.a.x < GATES[S.gate].x - 60))) S.gate++; return [GATES[S.gate] || S.bus]; }
   function update(g, I, dt) {
-    const S = g.scn, b = count(g, S.bus), lv = api.lv; S.t += dt; Jobs.tick(g, dt); Jobs.shove(g, b.x, b.y, 88, 34);
+    const S = g.scn, b = count(g, S.bus), lv = api.lv; S.t += dt; S.cool = S.cool || CONFIG.humans.shootCooldown; { const x = Jobs.left(g) - (S.step === 'hold' ? lv.top : Invite.wantLeft(I) + 2); CONFIG.humans.shootCooldown = S.cool * (1 + clamp(x * (g.phase === 1 ? 0.13 : 0.05), 0, 1.6)); S.low = S.step === 'hold' && x > 3; }      // the last darts of the weekend: the more people are left, the longer they look for one
+    Jobs.tick(g, dt); Jobs.shove(g, b.x, b.y, 88, 34);
     if (S.step === 'nap') {
       const n = count(g, S.nap); n.why = n.zs ? 'zombie' : n.n ? '' : 'nobody'; if (!n.why) n.t += dt / lv.wake * crew(n.n);
       if (n.t >= 1) { S.step = 'run'; for (const q of I.squads) q.spot = null; banner(g, g.phase === 1 ? 'THE DRIVER IS AWAKE! Run to the bus, far out west' : 'THE DRIVER WOKE UP! Do not let them reach the bus', '#ffd166', 3.5); sfx(g, 'coin'); I.more = true; }
       return false;
     }
     if (S.step === 'run') {
+      if ((S.runT = (S.runT || 12) - dt) <= 0) { S.runT = 12; const x = Jobs.left(g) - Invite.wantLeft(I); if (x > 3 && !I.mercy && g.zombies.filter((z) => !z.dead).length < lv.zombies + 22) Jobs.add(g, I, open(g)[0], Math.min(6, Math.floor(x / 1.5))); }      // still nearly everybody: the way over gets harder
       if (b.n >= Math.max(1, Math.ceil(Jobs.left(g) * 0.35))) { S.step = 'hold'; S.at = I.t; S.waveT = 10; banner(g, g.phase === 1 ? 'THE BUS WILL NOT START! Hold the ring' : 'THE BUS IS STUCK! Now or never', '#ff8a3c', 4); sfx(g, 'announce'); for (const G of I.groups) { G.cd2 = 0; G.s = null; }
         if (!S.asked && I.t < 125 && Jobs.lost(g) <= Jobs.K.early) Jobs.offer(g, 'wrong'); }
       return false;
     }
-    b.why = b.zs > b.n * 0.5 ? 'zombie' : b.n ? '' : 'nobody'; if (!b.why) S.e = Math.min(1, S.e + dt / lv.need * Math.max(0.7, crew(b.n)));      // half as many zombies as people in the ring: the driver hides under the wheel
-    S.waveT -= dt; if (S.waveT <= 0) { S.waveT = 14; if (!I.mercy && !(I.e < -0.3) && g.zombies.filter((z) => !z.dead).length < lv.zombies + 22) Jobs.add(g, I, b, lv.more); if (!I.mercy) for (const G of I.groups) G.attack = Math.max(G.attack, 8); }
+    const over = Jobs.left(g) - lv.top > 0 && I.t < Invite.C.limit - 30;      // more people left than a last stand should have: the engine takes longer and more zombies turn up
+    b.why = b.zs > b.n * 0.5 ? 'zombie' : b.n ? '' : 'nobody'; if (!b.why) S.e = Math.min(1, S.e + dt / lv.need * Math.max(0.8, crew(b.n)) * (over && S.e > 0.4 ? 0.5 : over ? 1 : 1.3));      // half as many zombies as people in the ring: the driver hides under the wheel
+    S.waveT -= dt; if (S.waveT <= 0) { S.waveT = over ? 9 : 14; if (!I.mercy && (over || !(I.e < -0.3)) && g.zombies.filter((z) => !z.dead).length < lv.zombies + (over ? 28 : 22)) Jobs.add(g, I, b, lv.more + (over ? Math.min(5, Math.ceil(Jobs.left(g) - lv.top)) : 0)); if (!I.mercy) for (const G of I.groups) G.attack = Math.max(G.attack, 8); }
     if (!S.asked && S.e > 0.45 && Jobs.lost(g) <= 0.4) Jobs.offer(g, 'dean');
     if (S.e >= 1) { if (S.moved || S.dean) S.bonus = true; return true; } return false;
   }
@@ -70,6 +73,7 @@ const Final = (() => {
       if (S.dean && once('d2', () => radio(DEAN, 'Here I come! At a walk. Do not rush me.'))) return;
       if (S.answered === 'no' && once('no', () => radio(DEAN, 'Fine. I will clap from here.'))) return;
       if (S.step === 'hold' && once('hold', () => radio(DRIVER, 'It does this when it is scared. Talk to it nicely and keep them OFF me.'))) return;
+      if (S.low && I.t > S.at + 15 && once('darts', () => radio(MOD, 'We are nearly out of darts. Make them count. Or throw your shoes.'))) return;
       if (S.step === 'hold' && S.bus.why === 'zombie' && once('hide', () => radio(DRIVER, 'I am under the wheel. This is a normal place to be.'))) return;
       if (S.e > 0.5 && once('half', () => radio(DRIVER, 'It coughed! That is half of a start.'))) return;
       if (S.e > 0.85 && once('near', () => radio(MOD, 'Nearly! If you are holding a sock, this is the moment for the sock.'))) return;
@@ -96,7 +100,7 @@ const Final = (() => {
     return { t: 'Miss the bus', facts: [['1', 'bus that must not leave'], [g ? fmtSec(Math.max(0, Invite.C.limit - g.invite.t)) : '5', g ? 'left of the weekend' : 'minutes left of the weekend'], [String(g ? g.humans.filter((h) => !h.dead).length : 24), 'humans with packed bags']], sq: 'You are the farewell committee' };
   }
   const api = make({
-    LEVELS, day: 1, holdLoss: 6, pushAt: [45, 85], banner: 'SUNDAY NOON: catch the last bus', zstart: 'They want to leave. Say goodbye with your hands.', jobText: 'The bus got away', stars: { easy: 10, medium: 6, hard: 3 },
+    LEVELS, day: 1, holdLoss: 6, pushAt: [45, 85], banner: 'SUNDAY NOON: catch the last bus', zstart: 'They want to leave. Say goodbye with your hands.', jobText: 'The bus got away', stars: { easy: 8, medium: 4, hard: 2 },
     place(g) { const q = freeSpot(g, LAB.x, LAB.y, 0, 50, 14); g.p.x = q.x; g.p.y = q.y; }, home: () => ({ x: STOP.x, y: STOP.y, r: 0 }), begin, open, watch, update, yes, hud, labels, draw2d, draw3d, story, ending, summary, facts,
     frac: (g) => (g.scn.step === 'hold' ? 0.4 + 0.6 * g.scn.e : 0.2), target: (g) => { const o = open(g)[0]; return g.invite.over ? null : { x: o.x, y: o.y, label: g.scn.step === 'nap' ? 'THE DRIVER' : 'THE BUS' }; },
     magnet: (g, z) => (g.scn.step === 'hold' && dist(z, g.scn.bus) < 900 ? near(g, z) : null),

@@ -3,7 +3,7 @@
 // One entry per tap: [slide, camera, line, ...]
 const DECKS = (() => {
   const HALL = 'Lecture hall 101', ROOM = 'Banquet room B', mod = (place, steps, hands) => ({ who: 'Head mod', face: 'engineer', place: [HALL, place], steps, hands }), dean = (place, steps, hands, who, face) => ({ who: who || 'The Dean', face: face || 'dean', place: [ROOM, place], steps, hands });
-  const NORULE = 'Licking counts as chewing.', US = [['survivor', 'You'], ['ninja', 'Tess'], ['sniper', 'Moss'], ['engineer', 'Dee'], ['ofd', 'Ollie']], ZS = (a) => [['basic0', 'You'], ['fast', 'Kevin'], a || ['shield', 'Doris'], ['dean', 'The Dean'], ['basic2', 'Marge']];
+  const US = [['survivor', 'You'], ['ninja', 'Tess'], ['sniper', 'Moss'], ['engineer', 'Dee'], ['ofd', 'Ollie']], ZS = (a) => [['basic0', 'You'], ['fast', 'Kevin'], a || ['shield', 'Doris'], ['dean', 'The Dean'], ['basic2', 'Marge']];
   const deck = {
     0: {
       humans: mod('Friday, 8:50 PM. Orientation', [
@@ -24,7 +24,7 @@ const DECKS = (() => {
         ['z0rules', 'slide', 'House rules. Friday is the easy version. You are back on the FIVES.'],
         ['zcount', 'slide', 'That many are left. By midnight I would like that to be a smaller number. Like none.'],
         ['zcount', 'back', 'Off you go. And wipe your mouths. We are not animals.']],
-      { z0hello: 'I said no faces. Put it back.', z0plan: 'Yes, you may hum.', z0rules: NORULE, zcount: 'There is no extra credit. It is Friday.' }, 'A voice in the dark', 'blur'),
+      { z0hello: 'I said no faces. Put it back.', z0plan: 'Yes, you may hum.', z0rules: 'If you can not see the mod, the mod can still see you.', zcount: 'No, you can not order ahead.' }, 'A voice in the dark', 'blur'),
     },
     3: {
       humans: mod('Saturday, 8:40 PM. Mission 3', [
@@ -48,7 +48,7 @@ const DECKS = (() => {
         ['zmove', 'slide', 'Same tricks. In the dark a lunge is also called "falling".'],
         ['zcount', 'slide', 'That many left. They have torches. It is like a menu that lights up.'],
         ['zcount', 'back', 'Go. Be the dark. Mind the step.']],
-      { z3dark: 'That is not your seat, that is Bub.', z3plan: 'An off switch does not need a break, Kevin.', z3light: 'Sunglasses do not help. I tried. They fell in.', zrules: NORULE, zmove: 'The noodle does not glow. Stop shaking it.', zcount: 'Still no extra credit.' }),
+      { z3dark: 'That is not your seat, that is Bub.', z3plan: 'An off switch does not need a break, Kevin.', z3light: 'Sunglasses do not help. I tried. They fell in.', zrules: 'If you are not sure what it is, do not put it in your mouth.', zmove: 'The noodle does not glow. Stop shaking it.', zcount: 'You may count them with your fingers. If you still have ten.' }),
     },
     4: {
       humans: mod('Sunday, 9:40 AM. Mission 4', [
@@ -71,7 +71,7 @@ const DECKS = (() => {
         ['zmove', 'slide', 'Pick your trick. Stretch first. Not that far.'],
         ['zcount', 'slide', 'Fresh from bed, all of them. Still warm.'],
         ['zcount', 'back', 'Go and be furniture.']],
-      { z4welcome: 'The coffee is from Friday. So are you.', z4why: 'The Dean gets four hundred emails a day. Think of the Dean.', z4plan: 'You may sit on a chair. You may not BE sat on.', zrules: NORULE, zmove: 'Wheezing before the sprint is not the trick.', zcount: 'No extra credit on Sundays either.' }),
+      { z4welcome: 'The coffee is from Friday. So are you.', z4why: 'The Dean gets four hundred emails a day. Think of the Dean.', z4plan: 'You may sit on a chair. You may not BE sat on.', zrules: 'Snoring is allowed. Sleep-tagging is not.', zmove: 'Wheezing before the sprint is not the trick.', zcount: 'Nobody is too crunchy. Sit down.' }),
     },
     5: {
       humans: mod('Sunday, 11:40 AM. The final stand', [
@@ -94,7 +94,7 @@ const DECKS = (() => {
         ['zmove', 'slide', 'Use your best trick today. This is the one they will tell their therapists about.'],
         ['zcount', 'slide', 'All that is left of the class. I want every one of them at dinner.'],
         ['zcount', 'back', 'Make me proud. I have written "proud" on my hand. Somebody bring me my hand.']],
-      { z5bye: 'The hat goes on the head, Kevin. The OTHER end.', z5plan: 'No, we can not drive it. We tried. That is why there is one bus.', z5prize: 'There is no award for asking.', zrules: NORULE, zmove: 'You can not do both. Unless you can.', zcount: 'Fine. Today there is extra credit.' }),
+      { z5bye: 'The hat goes on the head, Kevin. The OTHER end.', z5plan: 'No, we can not drive it. We tried. That is why there is one bus.', z5prize: 'There is no award for asking.', zrules: 'After four in the afternoon you may chew. Not before.', zmove: 'You can not do both. Unless you can.', zcount: 'Fine. Today there is extra credit.' }),
     },
   };
   const ready = {
