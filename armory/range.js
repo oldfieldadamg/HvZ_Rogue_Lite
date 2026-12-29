@@ -6,9 +6,9 @@ const Range = (() => {
   const KEY = 'hvz-range-v1', G_ = 981 * 0.35, DRAG = 0.00018, FT = 30.48, ZERO = 900, SP = 0.55;      // foam falls slower here than on earth, and flies a bit straighter
   const COURSES = {
     free: { name: 'Free fire', text: 'No clock, no score. Shoot the soup.', keys: 'Everything stands up again by itself.' },
-    rush: { name: 'Screen Rush', text: 'Put out the lights before they go out by themselves.', keys: '30 seconds. Fast and centred scores more.', time: 30, medals: [900, 1900, 3200] },
-    horde: { name: 'Cardboard Horde', text: 'Cardboard zombies pop up. So do cardboard humans.', keys: '45 seconds. Sticker 150, body 100, head 25, human minus 100.', time: 45, medals: [1500, 3200, 5500] },
-    long: { name: 'Long Shot', text: 'Five bullseyes, from 6 to 15 metres. Two tries each.', keys: 'No clock. Foam drops, so aim a little high at the far ones.', medals: [350, 700, 1050] },
+    rush: { name: 'Screen Rush', text: 'Put out the lights before they go out by themselves.', keys: '30 seconds. Fast and centred scores more.', time: 30, medals: [1000, 2200, 3800] },
+    horde: { name: 'Cardboard Horde', text: 'Cardboard zombies pop up. So do cardboard humans.', keys: '45 seconds. Sticker 150, body 100, head 25, human minus 100.', time: 45, medals: [1800, 3400, 5200] },
+    long: { name: 'Long Shot', text: 'Five bullseyes, from 6 to 15 metres. Two tries each (ten if it sprays).', keys: 'No clock. Foam drops, so aim a little high at the far ones.', medals: [350, 700, 1050] },
   }, ORDER = ['rush', 'horde', 'long', 'free'];
   const RANKS = [['Did you load it?', 'The targets would like to thank you for the breeze.'], ['Certified foam flinger', 'Bronze. Greg clapped. Greg claps at everything.'], ['Menace to cardboard', 'Silver. The cardboard has asked for a meeting.'], ['Head mod material', 'Gold. Please stop, we have to print new ones.']];
   const clamp = (x, a, b) => (x < a ? a : x > b ? b : x), lerp = (a, b, k) => a + (b - a) * k, rnd = Math.random, esc = (s) => String(s).replace(/[<&"]/g, (c) => ({ '<': '&lt;', '&': '&amp;', '"': '&quot;' }[c]));
@@ -50,7 +50,7 @@ const Range = (() => {
   let files = null;
   const need = () => (files = files || (async () => {
     if (typeof THREE === 'undefined') await script('lib/three.min.js'); if (typeof MODELS3D === 'undefined') await script('world3d-models.js'); if (typeof Cast === 'undefined') await script('campaign/cast.js');
-    if (typeof BlasterSfx === 'undefined') await script('armory/sounds.js'); if (typeof RangeRoom === 'undefined') await script('armory/range-room.js'); if (typeof ARMORY === 'undefined') await script('armory/data.js'); if (!ARMORY.model) await script('armory/guns.js');
+    if (typeof BlasterSfx === 'undefined') await script('armory/sounds.js'); if (typeof RangeRoom === 'undefined') await script('armory/range-room.js'); if (typeof ARMORY === 'undefined') await script('armory/data.js'); if (!ARMORY.model) { if (typeof World3DGuns === 'undefined') await script('world3d-guns.js'); await script('armory/guns.js'); }
     await Cast.ready; if (document.fonts && document.fonts.load) await Promise.race([Promise.all([document.fonts.load('400 40px Anton'), document.fonts.load('700 30px "Barlow Condensed"')]).catch(() => 0), new Promise((r) => setTimeout(r, 1500))]);
   })().catch((e) => { files = null; throw e; }));
 
@@ -73,7 +73,7 @@ const Range = (() => {
     const T = THREE, cv = $('.c3'), R = new T.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: !!api.keep });
     R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = 1.15; R.shadowMap.enabled = true; R.shadowMap.type = T.PCFShadowMap;
     const room = RangeRoom(T, R), cam = new T.PerspectiveCamera(50, 1, 6, 3400); room.print(Cast);
-    const D = MODELS3D.c, who = o.char && D[o.char] && D[o.char].p.aband ? o.char : 'survivor', me = Cast.actor(who, { band: 'arm' }); me.size = 60 / Cast.U; me.g.scale.setScalar(me.size); me.g.position.set(-6, 0, -58); me.h.scale.setScalar(0.8); room.scene.add(me.g); me.look.set(900, 120, 0); me.share = 0.9; me.lag = 0;
+    const D = MODELS3D.c, who = o.char && D[o.char] && D[o.char].p.aband ? o.char : 'survivor', me = Cast.actor(who, { band: 'arm' }); me.size = 60 / Cast.U; me.g.scale.setScalar(me.size); me.g.position.set(-6, 0, -58); me.h.scale.setScalar(0.72); room.scene.add(me.g); me.look.set(900, 120, 0); me.share = 0.9; me.lag = 0;
     S = { T, el, $, o, back, R, room, cam, me, hud: $('.hud').getContext('2d'), hold: new T.Group(), on: 1, W: 0, H: 0, cur: { x: 0.12, y: 0.02 }, aim: { p: new T.Vector3(900, 122, 0), d: 900 }, zoom: 0, z: 0, kick: 0, kv: 0, yaw: 0, pit: 0, touch: matchMedia('(pointer:coarse)').matches, keys: {}, float: [], mark: 0, run: null, tot: { hits: 0, shots: 0, streak: 0, top: 0 }, t: 0, last: 0, q: Math.min(2, devicePixelRatio || 1), slow: 0, off: [], heard: 0, shots: 0 };
     room.scene.add(S.hold); S.v = Array.from({ length: 12 }, () => new T.Vector3()); S.ray = new T.Raycaster();
     el.classList.toggle('touch', S.touch); for (const q of ['.tb', '.am', '.gun', '.tl', '.hint']) $(q).hidden = false;
@@ -84,13 +84,15 @@ const Range = (() => {
     const x = s.R.getContext().getExtension('WEBGL_lose_context'); s.R.dispose(); if (x) x.loseContext(); s.el.remove(); if (s.back && s.back.isConnected && s.back.focus) s.back.focus({ preventScroll: true });
   }
   function close() { if (!S) return; tellFree(); const o = S.o, now = { id: S.id, attachments: S.att, cls: o.cls }; teardown(); if (o.onExit) o.onExit(now); }
-  const drop = (g) => { if (g) g.traverse((m) => { if (m.geometry && !m.geometry.userData.keep) m.geometry.dispose(); }); };
+  const drop = (g) => { if (g && g.userData.dispose) g.userData.dispose(); else if (g) g.traverse((m) => { if (m.geometry && !m.geometry.userData.keep) m.geometry.dispose(); }); };
 
   // ---------------------------------------------------------------- the blaster in your hands
   function equip(id, att, first) {
-    const s = S, b = ARMORY.get ? ARMORY.get(id) : ARMORY.blasters.find((q) => q.id === id) || ARMORY.blasters[0]; if (s.gun) { s.hold.remove(s.gun); drop(s.gun); s.gun = null; }
+    const s = S, b = ARMORY.get ? ARMORY.get(id) : ARMORY.blasters.find((q) => q.id === id) || ARMORY.blasters[0]; if (s.gun) { s.hold.remove(s.gun); drop(s.gun); s.gun = null; } if (s.pack) { s.me.bi.remove(s.pack); drop(s.pack); s.pack = null; }
     BlasterSfx.revStop(s.st); s.id = b.id; s.kit = s.kit || {}; if (att) s.kit[b.id] = att; s.att = s.kit[b.id] || {}; s.st = ARMORY.stats(b.id, s.att); const st = s.st;
-    s.gun = ARMORY.model ? ARMORY.model(s.T, b.id, s.att) : new s.T.Group(); s.gun.traverse((m) => { if (m.isMesh) m.castShadow = true; }); s.hold.add(s.gun);
+    s.gun = ARMORY.model ? ARMORY.model(s.T, b.id, s.att) : new s.T.Group(); s.gun.traverse((m) => { if (m.isMesh) m.castShadow = true; }); if (s.gun.userData.parts && s.gun.userData.parts.pack) { const k = s.pack = new s.T.Group(), q = s.gun.userData.parts.pack, w = new s.T.Group(), lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; q.updateMatrixWorld(true); q.traverse((m) => { if (!m.geometry) return; m.geometry.computeBoundingBox(); const B = m.geometry.boundingBox; for (const [i, a] of ['x', 'y', 'z'].entries()) { lo[i] = Math.min(lo[i], B.min[a] + q.position[a]); hi[i] = Math.max(hi[i], B.max[a] + q.position[a]); } });
+      w.position.set(...lo.map((a, i) => -(a + hi[i]) / 2)); w.add(q); k.add(w); k.scale.setScalar(0.9 / s.me.size); k.position.set(-(13 + (hi[0] - lo[0]) * 0.45) / s.me.size, 48 / s.me.size, 0); s.me.bi.add(k); }      // it goes on your back
+    s.hold.add(s.gun); s.hold.scale.setScalar(clamp(56 / st.len, 1.12, 1.75));      // toy-sized people hold toy-sized blasters: the small ones a bit bigger, so you can see them work
     s.ammo = st.mag; s.primed = false; s.w = 0; s.trig = 0; s.rev = 0; s.cool = 0.25; s.act = null; s.queue = 0; s.mode = 0; s.revOn = 0; s.jam = 0; s.pt = 0; s.zoom = 0; s.vary = 0;
     if (!first) BlasterSfx.ui('click'); label();
   }
@@ -111,14 +113,14 @@ const Range = (() => {
   function clearJam() { const s = S; s.act = { k: 'clear', t: 0, d: 0.7 }; BlasterSfx.magOut(s.st); ammo(); }
   function mode() { const s = S; if (s.st.modes.length < 2) return; s.mode = (s.mode + 1) % s.st.modes.length; s.queue = 0; BlasterSfx.ui('click'); ammo(); say(NAMES[s.st.modes[s.mode]] + (s.st.modes[s.mode] === 'slam' ? ': hold the trigger and pump' : '')); }
   function press() {
-    const s = S; if (s.trig || !live()) return; s.trig = 1; const m = s.st.modes[s.mode]; if (s.act) { return; } if (s.jam) { BlasterSfx.dry(s.st); hint1('jam', 'Dart jam! Reload to clear it.'); if (++s.jam > 3) clearJam(); return; }
+    const s = S; if (s.trig || !live() || spent()) return; s.trig = 1; const m = s.st.modes[s.mode]; if (s.act) { return; } if (s.jam) { BlasterSfx.dry(s.st); hint1('jam', 'Dart jam! Reload to clear it.'); if (++s.jam > 3) clearJam(); return; }
     if (!s.ammo) { BlasterSfx.dry(s.st); s.empty = (s.empty || 0) + 1; if (s.touch || s.empty > 1) { s.empty = 0; reload(); } else hint1('dry', 'Empty. R to reload, or click again.'); return; }
     if (!wheels()) { if (s.primed) { if (s.cool <= 0) shoot(1); } else { BlasterSfx.dry(s.st); if (data.auto) prime(); else hint1('prime', s.touch ? 'Springers do not fire until you prime them.' : 'Not primed. Right click or Space first.'); } }
     else s.queue = m === 'auto' ? 1e9 : m === 'burst' ? 3 : 1;
   }
   const release = () => { const s = S; if (!s) return; s.trig = 0; if (s.queue > 3) s.queue = 0; };
   const second = (on) => { const s = S; if (!live()) { s.rev = 0; return; } if (wheels()) s.rev = on ? 1 : 0; else if (on) prime(); };
-  const live = () => S && S.$('.pn').hidden && !(S.run && S.run.wait > 0);
+  const spent = () => !!S.run && S.run.left !== undefined && S.run.left <= 0, live = () => S && S.$('.pn').hidden && !(S.run && S.run.wait > 0);
 
   function gunTick(dt) {
     const s = S, st = s.st, w = wheels(), m = st.modes[s.mode]; s.cool -= dt;
@@ -139,7 +141,7 @@ const Range = (() => {
   // ---------------------------------------------------------------- darts
   const fall = (v0, d) => { const t = (Math.exp(DRAG * d) - 1) / (DRAG * v0); return G_ * t * t / 2; };
   function shoot(power, n) {
-    const s = S, st = s.st, room = s.room, v = s.v; if (!s.gun) return; s.ammo--; s.primed = false; s.cool = (s.cool > -0.05 ? s.cool : 0) + 1 / Math.max(0.5, st.rof); s.empty = 0; if (st.kind === 'springer') s.cool = 0.05;
+    const s = S, st = s.st, room = s.room, v = s.v; if (!s.gun || spent()) { s.queue = 0; return; } s.ammo--; s.primed = false; s.cool = (s.cool > -0.05 ? s.cool : 0) + 1 / Math.max(0.5, st.rof); s.empty = 0; if (st.kind === 'springer') s.cool = 0.05;
     BlasterSfx.fire(st); if (wheels()) { BlasterSfx.revSag(); s.w = Math.max(0.3, s.w - (s.id === 'moab' ? 0 : 0.03)); } if (st.ding) BlasterSfx.ding(); if (st.attachments && st.attachments.muzzle === 'horn') BlasterSfx.toot();
     s.gun.updateWorldMatrix(true, false); const M = v[0].copy(s.gun.userData.muzzle || v[1].set(30, 6, 0)).applyMatrix4(s.gun.matrixWorld), A = s.aim.p, dx = v[1].copy(A).sub(M), dist = Math.max(60, dx.length()), v0 = Math.max(900, st.fps * FT * (0.35 + 0.65 * power));
     const near = Math.min(dist, ZERO), up = fall(v0, near) / near; dx.normalize(); const side = v[2].set(-dx.z, 0, dx.x).normalize(), top = v[3].crossVectors(side, dx).normalize();
@@ -180,10 +182,10 @@ const Range = (() => {
     let pts = h.pts; if (pts && d.shot.run === r && !r.done && r.hit) pts = r.hit(o, h, d) || 0; else if (d.shot.run !== r || r.done) pts = 0; if (o.kind === 'screen') o.draw();
     if (!pts) { gone(d); return; } d.shot.live--;
     if (pts < 0) { r.score = Math.max(0, r.score + pts); r.streak = 0; d.shot.hit = 1; pop('' + pts, o.x, d.p.y + 16, d.p.z, '#ff7a6a', 1); BlasterSfx.ui('bad'); return; }
-    if (!d.shot.hit) { d.shot.hit = 1; r.hits++; r.streak++; if (r.streak > r.top) r.top = r.streak; if (r.streak % 5 === 0 && r.streak <= 15) { BlasterSfx.ui('streak'); say(r.streak + ' in a row: score x' + mult(r)); } }
+    if (!d.shot.hit) { d.shot.hit = 1; r.hits++; r.streak++; if (r.streak > r.top) r.top = r.streak; if (r.streak % 5 === 0 && r.streak <= 10) { BlasterSfx.ui('streak'); say(r.streak + ' in a row: score x' + mult(r)); } }
     const got = Math.round(pts * (r.k === 'long' ? 1 : mult(r))); r.score += got; pop((h.zone === 'head' ? 'NO HEADSHOTS ' : '') + '+' + got, o.x, d.p.y + 16, d.p.z, h.zone === 'bull' || h.zone === 'sticker' || h.zone === 'gong' ? '#ffd166' : '#ffffff', h.zone === 'bull' || h.zone === 'sticker');
   }
-  const mult = (r) => Math.min(4, 1 + Math.floor(r.streak / 5)), pop = (t, x, y, z, c, big) => { const f = S.float; f.push({ t, p: new S.T.Vector3(x, y, z), c, big, a: 0 }); if (f.length > 14) f.shift(); };
+  const mult = (r) => Math.min(3, 1 + Math.floor(r.streak / 5)), pop = (t, x, y, z, c, big) => { const f = S.float; f.push({ t, p: new S.T.Vector3(x, y, z), c, big, a: 0 }); if (f.length > 14) f.shift(); };
   const say = (t) => { const e = S.$('.say'); e.textContent = t; e.style.opacity = 1; clearTimeout(S.sayT); const s = S; S.sayT = setTimeout(() => { if (S === s) e.style.opacity = 0; }, 2400); };
   const pick = (l) => l[(rnd() * l.length) | 0];
   const all = (f) => { for (const o of S.room.targets) f(o); };
@@ -208,7 +210,7 @@ const Range = (() => {
       r.tick = (dt) => { const p = 1 - r.time / 45; for (const o of pool) if (o.stay > 0 && (o.stay -= dt) <= 0) o.want = 0; r.at -= dt; if (r.at <= 0) { const free = pool.filter((o) => !o.want && o.up < 0.02), far = p < 0.25 ? 1000 : 9999, o = pick(free.filter((q) => q.x < far)); if (o) { const q = rnd(), name = q < 0.2 ? pick(PEOPLE) : q < 0.27 ? 'dean' : pick(ZEDS), busy = pool.filter((a) => a.rail === o.rail && a !== o && a.want); let z = (rnd() - 0.5) * 400; if (busy.length && Math.abs(z - busy[0].z) < 100) z = busy[0].z > 0 ? busy[0].z - 170 : busy[0].z + 170; const v = rnd() < 0.3 + p * 0.4 || name === 'dean' ? (rnd() < 0.5 ? -1 : 1) * (50 + p * 70 + (name === 'blur' ? 70 : 0) + (name === 'dean' ? 60 : 0)) : 0; card(o, name, z, v); o.stay = lerp(3.4, 2.2, p) + (o.x > 1000 ? 0.5 : 0); } r.at = lerp(1.05, 0.55, p); } };
       r.hit = (o, h) => { if (o.kind !== 'card' || !o.want) return 0; o.want = 0; o.stay = 0; if (h.zone === 'human') { say(pick(['That one was a human. They signed a waiver.', 'Friendly foam! Say sorry to the plywood.', 'The sign says HUMAN. In green. In capitals.'])); return h.pts; } if (h.zone === 'head') hint1('head', 'No headshots. Greg, this means you.'); return Math.round(h.pts * (1 + (o.x - 500) / 1600) * (o.who === 'dean' ? 2 : 1) / 5) * 5; };
     } else {
-      const bulls = kinds('bull'), F = [1, 1.2, 1.5, 1.9, 2.4], per = s.st.rof > 12 ? 10 : 2, div = per / 2; r.i = -1; r.per = per; r.rest = 0; r.at = 0.1;
+      const bulls = kinds('bull'), F = [1, 1.2, 1.5, 1.9, 2.4], per = s.st.rof > 5 ? 10 : 2, div = per / 2; r.i = -1; r.per = per; r.rest = 0; r.at = 0.1;
       const nextB = () => { if (r.t) r.t.want = 0; if (++r.i >= bulls.length) { r.time = 0; r.over = 1; return; } r.t = bulls[r.i]; r.t.want = 1; r.left = per; r.rest = 0; say('Bullseye ' + (r.i + 1) + ' of 5: ' + (r.t.x / 100).toFixed(0) + ' metres'); };
       r.tick = (dt) => { if (!r.t) { nextB(); return; } if (r.left <= 0) { r.rest += dt; if (r.rest > 0.9 && !s.room.darts.some((d) => d.on === 1)) nextB(); } }; r.hit = (o, h) => (o === r.t ? Math.max(1, Math.round(h.pts * F[r.i] / div)) : 0);
     }
@@ -287,7 +289,7 @@ const Range = (() => {
     s.kv += (-s.kick * 260 - s.kv * 22) * dt; s.kick += s.kv * dt * 6; if (Math.abs(s.kick) > 2) { s.kick = Math.sign(s.kick) * 2; s.kv = 0; }
     // the picture turns a little with the aim, so the whole lane is in reach and the reticle stays under your finger
     const hv = Math.atan(Math.tan(c.fov * Math.PI / 360) * c.aspect), vv = c.fov * Math.PI / 360, yMax = Math.max(0.05, 0.36 - hv * 0.35 + (hv < 0.36 ? 0.36 - hv : 0) * 0.65), pMax = Math.max(0.03, 0.30 - vv * 0.55), yaw = s.cur.x * yMax + (tall ? 0.02 : 0.015), pit = s.cur.y * pMax + (tall ? -0.055 : -0.045) * (1 - s.z * 0.5) + (calm ? 0 : s.kick * 0.006);
-    c.position.set((tall ? -235 : -190) + s.z * 80, (tall ? 168 : 142) - s.z * 6, (tall ? -16 : 20) + s.z * 4); c.up.set(0, 1, 0); c.lookAt(c.position.x + Math.cos(yaw) * Math.cos(pit) * 100, c.position.y + Math.sin(pit) * 100, c.position.z + Math.sin(yaw) * Math.cos(pit) * 100); c.updateProjectionMatrix(); c.updateMatrixWorld();
+    c.position.set((tall ? -205 : -158) + s.z * 60, (tall ? 150 : 128) - s.z * 4, (tall ? -18 : 8) + s.z * 4); c.up.set(0, 1, 0); c.lookAt(c.position.x + Math.cos(yaw) * Math.cos(pit) * 100, c.position.y + Math.sin(pit) * 100, c.position.z + Math.sin(yaw) * Math.cos(pit) * 100); c.updateProjectionMatrix(); c.updateMatrixWorld();
     // what is under the reticle: the nearest thing that can be hit, else the back net or the floor
     const r = s.ray; r.setFromCamera(s.v[4].set(s.cur.x, s.cur.y, 0), c); const o = r.ray.origin, d = r.ray.direction; let X = s.room.NET, near = null; if (d.x < 0.01) d.x = 0.01; if (d.y < -0.0001) X = Math.min(X, o.x + d.x * (o.y - 2) / -d.y); if (Math.abs(d.z) > 0.0001) X = Math.min(X, o.x + d.x * ((Math.sign(d.z) * s.room.HALF - o.z) / d.z)); X = Math.max(X, 150); s.near = 0;
     for (const q of s.room.targets) { if (q.x > X || q.up < 0.55) continue; const k = (q.x - o.x) / d.x, y = o.y + d.y * k, z = o.z + d.z * k; if (q.test(y, z)) { X = q.x; near = q; } else if (q.kind !== 'cans' && Math.hypot(y - q.y - (q.kind === 'card' ? 45 : 0), z - q.z) < 34) s.near = 1; } if (near) s.near = 1;
@@ -295,9 +297,9 @@ const Range = (() => {
   }
   function person(dt) {
     const s = S, a = s.me, v = s.v, g = s.gun; if (!g) return; const A = s.aim.p, st = s.st, long = st.len > 45, act = s.act, sm = 1 - Math.exp(-dt * 20), kb = Math.max(0, s.kick);
-    const px = a.g.position.x, pz = a.g.position.z, yaw = Math.atan2(A.z - pz - 36, Math.max(200, A.x - px)); s.yaw += (yaw - s.yaw) * sm; const cy = Math.cos(s.yaw), sy = Math.sin(s.yaw); a.g.rotation.y = -s.yaw;
+    const px = a.g.position.x, pz = a.g.position.z, yaw = Math.atan2(A.z - pz - 32, Math.max(200, A.x - px)); s.yaw += (yaw - s.yaw) * sm; const cy = Math.cos(s.yaw), sy = Math.sin(s.yaw); a.g.rotation.y = -s.yaw;
     // the grip: in front of the right shoulder; both hands on it. Lower while you reload.
-    const f = (long ? 30 : 42) - kb * 3.2 - (act && act.k !== 'prime' ? 4 : 0), side = long ? 38 : 33, h = 80 - (act && act.k !== 'prime' ? 9 : 0) + (long ? 0 : 4); s.hold.position.set(px + cy * f - sy * side, h, pz + sy * f + cy * side);
+    const f = (long ? 25 : 27) - kb * 3.2 - (act && act.k !== 'prime' ? 4 : 0), side = long ? 34 : 31, h = 75 - (act && act.k !== 'prime' ? 9 : 0) + (long ? 0 : 3); s.hold.position.set(px + cy * f - sy * side, h, pz + sy * f + cy * side);
     const dx = A.x - s.hold.position.x, dy = A.y - h, dz = A.z - s.hold.position.z, gy = Math.atan2(dz, dx), gp = Math.atan2(dy, Math.hypot(dx, dz)); s.pit += (gp - s.pit) * sm; const busy = act && act.k !== 'prime' ? Math.sin(clamp(act.t / act.d, 0, 1) * Math.PI) : 0; s.hold.rotation.order = 'YZX'; s.hold.rotation.set(busy * 0.5, -gy, s.pit + kb * 0.05 * (1 + st.kick) + busy * 0.22); s.hold.updateMatrixWorld(true);
     a.look.copy(A); Cast.torso(a, 0.04 + st.kick * kb * -0.05, 0, long ? 0.18 : 0, 0.01); const U = Cast.U, put = (sd, p, back, down, px_, py_, pz_, el, wr, cu, ix) => { a.g.worldToLocal(p); const o = sd > 0 ? Cast.AL : Cast.AR; Cast.hand(a, sd, p.x / U - back, p.y / U - down, sd * p.z / U, px_, py_, pz_, el, wr, cu, ix); for (let i = o; i < o + 7; i++) { a.P[i] = a.T[i]; a.V[i] = 0; } };
     a.g.updateMatrixWorld(true); a.fixL = a.fixR = 1; g.updateMatrixWorld(true); const u = g.userData; put(1, v[5].set(0, -3, 0).applyMatrix4(g.matrixWorld), 0.07, -0.01, 0, 0, -1, 0.55, 0, 1.2, s.trig ? 1.1 : 0.5);
