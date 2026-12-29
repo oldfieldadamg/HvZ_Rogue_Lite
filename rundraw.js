@@ -16,7 +16,7 @@ function drawRunGround(ctx, g, vis, t) {
   }
   const S = g.scn;
   if (S && !g.scnDone) {
-    if (S.id === 'cart') Escort.draw2d(ctx, S, t, ring); else if (S.id === 'supply') {
+    if (S.job) g.invite.ms.draw2d(ctx, S, t, ring, g); else if (S.id === 'cart') Escort.draw2d(ctx, S, t, ring); else if (S.id === 'supply') {
       ring(ctx, S.home.x, S.home.y, S.home.r, '#7bf0a0', t, 'BASE  ' + S.got + '/' + CONFIG.scenarios.supply.crates);
       for (const c of S.crates) if (c.state !== 'carried' && vis(c.x, c.y, 30)) crate(ctx, c.x, c.y, c.state === 'ground' && Math.sin(t * 6) > 0);
     } else if (S.id === 'rescue') {

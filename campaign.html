@@ -142,7 +142,8 @@
 #app .week li:not(.pick)::before{left:7px}
 #app .week li+li::after{left:11px!important}
 #app .week .soon span{font-size:13px;white-space:nowrap}
-#app[data-mission="1"] .m2,#app[data-mission="2"] .m1{display:none}
+#app .mo{display:none}
+#app[data-mission="0"] .m0,#app[data-mission="1"] .m1,#app[data-mission="2"] .m2,#app[data-mission="3"] .m3,#app[data-mission="4"] .m4,#app[data-mission="5"] .m5{display:block}
 #app .way{position:absolute;inset:0;width:100%;height:100%;overflow:hidden}
 #app .way path{fill:none;stroke:#ffb02e;stroke-width:9;stroke-dasharray:26 18;stroke-linejoin:round;filter:drop-shadow(0 0 5px #000)}
 #app .diff{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--line)}
@@ -160,7 +161,7 @@
 #app #fresh{flex:none;margin-top:6px;width:100%;text-align:center;font-size:15px;color:var(--dim);text-decoration:underline}
 #app #aims{font-size:15px;line-height:1.45;color:#dcd9ce}
 #app #aims b{color:var(--acc)}
-#app .dep #go{position:sticky;bottom:0;z-index:2;flex:none}
+#app .dep #go,#app .panel .big{position:sticky;bottom:0;z-index:2;flex:none}
 #app .credit{position:absolute;left:var(--sl);bottom:calc(10px + var(--sb));font-size:12px;color:#d5d3c8;text-shadow:0 1px 3px #000}
 #app #tagged{background:radial-gradient(90% 90% at 30% 50%,#3c5a10,#0c1405 70%);display:grid;place-items:center}
 #app .tag-in{display:flex;align-items:center;gap:clamp(20px,5vw,70px);padding:24px;max-width:1000px}
@@ -291,7 +292,6 @@
 #app .week b{font-size:18px}
 #app .week{margin-bottom:8px}
 #app .dnote{margin:4px 0 8px}
-#app .week li:nth-child(n+4){display:none}
 #app .panel .big{min-height:46px;font-size:22px}
 #app .facts b{font-size:30px}
 #app .facts span{font-size:16px}
@@ -328,13 +328,13 @@
   <canvas id="c"></canvas>
   <div id="bar"><button id="leave">Leave</button><button id="test" aria-expanded="false">Test</button><button class="t" id="modb">Mod: on</button><button class="t" id="live">Live balance: off</button><button class="t" id="turn">Turn zombie</button><button class="t" id="mis">Mission: 1</button><button class="t" id="skipa">Cart ahead</button><button class="t" id="dean">Dean calls</button><button class="t" id="zed">Mission</button><button class="t" id="tagme">Safe: on</button><button class="t" id="day">Day</button><button class="t" id="again">Restart</button><div id="where">Loading</div><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">Map: OpenStreetMap contributors</a></div>
   <div id="squads" hidden></div><div id="order" role="status" hidden></div>
-  <div id="offer" role="group" aria-labelledby="offerT" hidden><b id="offerT">Scenic route?</b><span>Longer, more zombies. Finish it for a star.</span><button id="yes">Scenic, please</button><button id="no">No thanks</button></div>
+  <div id="offer" role="group" aria-labelledby="offerT" hidden><b id="offerT">Scenic route?</b><span id="offerS">Longer, more zombies. Finish it for a star.</span><button id="yes">Scenic, please</button><button id="no">No thanks</button></div>
   <div id="over" role="dialog" aria-labelledby="overT" hidden><h2 id="overT"></h2><div id="overS"></div><div id="cards"></div><button id="over2">Play again</button><button id="over3">Back to campus</button></div>
   <main id="app" data-screen="campus" data-side="humans">
 
 
   <section class="screen" id="campus" aria-label="Choose a campus">
-    <div class="mapwrap"><div class="map"><img src="assets/campaign/art-campus.jpg" alt="Model of the campus at dusk"><svg class="way m2" viewBox="0 0 1800 1200" aria-hidden="true"><path d="M-40 640 L6 420 L36 306 Q10 262 50 243 Q92 240 98 270 L1140 271 L1168 575 L1182 640 Q1230 690 1340 730 L1440 800 L1518 890 L1800 892"/></svg><i class="pin goal m1" style="left:31%;top:37%"><b>Library</b></i><i class="pin base m1" style="left:53.2%;top:30%"><b>Base</b></i><i class="pin goal m2" style="left:17%;top:22.5%"><b>Cart</b></i><i class="pin base m2" style="left:47%;top:22.5%"><b>To the lab</b></i><i class="pin z" style="left:63%;top:66%"></i><i class="pin z" style="left:19%;top:20%"></i></div></div>
+    <div class="mapwrap"><div class="map"><img src="assets/campaign/art-campus.jpg" alt="Model of the campus at dusk"><svg class="way mo m2" viewBox="0 0 1800 1200" aria-hidden="true"><path d="M-40 640 L6 420 L36 306 Q10 262 50 243 Q92 240 98 270 L1140 271 L1168 575 L1182 640 Q1230 690 1340 730 L1440 800 L1518 890 L1800 892"/></svg><i class="pin goal mo m1" style="left:31%;top:37%"><b>Library</b></i><i class="pin base mo m1" style="left:53.2%;top:30%"><b>Base</b></i><i class="pin goal mo m2" style="left:17%;top:22.5%"><b>Cart</b></i><i class="pin base mo m2" style="left:47%;top:22.5%"><b>To the lab</b></i><svg class="way mo m0" viewBox="0 0 1800 1200" aria-hidden="true"><path d="M1266 272 L1142 295 L1150 591 L625 737"/></svg><svg class="way mo m5" viewBox="0 0 1800 1200" aria-hidden="true"><path d="M1266 272 L105 246 Q40 260 20 420 L-60 700"/></svg><i class="pin goal mo m0" style="left:34.7%;top:61.4%"><b>Last line</b></i><i class="pin base mo m0" style="left:50%;top:25.4%"><b>Line 1</b></i><i class="pin goal mo m3" style="left:16.9%;top:61.4%"><b>Generator</b></i><i class="pin goal mo m3" style="left:50%;top:24.8%"><b>Generator</b></i><i class="pin base mo m3" style="left:46%;top:72%"><b>Lab, that way</b></i><i class="pin goal mo m4" style="left:46%;top:36.6%"><b>Pepper</b></i><i class="pin goal mo m4" style="left:13%;top:43.8%"><b>Ladle</b></i><i class="pin goal mo m4" style="left:50%;top:14%"><b>Sticky</b></i><i class="pin base mo m4" style="left:46%;top:72%"><b>Lab, that way</b></i><i class="pin goal mo m5" style="left:11%;top:68%"><b>Bus, that way</b></i><i class="pin base mo m5" style="left:50%;top:23.6%"><b>Driver</b></i><i class="pin z" style="left:63%;top:66%"></i><i class="pin z" style="left:19%;top:20%"></i></div></div>
     <div class="shade"></div>
     <button class="back" data-go="splash">Back</button>
     <div class="panel">
@@ -342,12 +342,12 @@
       <h1>Charlotte</h1>
       <p class="lead">Something in the dining hall got up and walked out. Classes are still on.</p>
       <ol class="week">
-        <li class="done"><time>Fri night</time><b>Orientation</b><span>Lost, as planned</span></li>
+        <li class="pick"><button data-mission="0"><time>Fri night</time><b>Hold the line</b><span>Play</span></button></li>
         <li class="pick"><button data-mission="1"><time>Sat 10 AM</time><b>Get the snacks</b><span>Play</span></button></li>
         <li class="pick"><button data-mission="2"><time>Sat 2 PM</time><b>Push the professor</b><span>Play</span></button></li>
-        <li class="soon"><time>Sat night</time><b>Lights out</b><span>Coming soon</span></li>
-        <li class="soon"><time>Sun 10 AM</time><b>The cure, maybe</b><span>Coming soon</span></li>
-        <li class="soon"><time>Sun noon</time><b>Final stand</b><span>Coming soon</span></li>
+        <li class="pick"><button data-mission="3"><time>Sat night</time><b>Lights on</b><span>Play</span></button></li>
+        <li class="pick"><button data-mission="4"><time>Sun 10 AM</time><b>Get the interns</b><span>Play</span></button></li>
+        <li class="pick"><button data-mission="5"><time>Sun noon</time><b>Catch the last bus</b><span>Play</span></button></li>
       </ol>
       <div class="diff" role="radiogroup" aria-label="Difficulty"><button role="radio" aria-checked="false" data-d="Fewer zombies. More forgiving tags.">Easy</button><button role="radio" aria-checked="true" class="on" data-d="How a real invite feels.">Medium</button><button role="radio" aria-checked="false" data-d="A bigger, smarter horde.">Hard</button></div>
       <p class="dnote" id="dnote">How a real invite feels.</p>
@@ -358,7 +358,7 @@
   </section>
 
   <section class="screen" id="tagged" aria-label="You were tagged" hidden>
-    <div class="tag-in"><img src="assets/campaign/pt-basic0.jpg" alt=""><div><h1>Tagged</h1><p>Move the bandana from your arm to your head. You are with the horde until Sunday.</p><button class="big" data-go="zbrief">Join the horde meeting</button></div></div>
+    <div class="tag-in"><img src="assets/campaign/pt-basic0.jpg" alt=""><div><h1>Tagged</h1><p>Move the bandana from your arm to your head. <span id="until">You are with the horde until Sunday.</span></p><button class="big" data-go="zbrief">Join the horde meeting</button></div></div>
   </section>
 
   <section class="screen" id="brief" aria-label="Mission briefing" hidden>
@@ -372,7 +372,7 @@
   </section>
 
   <section class="screen" id="deploy" aria-label="Ready to deploy" hidden>
-    <div class="mapwrap"><div class="map zoom"><img src="assets/campaign/art-campus.jpg" alt=""><svg class="way m2" viewBox="0 0 1800 1200" aria-hidden="true"><path d="M-40 640 L6 420 L36 306 Q10 262 50 243 Q92 240 98 270 L1140 271 L1168 575 L1182 640 Q1230 690 1340 730 L1440 800 L1518 890 L1800 892"/></svg><i class="pin goal m1" style="left:31%;top:37%"><b>Library</b></i><i class="pin base m1" style="left:53.2%;top:30%"><b id="basepin">Base</b></i><i class="pin goal m2" style="left:17%;top:22.5%"><b>Cart</b></i><i class="pin base m2" style="left:47%;top:22.5%"><b>To the lab</b></i></div></div>
+    <div class="mapwrap"><div class="map zoom"><img src="assets/campaign/art-campus.jpg" alt=""><svg class="way mo m2" viewBox="0 0 1800 1200" aria-hidden="true"><path d="M-40 640 L6 420 L36 306 Q10 262 50 243 Q92 240 98 270 L1140 271 L1168 575 L1182 640 Q1230 690 1340 730 L1440 800 L1518 890 L1800 892"/></svg><i class="pin goal mo m1" style="left:31%;top:37%"><b>Library</b></i><i class="pin base mo m1" style="left:53.2%;top:30%"><b id="basepin">Base</b></i><i class="pin goal mo m2" style="left:17%;top:22.5%"><b>Cart</b></i><i class="pin base mo m2" style="left:47%;top:22.5%"><b>To the lab</b></i><svg class="way mo m0" viewBox="0 0 1800 1200" aria-hidden="true"><path d="M1266 272 L1142 295 L1150 591 L625 737"/></svg><svg class="way mo m5" viewBox="0 0 1800 1200" aria-hidden="true"><path d="M1266 272 L105 246 Q40 260 20 420 L-60 700"/></svg><i class="pin goal mo m0" style="left:34.7%;top:61.4%"><b>Last line</b></i><i class="pin base mo m0" style="left:50%;top:25.4%"><b>Line 1</b></i><i class="pin goal mo m3" style="left:16.9%;top:61.4%"><b>Generator</b></i><i class="pin goal mo m3" style="left:50%;top:24.8%"><b>Generator</b></i><i class="pin base mo m3" style="left:46%;top:72%"><b>Lab, that way</b></i><i class="pin goal mo m4" style="left:46%;top:36.6%"><b>Pepper</b></i><i class="pin goal mo m4" style="left:13%;top:43.8%"><b>Ladle</b></i><i class="pin goal mo m4" style="left:50%;top:14%"><b>Sticky</b></i><i class="pin base mo m4" style="left:46%;top:72%"><b>Lab, that way</b></i><i class="pin goal mo m5" style="left:11%;top:68%"><b>Bus, that way</b></i><i class="pin base mo m5" style="left:50%;top:23.6%"><b>Driver</b></i></div></div>
     <div class="shade"></div>
     <button class="back" data-go="campus">Back</button>
     <div class="dep">
@@ -431,6 +431,11 @@
   <script src="campaign/names.js"></script>
   <script src="campaign/mod.js"></script>
   <script src="campaign/escort.js"></script>
+  <script src="campaign/jobs.js"></script>
+  <script src="campaign/night.js"></script>
+  <script src="campaign/power.js"></script>
+  <script src="campaign/rescue.js"></script>
+  <script src="campaign/final.js"></script>
   <script src="campaign/stars.js"></script>
   <script>
     // no scores, run statistics or online profile from the campaign: only bug reports go out
@@ -438,6 +443,7 @@
   </script>
   <script src="main.js"></script>
   <script src="campaign/start.js"></script>
+  <script src="campaign/decks.js"></script>
   <script src="campaign/app.js"></script>
   <script>
     (function () {      // a controller on these screens: d-pad or stick moves, A (or the lowest button) presses, B goes back

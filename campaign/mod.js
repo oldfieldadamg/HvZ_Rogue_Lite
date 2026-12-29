@@ -35,7 +35,7 @@ const Invite = (() => {
     if (RULES.dart1) { CONFIG.player.zombieHp = 1; CONFIG.player.zombieSpeed = C.zSpeed; }
     CONFIG.humans.shootCooldown = missions[api.mission] ? missions[api.mission].lv.cool : C.cool;                    // a crowd of ordinary players, not ten sharpshooters
     const p = g.p, A = CONFIG.arena; C.hour = 10;
-    const ms = missions[api.mission] || null; if (ms) ms.place(g); const from = { x: p.x, y: p.y };      // ms: the mission's own rules (escort.js); none = the supply run
+    const ms = missions[api.mission] || null; C.limit = (ms && ms.limit) || 300; C.holdLoss = (ms && ms.holdLoss) || 4; if (ms) ms.place(g); const from = { x: p.x, y: p.y };      // ms: the mission's own rules (escort.js); none = the supply run
     const I = g.invite = { ms, t: 0, mod: modOn, squads: [], groups: ROLE.map((name, i) => ({ i, name, x: 0, y: 0, attack: 0, cd: 6 + i * 4, slow: 0 })), lost: [], hold: 0, push: 0, pushN: 0, think: 0, note: '', over: null, start: 0 };
     const home = ms ? ms.home(g) : { x: p.x, y: p.y, r: 120 }; CONFIG.scenarios.supply.crates = C.crates;
     const f = buildField(g.nav, home.x, home.y), ok = (q) => f[navCell(g.nav, q.x, q.y)] < 60000, crates = [];
@@ -51,12 +51,12 @@ const Invite = (() => {
     SQUADS.forEach((S, i) => {
       const a = i / SQUADS.length * 6.283, at = i ? freeSpot(g, from.x + Math.cos(a) * 170, from.y + Math.sin(a) * 170, 0, 60, 14) : p;
       const q = { i, name: i && Invite.names ? Invite.names[i - 1] : i && N ? N.squad(usedS) : S.name, color: S.color, bold: S.bold, help: S.help, me: i === 0, a: i ? { x: at.x, y: at.y, r: 12 } : p, goal: null, crate: null, mo: { x: 0, y: 0, hx: 1, hy: 0, t: 0, n: 0, go: false }, wait: rand(0, 3), trail: [], slow: 0, back: 0, got: 0, size: C.perSquad, seen: 0 };
-      if (ms && i === I.troll) { q.troll = true; q.n = 0; I.squads.push(q); return; }      // they are running late ...
+      if (ms && ms.late && i === I.troll) { q.troll = true; q.n = 0; I.squads.push(q); return; }      // they are running late ...
       for (let k = i ? 0 : 1; k < C.perSquad; k++) { const h = makeHuman(g, 0, 0), w = freeSpot(g, at.x, at.y, 20, 110, 12); h.x = w.x; h.y = w.y; h.sq = q; if (!i && Invite.mates) [h.body, h.wantName] = Invite.mates[k - 1]; if (S.who) h.wantName = N ? N.person(usedP) : S.who[k]; g.humans.push(h); initAlly(g, h); }
       I.squads.push(q);
     });
     I.start = g.humans.length + 1;
-    for (const z of g.zombies) { for (let k = 0; k < 40; k++) { const q = freeSpot(g, rand(100, A.width - 100), rand(100, A.height - 100), 0, 60, z.r); if (ok(q) && dist(q, from) > (ms ? 700 : 1000) && (!ms || k > 25 || dist(q, from) < 1700)) { z.x = q.x; z.y = q.y; break; } } }
+    for (const z of g.zombies) { for (let k = 0; k < 40; k++) { const q = freeSpot(g, rand(100, A.width - 100), rand(100, A.height - 100), 0, 60, z.r); if (ok(q) && dist(q, from) > (ms ? ms.far || 700 : 1000) && (!ms || k > 25 || dist(q, from) < 1700)) { z.x = q.x; z.y = q.y; break; } } }
     return I;
   }
   const members = (g, q) => g.humans.filter((h) => h.sq === q && live(h));
@@ -221,7 +221,8 @@ const Invite = (() => {
   scnTarget = (g) => { const I = g.invite; if (I && I.ms) return I.ms.target(g); if (!I || g.phase === 1) return old.scnTarget(g); const G = I.groups[1]; return I.mod && G.focus && G.focus.n ? { x: G.focus.a.x, y: G.focus.a.y, label: 'TRAIL ' + G.focus.name.toUpperCase() } : null; };
 
   // ------------------------------------------------------------------ rules ----
-  const inBase = (g, e, m) => { const H = g.scn && g.scn.home; return !!H && (e.x - H.x) ** 2 + (e.y - H.y) ** 2 < (H.r + (m || 0)) ** 2; };
+  const bases = (g) => { const S = g.scn; return !S ? [] : S.bases || (S.home ? [S.home] : []); };      // most missions have one safe ring; a mission may have several, or none
+  const inBase = (g, e, m) => bases(g).some((H) => (e.x - H.x) ** 2 + (e.y - H.y) ** 2 < (H.r + (m || 0)) ** 2);
   { const np = nearestPrey; nearestPrey = (g, x, y, maxR) => {                    // nobody hunts people who stand on the base
     if (!g.invite || !(RULES.base || RULES.live)) return np(g, x, y, maxR);
     const all = g.humans, p = g.p, cl = p.eff.cloak; g.humans = all.filter((h) => !(RULES.base && inBase(g, h)) && !(RULES.live && h.sq && h.sq.safe > g.t && (h.x - x) ** 2 + (h.y - y) ** 2 > 2500));      // live: a squad that just lost somebody gets room to breathe
@@ -229,8 +230,8 @@ const Invite = (() => {
     try { return np(g, x, y, maxR); } finally { g.humans = all; p.eff.cloak = cl; } }; }
   { const ba = becomeActive; becomeActive = (g, z) => { if (g.invite && RULES.cast && !z.troll && !g.invite.bub && g.t > RULES.boomAt) { g.invite.bub = true; initZombie(z, 'boomer'); return; } ba(g, z); }; }      // the one from the slide does turn up
   function rules(g, I) {
-    const S = g.scn, H = S.home, p = g.p;
-    if (RULES.base) { const out = (e) => { const d = dist(e, H), R = H.r + e.r; if (d < R) { const a = d < 1 ? rand(0, 6.283) : Math.atan2(e.y - H.y, e.x - H.x); e.x = H.x + Math.cos(a) * R; e.y = H.y + Math.sin(a) * R; return true; } }; for (const z of g.zombies) if (!z.dead && z.state !== 'out') out(z); if (g.phase === 2 && out(p) && I.t - (I.baseSay || -9) > 5) { I.baseSay = I.t; say(g, p.x, p.y - 30, 'Safe zone! Drool from outside.', '#9be37b'); } }
+    const p = g.p;
+    for (const H of RULES.base ? bases(g) : []) { const out = (e) => { const d = dist(e, H), R = H.r + e.r; if (d < R) { const a = d < 1 ? rand(0, 6.283) : Math.atan2(e.y - H.y, e.x - H.x); e.x = H.x + Math.cos(a) * R; e.y = H.y + Math.sin(a) * R; return true; } }; for (const z of g.zombies) if (!z.dead && z.state !== 'out') out(z); if (g.phase === 2 && out(p) && I.t - (I.baseSay || -9) > 5) { I.baseSay = I.t; say(g, p.x, p.y - 30, 'Safe zone! Drool from outside.', '#9be37b'); } }
     if (RULES.bub && g.phase === 2 && p.needBase && g.zombies.some((z) => z.state === 'planted' && dist(z, p) < CONFIG.zombies.types.boomer.ringR + 25)) { p.needBase = false; p.baseT = 0; p.hideT = 0; p.hp = CONFIG.player.zombieHp; p.invuln = Math.max(p.invuln, 1); I.bubbed = (I.bubbed || 0) + 1; say(g, p.x, p.y - 24, 'Thanks, Bub!', '#9be37b'); sfx(g, 'pickup'); }
   }
 
@@ -247,13 +248,13 @@ const Invite = (() => {
   const headcount = (g) => g.humans.filter((h) => !h.dead).length + (g.phase === 1 ? 1 : 0);
   function horde(g, I, dt) {
     if (!RULES.clock) return;
-    if (!I.every) { I.every = C.every; I.next = nextOn(0, I.every); I.open = 0; }
+    if (!I.every) { I.every = (I.ms && I.ms.every) || C.every; I.next = nextOn(0, I.every); I.open = 0; }
     if (I.t >= I.next) {
       I.open = I.t + C.window; I.tick = (I.tick || 0) + 1; I.tickAt = I.next;
       // attrition: too many lost = longer, hardly anybody lost = shorter. One step at a time, and both sides hear about it.
       // (never past the 15s while the player is a zombie: that would be a third of the mission on the bench)
       const d = headcount(g) - wantLeft(I), k = STEPS.indexOf(I.every), was = I.every;
-      if (I.tick > 1 && I.t - (I.moved || 0) > 24) { if (d < -2 && k < STEPS.length - (g.phase === 2 ? 2 : 1)) I.every = STEPS[k + 1]; else if (d > 2 && k > 0) I.every = STEPS[k - 1]; }
+      if (I.tick > 1 && I.t - (I.moved || 0) > 24 && !(I.ms && I.ms.every)) { if (d < -2 && k < STEPS.length - (g.phase === 2 ? 2 : 1)) I.every = STEPS[k + 1]; else if (d > 2 && k > 0) I.every = STEPS[k - 1]; }
       if (I.every !== was) { I.moved = I.t; I.news = { every: I.every, longer: I.every > was, at: I.t }; }
       I.next = nextOn(I.t, I.every);
     }
@@ -310,7 +311,7 @@ const Invite = (() => {
     rules(g, I); horde(g, I, dt); squads(g, I, dt); if (I.mod) mod(g, I, dt); else I.note = 'No mod: every zombie does its own thing';
     const left = g.humans.filter((h) => !h.dead).length + (g.phase === 1 ? 1 : 0);
     if (!I.ms) done = S.got >= C.crates;
-    if (done || I.t >= C.limit || !left) I.over = { won: done, left, start: I.start, got: S.got, t: I.t };
+    if (done || I.t >= C.limit || !left) I.over = { won: done === true, left, start: I.start, got: S.got, t: I.t };
   }
   const missions = {}, api = { missions, mission: 'supply', troll: 0, nearZ, headcount, wantLeft, hud, outText, clock, MOVES, C, RULES, SQUADS, names: null, mates: null, setup, update, members, get mod() { return modOn; }, set mod(v) { modOn = v; } };
   return api;

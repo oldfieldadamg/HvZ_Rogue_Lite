@@ -948,7 +948,7 @@ function drawHUD(ctx, g, showDebug) {
   else text(ctx, over ? 'OVERTIME' : fmtTime(remaining), UI.w / 2, 24 * s, 30, over ? '#ff6b6b' : '#fff', 'center');
   let alive = 0; for (const h of g.humans) if (h.state === 'active') alive++;
   const narrow = UI.w < 560;   // phone in portrait: shorter labels, buttons under the minimap
-  const phaseLabel = g.invite && g.invite.ms ? (g.phase === 1 ? 'Cart to the lab' : 'Stop the cart!  Tagged ' + g.tally) : g.invite && g.phase === 1 ? 'Crates to base  ' + g.scn.got + '/' + Invite.C.crates : narrow ? (g.phase === 1 ? (over ? 'Beat Zanta!' : 'Survive!') + '  Allies ' + alive : 'Tagged ' + g.tally + '  Left ' + alive)
+  const phaseLabel = g.invite && g.invite.ms ? g.invite.ms.label(g) : g.invite && g.phase === 1 ? 'Crates to base  ' + g.scn.got + '/' + Invite.C.crates : narrow ? (g.phase === 1 ? (over ? 'Beat Zanta!' : 'Survive!') + '  Allies ' + alive : 'Tagged ' + g.tally + '  Left ' + alive)
     : g.phase === 1 ? (over ? 'Defeat Zanta to win!' : 'HUMAN - survive!') + '   Allies: ' + alive : 'ZOMBIE - hunt the humans! Tagged: ' + g.tally + '   Left: ' + alive;
   if (!g.story && !g.zdtm) text(ctx, phaseLabel, UI.w / 2, 50 * s, narrow ? 12 : 14, g.phase === 1 ? '#cfe6ff' : '#9be37b', 'center');
   if (g.phase === 2 && g.p.needBase && !g.sweep) {

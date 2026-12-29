@@ -4,7 +4,7 @@
   const H = window.__hvz, $ = (i) => document.getElementById(i), cool = CONFIG.humans.shootCooldown, horde = CONFIG.zombies.count, crates = CONFIG.scenarios.supply.crates, N = Invite.C.crates, wake = Invite.C.breakAt;
   // Approved 2026-12-27: tags = getting tagged counts (off: the test page keeps you safe), levels = the three difficulties differ
   const RULES = Object.assign(Invite.RULES, { tags: true, levels: true });
-  const LEVELS = { easy: { zombies: 17, saved: 1, plan: 21, you: 140 }, medium: { zombies: 20, plan: 17, you: 200 }, hard: { zombies: 24, breakAt: [230, 380], plan: 13, you: 240 } }, m2 = () => Invite.mission === 'escort', lv = () => { const L = m2() ? Escort.LEVELS : LEVELS; return (RULES.levels && L[level]) || L.medium; }, floor = Invite.C.floor;
+  const LEVELS = { easy: { zombies: 17, saved: 1, plan: 21, you: 140 }, medium: { zombies: 20, plan: 17, you: 200 }, hard: { zombies: 24, breakAt: [230, 380], plan: 13, you: 240 } }, ms = () => Invite.missions[Invite.mission] || null, ORDER = ['night', 'supply', 'escort', 'power', 'rescue', 'final'], lv = () => { const L = ms() ? ms().LEVELS : LEVELS; return (RULES.levels && L[level]) || L.medium; }, floor = Invite.C.floor;
   let day = 1, safe = null, play = 1, shown = null, level = 'medium', side = 'humans', line = null, told = null, open = 0, trick = 'lunge';
   const isSafe = () => (safe === null ? !RULES.tags : !!safe);
   Invite.mates = [['ninja', 'Tess'], ['sniper', 'Moss'], ['engineer', 'Dee'], ['ofd', 'Ollie']];
@@ -12,13 +12,13 @@
   const roll = () => { const used = new Set(['Club Z13']); Invite.names = Invite.SQUADS.slice(1).map(() => Names.squad(used)); Invite.troll = 1 + Math.floor(Math.random() * 4); };
   const live = () => { const g = H.game, I = g && g.invite; return I && !I.over && !I.left && g.phase === 2 ? g : null; };
   const mission = window.CAMPUS_GO = () => {
-    Run.end(); $('over').hidden = true; shown = line = null; told = {}; H.paused = false; Invite.C.crates = N; Invite.C.breakAt = lv().breakAt || wake; Invite.C.plan = lv().plan; Invite.C.you = lv().you; Invite.C.zombies = lv().zombies; Invite.C.floor = lv().floor || floor; Escort.lv = m2() ? lv() : Escort.LEVELS.medium; if (!Invite.names) roll();
+    Run.end(); $('over').hidden = true; shown = line = null; told = {}; H.paused = false; Invite.C.crates = N; Invite.C.breakAt = lv().breakAt || wake; Invite.C.plan = lv().plan; Invite.C.you = lv().you; Invite.C.zombies = lv().zombies; Invite.C.floor = lv().floor === undefined ? floor : lv().floor; if (ms()) { ms().lv = lv(); day = ms().day; } else day = 1; if (!Invite.names) roll();
     CONFIG.zombies.count = play ? lv().zombies : horde; CONFIG.humans.shootCooldown = cool; CONFIG.scenarios.supply.crates = crates;
     const r = Meta.runConfig(); r.stage = 'campus'; const g = newGame(r); g.dev = true; H.begin(g); if (play) Invite.setup(g); g.mode = 'playing'; mood();
     if (play && lv().saved) g.p.armor = true;
     if (play) Weekend.apply(g, 'humans');      // your cards
-    if (play && m2()) banner(g, 'SATURDAY AFTERNOON: push the cart to the lab', '#ffd166', 4); else if (play) banner(g, 'SATURDAY MORNING: bring ' + Invite.C.crates + ' crates to base', '#ffd166', 4);
-    window.CAMPUS_HOLD = false; Input.endFrame();
+    if (play && ms()) banner(g, ms().banner, '#ffd166', 4); else if (play) banner(g, 'SATURDAY MORNING: bring ' + Invite.C.crates + ' crates to base', '#ffd166', 4);
+    window.CAMPUS_HOLD = false; Input.endFrame(); label();
   };
   const up = updateGame; updateGame = (g, dt, inp) => { if (g.stage.id === 'campus') { if (isSafe() && g.phase === 1) g.p.invuln = Math.max(g.p.invuln || 0, 1); if (!play) { g.zombies.length = 0; g.spawnT = 99; if (g.bosses) g.bosses.length = 0; } } return up(g, dt, inp); };
 
@@ -29,18 +29,18 @@
     roll,
     leave() { const I = H.game && H.game.invite; if (I) I.left = true; },      // back on the campus screen: that mission is over, nobody walks back into it
     late() { if (Weekend.owed() !== null) { stats = null; shown = H.game && H.game.invite; cards(Weekend.owed()); } },      // closed the page with cards still on the table
-    pick(n) { Invite.mission = n === 2 ? 'escort' : 'supply'; label(); },
-    dress(Deck, s, l) { level = l; const g = s === 'zombies' && live(); if (!Invite.names) roll(); Deck.SQ.length = 0; Invite.SQUADS.forEach((q, i) => Deck.SQ.push([i ? Invite.names[i - 1] : q.name, q.color])); Deck.info.z = g ? g.zombies.filter((z) => !z.dead).length + 1 : lv().zombies; Deck.info.h = g ? g.humans.filter((h) => !h.dead).length : m2() ? (s === 'zombies' ? 19 : 20) : 25; Deck.info.late = Invite.troll; },
+    pick(n) { Invite.mission = ORDER[n] || 'supply'; label(); },
+    dress(Deck, s, l) { level = l; const g = s === 'zombies' && live(); if (!Invite.names) roll(); Deck.SQ.length = 0; Invite.SQUADS.forEach((q, i) => Deck.SQ.push([i ? Invite.names[i - 1] : q.name, q.color])); Deck.info.z = g ? g.zombies.filter((z) => !z.dead).length + 1 : lv().zombies; Deck.info.h = g ? g.humans.filter((h) => !h.dead).length : ((ms() && ms().people) || 25) - (s === 'zombies' ? 1 : 0); Deck.info.late = Invite.troll; },
     facts(s, l) {
       level = l; const g = s === 'zombies' && live();
-      if (m2()) return Escort.facts(s, lv(), g);
+      if (ms()) return ms().facts(s, lv(), g);
       if (s === 'humans') return { facts: [[String(N), 'crates to carry back to base'], ['5', 'minutes (not 6)'], [String(lv().zombies), 'zombies who heard the same plan']], sq: 'You are with Club Z13' };
       if (!g) return null; const I = g.invite, h = g.humans.filter((o) => !o.dead).length;
       return { facts: [[String(Invite.C.crates - g.scn.got), 'crates they still need'], [fmtSec(Math.max(0, Invite.C.limit - I.t)), 'left to hold out'], [String(h), 'humans, slightly crunchy']] };
     },
     play(s, l, m) {
       side = s; level = l; play = 1; trick = m || trick; label();
-      if (s === 'zombies') { if (!live()) { mission(); const g = H.game, p = g.p, z = g.zombies.filter((o) => !o.dead).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0]; if (z) { const s = freeSpot(g, z.x, z.y, 20, 80, p.r); p.x = s.x; p.y = s.y; } becomeZombie(g, false); g.p.needBase = false; g.p.invuln = 1.5; g.banner = null; Weekend.apply(g, 'zombies'); } H.game.invite.move = trick; told.tag = 9; window.CAMPUS_HOLD = false; Input.endFrame(); radio('The Dean', m2() ? 'Follow the arrow to the cart. Then stand there. You were born for this.' : 'Follow the squad on your arrow. Breathe loudly.'); }
+      if (s === 'zombies') { if (!live()) { mission(); const g = H.game, p = g.p, z = g.zombies.filter((o) => !o.dead).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0]; if (z) { const s = freeSpot(g, z.x, z.y, 20, 80, p.r); p.x = s.x; p.y = s.y; } becomeZombie(g, false); g.p.needBase = false; g.p.invuln = 1.5; g.banner = null; Weekend.apply(g, 'zombies'); } H.game.invite.move = trick; told.tag = 9; window.CAMPUS_HOLD = false; Input.endFrame(); radio(Invite.mission === 'night' ? 'A voice in the dark' : 'The Dean', ms() ? ms().zstart : 'Follow the squad on your arrow. Breathe loudly.'); }
       else mission();
     },
   };
@@ -87,7 +87,7 @@
   }
   $('cards').onclick = (ev) => { const b = ev.target.closest('button'), n = stats ? stats.n : Weekend.owed(); if (!b || n === null) return; if (b.dataset.card) Weekend.pick(n, b.dataset.card, level); cards(n); const f = $('cards').querySelector('button') || $('over3'); if (Pad.active) f.focus(); };
 
-  const label = () => { $('modb').textContent = 'Mod: ' + (Invite.mod ? 'on' : 'off'); $('live').textContent = 'Live balance: ' + (RULES.live ? 'on' : 'off'); $('zed').textContent = play ? 'Mission' : 'Just walk'; $('tagme').textContent = 'Safe: ' + (isSafe() ? 'on' : 'off'); $('day').textContent = day ? 'Day' : 'Night'; $('mis').textContent = m2() ? 'Mission: 2' : 'Mission: 1'; $('skipa').hidden = $('dean').hidden = !m2(); };
+  const label = () => { $('modb').textContent = 'Mod: ' + (Invite.mod ? 'on' : 'off'); $('live').textContent = 'Live balance: ' + (RULES.live ? 'on' : 'off'); $('zed').textContent = play ? 'Mission' : 'Just walk'; $('tagme').textContent = 'Safe: ' + (isSafe() ? 'on' : 'off'); $('day').textContent = day ? 'Day' : 'Night'; $('mis').textContent = 'Mission: ' + ORDER.indexOf(Invite.mission); $('skipa').hidden = !ms(); $('dean').hidden = !(ms() && ms().ask); if (ms()) $('skipa').textContent = ms().skipText; };
   $('test').onclick = () => { open = 1 - open; $('bar').classList.toggle('open', !!open); $('test').setAttribute('aria-expanded', String(!!open)); };
   $('leave').onclick = $('over3').onclick = () => Campaign.go('campus');
   $('modb').onclick = () => { Invite.mod = !Invite.mod; label(); const g = H.game; if (g && g.invite) { g.invite.mod = Invite.mod; for (const z of g.zombies) { z.ord = null; if (z.mode === 'order') { z.mode = 'wander'; z.wt = 0; } } } };
@@ -97,11 +97,11 @@
   $('tagme').onclick = () => { safe = isSafe() ? 0 : 1; label(); if (!safe && H.game) H.game.p.invuln = 2; };
   $('day').onclick = () => { day = 1 - day; label(); mood(); };
   $('again').onclick = $('over2').onclick = () => mission();
-  $('mis').onclick = () => { Campaign.choose(m2() ? 1 : 2); label(); mission(); };
-  $('skipa').onclick = () => { const g = H.game; if (!g || !g.invite || !g.invite.ms || g.invite.over) return; g.scn.s = Math.min(g.scn.R.len - 150, g.scn.s + g.scn.R.len * 0.15); Escort.update(g, g.invite, 0); if (g.phase === 1) { const q = freeSpot(g, g.scn.cart.x, g.scn.cart.y, 45, 90, 14); g.p.x = q.x; g.p.y = q.y; } for (const h of g.humans) if (!h.dead) { const q = freeSpot(g, g.scn.cart.x, g.scn.cart.y, 50, 190, 14); h.x = q.x; h.y = q.y; } for (const q of g.invite.squads) if (!q.me) { q.a.x = g.scn.cart.x; q.a.y = g.scn.cart.y; q.jobT = 0; } };
-  $('dean').onclick = () => { const g = H.game; if (!g || !g.invite || !g.invite.ms || g.scn.answered || g.phase !== 1 || g.scn.s > Escort.FORK - 60) return; g.scn.asked = true; g.scn.offer = { t: Escort.K.offerSec }; };
-  $('yes').onclick = () => { const g = H.game; if (g && g.scn) Escort.answer(g, true); $('offer').hidden = true; };
-  $('no').onclick = () => { const g = H.game; if (g && g.scn) Escort.answer(g, false); $('offer').hidden = true; };
+  $('mis').onclick = () => { Campaign.choose((ORDER.indexOf(Invite.mission) + 1) % ORDER.length); label(); mission(); };
+  $('skipa').onclick = () => { const g = H.game; if (!g || !g.invite || !g.invite.ms || g.invite.over) return; const to = g.invite.ms.skip(g); if (!to) return; if (g.phase === 1) { const q = freeSpot(g, to.x, to.y, 45, 90, 14); g.p.x = q.x; g.p.y = q.y; } for (const h of g.humans) if (!h.dead) { const q = freeSpot(g, to.x, to.y, 50, 190, 14); h.x = q.x; h.y = q.y; } for (const q of g.invite.squads) if (!q.me) { q.a.x = to.x; q.a.y = to.y; q.jobT = 0; } };
+  $('dean').onclick = () => { const g = H.game; if (g && g.invite && g.invite.ms && g.invite.ms.ask && !g.invite.over) g.invite.ms.ask(g); };
+  $('yes').onclick = () => { const g = H.game; if (g && g.scn && g.scn.offer) g.invite.ms.answer(g, true); $('offer').hidden = true; };
+  $('no').onclick = () => { const g = H.game; if (g && g.scn && g.scn.offer) g.invite.ms.answer(g, false); $('offer').hidden = true; };
   addEventListener('keydown', (e) => { const g = H.game; if ((e.key === 'y' || e.key === 'n') && !$('offer').hidden && g && g.scn && g.scn.offer) (e.key === 'y' ? $('yes') : $('no')).click(); });
   const esc = (s) => String(s).replace(/[<&]/g, (c) => (c === '<' ? '&lt;' : '&amp;'));
   const rows = (I) => I.squads.map((q) => '<div><i style="background:' + q.color + '"></i>' + esc(q.name) + ' <b>' + (q.troll ? (I.over ? 'trolls, human again tomorrow' : I.revealed ? 'zombies today!' : 'running late') : q.n ? q.n + (q.n > q.size ? '' : '/' + q.size) : q.joined ? 'joined ' + esc(q.joined) : 'turned') + '</b></div>').join('');
@@ -116,8 +116,8 @@
       if (told.tag && told.tag !== 9 && I.t - told.tag > 1.6) { told.tag = 9; return Campaign.go('tagged'); }       // over to the other hall; the clock waits
       if (g.phase === 1 || told.tag === 9) story(g, I);
     }
-    { const f = calm && !I.over && g.scn && g.scn.offer; $('offer').hidden = !f; if (f) $('no').textContent = 'No thanks (' + Math.ceil(f.t) + ')'; }
-    const T = I.groups[1].focus, orders = g.phase === 2 && I.ms ? (I.groups.some((G) => G.attack > 0) ? 'Your orders: into the ring - CHARGE!' : 'Your orders: stop the cart. Go in together') : g.phase === 2 && I.mod && T && T.n ? 'Your orders: trail ' + T.name + (I.groups[1].attack ? ' - CHARGE!' : ', wait for the charge') : open ? (RULES.live && I.e !== undefined ? 'Mods: ' + (I.mercy ? 'calling the horde back' : I.e < -0.25 ? 'easing off' : I.e > 0.35 ? 'turning it up' : 'on plan') + '. ' : '') + I.note : '', r = line && performance.now() < line.till;
+    { const f = calm && !I.over && g.scn && g.scn.offer; $('offer').hidden = !f; if (f) { const O = I.ms.offer[f.kind] || I.ms.offer; if ($('offerT').textContent !== O.t) { $('offerT').textContent = O.t; $('offerS').textContent = O.s; $('yes').textContent = O.y; } $('no').textContent = O.n + ' (' + Math.ceil(f.t) + ')'; } }
+    const T = I.groups[1].focus, orders = g.phase === 2 && I.ms ? 'Your orders: ' + I.ms.orders(g, I.groups.some((G) => G.attack > 0)) : g.phase === 2 && I.mod && T && T.n ? 'Your orders: trail ' + T.name + (I.groups[1].attack ? ' - CHARGE!' : ', wait for the charge') : open ? (RULES.live && I.e !== undefined ? 'Mods: ' + (I.mercy ? 'calling the horde back' : I.e < -0.25 ? 'easing off' : I.e > 0.35 ? 'turning it up' : 'on plan') + '. ' : '') + I.note : '', r = line && performance.now() < line.till;
     $('order').textContent = r ? line.text : orders; $('order').classList.toggle('radio', !!r); $('order').hidden = !calm || !$('order').textContent;
     if (I.over && shown !== I) { shown = I; const o = I.over, [t, s] = ending(g, o); g.mode = 'result'; $('overT').textContent = t; $('overS').innerHTML = '<p>' + s + '</p><p>' + (I.ms ? I.ms.summary(g, o) : o.got + ' of ' + Invite.C.crates + ' crates in ' + fmtSec(o.t) + '. ' + o.left + ' of ' + o.start + ' humans made it.') + '</p><div class="sq">' + rows(I) + '</div>'; if (play) result(g, o); $('over').hidden = false; }
   }, 200);

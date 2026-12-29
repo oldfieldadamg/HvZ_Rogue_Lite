@@ -96,7 +96,7 @@ const Escort = (() => {
   // Some of a charging group go for the cart itself (shields always do): standing next to it is what stops it.
   { const br = zombieBrain; zombieBrain = (g, z, def, dt, scale) => {
     const I = g.invite, G = z.ord; if (!I || !I.ms || !I.mod || !G || !G.attack || z.lw > 0 || z.lt > 0 || z.type === 'boomer') return br(g, z, def, dt, scale);
-    const c = g.scn.cart, d = dist(z, c); if (z.fan === undefined) z.fan = Math.random() < K.fans; if (!(z.fan || z.shield) || d > 800) return br(g, z, def, dt, scale);
+    const c = I.ms.magnet(g, z); if (!c) return br(g, z, def, dt, scale); const d = dist(z, c); if (z.fan === undefined) z.fan = Math.random() < I.ms.K.fans; if (!(z.fan || z.shield) || d > 800) return br(g, z, def, dt, scale);
     if (nearestPrey(g, z.x, z.y, z.shield ? 60 : 95)) return br(g, z, def, dt, scale);
     z.lurk = null; z.target = null; z.mode = 'order'; const want = Math.atan2(c.y - z.y, c.x - z.x); if (d < 52) return { vx: 0, vy: 0, want: z.face + Math.sin(g.t * 1.3 + z.sx) * 0.4 };
     const q = d > 120 ? steerDir(g, z, { x: c.x, y: c.y, spot: 1 }) : { x: (c.x - z.x) / d, y: (c.y - z.y) / d }, sp = z.speed * scale * Invite.C.rush; return { vx: q.x * sp, vy: q.y * sp, want };
@@ -197,11 +197,16 @@ const Escort = (() => {
     const S = g.scn, sc = S.scenic; if (g.phase === 2) return o.won ? ['The cart got through', 'The soup is in the lab. The Dean says it was his plan all along. He is crying into the plan.'] : !o.left ? ['Nobody left to push', 'The professor walked over and asked to join. So did the soup.'] : ['Soup saved!', 'The cart never made it. Tonight the horde eats out. Of the pot.'];
     return o.won ? sc ? ['Delivered, with a view!', 'You took the scenic route and lived. The professor bought a postcard. You get a star.'] : ['Soup delivered!', 'The professor lifted the lid, looked in, and put it back very slowly. "Good," they said.'] : !o.left ? ['Everyone turned', 'The cart is still there. The professor is teaching the horde about salt.'] : ['Out of time', 'The lab locked up at five. The professor is giving a lecture to a bush.'];
   }
+  const magnet = (g) => g.scn.cart, label = (g) => (g.phase === 1 ? 'Cart to the lab' : 'Stop the cart!  Tagged ' + g.tally), orders = (g, charge) => (charge ? 'into the ring - CHARGE!' : 'stop the cart. Go in together');
   const summary = (g, o) => (o.won ? 'Cart delivered in ' : 'Cart got ' + pct(g) + '% of the way in ') + fmtSec(Math.min(o.t, Invite.C.limit)) + '. ' + o.left + ' of ' + o.start + ' humans made it.' + (o.won && g.scn.scenic && g.phase === 1 ? '<br><b class="star">&#9733; Scenic route</b>' : '');
   function facts(side, lv, g) {
     if (side === 'humans') return { t: 'Push the professor', facts: [['1', 'cart, 1 professor, 1 pot. Keep the lid on'], ['5', 'minutes to reach the lab'], [String(lv.zombies), 'zombies, and one squad is running late']], sq: 'You are with Club Z13' };
     const h = g ? g.humans.filter((o) => !o.dead).length : 19, I = g && g.invite; return { t: 'Stop the soup', facts: [[g ? 100 - pct(g) + '%' : '100%', 'of the way still to go'], [g ? fmtSec(Math.max(0, Invite.C.limit - I.t)) : '5', g ? 'left to hold the cart up' : 'minutes to hold the cart up'], [String(h), 'humans, lightly salted']], sq: 'You are on cart duty' };
   }
-  return { K, LEVELS, lv: LEVELS.medium, force: false, pace: 1, crates: 0, place, home, begin, goal, wait, gather, guards, trolls, pushDue, update, answer, target, frac, status, hud, mini, draw2d, draw3d, story, ending, summary, facts, FORK, route, WAY, DIRECT, SCENIC };
+  // for the Test menu
+  function skip(g) { const S = g.scn; S.s = Math.min(S.R.len - 150, S.s + S.R.len * 0.15); update(g, g.invite, 0); return S.cart; }
+  function ask(g) { const S = g.scn; if (S.answered || g.phase !== 1 || S.s > FORK - 60) return; S.asked = true; S.offer = { t: K.offerSec }; }
+  return { late: true, people: 20, day: 1, skipText: 'Cart ahead', skip, ask, magnet, label, orders, banner: 'SATURDAY AFTERNOON: push the cart to the lab', zstart: 'Follow the arrow to the cart. Then stand there. You were born for this.',
+    offer: { t: 'Scenic route?', s: 'Longer, more zombies. Finish it for a star.', y: 'Scenic, please', n: 'No thanks' }, K, LEVELS, lv: LEVELS.medium, force: false, pace: 1, crates: 0, place, home, begin, goal, wait, gather, guards, trolls, pushDue, update, answer, target, frac, status, hud, mini, draw2d, draw3d, story, ending, summary, facts, FORK, route, WAY, DIRECT, SCENIC };
 })();
 Invite.missions.escort = Escort;

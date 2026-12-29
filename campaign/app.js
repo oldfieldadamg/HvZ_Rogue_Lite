@@ -68,7 +68,7 @@ const READY2 = {
   humans: { t: 'Push the professor', facts: [['1', 'cart, 1 professor, 1 pot. Keep the lid on'], ['5', 'minutes to reach the lab'], ['18', 'zombies, and one squad is running late']], sq: 'You are with Club Z13', heads: READY.humans.heads, go: 'Deploy' },
   zombies: { t: 'Stop the soup', facts: [['100%', 'of the way still to go'], ['5', 'minutes to hold the cart up'], ['19', 'humans, lightly salted']], sq: 'You are on cart duty', heads: [['basic0', 'You'], ['fast', 'Kevin'], ['shield', 'Doris'], ['dean', 'The Dean'], ['basic2', 'Marge']], go: 'Shamble out' },
 };
-let mission = 1; const deck = () => (mission === 2 ? DECK2 : DECK);
+let mission = 1; const deck = () => (mission === 1 ? DECK : mission === 2 ? DECK2 : DECKS.deck[mission]);      // missions 0, 3, 4 and 5: decks.js
 // The mission itself, when this runs on top of the game (start.js of the campus build): { ready3d(), roll(), facts(side), play(side, level), hold() }
 const GAME = window.CampaignGame || null; let level = 'medium', trick = 'lunge';
 let side = 'humans', step = 0, hall = null, scripts = null, raf = 0, last = 0, asked = 0, timers = [];
@@ -79,7 +79,7 @@ const picture = (u) => new Promise((r) => { const m = new Image(); m.onload = m.
 // files once, a room per side: only the hall you are sitting in exists
 function loadHall(who) {
   scripts = scripts || (async () => {
-    for (const u of ['campaign/slides.js']) await script(u);
+    await script('campaign/slides.js'); await script('campaign/slides2.js');
     await Promise.all(['700 20px "Comic Neue"', '400 20px "Comic Neue"', '400 20px Anton', '700 20px "Barlow Condensed"'].map((f) => document.fonts.load(f).catch(() => 0)));
     await Promise.all(Object.entries({ kevin: 'basic0', prof: 'prof', shield: 'shield', greg: 'ally2', dean: 'dean', boomer: 'boomer', blur: 'blur' }).map(async ([k, f]) => { Deck.pics[k] = await picture('assets/campaign/pt-' + f + '.jpg'); }));
     if (GAME) await GAME.ready3d();
@@ -105,8 +105,9 @@ async function go(n) {
   if (n === 'z13' || n === 'splash') { location.href = 'index.html'; return; }
   if (n === 'brief' || n === 'zbrief') { side = n === 'brief' ? 'humans' : 'zombies'; return brief(); }
   if (n === 'tagged') side = 'zombies'; else if (n !== 'deploy') side = 'humans';
-  screen(n); if (n === 'deploy') ready(); if (n === 'campus') loadHall('humans'); if (n === 'tagged') loadHall('zombies');
+  screen(n); if (n === 'deploy') ready(); if (n === 'campus') loadHall('humans'); if (n === 'tagged') { $('#until').textContent = UNTIL[mission] || UNTIL[1]; loadHall('zombies'); }
 }
+const UNTIL = ['You are with the horde until breakfast.', 'You are with the horde until Sunday.', 'You are with the horde until Sunday.', 'You are with the horde until Sunday.', 'You are with the horde until the end. It is not long.', 'You are with the horde for the big finish.'];
 const TRICK = { lunge: 'A short leap at whoever you face. Miss, and you stumble.', sprint: 'Two seconds of real running. Then you wheeze.' };
 function choose(n) {      // which mission: the list on the campus screen, and the pins on the map
   mission = n; app.dataset.mission = n; document.querySelectorAll('.week button').forEach((b) => { const on = +b.dataset.mission === n; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
@@ -121,7 +122,7 @@ function ready() {
   const own = GAME ? Weekend.gear(mission) : {}, mine = GAME && Weekend.side(mission) === side ? Weekend.list(own) : [], aim = GAME ? Weekend.goals(side, level) : [];
   $('#aims').innerHTML = (aim.length ? '<b>Stars</b> ' + aim.join(' &middot; ') : '') + (mine.length ? '<br><b>Cards</b> ' + mine.join(' &middot; ') : ''); $('#aims').hidden = !$('#aims').innerHTML;
   $('#trick').hidden = side === 'humans'; moves(); if (own.both && mine.length) { $('#moves').hidden = true; $('#mnote').textContent = 'You have both: the button lunges, sprinting sprints.'; } else $('#moves').hidden = false;
-  const r = Object.assign({}, (mission === 2 ? READY2 : READY)[side], GAME ? GAME.facts(side, level) : null); $('#dt').textContent = r.t; $('#sq').textContent = r.sq; $('#go').textContent = r.go;
+  const r = Object.assign({}, (mission === 1 ? READY : mission === 2 ? READY2 : DECKS.ready[mission])[side], GAME ? GAME.facts(side, level) : null); $('#dt').textContent = r.t; $('#sq').textContent = r.sq; $('#go').textContent = r.go;
   $('#facts').innerHTML = r.facts.map(([a, b]) => `<li><b>${a}</b><span>${b}</span></li>`).join(''); $('#basepin').textContent = side === 'humans' ? 'Base' : 'Humans';
   $('#heads').innerHTML = r.heads.map(([a, b], i) => `<figure class="${i ? '' : 'me'}"><img src="assets/campaign/pt-${a}.jpg" alt=""><figcaption>${b}</figcaption></figure>`).join('');
 }
