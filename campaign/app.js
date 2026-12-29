@@ -98,7 +98,7 @@ let closing = Promise.resolve();
 function leaveHall() { const h = hall; hall = null; if (h) closing = closing.then(() => h).then(() => { if (typeof Hall !== 'undefined') Hall.stop(); }); }
 function screen(n) {
   clear(); $('#toast').classList.remove('on'); cancelAnimationFrame(raf); raf = 0; $('#mockm').hidden = true; $('#mockb').setAttribute('aria-expanded', 'false');
-  document.querySelectorAll('.screen').forEach((s) => { s.hidden = s.id !== n; }); app.dataset.screen = n; app.dataset.side = side; if (n === 'deploy' || n === 'over') leaveHall();
+  document.querySelectorAll('.screen').forEach((s) => { s.hidden = s.id !== n; }); app.dataset.screen = n; app.dataset.side = side; if (n === 'deploy' || n === 'over' || n === 'armory') leaveHall(); if (n !== 'armory' && window.Armory) Armory.close();
 }
 async function go(n) {
   if (n === 'brief' && GAME && !can(mission) && !free) return go('campus');      // one go each, in order
@@ -107,7 +107,7 @@ async function go(n) {
   if (n === 'z13' || n === 'splash') { location.href = 'index.html'; return; }
   if (n === 'brief' || n === 'zbrief') { side = n === 'brief' ? 'humans' : 'zombies'; return brief(); }
   if (n === 'tagged') side = 'zombies'; else if (n !== 'deploy') side = 'humans';
-  screen(n); if (n === 'deploy') ready(); if (n === 'campus') loadHall('humans'); if (n === 'tagged') { $('#until').textContent = UNTIL[mission] || UNTIL[1]; loadHall('zombies'); }
+  const was = app.dataset.screen; screen(n); if (n === 'armory') return Armory.open(was); if (n === 'deploy') ready(); if (n === 'campus') loadHall('humans'); if (n === 'tagged') { $('#until').textContent = UNTIL[mission] || UNTIL[1]; loadHall('zombies'); }
 }
 const UNTIL = ['You are with the horde until breakfast.', 'You are with the horde until Sunday.', 'You are with the horde until Sunday.', 'You are with the horde until Sunday.', 'You are with the horde until the end. It is not long.', 'You are with the horde for the big finish.'];
 const TRICK = { lunge: 'A short leap at whoever you face. Miss, and you stumble.', sprint: 'Two seconds of real running. Then you wheeze.' };
@@ -125,7 +125,7 @@ function moves() { document.querySelectorAll('#moves button').forEach((x) => { c
 function ready() {
   const own = GAME ? Weekend.gear(mission) : {}, mine = GAME && Weekend.side(mission) === side ? Weekend.list(own) : [], aim = GAME ? Weekend.goals(side, level) : [];
   $('#aims').innerHTML = (aim.length ? '<b>Stars</b> ' + aim.join(' &middot; ') : '') + (mine.length ? '<br><b>Cards</b> ' + mine.join(' &middot; ') : ''); $('#aims').hidden = !$('#aims').innerHTML;
-  $('#trick').hidden = side === 'humans'; moves(); if (own.both && mine.length) { $('#moves').hidden = true; $('#mnote').textContent = 'You have both: the button lunges, sprinting sprints.'; } else $('#moves').hidden = false;
+  $('#trick').hidden = side === 'humans'; $('#load').hidden = !GAME || side !== 'humans'; if (window.Armory) Armory.tell(); moves(); if (own.both && mine.length) { $('#moves').hidden = true; $('#mnote').textContent = 'You have both: the button lunges, sprinting sprints.'; } else $('#moves').hidden = false;
   const r = Object.assign({}, (mission === 1 ? READY : mission === 2 ? READY2 : DECKS.ready[mission])[side], GAME ? GAME.facts(side, level) : null); $('#dt').textContent = r.t; $('#sq').textContent = r.sq; $('#go').textContent = r.go;
   $('#facts').innerHTML = r.facts.map(([a, b]) => `<li><b>${a}</b><span>${b}</span></li>`).join(''); $('#basepin').textContent = side === 'humans' ? 'Base' : 'Humans';
   $('#heads').innerHTML = r.heads.map(([a, b], i) => `<figure class="${i ? '' : 'me'}"><img src="assets/campaign/pt-${a}.jpg" alt=""><figcaption>${b}</figcaption></figure>`).join('');

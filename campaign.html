@@ -15,6 +15,7 @@
     // the campaign has no upgrades, saved run or seeds of its own yet, and must never touch the ones of the normal game: those stay in memory
     (function () {
       var real = null, m = {}, own = { 'hvz-xmas-meta-v1': 1, 'hvz-run-v1': 1, hvzSeeds: 1 }; try { real = window.localStorage; real.getItem('x'); } catch (e) { real = null; }
+      window.PROFILE_STORE = { get: function () { return real ? real.getItem('hvz-xmas-meta-v1') : m.profile || null; }, set: function (v) { if (real) real.setItem('hvz-xmas-meta-v1', v); else m.profile = v; } };      // armory/profile.js: the campaign part of a player's profile, nothing else in it
       Object.defineProperty(window, 'localStorage', { configurable: true, value: {
         getItem: function (k) { return own[k] || !real ? (k in m ? m[k] : null) : real.getItem(k); }, setItem: function (k, v) { if (own[k] || !real) m[k] = String(v); else real.setItem(k, v); }, removeItem: function (k) { if (own[k] || !real) delete m[k]; else real.removeItem(k); } } });
     })();
@@ -363,6 +364,7 @@
       <div class="diff" role="radiogroup" aria-label="Difficulty"><button role="radio" aria-checked="false" data-d="Fewer zombies. More forgiving tags.">Easy</button><button role="radio" aria-checked="true" class="on" data-d="How a real invite feels.">Medium</button><button role="radio" aria-checked="false" data-d="A bigger, smarter horde.">Hard</button></div>
       <p class="dnote" id="dnote">How a real invite feels.</p>
       <button class="big" id="start" data-go="brief">Go to the briefing</button>
+      <button id="armb" data-go="armory"><b>Armory</b><span></span></button>
       <button id="fresh" hidden>Start a new weekend</button>
     </div>
     <small class="credit">Map data: OpenStreetMap contributors</small>
@@ -390,11 +392,14 @@
       <h1 id="dt">Get the snacks</h1>
       <ul class="facts" id="facts"></ul>
       <p id="aims" hidden></p>
+      <button id="load" data-go="armory" aria-label="Your loadout. Change it in the armory" hidden><canvas width="184" height="92"></canvas><div><b></b><span></span></div><em>Change</em></button>
       <div class="squad"><h2 id="sq"></h2><div class="heads" id="heads"></div></div>
       <div id="trick" hidden><h2>Your trick</h2><div class="diff two" id="moves" role="radiogroup" aria-label="Your trick"><button role="radio" aria-checked="true" class="on" data-m="lunge">Lunge</button><button role="radio" aria-checked="false" data-m="sprint">Sprint</button></div><p id="mnote"></p></div>
       <button class="big" id="go">Deploy</button>
     </div>
   </section>
+
+  <section class="screen" id="armory" aria-label="Armory" hidden></section>
 
   <div class="toast" id="toast" role="status"></div>
   <div class="mock"><button id="mockb" aria-expanded="false">Jump to</button><div id="mockm" hidden><button data-go="campus">Campus</button><button data-go="brief">Briefing</button><button data-go="deploy">Deploy</button><button data-go="tagged">If you get tagged</button><button data-go="zbrief">Zombie briefing</button></div></div>
@@ -449,6 +454,10 @@
   <script src="campaign/rescue.js"></script>
   <script src="campaign/final.js"></script>
   <script src="campaign/stars.js"></script>
+  <script src="armory/data.js"></script>
+  <script src="armory/guns.js"></script>
+  <script src="armory/profile.js"></script>
+  <script src="armory/campaign.js"></script>
   <script>
     // no scores, run statistics or online profile from the campaign: only bug reports go out
     Meta.hasRemote = () => false; Store.postRemote = Store.postStats = () => {}; Store.fetchRemote = () => {};
@@ -457,12 +466,14 @@
   <script src="campaign/start.js"></script>
   <script src="campaign/decks.js"></script>
   <script src="campaign/app.js"></script>
+  <script src="armory/page.js"></script>
   <script>
     (function () {      // a controller on these screens: d-pad or stick moves, A (or the lowest button) presses, B goes back
       var was = 0, over = document.getElementById('over'), root = function () { return over && !over.hidden ? over : window.CAMPUS_HOLD ? document.getElementById('app') : over && !over.hidden ? over : null; };
       var list = function (r) { return Array.prototype.filter.call(r.querySelectorAll('button, a[href]'), function (b) { return b.getClientRects().length && !b.dataset.toast; }); };
       function move(d) { var r = root(); if (!r) return; var l = list(r), i = l.indexOf(document.activeElement); if (l.length) l[i < 0 ? 0 : (i + d + l.length) % l.length].focus({ focusVisible: true }); }
       setInterval(function () {
+        if (window.Range && Range.isOpen) { was = 1; return; }      // the firing range reads the controller itself
         var r = root(), now = 0; if (!r || !navigator.getGamepads) { was = 1; return; }
         Array.prototype.forEach.call(navigator.getGamepads(), function (p) { if (!p) return; var b = function (i) { return p.buttons[i] && p.buttons[i].pressed; }, x = p.axes[0] || 0, y = p.axes[1] || 0; now = now || (b(0) ? 1 : b(1) ? 2 : b(12) || b(14) || y < -0.6 || x < -0.6 ? 3 : b(13) || b(15) || y > 0.6 || x > 0.6 ? 4 : 0); });
         if (now && !was) { if (now === 1) { if (r.contains(document.activeElement) && document.activeElement.click) document.activeElement.click(); else move(1); } else if (now === 2) { var k = list(r).filter(function (b) { return b.className === 'back'; })[0]; if (k) k.click(); } else move(now === 3 ? -1 : 1); }
