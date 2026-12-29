@@ -106,7 +106,7 @@ const Rescue = (() => {
     return { t: 'Keep them in', facts: [[g ? String(3 - g.scn.got) : '3', 'things that must not reach the lab'], [g ? fmtSec(Math.max(0, Invite.C.limit - g.invite.t)) : '5', g ? 'left to hold out' : 'minutes to hold out'], [String(g ? g.humans.filter((h) => !h.dead).length : 24), 'humans before breakfast']], sq: 'You are on door duty' };
   }
   const api = make({
-    LEVELS, day: 1, pushAt: [70, 150, 225], banner: 'SUNDAY MORNING: break three interns out', zstart: 'Stand by the doors, then follow whatever floats over their heads.', jobText: 'Salt, spoon and recipe at the lab', stars: { easy: 18, medium: 15, hard: 7 },
+    LEVELS, day: 1, pushAt: [70, 150, 225], banner: 'SUNDAY MORNING: break three interns out', zstart: 'Stand by the doors, then follow whatever floats over their heads.', jobText: 'Salt, spoon and recipe at the lab', stars: { easy: 18, medium: 15, hard: 9 },
     place(g) { const q = freeSpot(g, LAB.x, LAB.y, 0, 50, 14); g.p.x = q.x; g.p.y = q.y; }, home: () => Object.assign({}, LAB), begin, open, update, yes, goal, hud, labels, draw2d, draw3d, story, ending, summary, facts, frac: total, target,
     watch: (g) => { const L = locked(g), S = g.scn; return L.length ? L : S.sites.some((k) => k.state === 'moving' || k.state === 'loose') ? [S.gate || (S.gate = { x: 2415, y: 1590, r: 200 })] : L; }, magnet: (g, z) => { const S = g.scn; let b = null, bd = 800; for (const k of S.sites) if (k.state === 'locked' ? k.n > 0 : k.state === 'moving') { const d = dist(k, z); if (d < bd) { bd = d; b = k; } } return b; },
     offer: { t: 'Fetch Sprout too?', s: 'One more, a long way west. Bring them home for a star.', y: 'On our way', n: 'Sorry, Sprout' },

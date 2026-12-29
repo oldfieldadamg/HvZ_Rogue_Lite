@@ -76,7 +76,7 @@ const Power = (() => {
     return { t: 'Lights out', facts: [[g ? String(3 - g.scn.got) : '3', 'generators to keep off'], [g ? fmtSec(Math.max(0, Invite.C.limit - g.invite.t)) : '5', g ? 'left to hold out' : 'minutes to hold out'], [String(g ? g.humans.filter((h) => !h.dead).length : 24), 'humans with torches']], sq: 'You are on off-switch duty' };
   }
   const api = make({
-    LEVELS, day: 0, pushAt: [120, 210], banner: 'SATURDAY NIGHT: start three generators', zstart: 'Stand in the ring and it will not start. You are a zombie off switch.', jobText: 'Three generators running', stars: { easy: 16, medium: 12, hard: 7 },
+    LEVELS, day: 0, pushAt: [120, 210], banner: 'SATURDAY NIGHT: start three generators', zstart: 'Stand in the ring and it will not start. You are a zombie off switch.', jobText: 'Three generators running', stars: { easy: 16, medium: 13, hard: 7 },
     place(g) { const q = freeSpot(g, LAB.x, LAB.y, 0, 50, 14); g.p.x = q.x; g.p.y = q.y; }, home: () => Object.assign({}, LAB), begin, open, update, yes, hud, labels, draw3d, story, ending, summary, facts, frac: total,
     offer: { t: 'Kick a generator?', s: 'One trips and has to be started again. Do it for a star.', y: 'Kick it', n: 'Hands off' },
     target(g) { if (g.invite.over) return null; const q = mine(g); return { x: q.x, y: q.y, label: 'GENERATOR' }; }, label: (g) => (g.phase === 1 ? 'Generators running  ' + g.scn.got + '/3' : 'Keep them off!  Tagged ' + g.tally), orders: (g, c) => (c ? 'into the ring - CHARGE!' : 'keep the generators off. Go in together'),

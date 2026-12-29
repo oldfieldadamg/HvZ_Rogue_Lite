@@ -7,7 +7,7 @@ const Final = (() => {
   const LEVELS = {
     easy: { zombies: 19, shields: 3, saved: 1, plan: 13, you: 120, floor: 0.52, cool: 2.3, need: 105, wake: 7, more: 2 },
     medium: { zombies: 23, shields: 5, plan: 10, you: 180, floor: 0.4, cool: 2.5, need: 120, wake: 9, more: 3 },
-    hard: { zombies: 28, shields: 7, plan: 7, you: 220, floor: 0.28, cool: 2.7, need: 128, wake: 11, more: 4, breakAt: [230, 380] },
+    hard: { zombies: 28, shields: 7, plan: 7, you: 220, floor: 0.28, cool: 2.7, need: 115, wake: 11, more: 4, breakAt: [230, 380] },
   };
   function begin(g, I) {
     Invite.C.hour = 12; CONFIG.zombies.types.shield.max = api.lv.shields; g.typesAt = { basic: 0, fast: 10, shield: 10, boomer: 40 }; Jobs.zbase(g, I, GATES.concat(STOP, LAB, WRONG, NAP));

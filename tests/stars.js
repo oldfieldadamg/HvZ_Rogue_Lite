@@ -8,7 +8,7 @@ const [SI, SN] = (process.env.SHARD || '0/1').split('/').map(Number); let partN 
 const safe = (name, fn) => { if (partN++ % SN !== SI) return; try { fn(); } catch (e) { check(name + ' (no exception)', false, e.stack.split('\n').slice(0, 4).join(' | ')); } };
 const V25 = read('tests/v25.js'), cut = (a, b) => { const i = V25.indexOf(a), j = V25.indexOf(b, i); if (i < 0 || j < 0) throw new Error('v25.js changed: ' + a); return V25.slice(i, j); };
 const { world } = new Function('read', 'vm', 'globalThis', cut('const FILES = ', 'const cover = ') + cut('  const world = () => {', '\n  };\n') + '\n  };\nreturn { app, world };')(read, vm, globalThis);
-const camp = () => { const W = world(); for (const f of ['campus-data', 'campus', 'names', 'mod', 'escort', 'stars']) W.run(read('campaign/' + f + '.js').replace(/^'use strict';/, '')); W.K = W.run('Weekend'); W.K.reset(); return W; };
+const camp = () => { const W = world(); for (const f of ['campus-data', 'campus', 'names', 'mod', 'escort', 'jobs', 'night', 'power', 'rescue', 'final', 'stars']) W.run(read('campaign/' + f + '.js').replace(/^'use strict';/, '')); W.K = W.run('Weekend'); W.K.reset(); return W; };
 const start = (W, m, side) => { W.run("Invite.mission = '" + m + "'"); const r = W.run('defaultRun()'); r.stage = 'campus'; const g = W.run('newGame')(r); W.run('Invite').setup(g); g.mode = 'playing'; if (side === 'zombies') { W.run('becomeZombie')(g, false); g.p.needBase = false; g.p.invuln = 0; g.invite.move = 'lunge'; } W.K.apply(g, side || 'humans'); return g; };
 const still = { mx: 0, my: 0, firing: false, aim: null, aimDown: false, special: false, sprint: false };
 const over = (o) => Object.assign({ won: true, left: 20, start: 25, got: 15, t: 200 }, o);
