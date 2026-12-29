@@ -33,11 +33,11 @@ const Weekend = (() => {
   let S = null;
   function load() {
     if (S) return S; S = { v: 1, done: {} };
-    try { const o = JSON.parse(localStorage.getItem(KEY)); if (o && o.v === 1 && o.done && typeof o.done === 'object') for (const n in o.done) { const e = o.done[n]; if (/^[0-5]$/.test(n) && e && CARDS[e.side]) S.done[n] = { side: e.side, stars: clamp(e.stars | 0, 0, MAX), owe: clamp(e.owe | 0, 0, MAX + 1), hand: (Array.isArray(e.hand) ? e.hand : []).filter(card), picks: (Array.isArray(e.picks) ? e.picks : []).filter(card) }; } } catch (e) { /* nothing saved, or not ours */ }
+    try { const o = JSON.parse(localStorage.getItem(KEY)); if (o && o.v === 1 && o.done && typeof o.done === 'object') for (const n in o.done) { const e = o.done[n]; if (/^[0-5]$/.test(n) && e && CARDS[e.side]) S.done[n] = { side: e.side, stars: clamp(e.stars | 0, 0, MAX), owe: clamp(e.owe | 0, 0, MAX + 1), hand: (Array.isArray(e.hand) ? e.hand : []).filter(card), picks: (Array.isArray(e.picks) ? e.picks : []).filter(card), score: Math.max(0, e.score | 0) }; } if (o && card(o.carry)) S.carry = o.carry; if (o && card(o.keep)) S.keep = o.keep; } catch (e) { /* nothing saved, or not ours */ }
     if (S.done[LAST]) { S.done[LAST].owe = 0; S.done[LAST].hand = []; }
     return S;
   }
-  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* private window: it lasts until the page closes */ } };
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* private window: it lasts until the page closes */ } if (typeof Profile !== 'undefined') Profile.week(S); };
   const before = (n) => Object.keys(load().done).map(Number).filter((k) => k < n).sort((a, b) => a - b);
 
   // the mission you can play now: the one after the last one you finished. null = the weekend is over
@@ -49,16 +49,17 @@ const Weekend = (() => {
   // the cards you hold when mission n starts: { id: how many }. "Next mission only" cards count for the first mission after the one that paid them
   function gear(n) {
     const own = {}, sd = side(n), list = before(n), last = list[list.length - 1];
+    if (S.carry && CARDS[sd].includes(card(S.carry))) own[S.carry] = 1;      // the card you kept from last weekend
     for (const k of list) for (const id of S.done[k].picks) { const c = card(id); if (CARDS[sd].includes(c) && (!c.once || k === last)) own[id] = Math.min(c.max || 1, (own[id] || 0) + 1); }
     return own;
   }
   // what can be offered after mission n: nothing you have already maxed out, nothing that would do nothing
   function pool(n, level) {
-    const e = S.done[n], own = gear(n), sd = e.side; if (side(n) !== sd) for (const k in own) delete own[k];
+    const e = S.done[n], own = gear(n), sd = e.side; if (side(n) !== sd) { for (const k in own) delete own[k]; if (S.carry && CARDS[sd].includes(card(S.carry))) own[S.carry] = 1; }
     for (const k in own) if (card(k).once) delete own[k];
     for (const id of e.picks) own[id] = (own[id] || 0) + 1;
     const saved = e.picks.some((id) => card(id).save);
-    return CARDS[sd].filter((c) => (own[c.id] || 0) < (c.max || 1) && (!c.needs || own[c.needs]) && !(c.save && (saved || level === 'easy')));
+    return CARDS[sd].filter((c) => (own[c.id] || 0) < (c.max || 1) && (c.when ? c.when() : !c.needs || own[c.needs]) && !(c.save && (saved || level === 'easy')));
   }
   const count = (n, id) => (gear(n)[id] || 0) + S.done[n].picks.filter((k) => k === id).length;
   function deal(n, level) {
@@ -88,11 +89,15 @@ const Weekend = (() => {
     const ms = Invite.missions[mission()], L = (ms && ms.stars) || LINES[mission()], need = L ? L[level] || L.medium : 0; if (mission() === 'night') return [];
     return sd === 'zombies' ? TAGS.map((n) => 'tag ' + n).concat(need ? 'under ' + need + ' left' : 'few left') : [jobText(ms).toLowerCase(), need ? need + ' people left' : 'most people left', 'do not get turned'];
   }
+  // points: stars first, then the people you kept (or tagged), more on Hard. Only the total counts, and only against your own best
+  const points = (g, o, level, stars) => Math.round((stars * 100 + (g.phase === 2 ? (g.tally || 0) * 20 : (o.left || 0) * 10)) * ({ easy: 1, hard: 1.5 }[level] || 1.25)), score = () => Object.values(load().done).reduce((a, e) => a + (e.score || 0), 0);
+  // after the last mission: one card may come along to the next weekend. It takes the place of an older one, they never pile up
+  const keepable = () => (complete() ? Object.keys(gear(LAST)).filter((id) => !card(id).once) : []), keep = (id) => { if (!keepable().includes(id)) return false; S.keep = id; save(); return true; };
   // the mission is over: write it down, deal the first cards
   function finish(g, o, level) {
     const n = NO[mission()], list = n ? rate(g, o, level) : [], was = side(n); load();
     const sd = n && g.phase === 2 ? 'zombies' : 'humans', stars = list.filter((s) => s.ok).length;
-    S.done[n] = { side: sd, stars, owe: n === LAST ? 0 : stars + (!n || (sd === 'zombies' && was === 'humans') ? 1 : 0), hand: [], picks: [] };      // one free card after Friday, and one when you change sides
+    S.done[n] = { side: sd, stars, owe: n === LAST ? 0 : stars + (!n || (sd === 'zombies' && was === 'humans') ? 1 : 0), hand: [], picks: [], score: points(g, o, level, stars) };      // one free card after Friday, and one when you change sides
     deal(n, level); save(); return { n, list, free: n === LAST ? 0 : S.done[n].owe - stars, last: n === LAST };
   }
 
@@ -126,5 +131,5 @@ const Weekend = (() => {
     const o = I.move === 'lunge' ? 'sprint' : 'lunge'; c[o] = Math.max(0, c[o] - dt); uz(g, dt, inp); }; }
 
   const list = (own) => Object.keys(own).map((id) => card(id).name + (own[id] > 1 ? ' x' + own[id] : ''));
-  return { NO, LAST, next, complete, total, most, CARDS, LINES, TAGS, card, side, gear, pool, pick, owed, rate, goals, finish, apply, list, count, moves, entry: (n) => load().done[n] || null, any: () => Object.keys(load().done).length > 0, reset() { S = { v: 1, done: {} }; save(); }, reload() { S = null; return load(); } };
+  return { NO, LAST, next, complete, total, most, CARDS, LINES, TAGS, card, side, gear, pool, pick, owed, rate, goals, finish, apply, list, count, moves, entry: (n) => load().done[n] || null, any: () => Object.keys(load().done).length > 0, score, keepable, keep, kept: () => load().keep || null, carried: () => load().carry || null, reset() { const c = (complete() && S.keep) || S.carry; S = { v: 1, done: {} }; if (c) S.carry = c; save(); }, reload() { S = null; return load(); } };
 })();
