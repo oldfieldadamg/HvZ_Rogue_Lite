@@ -15,7 +15,7 @@ const AT = {
   jolt: { muzzle: [809, 222], r: 60, sight: [520, 154], charm: [260, 385, 76], fore: [560, 470], top: 154 },
   outlaw: { muzzle: [551, 189], r: 20, sight: [300, 120], charm: [200, 175, 34], fore: [430, 270] },
   stryfe: { muzzle: [101, 26], r: 5.6, sight: [36, 1.5], grip: [76, 43], stock: [4, 12], mag: [54, 49, 8], charm: [34, 10, 6.6], fore: [58, 48] },
-  fdl3: { muzzle: [34, 560], r: 60, sight: [900, 246], grip: [300, 1000], mag: [700, 1080, 0], charm: [1330, 560, 149], fore: [330, 960] },
+  fdl3: { muzzle: [34, 560], r: 60, sight: [900, 246], grip: [300, 1000], mag: [700, 960, 0], charm: [1330, 560, 149], fore: [330, 960] },
   meowser: { muzzle: [1726, 665], r: 60, sight: [940, 600], mag: [975, 1160, 14], charm: [830, 830, 134], fore: [1180, 1000] },
   seagull: { muzzle: [190, 300], r: 22, sight: [1060, 184], grip: [600, 400], stock: [2060, 300], mag: [1110, 500, -10], charm: [1420, 330, 66], fore: [600, 540] },
   hamster: { muzzle: [262, 46], r: 11, sight: [190, 0], charm: [50, 60, 26], fore: [150, 60] },
@@ -35,7 +35,7 @@ const AT = {
 const PRIME = { jolt: { part: 'pull', y: -4.2 }, hamster: { part: 'pull', x: -4 }, outlaw: { part: 'hammer', turn: 0.8, at: [100, 186], cyl: 5 }, blazer: { part: 'hammer', turn: 0.9, at: [200, 512], cyl: 6 }, repeater: { part: 'lever', turn: -0.95, at: [345, 645] }, nexusx: { part: 'pump', x: -7 }, seagull: { part: 'pump', x: -8 }, harrier: { part: 'pump', x: -9 }, kunlun: { part: 'bolt', x: -9.5, twist: 1 }, breacher: { part: 'pump', x: -9 } };
 // parts of the old models by their number in the list
 const LEGACY = {
-  jolt: { pull: [19, 20, 21, 22] }, outlaw: { hammer: [4], cylinder: [18, 19, 20, 21, 22, 23], trigger: [36] }, stryfe: { trigger: [35], mag: [] }, fdl3: { mag: [62, 63, 64], trigger: [67], front: [68, 69] }, meowser: { mag: [[96, 114]], trigger: [60] }, seagull: { mag: [61, 62, 63], pump: [66, 67], stock: [68, 69], sight: [[38, 44]], trigger: [7] },
+  jolt: { pull: [19, 20, 21, 22] }, outlaw: { hammer: [4], cylinder: [18, 19, 20, 21, 22, 23], trigger: [36] }, stryfe: { trigger: [35], mag: [] }, fdl3: { mag: [62, 63, 64], trigger: [67], front: [68, 69] }, meowser: { mag: [[96, 114]], trigger: [60] }, seagull: { mag: [61, 62, 63], grip: [66, 67], stock: [68, 69], sight: [[38, 44]], trigger: [7] },
 };
 const K = '#1b1d21', G = '#5a636e', O = '#ff7a1c', RED = '#d8321c', SIL = 'm#b9c0c9', GUN = 'm#4a5257';
 
@@ -245,12 +245,12 @@ function pieces(T, id, att) {      // every piece of the blaster with its parts 
   if (att.mag) { drop('mag'); put(att.mag, X(A.mag[0]), Y(A.mag[1]), 0, (A.mag[2] || 0) * Math.PI / 180, 0, 'mag'); }
   if (b.prime === 'pump') for (const p of list) if (p.part === 'grip') p.part = 'pump';
   let mz = X(A.muzzle[0]); if (att.muzzle) { put(att.muzzle, mz, Y(A.muzzle[1])); mz += { bcar: 9, pcar: 7.5, long: 17.5, shroud: 14, horn: 13.4, cone: 17 }[att.muzzle]; }
-  if (att.charm === 'spork') put('spork', X(A.muzzle[0]) - 1, Y(A.muzzle[1])); else if (att.charm === 'googly') { const q = kit(T, { x: 0, y: 0, k: 1 }); PART.googly(q); q.list.forEach((p, i) => { p.g.translate(X(A.charm[0]), Y(A.charm[1]), (i < 4 ? -1 : 1) * A.charm[2] * v.k); p.part = 'body'; p.own = 1; list.push(p); }); } else if (att.charm) put(att.charm, X(A.charm[0]), Y(A.charm[1]), A.charm[2] * v.k);
+  if (att.charm === 'spork') put('spork', X(A.muzzle[0]) - (id === 'hamster' ? -1 : 1), Y(A.muzzle[1])); else if (att.charm === 'googly') { const q = kit(T, { x: 0, y: 0, k: 1 }); PART.googly(q); q.list.forEach((p, i) => { p.g.translate(X(A.charm[0]), Y(A.charm[1]), (i < 4 ? -1 : 1) * A.charm[2] * v.k); p.part = 'body'; p.own = 1; list.push(p); }); } else if (att.charm) put(att.charm, X(A.charm[0]), Y(A.charm[1]), A.charm[2] * v.k);
   // paint: the biggest colours change, the orange tip, the darts and the parts you bolted on stay as they are
   const skin = att.skin && ARMORY.part(att.skin);
   if (skin) {
     const area = {}, hex = (c) => c.replace(/^[rmce]/, ''), lum = (c) => { const n = parseInt(hex(c).slice(1), 16); return ((n >> 16) * 0.3 + ((n >> 8) & 255) * 0.59 + (n & 255) * 0.11) / 255; };
-    const size = (g) => { g.computeBoundingBox(); const s = g.boundingBox; return (s.max.x - s.min.x) * (s.max.y - s.min.y); }, tip = X(A.muzzle[0]) - b.len * 0.1, can = (p) => !p.own && !p.text && p.c[0] !== 'e' && p.part !== 'mag' && !(p.g.computeBoundingBox(), p.g.boundingBox.max.x > tip && p.g.boundingBox.min.x > tip - b.len * 0.12);
+    const tipCol = (c) => { const n = parseInt(hex(c).slice(1), 16); return (n >> 16) > 170 && ((n >> 8) & 255) < 170 && (n & 255) < 90; }, size = (g) => { g.computeBoundingBox(); const s = g.boundingBox; return (s.max.x - s.min.x) * (s.max.y - s.min.y); }, tip = X(A.muzzle[0]) - b.len * 0.1, can = (p) => !p.own && !p.text && p.c[0] !== 'e' && p.part !== 'mag' && !(tipCol(p.c) && (p.g.computeBoundingBox(), 1) && p.g.boundingBox.max.x > tip && p.g.boundingBox.min.x > tip - b.len * 0.2);
     for (const p of list) if (can(p)) area[p.c] = (area[p.c] || 0) + size(p.g); const rank = Object.keys(area).sort((m, n) => area[n] - area[m]).filter((c) => c[0] !== 'r' && c[0] !== 'm' && lum(c) > 0.14);
     for (const p of list) if (can(p)) { const i = rank.indexOf(p.c), dark = i < 0; if (p.c[0] === 'm') continue; const to = dark ? skin.c[2] : skin.c[i === 0 ? 0 : i < 4 ? 1 : 0]; p.c = (dark ? 'r' : skin.clear ? 'c' : skin.metal ? 'm' : '') + to; }
   }
