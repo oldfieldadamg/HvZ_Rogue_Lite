@@ -5,9 +5,9 @@ const Deer = (() => {
   const { dist, live, one, make, panel } = Jobs, MOD = 'Head mod', DEAN = 'The Dean', STEPS = { x: 1265, y: 1370, r: 165 }, HALL = { x: 2190, y: 480, r: 165 };
   const WALK = 74, BOLT = 205, SHY = 178, LOUD = 300;
   const LEVELS = {
-    easy: { zombies: 16, shields: 1, saved: 1, plan: 18, you: 110, floor: 0.66, cool: 2.4, eat: 7, eatZ: 10 },
-    medium: { zombies: 20, shields: 2, plan: 15, you: 170, floor: 0.56, cool: 2.6, eat: 9, eatZ: 9 },
-    hard: { zombies: 25, shields: 4, plan: 11, you: 210, floor: 0.42, cool: 2.8, eat: 11, eatZ: 8, breakAt: [230, 380] },
+    easy: { zombies: 16, shields: 1, saved: 1, plan: 18, you: 110, floor: 0.66, cool: 2.4, eat: 12, eatZ: 17 },
+    medium: { zombies: 20, shields: 2, plan: 15, you: 170, floor: 0.56, cool: 2.6, eat: 14, eatZ: 15 },
+    hard: { zombies: 25, shields: 4, plan: 11, you: 210, floor: 0.42, cool: 2.8, eat: 16, eatZ: 13, breakAt: [230, 380] },
   };
   const beast = (x, y, napkin) => ({ x, y, r: 13, napkin, face: rand(0, 6.28), wp: 0, v: 0, bolt: 0, bx: 0, by: 0, stand: 0, hop: 0, stuck: 0, h: 0, z: 0, by0: '', wx: 1, wy: 0, wt: 0 });
   function begin(g, I, home) {
@@ -38,9 +38,10 @@ const Deer = (() => {
   function update(g, I, dt) {
     const S = g.scn, p = g.p; S.t += dt; Jobs.tick(g, dt); const P = S.pp || (S.pp = { x: p.x, y: p.y, v: 0 }); P.v += ((dt ? dist(P, p) / dt : 0) - P.v) * Math.min(1, dt * 8); P.x = p.x; P.y = p.y;
     for (const d of S.deer) step(g, I, d, dt); const d = D(g), lv = api.lv;
-    // it stops to eat: grass at the steps, dinner rolls at the dining hall
-    const calm = !(d.bolt > 0) && !(d.hop > 0); if (d.eat === 'h' && calm) d.h = Math.min(1, d.h + dt / lv.eat); else d.h = Math.max(0, d.h - dt / 40); if (d.eat === 'z' && calm) d.z = Math.min(1, d.z + dt / lv.eatZ); else d.z = Math.max(0, d.z - dt / 40);
-    if (d.eat && d.eat !== d.was) { banner(g, d.eat === 'h' ? 'IT IS EATING GRASS AT THE STEPS! Keep it there' : 'IT FOUND THE DINNER ROLLS! ' + (g.phase === 1 ? 'Get it out of there' : 'Keep it there'), (d.eat === 'h') === (g.phase === 1) ? '#7bf0a0' : '#ff9a7a', 2.6); } d.was = d.eat || (calm ? '' : d.was);
+    // it stops to eat: grass at the steps, dinner rolls at the dining hall. What is eaten stays eaten
+    const calm = !(d.bolt > 0) && !(d.hop > 0), hungry = I.t < 45 ? 0.35 : 1;      // it had a big breakfast: nobody wins in half a minute
+    if (d.eat === 'h' && calm) d.h = Math.min(1, d.h + dt * hungry / lv.eat); if (d.eat === 'z' && calm) d.z = Math.min(1, d.z + dt * hungry / lv.eatZ);
+    if (d.eat && d.eat !== d.was) { if (d.eat === 'h' && !I.mercy) for (const G of I.groups) G.attack = Math.max(G.attack, 9); banner(g, d.eat === 'h' ? 'IT IS EATING GRASS AT THE STEPS! Keep it there' : 'IT FOUND THE DINNER ROLLS! ' + (g.phase === 1 ? 'Get it out of there' : 'Keep it there'), (d.eat === 'h') === (g.phase === 1) ? '#7bf0a0' : '#ff9a7a', 2.6); } d.was = d.eat || (calm ? '' : d.was);
     if (!S.asked && I.t > 45 && I.t < 140 && Jobs.lost(g) <= 0.25) Jobs.offer(g, 'two');
     if (d.h >= 1) { S.got = 1; if (S.deer[1]) S.bonus = true; return true; } if (d.z >= 1) { S.horde = true; return 'lost'; } return false;
   }

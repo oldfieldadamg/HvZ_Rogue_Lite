@@ -7,8 +7,8 @@ const Raid = (() => {
   const TRAYS = [{ x: 2532, y: 170, name: 'the pizza', col: '#ffb02e' }, { x: 2655, y: 235, name: 'the nuggets', col: '#d9954f' }, { x: 2545, y: 330, name: 'the pudding', col: '#c98a4a' }], LUNCH = { x: 2652, y: 372, name: "the Dean's lunchbox", col: '#ff4a8c' };
   const LEVELS = {
     easy: { zombies: 17, shields: 1, saved: 1, plan: 17, you: 110, floor: 0.64, cool: 2.3, need: 42, bake: 36, sit: 6 },
-    medium: { zombies: 21, shields: 3, plan: 14, you: 170, floor: 0.54, cool: 2.5, need: 52, bake: 44, sit: 5 },
-    hard: { zombies: 26, shields: 5, plan: 10, you: 210, floor: 0.42, cool: 2.7, need: 60, bake: 48, sit: 4, breakAt: [230, 380] },
+    medium: { zombies: 23, shields: 3, plan: 14, you: 170, floor: 0.54, cool: 2.5, need: 52, bake: 48, sit: 5 },
+    hard: { zombies: 28, shields: 5, plan: 10, you: 210, floor: 0.42, cool: 2.7, need: 60, bake: 52, sit: 4, breakAt: [230, 380] },
   };
   const wall = (x, y, w, h, more) => Object.assign({ kind: 'fence', shape: 'rect', x, y, w, h, bx: x, by: y, bw: w, bh: h }, more);
   function fences(g, shut) {      // the yard: gaps for the back door (always open) and the gate (shut until it is rammed)
