@@ -72,6 +72,9 @@ const BlasterSfx = (() => {
       if (kind === 'beep') t([[660, 0]], 'square', 0.11, 0.10); else if (kind === 'go') t([[1320, 0]], 'square', 0.32, 0.12); else if (kind === 'bad') t([[196, 0], [155, 0.12]], 'sawtooth', 0.16, 0.12); else if (kind === 'streak') t([[784, 0], [1047, 0.05], [1319, 0.1]], 'square', 0.09, 0.08);
       else if (kind === 'best') t([[523, 0], [659, 0.09], [784, 0.18], [1047, 0.27], [1319, 0.4]], 'square', 0.2, 0.09); else if (kind === 'end') t([[784, 0], [784, 0.16], [523, 0.32]], 'square', 0.2, 0.09); else clack(2300, 0.16);
     },
+    squeak() { if (ok('squeak', 0.12)) { tone('triangle', 900 * r(0.2), 1900, 0.07, 0.3); tone('triangle', 1900, 820, 0.12, 0.26, 0.075); } },      // a rubber duck, or a chicken
+    ding() { if (ok('ding', 0.12)) for (const [f, d, v] of [[2093, 0.7, 0.2], [4310, 0.4, 0.09], [5480, 0.25, 0.05]]) for (const at of [0, 0.09]) tone('sine', f, 0, d, v, at); },
+    toot() { if (ok('toot', 0.14)) { tone('sawtooth', 392 * r(0.05), 415, 0.2, 0.13, 0.01, 0.015); tone('square', 587 * r(0.05), 622, 0.18, 0.07, 0.01, 0.015); } },      // the party horn
     stop() { kill(); last = {}; }, get running() { return !!motor; }, get state() { return c ? c.state : 'none'; },
   };
   document.addEventListener('visibilitychange', () => { if (document.hidden) { kill(); if (c && c.state === 'running') c.suspend().catch(() => {}); } });
