@@ -96,7 +96,7 @@ const Final = (() => {
     return { t: 'Miss the bus', facts: [['1', 'bus that must not leave'], [g ? fmtSec(Math.max(0, Invite.C.limit - g.invite.t)) : '5', g ? 'left of the weekend' : 'minutes left of the weekend'], [String(g ? g.humans.filter((h) => !h.dead).length : 24), 'humans with packed bags']], sq: 'You are the farewell committee' };
   }
   const api = make({
-    LEVELS, day: 1, holdLoss: 6, pushAt: [45, 85], banner: 'SUNDAY NOON: catch the last bus', zstart: 'They want to leave. Say goodbye with your hands.', jobText: 'The bus got away', stars: { easy: 12, medium: 8, hard: 5 },
+    LEVELS, day: 1, holdLoss: 6, pushAt: [45, 85], banner: 'SUNDAY NOON: catch the last bus', zstart: 'They want to leave. Say goodbye with your hands.', jobText: 'The bus got away', stars: { easy: 12, medium: 8, hard: 3 },
     place(g) { const q = freeSpot(g, LAB.x, LAB.y, 0, 50, 14); g.p.x = q.x; g.p.y = q.y; }, home: () => ({ x: STOP.x, y: STOP.y, r: 0 }), begin, open, watch, update, yes, hud, labels, draw2d, draw3d, story, ending, summary, facts,
     frac: (g) => (g.scn.step === 'hold' ? 0.4 + 0.6 * g.scn.e : 0.2), target: (g) => { const o = open(g)[0]; return g.invite.over ? null : { x: o.x, y: o.y, label: g.scn.step === 'nap' ? 'THE DRIVER' : 'THE BUS' }; },
     magnet: (g, z) => (g.scn.step === 'hold' && dist(z, g.scn.bus) < 900 ? near(g, z) : null),
