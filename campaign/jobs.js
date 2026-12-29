@@ -65,7 +65,7 @@ const Jobs = (() => {
   // too easy? The Dean has an idea: at most once a mission, and it is always up to you
   function offer(g, kind) { const S = g.scn; if (S.asked) return; S.asked = true; if (g.phase === 1) { S.offer = { t: K.offerSec, kind }; sfx(g, 'announce'); } else if (Math.random() < 0.6) g.invite.ms.yes(g, kind); }
   function answer(g, yes) { const S = g.scn, I = g.invite, o = S && S.offer; if (!o || I.over) return; S.offer = null; S.answered = yes ? 'yes' : 'no'; if (yes) I.ms.yes(g, o.kind); }
-  function tick(g, dt) { const o = g.scn.offer; if (o) { o.t -= dt; if (g.phase !== 1 || o.t <= 0) answer(g, false); } }
+  function tick(g, dt) { const o = g.scn.offer; if (o) { o.t -= dt; if ((g.phase !== 1 && !o.z) || o.t <= 0) g.invite.ms.answer(g, false); } }      // o.z: a question for the zombies (test missions)
 
   // ------------------------------------------------------------- what you see ----
   function panel(ctx, g, t, col, right, k, fill, marks) {
