@@ -5,7 +5,7 @@ const Final = (() => {
   const { dist, live, count, make, panel, crew } = Jobs, MOD = 'Head mod', DEAN = 'The Dean', DRIVER = 'Bus driver', LAB = { x: 2960, y: 1572, r: 120 }, STOP = { x: 250, y: 1540, r: 175 }, NAP = { x: 2190, y: 455, r: 150 }, WRONG = { x: 1500, y: 330, r: 165 };
   const GATES = [{ x: 1510, y: 515, r: 180 }, { x: 820, y: 515, r: 180 }, { x: 420, y: 1000, r: 180 }];
   const LEVELS = {
-    easy: { zombies: 19, shields: 3, saved: 1, plan: 11, top: 10, you: 120, floor: 0.36, cool: 2.3, need: 90, wake: 7, more: 2 },
+    easy: { zombies: 19, shields: 3, saved: 1, plan: 11.7, top: 10, you: 120, floor: 0.36, cool: 2.3, need: 90, wake: 7, more: 2 },
     medium: { zombies: 23, shields: 5, plan: 6.3, top: 5, you: 180, floor: 0.24, cool: 2.5, need: 110, wake: 9, more: 3 },
     hard: { zombies: 28, shields: 7, plan: 4.2, top: 3, you: 220, floor: 0.16, cool: 2.7, need: 82, wake: 11, more: 4, breakAt: [230, 380] },
   };
@@ -31,7 +31,7 @@ const Final = (() => {
       return false;
     }
     const over = Jobs.left(g) - lv.top > 0 && I.t < Invite.C.limit - 30;      // more people left than a last stand should have: the engine takes longer and more zombies turn up
-    b.why = b.zs > b.n * 0.5 ? 'zombie' : b.n ? '' : 'nobody'; if (!b.why) S.e = Math.min(1, S.e + dt / lv.need * Math.max(0.8, crew(b.n)) * (over && S.e > 0.4 ? 0.5 : over ? 1 : 1.3));      // half as many zombies as people in the ring: the driver hides under the wheel
+    b.why = b.zs > b.n * 0.5 ? 'zombie' : b.n ? '' : 'nobody'; if (!b.why) S.e = Math.min(1, S.e + dt / lv.need * Math.max(0.8, crew(b.n)) * (over && S.e > 0.4 ? (Jobs.left(g) > lv.top + 3 ? 0.15 : 0.5) : over ? 1 : 1.3));      // half as many zombies as people in the ring: the driver hides under the wheel
     S.waveT -= dt; if (S.waveT <= 0) { S.waveT = over ? 9 : 14; if (!I.mercy && (over || !(I.e < -0.3)) && g.zombies.filter((z) => !z.dead).length < lv.zombies + (over ? 28 : 22)) Jobs.add(g, I, b, lv.more + (over ? Math.min(5, Math.ceil(Jobs.left(g) - lv.top)) : 0)); if (!I.mercy) for (const G of I.groups) G.attack = Math.max(G.attack, 8); }
     if (!S.asked && S.e > 0.45 && Jobs.lost(g) <= 0.4) Jobs.offer(g, 'dean');
     if (S.e >= 1) { if (S.moved || S.dean) S.bonus = true; return true; } return false;
