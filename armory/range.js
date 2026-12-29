@@ -32,7 +32,7 @@ const Range = (() => {
 #range .tb{display:none}#range.touch .tb{display:block}#range.touch .hint{bottom:auto;top:calc(var(--st) + 62px);max-width:70vw}#range.touch .say{top:calc(var(--st) + 104px)}
 #range .tb button{position:absolute;border-radius:50%;background:#12181fb8;border:2px solid #ffffff80;font-size:17px;text-shadow:0 1px 2px #000}#range .tb button.on{background:#ffd166;color:#1a1200;text-shadow:none}
 #range .fire{right:calc(var(--sr) + 6px);bottom:calc(var(--sb) + 66px);width:92px;height:92px;background:#d3402cd9!important;font-size:22px!important}#range .fire.on{background:#ff7a5c!important;color:#fff!important}#range .two{left:calc(var(--sl) + 6px);bottom:calc(var(--sb) + 66px);width:92px;height:92px;font-size:20px!important}#range .two.want{border-color:#ffd166;box-shadow:0 0 0 4px #ffd16666}
-#range .rl{right:calc(var(--sr) + 108px);bottom:calc(var(--sb) + 58px);width:62px;height:62px}#range .zm{right:calc(var(--sr) + 24px);bottom:calc(var(--sb) + 168px);width:56px;height:56px}#range .md{left:calc(var(--sl) + 108px);bottom:calc(var(--sb) + 58px);width:62px;height:62px}
+#range .rl,#range .md{font-size:15px}#range .rl{right:calc(var(--sr) + 108px);bottom:calc(var(--sb) + 58px);width:62px;height:62px}#range .zm{right:calc(var(--sr) + 24px);bottom:calc(var(--sb) + 168px);width:56px;height:56px}#range .md{left:calc(var(--sl) + 108px);bottom:calc(var(--sb) + 58px);width:62px;height:62px}
 #range .pn{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#05080ca8;padding:var(--st) var(--sr) var(--sb) var(--sl);box-sizing:border-box}
 #range .bx{width:min(100%,560px);max-height:100%;overflow:auto;touch-action:pan-y;background:#10161df5;border:1px solid #ffffff2e;border-radius:16px;padding:18px;box-sizing:border-box}#range .bx *{touch-action:pan-y}
 #range h2{margin:0 0 4px;font:400 30px/1.05 Anton,Impact,sans-serif;letter-spacing:.3px}#range .bx p{margin:0 0 12px;color:#c3d2da;font-weight:500;font-size:17px}
@@ -91,7 +91,7 @@ const Range = (() => {
     const s = S, b = ARMORY.get ? ARMORY.get(id) : ARMORY.blasters.find((q) => q.id === id) || ARMORY.blasters[0]; if (s.gun) { s.hold.remove(s.gun); drop(s.gun); s.gun = null; } if (s.pack) { s.me.bi.remove(s.pack); drop(s.pack); s.pack = null; }
     BlasterSfx.revStop(s.st); s.id = b.id; s.kit = s.kit || {}; if (att) s.kit[b.id] = att; s.att = s.kit[b.id] || {}; s.st = ARMORY.stats(b.id, s.att); const st = s.st;
     s.gun = ARMORY.model ? ARMORY.model(s.T, b.id, s.att) : new s.T.Group(); s.gun.traverse((m) => { if (m.isMesh) m.castShadow = true; }); if (s.gun.userData.parts && s.gun.userData.parts.pack) { const k = s.pack = new s.T.Group(), q = s.gun.userData.parts.pack, w = new s.T.Group(), lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; q.updateMatrixWorld(true); q.traverse((m) => { if (!m.geometry) return; m.geometry.computeBoundingBox(); const B = m.geometry.boundingBox; for (const [i, a] of ['x', 'y', 'z'].entries()) { lo[i] = Math.min(lo[i], B.min[a] + q.position[a]); hi[i] = Math.max(hi[i], B.max[a] + q.position[a]); } });
-      w.position.set(...lo.map((a, i) => -(a + hi[i]) / 2)); w.add(q); k.add(w); k.scale.setScalar(0.9 / s.me.size); k.position.set(-(13 + (hi[0] - lo[0]) * 0.45) / s.me.size, 48 / s.me.size, 0); s.me.bi.add(k); }      // it goes on your back
+      w.position.set(...lo.map((a, i) => -(a + hi[i]) / 2)); w.add(q); k.add(w); k.scale.setScalar(0.9 / s.me.size); k.position.set(-(13 + (hi[0] - lo[0]) * 0.45) / s.me.size, 54 / s.me.size, 0); s.me.bi.add(k); }      // it goes on your back
     s.hold.add(s.gun); s.hold.scale.setScalar(clamp(56 / st.len, 1.12, 1.75));      // toy-sized people hold toy-sized blasters: the small ones a bit bigger, so you can see them work
     s.ammo = st.mag; s.primed = false; s.w = 0; s.trig = 0; s.rev = 0; s.cool = 0.25; s.act = null; s.queue = 0; s.mode = 0; s.revOn = 0; s.jam = 0; s.pt = 0; s.zoom = 0; s.vary = 0;
     if (!first) BlasterSfx.ui('click'); label();
@@ -100,7 +100,7 @@ const Range = (() => {
   const NAMES = { semi: 'Single', burst: 'Burst', auto: 'Auto', slam: 'Slam' }, PRIMES = { pump: 'Pump', bolt: 'Bolt', lever: 'Lever', hammer: 'Hammer', slide: 'Slide', pull: 'Pull' }, wheels = () => S.st.kind !== 'springer';
   function label() {
     const s = S, st = s.st, $ = s.$, w = wheels(); $('.nm').innerHTML = esc(st.name) + '<small>' + (w ? 'Rev, then fire' : 'Prime every shot') + '</small>'; $('.two').textContent = w ? 'REV' : PRIMES[st.prime] || 'Prime'; $('.md').textContent = NAMES[st.modes[s.mode]] || 'Single'; $('.md').hidden = st.modes.length < 2;
-    $('.hint').innerHTML = s.touch ? '' : 'Aim with the mouse, click to fire. ' + (w ? 'Hold <b>right click</b> or <b>Space</b> to rev' : '<b>Right click</b> or <b>Space</b> to prime') + '. <b>R</b> reload, <b>Z</b> aim' + (st.modes.length > 1 ? ', <b>F</b> fire mode' : '') + '.'; ammo();
+    $('.hint').innerHTML = s.touch ? '' : 'Aim with the mouse, click to fire. ' + (w ? 'Hold <b>right click</b> or <b>Space</b> to rev' : '<b>Right click</b> or <b>Space</b> to prime') + '. <b>R</b> reload, <b>Z</b> aim' + (st.modes.length > 1 ? ', <b>F</b> fire mode' : '') + '.'; s.hintT = 9; ammo();
   }
   function ammo() { const s = S, st = s.st, $ = s.$; $('.am b').textContent = s.ammo; $('.am small').textContent = ' / ' + st.mag; $('.am div').textContent = s.jam ? 'JAMMED' : s.act && s.act.k === 'reload' ? 'Reloading' : wheels() ? (st.modes.length > 1 ? NAMES[st.modes[s.mode]] : '') : s.primed ? 'Primed' : s.ammo ? 'Not primed' : 'Empty'; $('.two').classList.toggle('want', !wheels() && !s.primed && s.ammo > 0 && !s.act); $('.md').textContent = NAMES[st.modes[s.mode]]; }
 
@@ -183,7 +183,7 @@ const Range = (() => {
     if (!pts) { gone(d); return; } d.shot.live--;
     if (pts < 0) { r.score = Math.max(0, r.score + pts); r.streak = 0; d.shot.hit = 1; pop('' + pts, o.x, d.p.y + 16, d.p.z, '#ff7a6a', 1); BlasterSfx.ui('bad'); return; }
     if (!d.shot.hit) { d.shot.hit = 1; r.hits++; r.streak++; if (r.streak > r.top) r.top = r.streak; if (r.streak % 5 === 0 && r.streak <= 10) { BlasterSfx.ui('streak'); say(r.streak + ' in a row: score x' + mult(r)); } }
-    const got = Math.round(pts * (r.k === 'long' ? 1 : mult(r))); r.score += got; pop((h.zone === 'head' ? 'NO HEADSHOTS ' : '') + '+' + got, o.x, d.p.y + 16, d.p.z, h.zone === 'bull' || h.zone === 'sticker' || h.zone === 'gong' ? '#ffd166' : '#ffffff', h.zone === 'bull' || h.zone === 'sticker');
+    const got = Math.round(pts * (r.k === 'long' ? 1 : mult(r))); r.score += got; pop('+' + got, o.x, d.p.y + 16, d.p.z, h.zone === 'bull' || h.zone === 'sticker' || h.zone === 'gong' ? '#ffd166' : '#ffffff', h.zone === 'bull' || h.zone === 'sticker');
   }
   const mult = (r) => Math.min(3, 1 + Math.floor(r.streak / 5)), pop = (t, x, y, z, c, big) => { const f = S.float; f.push({ t, p: new S.T.Vector3(x, y, z), c, big, a: 0 }); if (f.length > 14) f.shift(); };
   const say = (t) => { const e = S.$('.say'); e.textContent = t; e.style.opacity = 1; clearTimeout(S.sayT); const s = S; S.sayT = setTimeout(() => { if (S === s) e.style.opacity = 0; }, 2400); };
@@ -288,8 +288,8 @@ const Range = (() => {
     const s = S, c = s.cam, tall = s.W < s.H, sm = 1 - Math.exp(-dt * 12); s.z += (s.zoom - s.z) * sm; const zf = 1 + s.z * (0.45 + ((s.st.zoom || 1) - 1) * 0.55), base = tall ? 58 : clamp(50 - (c.aspect - 1.4) * 14, 38, 54); c.fov = 2 * Math.atan(Math.tan(base * Math.PI / 360) / zf) * 180 / Math.PI;
     s.kv += (-s.kick * 260 - s.kv * 22) * dt; s.kick += s.kv * dt * 6; if (Math.abs(s.kick) > 2) { s.kick = Math.sign(s.kick) * 2; s.kv = 0; }
     // the picture turns a little with the aim, so the whole lane is in reach and the reticle stays under your finger
-    const hv = Math.atan(Math.tan(c.fov * Math.PI / 360) * c.aspect), vv = c.fov * Math.PI / 360, yMax = Math.max(0.05, 0.36 - hv * 0.35 + (hv < 0.36 ? 0.36 - hv : 0) * 0.65), pMax = Math.max(0.03, 0.30 - vv * 0.55), yaw = s.cur.x * yMax + (tall ? 0.02 : 0.015), pit = s.cur.y * pMax + (tall ? -0.055 : -0.045) * (1 - s.z * 0.5) + (calm ? 0 : s.kick * 0.006);
-    c.position.set((tall ? -205 : -158) + s.z * 60, (tall ? 150 : 128) - s.z * 4, (tall ? -18 : 8) + s.z * 4); c.up.set(0, 1, 0); c.lookAt(c.position.x + Math.cos(yaw) * Math.cos(pit) * 100, c.position.y + Math.sin(pit) * 100, c.position.z + Math.sin(yaw) * Math.cos(pit) * 100); c.updateProjectionMatrix(); c.updateMatrixWorld();
+    const hv = Math.atan(Math.tan(c.fov * Math.PI / 360) * c.aspect), vv = c.fov * Math.PI / 360, yMax = Math.max(0.05, 0.36 - hv * 0.35 + (hv < 0.36 ? 0.36 - hv : 0) * 0.65), pMax = Math.max(0.03, 0.30 - vv * 0.55), yaw = s.cur.x * yMax + (tall ? 0.02 : 0.015), pit = s.cur.y * pMax + (tall ? -0.055 : -0.045) * (1 - s.z * 0.5) - (s.pack ? 0.07 : 0) + (calm ? 0 : s.kick * 0.006);
+    c.position.set((tall ? -205 : -158) + s.z * 60 - (s.pack ? 60 : 0), (tall ? 150 : 128) - s.z * 4 + (s.pack ? 10 : 0), (tall ? -18 : 8) + s.z * 4); c.up.set(0, 1, 0); c.lookAt(c.position.x + Math.cos(yaw) * Math.cos(pit) * 100, c.position.y + Math.sin(pit) * 100, c.position.z + Math.sin(yaw) * Math.cos(pit) * 100); c.updateProjectionMatrix(); c.updateMatrixWorld();
     // what is under the reticle: the nearest thing that can be hit, else the back net or the floor
     const r = s.ray; r.setFromCamera(s.v[4].set(s.cur.x, s.cur.y, 0), c); const o = r.ray.origin, d = r.ray.direction; let X = s.room.NET, near = null; if (d.x < 0.01) d.x = 0.01; if (d.y < -0.0001) X = Math.min(X, o.x + d.x * (o.y - 2) / -d.y); if (Math.abs(d.z) > 0.0001) X = Math.min(X, o.x + d.x * ((Math.sign(d.z) * s.room.HALF - o.z) / d.z)); X = Math.max(X, 150); s.near = 0;
     for (const q of s.room.targets) { if (q.x > X || q.up < 0.55) continue; const k = (q.x - o.x) / d.x, y = o.y + d.y * k, z = o.z + d.z * k; if (q.test(y, z)) { X = q.x; near = q; } else if (q.kind !== 'cans' && Math.hypot(y - q.y - (q.kind === 'card' ? 45 : 0), z - q.z) < 34) s.near = 1; } if (near) s.near = 1;
@@ -307,6 +307,7 @@ const Range = (() => {
     Cast.pose(a, dt);
   }
   function hud(dt) {
+    if (S.hintT > 0 && S.$('.pn').hidden && (S.hintT -= dt) <= 0) S.$('.hint').innerHTML = '';
     const s = S, x = s.hud, k = s.hk, W = s.W, H = s.H, st = s.st; x.setTransform(k, 0, 0, k, 0, 0); x.clearRect(0, 0, W, H); x.textAlign = 'center'; x.lineJoin = 'round';
     for (const f of s.float) { f.a += dt; const p = s.v[8].copy(f.p).project(s.cam); if (p.z > 1) continue; const X = (p.x + 1) * W / 2, Y = (1 - p.y) * H / 2 - f.a * 46, q = clamp(2 - f.a * 1.8, 0, 1); x.globalAlpha = q; x.font = '400 ' + (f.big ? 30 : 23) + 'px Anton, Impact, sans-serif'; x.lineWidth = 5; x.strokeStyle = 'rgba(0,0,0,.75)'; x.strokeText(f.t, X, Y); x.fillStyle = f.c; x.fillText(f.t, X, Y); } x.globalAlpha = 1; while (s.float.length && s.float[0].a > 1.15) s.float.shift();
     if (!s.$('.pn').hidden) return;
