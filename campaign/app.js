@@ -69,6 +69,7 @@ const READY2 = {
   zombies: { t: 'Stop the soup', facts: [['100%', 'of the way still to go'], ['5', 'minutes to hold the cart up'], ['19', 'humans, lightly salted']], sq: 'You are on cart duty', heads: [['basic0', 'You'], ['fast', 'Kevin'], ['shield', 'Doris'], ['dean', 'The Dean'], ['basic2', 'Marge']], go: 'Shamble out' },
 };
 let free = false;      // the Test menu may pick any mission
+let list = 'week', from = 'humans'; const isTest = (n) => n > 5, TESTS = (n) => Twists.ORDER[n - 6];      // the second list: test missions 6 to 10. Any order, either side, as often as you like, nothing counts
 let mission = 1; const deck = () => (mission === 1 ? DECK : mission === 2 ? DECK2 : DECKS.deck[mission]);      // missions 0, 3, 4 and 5: decks.js
 // The mission itself, when this runs on top of the game (start.js of the campus build): { ready3d(), roll(), facts(side), play(side, level), hold() }
 const GAME = window.CampaignGame || null; let level = 'medium', trick = 'lunge';
@@ -80,7 +81,7 @@ const picture = (u) => new Promise((r) => { const m = new Image(); m.onload = m.
 // files once, a room per side: only the hall you are sitting in exists
 function loadHall(who) {
   scripts = scripts || (async () => {
-    await script('campaign/slides.js'); await script('campaign/slides2.js');
+    await script('campaign/slides.js'); await script('campaign/slides2.js'); await script('campaign/slides3.js');
     await Promise.all(['700 20px "Comic Neue"', '400 20px "Comic Neue"', '400 20px Anton', '700 20px "Barlow Condensed"'].map((f) => document.fonts.load(f).catch(() => 0)));
     await Promise.all(Object.entries({ kevin: 'basic0', prof: 'prof', shield: 'shield', greg: 'ally2', dean: 'dean', boomer: 'boomer', blur: 'blur' }).map(async ([k, f]) => { Deck.pics[k] = await picture('assets/campaign/pt-' + f + '.jpg'); }));
     if (GAME) await GAME.ready3d();
@@ -102,29 +103,35 @@ function screen(n) {
 }
 async function go(n) {
   if (n === 'brief' && GAME && !can(mission) && !free) return go('campus');      // one go each, in order
-  if (n === 'brief' && GAME && Weekend.side(mission) === 'zombies') n = 'zbrief';      // tagged earlier this weekend: straight to the other hall
+  if (n === 'brief' && GAME && (isTest(mission) ? from : Weekend.side(mission)) === 'zombies') n = 'zbrief';      // tagged earlier this weekend: straight to the other hall
   app.hidden = false; if (GAME) { GAME.hold(); GAME.pick(mission); if (n === 'campus') { GAME.leave(); week(); GAME.late(); } } if (n === 'brief' && GAME) GAME.roll(level);
   if (n === 'z13' || n === 'splash') { location.href = 'index.html'; return; }
   if (n === 'brief' || n === 'zbrief') { side = n === 'brief' ? 'humans' : 'zombies'; return brief(); }
   if (n === 'tagged') side = 'zombies'; else if (n !== 'deploy') side = 'humans';
-  const was = app.dataset.screen; screen(n); if (n === 'armory') return Armory.open(was); if (n === 'deploy') ready(); if (n === 'campus') loadHall('humans'); if (n === 'tagged') { $('#until').textContent = UNTIL[mission] || UNTIL[1]; loadHall('zombies'); }
+  const was = app.dataset.screen; screen(n); if (n === 'armory') return Armory.open(was); if (n === 'deploy') ready(); if (n === 'campus') loadHall('humans'); if (n === 'tagged') { $('#until').textContent = isTest(mission) ? 'You are with the horde until this test is over.' : UNTIL[mission] || UNTIL[1]; loadHall('zombies'); }
 }
 const UNTIL = ['You are with the horde until breakfast.', 'You are with the horde until Sunday.', 'You are with the horde until Sunday.', 'You are with the horde until Sunday.', 'You are with the horde until the end. It is not long.', 'You are with the horde for the big finish.'];
 const TRICK = { lunge: 'A short leap at whoever you face. Miss, and you stumble.', sprint: 'Two seconds of real running. Then you wheeze.' };
-const can = (n) => !GAME || n === Weekend.next();
+const can = (n) => !GAME || isTest(n) || n === Weekend.next();
 function choose(n) {      // which mission: the list on the campus screen, and the pins on the map
   mission = n; app.dataset.mission = n; document.querySelectorAll('.week button').forEach((b) => { const on = +b.dataset.mission === n; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
 }
 // stars on the mission list, and what you carry
 function week() {
-  document.querySelectorAll('.week button').forEach((b) => { const e = Weekend.entry(+b.dataset.mission), s = b.querySelector('span'); const n = +b.dataset.mission, ok = can(n); s.textContent = e ? (n ? '\u2605'.repeat(e.stars) + '\u2606'.repeat(3 - e.stars) : 'Done') : ok ? 'Play' : 'Later'; s.setAttribute('aria-label', e ? (n ? e.stars + ' of 3 stars' : 'Done') : ok ? 'Play' : 'Later'); b.classList.toggle('off', !ok); b.setAttribute('aria-disabled', String(!ok)); });
-  const over = Weekend.complete(); if (!over) { choose(Weekend.next()); if (GAME) GAME.pick(mission); } $('#start').hidden = over; $('.diff').hidden = over; $('#dnote').textContent = over ? 'The weekend is over: ' + Weekend.total() + ' of ' + Weekend.most + ' stars.' : $('.diff .on').dataset.d; $('#fresh').classList.toggle('big', over);
+  const T = list === 'tests' && !!GAME; $('#week').hidden = T; $('#tests').hidden = !T; document.querySelectorAll('#lists button').forEach((b) => { const on = (b.dataset.list === 'tests') === T; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); });
+  document.querySelectorAll('#sides button').forEach((b) => { const on = b.dataset.side === from; b.classList.toggle('on', on); b.setAttribute('aria-checked', String(on)); });
+  if (T) {
+    document.querySelectorAll('#tests .week button').forEach((b) => { const e = Twists.entry(TESTS(+b.dataset.mission)), s = b.querySelector('span'); s.textContent = e ? '\u2605'.repeat(e.stars) + '\u2606'.repeat(3 - e.stars) : 'Play'; s.setAttribute('aria-label', e ? e.stars + ' of 3 stars' : 'Play'); });
+    if (!isTest(mission)) choose(6); GAME.pick(mission); $('#start').hidden = $('#level').hidden = false; $('#dnote').textContent = $('#level .on').dataset.d; $('#fresh').classList.remove('big'); $('#fresh').hidden = !Twists.any(); $('#fresh').textContent = 'Forget the test results'; delete $('#fresh').dataset.sure; return;
+  }
+  document.querySelectorAll('#week button').forEach((b) => { const e = Weekend.entry(+b.dataset.mission), s = b.querySelector('span'); const n = +b.dataset.mission, ok = can(n); s.textContent = e ? (n ? '\u2605'.repeat(e.stars) + '\u2606'.repeat(3 - e.stars) : 'Done') : ok ? 'Play' : 'Later'; s.setAttribute('aria-label', e ? (n ? e.stars + ' of 3 stars' : 'Done') : ok ? 'Play' : 'Later'); b.classList.toggle('off', !ok); b.setAttribute('aria-disabled', String(!ok)); });
+  const over = Weekend.complete(); if (!over) { choose(Weekend.next()); if (GAME) GAME.pick(mission); } $('#start').hidden = over; $('#level').hidden = over; $('#dnote').textContent = over ? 'The weekend is over: ' + Weekend.total() + ' of ' + Weekend.most + ' stars.' : $('#level .on').dataset.d; $('#fresh').classList.toggle('big', over);
   $('#fresh').hidden = !Weekend.any(); $('#fresh').textContent = 'Start a new weekend'; delete $('#fresh').dataset.sure;
 }
 function moves() { document.querySelectorAll('#moves button').forEach((x) => { const on = x.dataset.m === trick; x.classList.toggle('on', on); x.setAttribute('aria-checked', String(on)); }); $('#mnote').textContent = TRICK[trick]; }
 function ready() {
   const own = GAME ? Weekend.gear(mission) : {}, mine = GAME && Weekend.side(mission) === side ? Weekend.list(own) : [], aim = GAME ? Weekend.goals(side, level) : [];
-  $('#aims').innerHTML = (aim.length ? '<b>Stars</b> ' + aim.join(' &middot; ') : '') + (mine.length ? '<br><b>Cards</b> ' + mine.join(' &middot; ') : ''); $('#aims').hidden = !$('#aims').innerHTML;
+  $('#aims').innerHTML = (aim.length ? '<b>Stars</b> ' + aim.join(' &middot; ') : '') + (mine.length ? '<br><b>Cards</b> ' + mine.join(' &middot; ') : '') + (GAME && isTest(mission) && Twists.note(TESTS(mission)) ? '<br><b>From before</b> ' + Twists.note(TESTS(mission)) : ''); $('#aims').hidden = !$('#aims').innerHTML;
   $('#trick').hidden = side === 'humans'; $('#load').hidden = !GAME || side !== 'humans'; if (window.Armory) Armory.tell(); moves(); if (own.both && mine.length) { $('#moves').hidden = true; $('#mnote').textContent = 'You have both: the button lunges, sprinting sprints.'; } else $('#moves').hidden = false;
   const r = Object.assign({}, (mission === 1 ? READY : mission === 2 ? READY2 : DECKS.ready[mission])[side], GAME ? GAME.facts(side, level) : null); $('#dt').textContent = r.t; $('#sq').textContent = r.sq; $('#go').textContent = r.go;
   $('#facts').innerHTML = r.facts.map(([a, b]) => `<li><b>${a}</b><span>${b}</span></li>`).join(''); $('#basepin').textContent = side === 'humans' ? 'Base' : 'Humans';
@@ -153,16 +160,18 @@ document.addEventListener('click', (e) => {
     if (b.dataset.toast) return toast(b.dataset.toast); if (b.dataset.go) return go(b.dataset.go);
     if (b.id === 'next') return next(); if (b.id === 'hand') return hand(); if (b.id === 'skip') return go('deploy'); if (b.id === 'go') { app.hidden = true; return GAME.play(side, level, trick); }
     if (b.id === 'mockb') { const m = $('#mockm'); m.hidden = !m.hidden; b.setAttribute('aria-expanded', String(!m.hidden)); return; }
+    if (b.dataset.list) { list = b.dataset.list; if (list === 'week' && isTest(mission)) choose(Weekend.complete() ? 5 : Weekend.next()); week(); GAME.pick(mission); return; } if (b.dataset.side) { from = b.dataset.side; week(); return; }
+    if (b.id === 'fresh' && list === 'tests') { Twists.reset(); week(); return toast('Forgotten. The test missions have never heard of you.'); }
     if (b.id === 'fresh') { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Sure? Stars and cards will be gone. Tap again'; return; } Weekend.reset(); week(); $('.panel').scrollTop = 0; return toast('A new weekend. Everybody is human again.'); }
     if (b.dataset.mission) { const n = +b.dataset.mission; return can(n) ? choose(n) : toast(Weekend.entry(n) ? 'You played this one. Every mission is one go per weekend.' : Weekend.complete() ? 'The weekend is over. Start a new one.' : 'That one comes later this weekend.'); }
     if (b.dataset.m) { trick = b.dataset.m; moves(); return; }
-    if (b.dataset.d) { document.querySelectorAll('.diff button').forEach((x) => { x.classList.toggle('on', x === b); x.setAttribute('aria-checked', String(x === b)); }); $('#dnote').textContent = b.dataset.d; level = b.textContent.toLowerCase(); }
+    if (b.dataset.d) { document.querySelectorAll('#level button').forEach((x) => { x.classList.toggle('on', x === b); x.setAttribute('aria-checked', String(x === b)); }); $('#dnote').textContent = b.dataset.d; level = b.textContent.toLowerCase(); }
     return;
   }
   $('#mockm').hidden = true; if (scr === 'brief') next();
 });
 document.addEventListener('keydown', (e) => { if (app.hidden) return; if (app.dataset.screen === 'brief' && (e.key === 'ArrowRight' || (e.key === ' ' && e.target === document.body))) { e.preventDefault(); next(); } else if (e.key === 'Escape') go(app.dataset.screen === 'brief' ? 'deploy' : 'splash'); });
 choose(0);
-window.Campaign = { go, choose(n, any) { free = !!any; choose(n); if (GAME) GAME.pick(n); }, get mission() { return mission; }, get level() { return level; } };
+window.Campaign = { go, choose(n, any) { free = !!any; list = isTest(n) ? 'tests' : 'week'; choose(n); if (GAME) GAME.pick(n); }, get mission() { return mission; }, get level() { return level; } };
 go('campus');
 }
