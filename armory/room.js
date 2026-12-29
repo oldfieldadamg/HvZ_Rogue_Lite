@@ -88,7 +88,8 @@ const ArmoryRoom = (() => {
     const fit = (sx, sy) => Math.max(sy / 2 / (tanV * free.h / h), sx / 2 / (tanV * free.w / h));      // how far away until sx by sy fills the free part of the picture
     const wide = () => (W + 24) / 2 / (tanV * free.w / h), tall = () => 256 / 2 / (tanV * free.h / h), wallD = () => Math.min(Math.max(wide(), tall()), tall() * 1.1), panMax = () => Math.max(0, (W + 30) / 2 - wallD() * tanV * free.w / h);
     function aim() {
-      if (view === 'wall' || !sel) { const d = wallD(), m = panMax(); panX = Math.max(-m, Math.min(m, panX)); L.set(panX, 205, 0); P.set(panX * 0.94 + (calm ? 0 : Math.sin(t * 0.17) * 9), 212 + (calm ? 0 : Math.sin(t * 0.13) * 3), d); return; }
+      if (view === 'wall' || !sel) { const d = wallD(), m = panMax(); S.fog.near = Math.max(700, d + 120); S.fog.far = S.fog.near + 600;      // an upright phone stands far back: the wall must not sink into the dark
+        panX = Math.max(-m, Math.min(m, panX)); L.set(panX, 205, 0); P.set(panX * 0.94 + (calm ? 0 : Math.sin(t * 0.17) * 9), 212 + (calm ? 0 : Math.sin(t * 0.13) * 3), d); return; }
       const e = G[sel], bench = view === 'bench', c = q.copy(bench ? SP : e.home); if (!bench) c.z += e.home.y > 130 ? 34 : 22; const s = e.size, d = Math.max(bench ? 62 : 74, fit(s.x * 1.12 + 6, s.y * 1.3 + 8)); L.copy(c); let k = 1, sx = bench ? -0.16 : -0.2;
       if (bench && slot) { const U = e.model.userData, a = { muzzle: U.muzzle, sight: U.sight, grip: U.fore, stock: V(e.mid.x - s.x * 0.42, 0, 0), mag: U.parts.mag ? V(U.parts.mag.userData.home.x, -s.y * 0.2, 0) : null }[slot]; if (a) { L.x += (a.x - e.mid.x) * 0.55; L.y += (a.y - e.mid.y) * 0.4; k = 0.74; sx = slot === 'muzzle' ? 0.3 : slot === 'stock' ? -0.42 : -0.1; } }
       P.set(L.x + d * k * sx, L.y + d * k * (bench ? 0.16 : 0.08), L.z + d * k * 0.98);
