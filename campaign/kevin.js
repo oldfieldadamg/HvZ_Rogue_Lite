@@ -12,7 +12,7 @@ const WalkKevin = (() => {
   };
   function begin(g, I, home) {
     Invite.C.hour = 11; CONFIG.zombies.types.shield.max = api.lv.shields; g.typesAt = { basic: 0, fast: 25, shield: 40, boomer: 95 }; const R = Escort.route(PATH), c = at(R, 90); Jobs.zbase(g, I, [0, 0.25, 0.5, 0.75, 1].map((k) => at(R, R.len * k)));
-    return { id: 'kevin', job: true, t: 0, got: 0, home, R, s: 90, best: 90, cart: { x: c.x, y: c.y, r: 13, face: 3.1, wp: 0, v: 0, why: 'nobody', who: null, sq: null, sit: 0, noSit: 0, bite: 3, bored: new Map(), fun: 0, stuck: 0 }, line: 4 };
+    return { id: 'kevin', job: true, t: 0, got: 0, home, R, s: 90, best: 90, cart: { x: c.x, y: c.y, r: 13, face: 3.1, wp: 0, v: 0, why: 'nobody', who: null, sq: null, sit: 0, noSit: 0, bite: 9, nose: 0, bored: new Map(), fun: 0, stuck: 0 }, line: 4 };
   }
   const frac = (g) => g.scn.s / g.scn.R.len, bored = (S, q) => !!q && (S.cart.bored.get(q) || 0) > S.t;
   // how far along the way he is: the nearest point of the route, looking only a bit back and a bit ahead
@@ -35,7 +35,9 @@ const WalkKevin = (() => {
     else c.v = 0; c.wp += c.v * dt * 0.05; track(S);
     // the squads keep him at arm's length. You have to do that yourself
     for (const o of g.humans) if (live(o)) { const d = dist(o, c) || 1; if (d < ARM && o !== p) { const m = Math.min(ARM - d, 150 * dt) / d; o.x += (o.x - c.x) * m; o.y += (o.y - c.y) * m; resolve(g, o); } if (d < TOUCH && c.sit <= 0 && c.bite <= 0) { c.bite = 5; S.bites = (S.bites || 0) + 1; say(g, c.x, c.y - 44, 'Sorry. Habit.', '#9be37b'); tagHuman(g, o, false); } }
-    if (g.phase === 1 && dist(p, c) < TOUCH && c.sit <= 0 && c.bite <= 0 && p.invuln <= 0) { c.bite = 5; S.bites = (S.bites || 0) + 1; say(g, c.x, c.y - 44, 'Sorry. Habit.', '#9be37b'); g.tagBy = 'basic'; g.scn.tagName = 'Kevin'; tagPlayer(g, false); if (g.phase === 1) g.scn.tagName = null; }
+    // he sniffs first: a good second to step back
+    const near = g.phase === 1 && dist(p, c) < TOUCH + 8 && c.sit <= 0 && c.bite <= 0 && p.invuln <= 0; if (near && c.nose <= 0) { say(g, c.x, c.y - 44, one(['Mmm. Lunch?', 'Sniff sniff.', 'You smell like snack.']), '#ff8a6a'); sfx(g, 'announce'); } c.nose = near ? c.nose + dt : Math.max(0, c.nose - dt * 0.8);
+    if (near && c.nose > 1.2) { c.nose = 0; c.bite = 5; S.bites = (S.bites || 0) + 1; say(g, c.x, c.y - 44, 'Sorry. Habit.', '#9be37b'); g.tagBy = 'basic'; g.scn.tagName = 'Kevin'; tagPlayer(g, false); if (g.phase === 1) g.scn.tagName = null; }
     S.line -= dt; if (S.line <= 0 && dist(p, c) < 460) { S.line = rand(9, 15); say(g, c.x, c.y - 44, c.why === 'sit' ? one(['Kevin thinking.', 'Grass nice.', '...']) : c.why === 'zombie' ? one(['Hi Marge.', 'Kevin go home?', 'Is it soup day?']) : c.why ? one(['Hello?', 'Kevin alone.', 'Where people?']) : one(['Are we there?', 'Kevin like walk.', 'Snack?', 'Kevin see a bird.', 'You smell like lunch.', 'Kevin good at this.']), '#d6f5b0'); }
     // the Dean's twist: pudding
     if (!S.asked && S.s > 700 && S.s < DET - 200 && I.t < 110 && Jobs.lost(g) <= 0.25) Jobs.offer(g, 'pudding');
@@ -112,7 +114,7 @@ const WalkKevin = (() => {
     return { t: 'Bring Kevin home', facts: [['1', 'Kevin, stolen. Stand next to him'], [g ? fmtSec(Math.max(0, Invite.C.limit - g.invite.t)) : '5', g ? 'left to keep him' : 'minutes to keep him'], [String(g ? g.humans.filter((h) => !h.dead).length : 24), 'humans who smell like lunch']], sq: 'You are Kevin\'s best friend' };
   }
   const api = make({
-    LEVELS, day: 1, pushAt: [100, 190], K: Object.assign({}, Jobs.K, { fans: 0.45 }), banner: 'TEST MISSION: walk Kevin to the tent', zstart: 'Go and stand next to Kevin. He follows whoever is nearest.', jobText: 'Kevin is in the tent', stars: { easy: 18, medium: 15, hard: 10 },
+    LEVELS, day: 1, pushAt: [100, 190], K: Object.assign({}, Jobs.K, { fans: 0.45 }), banner: 'TEST MISSION: walk Kevin to the tent', zstart: 'Go and stand next to Kevin. He follows whoever is nearest.', jobText: 'Patient in the tent', stars: { easy: 18, medium: 15, hard: 10 },
     place(g) { const q = freeSpot(g, 2770, 1500, 0, 30, 14); g.p.x = q.x; g.p.y = q.y; }, home: () => Object.assign({}, TENT), begin, update, yes, goal, pushDue, guards: Escort.guards, wait: Escort.wait, gather: Escort.gather, hud, labels, draw2d, draw3d, story, ending, summary, facts, target,
     open: (g) => [g.scn.cart], frac: (g) => clamp(frac(g), 0, 1), magnet: (g) => g.scn.cart,
     offer: { t: 'Kevin smells pudding', s: 'A detour to the dining hall, past his friends. Get him to the tent afterwards for a star.', y: 'Pudding it is', n: 'No pudding' },

@@ -135,8 +135,8 @@ function drawZombieExtra(ctx, z, t) {
     drawIcon(ctx, 'chest', z.x, z.y - z.r - 18, 14);
   }
   if (z.frozen > 0) { ctx.globalAlpha = 0.45; disc(ctx, z.x, z.y, z.r + 2, '#bfe8ff'); ctx.globalAlpha = 1; }
-  if (z.conga) {                                      // party hat
-    ctx.fillStyle = ['#ff8cf0', '#ffd166', '#7bf0a0', '#9bd1ff'][z.ci % 4];
+  if (z.conga || z.hat) {                             // party hat
+    ctx.fillStyle = z.hat || ['#ff8cf0', '#ffd166', '#7bf0a0', '#9bd1ff'][z.ci % 4];
     ctx.beginPath(); ctx.moveTo(z.x - 6, z.y - z.r - 2); ctx.lineTo(z.x + 6, z.y - z.r - 2); ctx.lineTo(z.x, z.y - z.r - 16); ctx.fill();
   }
 }

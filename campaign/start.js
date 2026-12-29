@@ -4,7 +4,7 @@
   const H = window.__hvz, $ = (i) => document.getElementById(i), cool = CONFIG.humans.shootCooldown, horde = CONFIG.zombies.count, crates = CONFIG.scenarios.supply.crates, N = Invite.C.crates, wake = Invite.C.breakAt;
   // Approved 2026-12-27: tags = getting tagged counts (off: the test page keeps you safe), levels = the three difficulties differ
   const RULES = Object.assign(Invite.RULES, { tags: true, levels: true });
-  const LEVELS = { easy: { zombies: 17, saved: 1, plan: 21, you: 140 }, medium: { zombies: 20, plan: 17, you: 200 }, hard: { zombies: 24, breakAt: [230, 380], plan: 13, you: 240 } }, ms = () => Invite.missions[Invite.mission] || null, ORDER = ['night', 'supply', 'escort', 'power', 'rescue', 'final'], lv = () => { const L = ms() ? ms().LEVELS : LEVELS; return (RULES.levels && L[level]) || L.medium; }, floor = Invite.C.floor;
+  const LEVELS = { easy: { zombies: 17, saved: 1, plan: 21, you: 140 }, medium: { zombies: 20, plan: 17, you: 200 }, hard: { zombies: 24, breakAt: [230, 380], plan: 13, you: 240 } }, ms = () => Invite.missions[Invite.mission] || null, ORDER = ['night', 'supply', 'escort', 'power', 'rescue', 'final', ...Twists.ORDER], MUSIC = [0, 1, 2, 3, 4, 5, 1, 2, 3, 0, 5], lv = () => { const L = ms() ? ms().LEVELS : LEVELS; return (RULES.levels && L[level]) || L.medium; }, floor = Invite.C.floor;
   let quiet = 0, seen = '', seenAt = 0, wide = 0, day = 1, safe = null, play = 1, shown = null, level = 'medium', side = 'humans', line = null, told = null, open = 0, trick = 'lunge';
   const isSafe = () => (safe === null ? !RULES.tags : !!safe);
   Invite.mates = [['ninja', 'Tess'], ['sniper', 'Moss'], ['engineer', 'Dee'], ['ofd', 'Ollie']];
@@ -18,7 +18,7 @@
     if (play && lv().saved) g.p.armor = true;
     if (play) Weekend.apply(g, 'humans');      // your cards
     if (play && ms()) banner(g, ms().banner, '#ffd166', 4); else if (play) banner(g, 'SATURDAY MORNING: bring ' + Invite.C.crates + ' crates to base', '#ffd166', 4);
-    if (play) Radio.mission(ORDER.indexOf(Invite.mission)); quiet = performance.now() + 4000;
+    if (play) Radio.mission(MUSIC[ORDER.indexOf(Invite.mission)]); quiet = performance.now() + 4000;
     window.CAMPUS_HOLD = false; Input.endFrame(); label();
   };
   const up = updateGame; updateGame = (g, dt, inp) => { if (g.stage.id === 'campus') { if (isSafe() && g.phase === 1) g.p.invuln = Math.max(g.p.invuln || 0, 1); if (!play) { g.zombies.length = 0; g.spawnT = 99; if (g.bosses) g.bosses.length = 0; } } return up(g, dt, inp); };
@@ -40,7 +40,7 @@
       return { facts: [[String(Invite.C.crates - g.scn.got), 'crates they still need'], [fmtSec(Math.max(0, Invite.C.limit - I.t)), 'left to hold out'], [String(h), 'humans, slightly crunchy']] };
     },
     play(s, l, m) {
-      side = s; level = l; play = 1; trick = m || trick; label();
+      side = s; level = l; play = 1; trick = m || trick; label(); if (s === 'humans' || !live()) from = s;
       if (s === 'zombies') { if (!live()) { mission(); const g = H.game, p = g.p, z = g.zombies.filter((o) => !o.dead).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0]; if (z) { const s = freeSpot(g, z.x, z.y, 20, 80, p.r); p.x = s.x; p.y = s.y; } becomeZombie(g, false); g.p.needBase = false; g.p.invuln = 1.5; g.banner = null; Weekend.apply(g, 'zombies'); } H.game.invite.move = trick; told.tag = 9; window.CAMPUS_HOLD = false; Input.endFrame(); radio(Invite.mission === 'night' ? 'A voice in the dark' : 'The Dean', ms() ? ms().zstart : 'Follow the squad on your arrow. Breathe loudly.'); }
       else mission();
     },
@@ -80,13 +80,20 @@
     box.innerHTML = left ? '<p>' + (left > 1 ? left + ' cards to pick. ' : got.length ? 'Last card. ' : 'One card to pick. ') + 'Keep one of these' + (e.side === 'zombies' ? ', zombie.' : '.') + '</p>' + e.hand.map((id) => { const c = Weekend.card(id), k = Weekend.count(n, id); return '<button data-card="' + id + '"><b>' + c.name + (k ? ' ' + (k + 1) : '') + '</b><span>' + c.text(k) + '</span></button>'; }).join('') : got.length ? '<p class="kept">You kept: ' + got.join(', ') + '.</p>' : '';
     $('over').scrollTop = 0;
   }
+  // a test mission: stars to look at, no cards, and not a word to the weekend
+  let from = 'humans';
+  function test(g, o) {
+    const id = g.invite.ms.test, list = Weekend.rate(g, o, level); stats = { n: null, title: $('overT').textContent }; Twists.finish(id, g.phase === 2 ? 'zombies' : 'humans', o.won === true, list.filter((s) => s.ok).length);
+    $('overS').innerHTML = row(list) + $('overS').innerHTML; $('over').classList.remove('late'); $('overS').hidden = $('over3').hidden = false; $('over').scrollTop = 0; $('cards').innerHTML = '<p>Test mission: it does not count for your weekend.</p><button class="go" data-again="1">Play it again</button>';
+  }
   function result(g, o) {
+    if (g.invite.ms && g.invite.ms.test) return test(g, o);
     const r = Weekend.finish(g, o, level); stats = Object.assign(r, { title: $('overT').textContent });
     $('overS').innerHTML = (r.list.length ? row(r.list) : '') + $('overS').innerHTML + (r.n ? '' : '<p>Everybody is human again tomorrow.</p>'); const e = Weekend.entry(r.n), box = $('cards');
     $('over').classList.remove('late'); $('overS').hidden = false; $('over3').hidden = e.owe > 0; $('over').scrollTop = 0;
     box.innerHTML = e.owe ? (r.free && r.n ? '<p>You changed sides. Your human cards are gone, but the horde gives you one of its own.</p>' : r.free ? '<p>Thanks for coming. One card is on the house.</p>' : '') + '<button class="go" data-card="">Pick ' + (e.owe > 1 ? e.owe + ' cards' : 'a card') + '</button>' : r.last ? '<p><b class="star">&#9733; ' + Weekend.total() + ' of ' + Weekend.most + '</b> stars this weekend. That was the last mission. Thank you for playing!</p>' : '<p>No stars, no card this time.</p>';
   }
-  $('cards').onclick = (ev) => { const b = ev.target.closest('button'), n = stats ? stats.n : Weekend.owed(); if (!b || n === null) return; if (b.dataset.card) Weekend.pick(n, b.dataset.card, level); cards(n); const f = $('cards').querySelector('button') || $('over3'); if (Pad.active) f.focus(); };
+  $('cards').onclick = (ev) => { const b = ev.target.closest('button'), n = stats ? stats.n : Weekend.owed(); if (b && b.dataset.again) { CampaignGame.leave(); return CampaignGame.play(from, level, trick); } if (!b || n === null) return; if (b.dataset.card) Weekend.pick(n, b.dataset.card, level); cards(n); const f = $('cards').querySelector('button') || $('over3'); if (Pad.active) f.focus(); };
 
   const label = () => { $('modb').textContent = 'Mod: ' + (Invite.mod ? 'on' : 'off'); $('live').textContent = 'Live balance: ' + (RULES.live ? 'on' : 'off'); $('zed').textContent = play ? 'Mission' : 'Just walk'; $('tagme').textContent = 'Safe: ' + (isSafe() ? 'on' : 'off'); $('day').textContent = day ? 'Day' : 'Night'; $('mis').textContent = 'Mission: ' + ORDER.indexOf(Invite.mission); $('skipa').hidden = !ms(); $('dean').hidden = !(ms() && ms().ask); if (ms()) $('skipa').textContent = ms().skipText; };
   $('squads').onclick = () => { wide = performance.now() < wide ? 0 : performance.now() + 6000; };
@@ -119,7 +126,7 @@
       if (told.tag && told.tag !== 9 && I.t - told.tag > 1.6) { told.tag = 9; return Campaign.go('tagged'); }       // over to the other hall; the clock waits
       if ((g.phase === 1 || told.tag === 9) && performance.now() > quiet && !(g.banner && g.banner.t > 0)) story(g, I);
     }
-    { const f = calm && !I.over && g.scn && g.scn.offer; $('offer').hidden = !f; if (f) { const O = I.ms.offer[f.kind] || I.ms.offer; if ($('offerT').textContent !== O.t) { $('offerT').textContent = O.t; $('offerS').textContent = O.s; $('yes').textContent = O.y; } $('no').textContent = O.n + ' (' + Math.ceil(f.t) + ')'; } }
+    { const f = calm && !I.over && g.scn && g.scn.offer; $('offer').hidden = !f; if (f) { const O = I.ms.offer[f.kind] || I.ms.offer; for (const [i, w] of [['offerT', O.t], ['offerS', O.s], ['yes', O.y]]) if ($(i).textContent !== w) $(i).textContent = w; $('no').textContent = O.n + ' (' + Math.ceil(f.t) + ')'; } }
     const T = I.groups[1].focus, orders = g.phase === 2 && I.ms ? 'Your orders: ' + I.ms.orders(g, I.groups.some((G) => G.attack > 0)) : g.phase === 2 && I.mod && T && T.n ? 'Your orders: trail ' + T.name + (I.groups[1].attack ? ' - CHARGE!' : ', wait for the charge') : open ? (RULES.live && I.e !== undefined ? 'Mods: ' + (I.mercy ? 'calling the horde back' : I.e < -0.25 ? 'easing off' : I.e > 0.35 ? 'turning it up' : 'on plan') + '. ' : '') + I.note : '', r = line && performance.now() < line.till;
     if (orders !== seen) { seen = orders; seenAt = performance.now(); }      // your orders: only when they change
     $('order').textContent = r ? line.text : open || performance.now() - seenAt < 5000 ? orders : ''; $('order').classList.toggle('radio', !!r); $('order').hidden = !calm || !$('order').textContent;
