@@ -870,6 +870,8 @@ function drawWorld(ctx, g) {
     disc(ctx, p.x, p.y, p.r + 2, '#8fd14f', '#fff'); shade(ctx, p.x, p.y, p.r + 2); hat(ctx, p.x, p.y - p.r * 0.2, p.r * 0.9);
     disc(ctx, p.x - 4, p.y - 1, 2.2, '#111'); disc(ctx, p.x + 4, p.y - 1, 2.2, '#111');
     }
+    if (!out && p.lid) { const f = Math.atan2(p.dy, p.dx); ctx.lineCap = 'round'; ctx.lineWidth = 7; ctx.strokeStyle = '#aeb9c6'; ctx.beginPath(); ctx.arc(p.x, p.y, p.r + 6, f - 1, f + 1); ctx.stroke(); ctx.lineCap = 'butt'; }      // campaign cards
+    if (!out && p.noodle) { const f = Math.atan2(p.dy, p.dx) + Math.sin(t * 5) * 0.4, L = p.r + 28; ctx.lineCap = 'round'; ctx.lineWidth = 7; ctx.strokeStyle = '#ff4fa3'; ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x + Math.cos(f) * L, p.y + Math.sin(f) * L); ctx.stroke(); ctx.lineCap = 'butt'; }
   }
   ctx.restore();
   p.x = realPX; p.y = realPY;
@@ -967,9 +969,12 @@ function drawHUD(ctx, g, showDebug) {
   if (g.phase === 1) {
     // level + xp bar
     const need = xpNeed(g), bw = 150 * s;
-    text(ctx, 'Lv ' + g.level, 12, 20 * s, 16, '#fff');
-    ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fillRect(12, 34 * s, bw, 8 * s);
-    ctx.fillStyle = '#3ddc84'; ctx.fillRect(12, 34 * s, bw * clamp(g.xp / need, 0, 1), 8 * s);
+    if (g.noLevels) text(ctx, 'Sprint', 12, 33 * s, 12, '#cfe6ff', 'left', false);      // campaign: cards after the mission, no levels
+    else {
+      text(ctx, 'Lv ' + g.level, 12, 20 * s, 16, '#fff');
+      ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fillRect(12, 34 * s, bw, 8 * s);
+      ctx.fillStyle = '#3ddc84'; ctx.fillRect(12, 34 * s, bw * clamp(g.xp / need, 0, 1), 8 * s);
+    }
     const smax = staminaMax(g), sk = clamp((p.stam === undefined ? smax : p.stam) / smax, 0, 1);
     ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fillRect(12, 44 * s, bw, 5 * s);
     ctx.fillStyle = p.exh ? '#ff6b6b' : p.dashT > 0 ? '#ffd166' : '#7bf0a0'; ctx.fillRect(12, 44 * s, bw * sk, 5 * s);

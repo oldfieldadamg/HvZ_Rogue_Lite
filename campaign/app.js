@@ -100,7 +100,8 @@ function screen(n) {
   document.querySelectorAll('.screen').forEach((s) => { s.hidden = s.id !== n; }); app.dataset.screen = n; app.dataset.side = side; if (n === 'deploy' || n === 'over') leaveHall();
 }
 async function go(n) {
-  app.hidden = false; if (GAME) { GAME.hold(); GAME.pick(mission); } if (n === 'brief' && GAME) GAME.roll(level);
+  if (n === 'brief' && GAME && Weekend.side(mission) === 'zombies') n = 'zbrief';      // tagged earlier this weekend: straight to the other hall
+  app.hidden = false; if (GAME) { GAME.hold(); GAME.pick(mission); if (n === 'campus') { GAME.leave(); week(); GAME.late(); } } if (n === 'brief' && GAME) GAME.roll(level);
   if (n === 'z13' || n === 'splash') { location.href = 'index.html'; return; }
   if (n === 'brief' || n === 'zbrief') { side = n === 'brief' ? 'humans' : 'zombies'; return brief(); }
   if (n === 'tagged') side = 'zombies'; else if (n !== 'deploy') side = 'humans';
@@ -110,9 +111,16 @@ const TRICK = { lunge: 'A short leap at whoever you face. Miss, and you stumble.
 function choose(n) {      // which mission: the list on the campus screen, and the pins on the map
   mission = n; app.dataset.mission = n; document.querySelectorAll('.week button').forEach((b) => { const on = +b.dataset.mission === n; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
 }
+// stars on the mission list, and what you carry
+function week() {
+  document.querySelectorAll('.week button').forEach((b) => { const e = Weekend.entry(+b.dataset.mission), s = b.querySelector('span'); s.textContent = e ? '\u2605'.repeat(e.stars) + '\u2606'.repeat(3 - e.stars) : 'Play'; s.setAttribute('aria-label', e ? e.stars + ' of 3 stars' : 'Play'); });
+  $('#fresh').hidden = !Weekend.any(); $('#fresh').textContent = 'Start a new weekend'; delete $('#fresh').dataset.sure;
+}
 function moves() { document.querySelectorAll('#moves button').forEach((x) => { const on = x.dataset.m === trick; x.classList.toggle('on', on); x.setAttribute('aria-checked', String(on)); }); $('#mnote').textContent = TRICK[trick]; }
 function ready() {
-  $('#trick').hidden = side === 'humans'; moves();
+  const own = GAME ? Weekend.gear(mission) : {}, mine = GAME && Weekend.side(mission) === side ? Weekend.list(own) : [], aim = GAME ? Weekend.goals(side, level) : [];
+  $('#aims').innerHTML = (aim.length ? '<b>Stars</b> ' + aim.join(' &middot; ') : '') + (mine.length ? '<br><b>Cards</b> ' + mine.join(' &middot; ') : ''); $('#aims').hidden = !$('#aims').innerHTML;
+  $('#trick').hidden = side === 'humans'; moves(); if (own.both && mine.length) { $('#moves').hidden = true; $('#mnote').textContent = 'You have both: the button lunges, sprinting sprints.'; } else $('#moves').hidden = false;
   const r = Object.assign({}, (mission === 2 ? READY2 : READY)[side], GAME ? GAME.facts(side, level) : null); $('#dt').textContent = r.t; $('#sq').textContent = r.sq; $('#go').textContent = r.go;
   $('#facts').innerHTML = r.facts.map(([a, b]) => `<li><b>${a}</b><span>${b}</span></li>`).join(''); $('#basepin').textContent = side === 'humans' ? 'Base' : 'Humans';
   $('#heads').innerHTML = r.heads.map(([a, b], i) => `<figure class="${i ? '' : 'me'}"><img src="assets/campaign/pt-${a}.jpg" alt=""><figcaption>${b}</figcaption></figure>`).join('');
@@ -140,6 +148,7 @@ document.addEventListener('click', (e) => {
     if (b.dataset.toast) return toast(b.dataset.toast); if (b.dataset.go) return go(b.dataset.go);
     if (b.id === 'next') return next(); if (b.id === 'hand') return hand(); if (b.id === 'skip') return go('deploy'); if (b.id === 'go') { app.hidden = true; return GAME.play(side, level, trick); }
     if (b.id === 'mockb') { const m = $('#mockm'); m.hidden = !m.hidden; b.setAttribute('aria-expanded', String(!m.hidden)); return; }
+    if (b.id === 'fresh') { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Sure? Stars and cards will be gone. Tap again'; return; } Weekend.reset(); week(); return toast('A new weekend. Everybody is human again.'); }
     if (b.dataset.mission) return choose(+b.dataset.mission);
     if (b.dataset.m) { trick = b.dataset.m; moves(); return; }
     if (b.dataset.d) { document.querySelectorAll('.diff button').forEach((x) => { x.classList.toggle('on', x === b); x.setAttribute('aria-checked', String(x === b)); }); $('#dnote').textContent = b.dataset.d; level = b.textContent.toLowerCase(); }

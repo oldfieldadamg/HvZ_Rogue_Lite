@@ -364,6 +364,8 @@ const World3D = (function () {
     } else {
       const out = p.needBase && !g.sweep;
 person('basic0', p.x, p.y, Math.atan2(p.dy, p.dx), 1.08, walk, p.wp, { bare: out, arms: out ? 'down' : 'pose', wob: Math.sin(p.wp * 2.2) * 0.2, vest: g.zdtm ? vestOf(p.team, 0) : null, vestDim: 0.6, dim: out ? 0.6 : blink, lean: 0.1 }); ring('#8fd14f', p.x, p.y, p.r + 5);
+      if (p.lid && !out) prop('p_shield', Bd, 0, 0, 0);      // campaign cards
+      if (p.noodle && !out) { const f = Math.atan2(p.dy, p.dx); root(Hd, p.x, B.y, p.y, f + Math.sin(t * 5) * 0.3, B.k); prop('p_noodle', Hd, 0, 0, 0, Math.sin(t * 7) * 0.05); }
     }
   }
 

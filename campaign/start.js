@@ -10,12 +10,13 @@
   Invite.mates = [['ninja', 'Tess'], ['sniper', 'Moss'], ['engineer', 'Dee'], ['ofd', 'Ollie']];
   const mood = () => { Weather.force.kind = 'none'; Weather.force.day = !!day; const g = H.game; if (g) Weather.pick(g, 'none', !!day); };
   const roll = () => { const used = new Set(['Club Z13']); Invite.names = Invite.SQUADS.slice(1).map(() => Names.squad(used)); Invite.troll = 1 + Math.floor(Math.random() * 4); };
-  const live = () => { const g = H.game, I = g && g.invite; return I && !I.over && g.phase === 2 ? g : null; };
+  const live = () => { const g = H.game, I = g && g.invite; return I && !I.over && !I.left && g.phase === 2 ? g : null; };
   const mission = window.CAMPUS_GO = () => {
     Run.end(); $('over').hidden = true; shown = line = null; told = {}; H.paused = false; Invite.C.crates = N; Invite.C.breakAt = lv().breakAt || wake; Invite.C.plan = lv().plan; Invite.C.you = lv().you; Invite.C.zombies = lv().zombies; Invite.C.floor = lv().floor || floor; Escort.lv = m2() ? lv() : Escort.LEVELS.medium; if (!Invite.names) roll();
     CONFIG.zombies.count = play ? lv().zombies : horde; CONFIG.humans.shootCooldown = cool; CONFIG.scenarios.supply.crates = crates;
     const r = Meta.runConfig(); r.stage = 'campus'; const g = newGame(r); g.dev = true; H.begin(g); if (play) Invite.setup(g); g.mode = 'playing'; mood();
     if (play && lv().saved) g.p.armor = true;
+    if (play) Weekend.apply(g, 'humans');      // your cards
     if (play && m2()) banner(g, 'SATURDAY AFTERNOON: push the cart to the lab', '#ffd166', 4); else if (play) banner(g, 'SATURDAY MORNING: bring ' + Invite.C.crates + ' crates to base', '#ffd166', 4);
     window.CAMPUS_HOLD = false; Input.endFrame();
   };
@@ -26,6 +27,8 @@
     ready3d: () => new Promise((ok) => { const w = () => (UI.load3d === 'loading' ? setTimeout(w, 60) : ok()); w(); }),
     hold() { window.CAMPUS_HOLD = true; for (const i of ['bar', 'squads', 'order', 'over', 'offer']) $(i).hidden = true; try { if (Music.el) Music.el.pause(); } catch (e) { /* no music then */ } },
     roll,
+    leave() { const I = H.game && H.game.invite; if (I) I.left = true; },      // back on the campus screen: that mission is over, nobody walks back into it
+    late() { if (Weekend.owed() !== null) { stats = null; shown = H.game && H.game.invite; cards(Weekend.owed()); } },      // closed the page with cards still on the table
     pick(n) { Invite.mission = n === 2 ? 'escort' : 'supply'; label(); },
     dress(Deck, s, l) { level = l; const g = s === 'zombies' && live(); if (!Invite.names) roll(); Deck.SQ.length = 0; Invite.SQUADS.forEach((q, i) => Deck.SQ.push([i ? Invite.names[i - 1] : q.name, q.color])); Deck.info.z = g ? g.zombies.filter((z) => !z.dead).length + 1 : lv().zombies; Deck.info.h = g ? g.humans.filter((h) => !h.dead).length : m2() ? (s === 'zombies' ? 19 : 20) : 25; Deck.info.late = Invite.troll; },
     facts(s, l) {
@@ -37,7 +40,7 @@
     },
     play(s, l, m) {
       side = s; level = l; play = 1; trick = m || trick; label();
-      if (s === 'zombies') { if (!live()) { mission(); const g = H.game, p = g.p, z = g.zombies.filter((o) => !o.dead).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0]; if (z) { const s = freeSpot(g, z.x, z.y, 20, 80, p.r); p.x = s.x; p.y = s.y; } becomeZombie(g, false); g.p.needBase = false; g.p.invuln = 1.5; g.banner = null; } H.game.invite.move = trick; told.tag = 9; window.CAMPUS_HOLD = false; Input.endFrame(); radio('The Dean', m2() ? 'Follow the arrow to the cart. Then stand there. You were born for this.' : 'Follow the squad on your arrow. Breathe loudly.'); }
+      if (s === 'zombies') { if (!live()) { mission(); const g = H.game, p = g.p, z = g.zombies.filter((o) => !o.dead).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0]; if (z) { const s = freeSpot(g, z.x, z.y, 20, 80, p.r); p.x = s.x; p.y = s.y; } becomeZombie(g, false); g.p.needBase = false; g.p.invuln = 1.5; g.banner = null; Weekend.apply(g, 'zombies'); } H.game.invite.move = trick; told.tag = 9; window.CAMPUS_HOLD = false; Input.endFrame(); radio('The Dean', m2() ? 'Follow the arrow to the cart. Then stand there. You were born for this.' : 'Follow the squad on your arrow. Breathe loudly.'); }
       else mission();
     },
   };
@@ -65,6 +68,24 @@
     if (g.phase === 2) return o.won ? ['They got the crates', 'Fifteen crates of us, delivered to their front door. The Dean calls that a win.'] : !o.left ? ['Full house', 'Everybody came to the meeting. There are not enough chairs.'] : ['The horde held', 'The crates stayed put. The Dean gave you a B plus.'];
     return o.won ? ['Snacks secured!', 'All fifteen crates say "Chef\'s Surprise". Nobody saw that coming. (Everybody saw that coming.)'] : !o.left ? ['Everyone turned', 'The next meeting is behind the kitchen. Bring a chair.'] : ['Out of time', 'The crates are still by the library. One of them waved.'];
   };
+
+  // ---- stars, then a card for each of them
+  let stats = null;
+  const row = (list) => '<ul class="stars">' + list.map((s) => '<li class="' + (s.ok ? 'got' : '') + '"><b>' + (s.ok ? '&#9733;' : '&#9734;') + '</b>' + esc(s.text) + '<i>' + (s.ok ? ', earned' : ', missed') + '</i></li>').join('') + '</ul>';
+  function cards(n) {
+    const e = Weekend.entry(n), box = $('cards'), left = e ? e.owe : 0; $('over').hidden = false; $('over').classList.toggle('late', !stats); $('over2').hidden = $('over3').hidden = left > 0; $('overS').hidden = left > 0;
+    if (!stats) { $('overT').textContent = left ? 'You still have cards to pick' : 'Cards picked'; $('overS').innerHTML = ''; $('over2').hidden = true; } else $('overT').textContent = left ? 'Pick your cards' : stats.title;
+    const got = e.picks.map((id) => Weekend.card(id).name);
+    box.innerHTML = left ? '<p>' + (left > 1 ? left + ' cards to pick. ' : got.length ? 'Last card. ' : 'One card to pick. ') + 'Keep one of these' + (e.side === 'zombies' ? ', zombie.' : '.') + '</p>' + e.hand.map((id) => { const c = Weekend.card(id), k = Weekend.count(n, id); return '<button data-card="' + id + '"><b>' + c.name + (k ? ' ' + (k + 1) : '') + '</b><span>' + c.text(k) + '</span></button>'; }).join('') : got.length ? '<p class="kept">You kept: ' + got.join(', ') + '.</p>' : '';
+    $('over').scrollTop = 0;
+  }
+  function result(g, o) {
+    const r = Weekend.finish(g, o, level); stats = Object.assign(r, { title: $('overT').textContent });
+    $('overS').innerHTML = (r.list.length ? row(r.list) : '') + $('overS').innerHTML + (r.n ? '' : '<p>Everybody is human again tomorrow.</p>'); const e = Weekend.entry(r.n), box = $('cards');
+    $('over').classList.remove('late'); $('overS').hidden = false; $('over2').hidden = $('over3').hidden = e.owe > 0; $('over').scrollTop = 0;
+    box.innerHTML = e.owe ? (r.free && r.n ? '<p>You changed sides. Your human cards are gone, but the horde gives you one of its own.</p>' : r.free ? '<p>Thanks for coming. One card is on the house.</p>' : '') + '<button class="go" data-card="">Pick ' + (e.owe > 1 ? e.owe + ' cards' : 'a card') + '</button>' : '<p>No stars, no card. Play it again and this result is replaced.</p>';
+  }
+  $('cards').onclick = (ev) => { const b = ev.target.closest('button'), n = stats ? stats.n : Weekend.owed(); if (!b || n === null) return; if (b.dataset.card) Weekend.pick(n, b.dataset.card, level); cards(n); const f = $('cards').querySelector('button') || $('over3'); if (Pad.active) f.focus(); };
 
   const label = () => { $('modb').textContent = 'Mod: ' + (Invite.mod ? 'on' : 'off'); $('live').textContent = 'Live balance: ' + (RULES.live ? 'on' : 'off'); $('zed').textContent = play ? 'Mission' : 'Just walk'; $('tagme').textContent = 'Safe: ' + (isSafe() ? 'on' : 'off'); $('day').textContent = day ? 'Day' : 'Night'; $('mis').textContent = m2() ? 'Mission: 2' : 'Mission: 1'; $('skipa').hidden = $('dean').hidden = !m2(); };
   $('test').onclick = () => { open = 1 - open; $('bar').classList.toggle('open', !!open); $('test').setAttribute('aria-expanded', String(!!open)); };
@@ -98,7 +119,7 @@
     { const f = calm && !I.over && g.scn && g.scn.offer; $('offer').hidden = !f; if (f) $('no').textContent = 'No thanks (' + Math.ceil(f.t) + ')'; }
     const T = I.groups[1].focus, orders = g.phase === 2 && I.ms ? (I.groups.some((G) => G.attack > 0) ? 'Your orders: into the ring - CHARGE!' : 'Your orders: stop the cart. Go in together') : g.phase === 2 && I.mod && T && T.n ? 'Your orders: trail ' + T.name + (I.groups[1].attack ? ' - CHARGE!' : ', wait for the charge') : open ? (RULES.live && I.e !== undefined ? 'Mods: ' + (I.mercy ? 'calling the horde back' : I.e < -0.25 ? 'easing off' : I.e > 0.35 ? 'turning it up' : 'on plan') + '. ' : '') + I.note : '', r = line && performance.now() < line.till;
     $('order').textContent = r ? line.text : orders; $('order').classList.toggle('radio', !!r); $('order').hidden = !calm || !$('order').textContent;
-    if (I.over && shown !== I) { shown = I; const o = I.over, [t, s] = ending(g, o); g.mode = 'result'; $('overT').textContent = t; $('overS').innerHTML = '<p>' + s + '</p><p>' + (I.ms ? I.ms.summary(g, o) : o.got + ' of ' + Invite.C.crates + ' crates in ' + fmtSec(o.t) + '. ' + o.left + ' of ' + o.start + ' humans made it.') + '</p>' + rows(I); $('over').hidden = false; }
+    if (I.over && shown !== I) { shown = I; const o = I.over, [t, s] = ending(g, o); g.mode = 'result'; $('overT').textContent = t; $('overS').innerHTML = '<p>' + s + '</p><p>' + (I.ms ? I.ms.summary(g, o) : o.got + ' of ' + Invite.C.crates + ' crates in ' + fmtSec(o.t) + '. ' + o.left + ' of ' + o.start + ' humans made it.') + '</p><div class="sq">' + rows(I) + '</div>'; if (play) result(g, o); $('over').hidden = false; }
   }, 200);
   CONFIG.intros.on = 0;
 }

@@ -48,6 +48,11 @@
     #order.radio { background: #14261df0; color: #fff; font-size: 14px; }
     #offer { position: fixed; z-index: 6; left: 50%; transform: translateX(-50%); top: 30%; width: min(86vw, 330px); display: grid; grid-template-columns: 1fr 1fr; gap: 6px 8px; padding: 10px 12px 12px; border-radius: 12px; background: #14261df2; border: 2px solid #ffd166; color: #fff; font: 14px/1.35 system-ui, sans-serif; }
     #offer b { font-size: 18px; color: #ffd166; } #offer b, #offer span { grid-column: 1 / -1; } #offer button { min-height: 48px; border: 0; border-radius: 10px; background: #ffd166; color: #201400; font: 700 15px system-ui, sans-serif; } #offer #no { background: #35503f; color: #fff; }
+    #over { box-sizing: border-box; max-height: calc(100% - 20px); overflow: auto; } #over p { margin: 8px 0; } #over.late { z-index: 30; }
+    #over .stars { list-style: none; margin: 10px 0; padding: 0; line-height: 1.5; } #over .stars li { color: #b9c9bf; } #over .stars .got { color: #fff; } #over .stars b { display: inline-block; width: 26px; font-size: 20px; color: #ffd166; } #over .stars i { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    #over [data-card] { display: block; margin-top: 8px; padding: 8px 12px; border: 1px solid #5d8a70; background: #1f4231; text-align: left; font: 14px/1.35 system-ui, sans-serif; cursor: pointer; } #over [data-card]:hover { background: #2c6e49; } #over [data-card] b { display: block; font-size: 17px; color: #ffd166; } #over [data-card].go { border: 0; background: #ffd166; color: #201400; text-align: center; font: 700 17px system-ui, sans-serif; position: sticky; bottom: 0; }
+    #over button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+    @media (max-height: 480px) and (min-aspect-ratio: 1/1) { #over { width: min(92vw, 620px); padding: 12px 16px; line-height: 1.4; } #over .sq { columns: 2; } #cards { display: grid; grid-template-columns: 1fr 1fr; gap: 0 8px; } #cards p, #cards .go { grid-column: 1 / -1; } }
     #over .star { color: #ffd166; font-size: 18px; }
     #bar a { padding: 2px 7px; border-radius: 7px; background: #102018cc; color: #dfe9ff; font-size: 10px; font-weight: 400; }
   #app{--ink:#0c0f0e;--bone:#f2efe6;--dim:#b9b8ad;--hot:#ff6a13;--tox:#9fd62b;--acc:var(--hot);--line:rgba(242,239,230,.18);--sb:env(safe-area-inset-bottom,0px);--st:env(safe-area-inset-top,0px);--sl:max(20px,env(safe-area-inset-left,0px));--sr:max(20px,env(safe-area-inset-right,0px))}
@@ -152,6 +157,10 @@
 }
 #app .dnote{margin:8px 0 16px;font-size:15px;color:var(--dim)}
 #app .panel .big{width:100%;flex:none}
+#app #fresh{flex:none;margin-top:6px;width:100%;text-align:center;font-size:15px;color:var(--dim);text-decoration:underline}
+#app #aims{font-size:15px;line-height:1.45;color:#dcd9ce}
+#app #aims b{color:var(--acc)}
+#app .dep #go{position:sticky;bottom:0;z-index:2;flex:none}
 #app .credit{position:absolute;left:var(--sl);bottom:calc(10px + var(--sb));font-size:12px;color:#d5d3c8;text-shadow:0 1px 3px #000}
 #app #tagged{background:radial-gradient(90% 90% at 30% 50%,#3c5a10,#0c1405 70%);display:grid;place-items:center}
 #app .tag-in{display:flex;align-items:center;gap:clamp(20px,5vw,70px);padding:24px;max-width:1000px}
@@ -287,6 +296,7 @@
 #app .facts b{font-size:30px}
 #app .facts span{font-size:16px}
 #app .dep .big{min-height:50px;font-size:25px;flex:none}
+#app .dep .squad{display:none}
 #app .heads{max-width:330px}
 #app .cap{bottom:calc(66px + var(--sb));min-height:64px}
 #app .cap img{width:52px;height:58px}
@@ -319,7 +329,7 @@
   <div id="bar"><button id="leave">Leave</button><button id="test" aria-expanded="false">Test</button><button class="t" id="modb">Mod: on</button><button class="t" id="live">Live balance: off</button><button class="t" id="turn">Turn zombie</button><button class="t" id="mis">Mission: 1</button><button class="t" id="skipa">Cart ahead</button><button class="t" id="dean">Dean calls</button><button class="t" id="zed">Mission</button><button class="t" id="tagme">Safe: on</button><button class="t" id="day">Day</button><button class="t" id="again">Restart</button><div id="where">Loading</div><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">Map: OpenStreetMap contributors</a></div>
   <div id="squads" hidden></div><div id="order" role="status" hidden></div>
   <div id="offer" role="group" aria-labelledby="offerT" hidden><b id="offerT">Scenic route?</b><span>Longer, more zombies. Finish it for a star.</span><button id="yes">Scenic, please</button><button id="no">No thanks</button></div>
-  <div id="over" role="dialog" aria-labelledby="overT" hidden><h2 id="overT"></h2><div id="overS"></div><button id="over2">Play again</button><button id="over3">Back to campus</button></div>
+  <div id="over" role="dialog" aria-labelledby="overT" hidden><h2 id="overT"></h2><div id="overS"></div><div id="cards"></div><button id="over2">Play again</button><button id="over3">Back to campus</button></div>
   <main id="app" data-screen="campus" data-side="humans">
 
 
@@ -342,6 +352,7 @@
       <div class="diff" role="radiogroup" aria-label="Difficulty"><button role="radio" aria-checked="false" data-d="Fewer zombies. More forgiving tags.">Easy</button><button role="radio" aria-checked="true" class="on" data-d="How a real invite feels.">Medium</button><button role="radio" aria-checked="false" data-d="A bigger, smarter horde.">Hard</button></div>
       <p class="dnote" id="dnote">How a real invite feels.</p>
       <button class="big" data-go="brief">Go to the briefing</button>
+      <button id="fresh" hidden>Start a new weekend</button>
     </div>
     <small class="credit">Map data: OpenStreetMap contributors</small>
   </section>
@@ -367,6 +378,7 @@
     <div class="dep">
       <h1 id="dt">Get the snacks</h1>
       <ul class="facts" id="facts"></ul>
+      <p id="aims" hidden></p>
       <div class="squad"><h2 id="sq"></h2><div class="heads" id="heads"></div></div>
       <div id="trick" hidden><h2>Your trick</h2><div class="diff two" id="moves" role="radiogroup" aria-label="Your trick"><button role="radio" aria-checked="true" class="on" data-m="lunge">Lunge</button><button role="radio" aria-checked="false" data-m="sprint">Sprint</button></div><p id="mnote"></p></div>
       <button class="big" id="go">Deploy</button>
@@ -419,6 +431,7 @@
   <script src="campaign/names.js"></script>
   <script src="campaign/mod.js"></script>
   <script src="campaign/escort.js"></script>
+  <script src="campaign/stars.js"></script>
   <script>
     // no scores, run statistics or online profile from the campaign: only bug reports go out
     Meta.hasRemote = () => false; Store.postRemote = Store.postStats = () => {}; Store.fetchRemote = () => {};
@@ -428,7 +441,7 @@
   <script src="campaign/app.js"></script>
   <script>
     (function () {      // a controller on these screens: d-pad or stick moves, A (or the lowest button) presses, B goes back
-      var was = 0, over = document.getElementById('over'), root = function () { return window.CAMPUS_HOLD ? document.getElementById('app') : over && !over.hidden ? over : null; };
+      var was = 0, over = document.getElementById('over'), root = function () { return over && !over.hidden ? over : window.CAMPUS_HOLD ? document.getElementById('app') : over && !over.hidden ? over : null; };
       var list = function (r) { return Array.prototype.filter.call(r.querySelectorAll('button, a[href]'), function (b) { return b.getClientRects().length && !b.dataset.toast; }); };
       function move(d) { var r = root(); if (!r) return; var l = list(r), i = l.indexOf(document.activeElement); if (l.length) l[i < 0 ? 0 : (i + d + l.length) % l.length].focus({ focusVisible: true }); }
       setInterval(function () {

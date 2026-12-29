@@ -1175,6 +1175,7 @@ function updateBullets(g, dt) {
             b.dead = true; break;
           }
         }
+        if (p.lid && !b.dead && !b.deflected && g.phase === 2 && !p.needBase && (p.x - b.x) ** 2 + (p.y - b.y) ** 2 < (p.r + 4) ** 2 && shieldBlocks({ shield: true, type: 'shield', x: p.x, y: p.y, face: Math.atan2(p.dy, p.dx) }, b.x, b.y)) deflect(g, b, p);      // campaign card: the lid
         if (!b.dead && !b.deflected && g.phase === 2 && !p.needBase && p.invuln <= 0 && (p.x - b.x) ** 2 + (p.y - b.y) ** 2 < (p.r + 4) ** 2) {
           b.dead = true; p.hp -= H.bulletDamage;
           if (p.hp <= 0) zombieOut(g, 'Shot!');
