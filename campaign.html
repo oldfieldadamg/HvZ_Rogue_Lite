@@ -15,6 +15,7 @@
     // the campaign has no upgrades, saved run or seeds of its own yet, and must never touch the ones of the normal game: those stay in memory
     (function () {
       var real = null, m = {}, own = { 'hvz-xmas-meta-v1': 1, 'hvz-run-v1': 1, hvzSeeds: 1 }; try { real = window.localStorage; real.getItem('x'); } catch (e) { real = null; }
+      window.PROFILE_STORE = { get: function () { return real ? real.getItem('hvz-xmas-meta-v1') : m.profile || null; }, set: function (v) { if (real) real.setItem('hvz-xmas-meta-v1', v); else m.profile = v; } };      // armory/profile.js: the campaign part of a player's profile, nothing else in it
       Object.defineProperty(window, 'localStorage', { configurable: true, value: {
         getItem: function (k) { return own[k] || !real ? (k in m ? m[k] : null) : real.getItem(k); }, setItem: function (k, v) { if (own[k] || !real) m[k] = String(v); else real.setItem(k, v); }, removeItem: function (k) { if (own[k] || !real) delete m[k]; else real.removeItem(k); } } });
     })();
@@ -449,6 +450,10 @@
   <script src="campaign/rescue.js"></script>
   <script src="campaign/final.js"></script>
   <script src="campaign/stars.js"></script>
+  <script src="armory/data.js"></script>
+  <script src="armory/guns.js"></script>
+  <script src="armory/profile.js"></script>
+  <script src="armory/campaign.js"></script>
   <script>
     // no scores, run statistics or online profile from the campaign: only bug reports go out
     Meta.hasRemote = () => false; Store.postRemote = Store.postStats = () => {}; Store.fetchRemote = () => {};
@@ -457,6 +462,7 @@
   <script src="campaign/start.js"></script>
   <script src="campaign/decks.js"></script>
   <script src="campaign/app.js"></script>
+  <script src="armory/page.js"></script>
   <script>
     (function () {      // a controller on these screens: d-pad or stick moves, A (or the lowest button) presses, B goes back
       var was = 0, over = document.getElementById('over'), root = function () { return over && !over.hidden ? over : window.CAMPUS_HOLD ? document.getElementById('app') : over && !over.hidden ? over : null; };

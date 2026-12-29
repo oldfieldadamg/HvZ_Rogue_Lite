@@ -120,7 +120,7 @@ const World3D = (function () {
     const sc = moon.shadow.camera; sc.left = sc.bottom = -820; sc.right = sc.top = 820; sc.near = 100; sc.far = 2300; scene.add(moon, moon.target);
     lamp = new T.PointLight('#ffd6a0', 200, 520, 1); flash = new T.PointLight('#ffb950', 0, 340, 1); scene.add(lamp, flash);
 
-    MOOD = World3DMood(T, { col, hash, sheet, uCam, LOOK }); ENV = World3DEnv(T, { col, hash, paint, at, merge, lam, seeThrough, scene, MOOD }); GUNS = World3DGuns(T, paint, merge); loadModels();
+    MOOD = World3DMood(T, { col, hash, sheet, uCam, LOOK }); ENV = World3DEnv(T, { col, hash, paint, at, merge, lam, seeThrough, scene, MOOD }); GUNS = World3DGuns(T, paint, merge); if (typeof Loadout !== 'undefined') Loadout.gun(T, GUNS); loadModels();
 
     // falling snow
     const n = 420, pos = new Float32Array(n * 3); for (let i = 0; i < n; i++) { pos[i * 3] = hash(i) * 1600; pos[i * 3 + 1] = hash(i + 0.5) * 600; pos[i * 3 + 2] = hash(i + 0.7) * 1400; }
