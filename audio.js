@@ -281,16 +281,27 @@ const Music = {
     }
   },
 
+  // half-beats of a bar that get a kick, a snare, and the bass (in half steps above the root)
+  BEATS: {
+    half: { kick: [0, 5], snare: [4], bass: [0, null, null, 0, null, 7, null, null], len: 1.2 },
+    funk: { kick: [0, 3, 5], snare: [2, 6], bass: [0, null, 0, 12, null, 0, 10, null], len: 0.4, busy: true },
+    march: { kick: [0, 4], snare: [2, 6, 7], bass: [0, null, 7, null, 0, null, 7, null], len: 0.5 },
+  },
   // One melody note of an EDM track plus everything under it. pass 0 = build, 1 = drop, 2 = full (lead an octave up), 3 = breakdown.
+  // song.form = its own order of those parts, song.beat = other drums (half time, funk, march), song.synth = another lead
   edm(song, n, t, dur, spb) {
-    const P = this.pass || 0, beatOn = P === 1 || P === 2;
-    if (n.midi !== null) this.voice(P === 0 || P === 3 ? 'arp' : 'super', n.midi + (P === 2 ? 0 : -12) + (P === 0 || P === 3 ? 12 : 0), t, dur, beatOn ? 0.42 : 0.2);
+    const P = song.form ? song.form[this.pass || 0] : this.pass || 0, beatOn = P === 1 || P === 2;
+    if (n.midi !== null && song.synth) this.voice(song.synth, n.midi + (P === 2 && song.synth !== 'bell' ? 0 : P === 0 || P === 2 ? 0 : -12), t, dur, beatOn ? 0.42 : 0.3);
+    else if (n.midi !== null) this.voice(P === 0 || P === 3 ? 'arp' : 'super', n.midi + (P === 2 ? 0 : -12) + (P === 0 || P === 3 ? 12 : 0), t, dur, beatOn ? 0.42 : 0.2);
     // half-beats on a fixed grid (notes may start between them)
     for (let h = Math.ceil(this.songBeat * 2 - 1e-6); h < (this.songBeat + n.beats) * 2 - 1e-6; h++) {
       const beat = h / 2, tt = t + (beat - this.songBeat) * spb, bar = Math.floor(beat / 4 + 1e-6), inBar = beat - bar * 4, ch = song.chords[bar % song.chords.length];
       const root = 48 + ch[0] - (ch[0] > 6 ? 12 : 0), third = ch[1] === 'M' ? 4 : 3, on = h % 2 === 0;
       if (inBar === 0) this.chord(root + 12, third, tt, spb * 3.8, beatOn ? 0.035 : 0.055);
-      if (beatOn) {
+      if (beatOn && song.beat) {
+        const k = inBar * 2, B = this.BEATS[song.beat]; if (B.kick.includes(k)) this.kick(tt, 0.6); if (B.snare.includes(k)) this.snare(tt, 0.22);
+        if (B.bass[k] !== undefined && B.bass[k] !== null) this.voice('bass', root - 12 + B.bass[k], tt, spb * B.len, 0.6); this.hat(tt, on ? 0.035 : 0.06); if (B.busy) this.hat(tt + spb * 0.25, 0.022);
+      } else if (beatOn) {
         if (on) this.kick(tt, 0.62); else this.voice('bass', root - 12, tt, spb * 0.46, 0.62);    // four on the floor, the bass answers off the beat
         if (on && (inBar === 1 || inBar === 3)) this.snare(tt, 0.2);
         this.hat(tt, on ? 0.03 : 0.075);
@@ -308,7 +319,7 @@ const Music = {
   step() {
     const song = this.song, spb = 60 / this.tempo();
     if (song.file) { if (!this.blobs[song.id]) { this.advance(); return; } if (this.ctx.currentTime >= (this.fileAt || 0) - 0.1) this.playTrack(song); this.nextT = this.ctx.currentTime + 2.05; return; }
-    if (song.edm && this.noteIdx >= song.seq.length && (this.pass = (this.pass || 0) + 1) < 4) this.noteIdx = 0;   // the next section of the same track
+    if ((song.edm || song.loops) && this.noteIdx >= song.seq.length && (this.pass = (this.pass || 0) + 1) < (song.form ? song.form.length : song.loops || 4)) this.noteIdx = 0;   // the next section of the same track
     else if (this.noteIdx >= song.seq.length) this.pass = 0;
     if (this.noteIdx >= song.seq.length) {            // song over: short pause, next carol in the playlist
       if (!this.boss) this.advance();

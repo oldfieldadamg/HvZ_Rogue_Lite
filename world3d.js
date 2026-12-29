@@ -364,6 +364,8 @@ const World3D = (function () {
     } else {
       const out = p.needBase && !g.sweep;
 person('basic0', p.x, p.y, Math.atan2(p.dy, p.dx), 1.08, walk, p.wp, { bare: out, arms: out ? 'down' : 'pose', wob: Math.sin(p.wp * 2.2) * 0.2, vest: g.zdtm ? vestOf(p.team, 0) : null, vestDim: 0.6, dim: out ? 0.6 : blink, lean: 0.1 }); ring('#8fd14f', p.x, p.y, p.r + 5);
+      if (p.lid && !out) prop('p_shield', Bd, 0, 0, 0);      // campaign cards
+      if (p.noodle && !out) { const f = Math.atan2(p.dy, p.dx); root(Hd, p.x, B.y, p.y, f + Math.sin(t * 5) * 0.3, B.k); prop('p_noodle', Hd, 0, 0, 0, Math.sin(t * 7) * 0.05); }
     }
   }
 
@@ -428,7 +430,7 @@ person('basic0', p.x, p.y, Math.atan2(p.dy, p.dx), 1.08, walk, p.wp, { bare: out
   // campaign missions: what 2D draws in drawRunGround
   function missions(g, t) {
     const S = g.scn; if (!S || g.scnDone) return; const zone = (x, y, r, c, k) => { ring(c, x, y, r); ring(c, x, y, r * (0.75 + 0.25 * ((t * 0.5) % 1)), 0.4); glow(c, x, y, r * 1.35, k || 0.22); };
-    if (S.id === 'cart') Escort.draw3d({ put, stick, P, col, ring, glow, zone, person }, S, t); else if (S.id === 'supply') { zone(S.home.x, S.home.y, S.home.r, '#7bf0a0'); for (const q of S.crates) if (q.state !== 'carried') { const up = q.up || 0, u = 13 + 41 * up, w = 1 - 0.22 * up; put(P.box, q.x, u, q.y, 27 * w, 24 * w, 24 * w, 0.3, col('#a87444')); put(P.box, q.x, u, q.y, 6 * w, 25 * w, 25 * w, 0.3, col('#d01733')); put(P.box, q.x, u + 9 * w, q.y, 28.5 * w, 4 * w, 25.5 * w, 0.3, col('#7a4f26')); if (q.state === 'ground') glow('#ffd166', q.x, q.y, 55, 0.5 + 0.2 * Math.sin(t * 6)); } }
+    if (S.job) g.invite.ms.draw3d({ put, stick, P, col, ring, glow, zone, person, halo }, S, t, g); else if (S.id === 'cart') Escort.draw3d({ put, stick, P, col, ring, glow, zone, person }, S, t); else if (S.id === 'supply') { zone(S.home.x, S.home.y, S.home.r, '#7bf0a0'); for (const q of S.crates) if (q.state !== 'carried') { const up = q.up || 0, u = 13 + 41 * up, w = 1 - 0.22 * up; put(P.box, q.x, u, q.y, 27 * w, 24 * w, 24 * w, 0.3, col('#a87444')); put(P.box, q.x, u, q.y, 6 * w, 25 * w, 25 * w, 0.3, col('#d01733')); put(P.box, q.x, u + 9 * w, q.y, 28.5 * w, 4 * w, 25.5 * w, 0.3, col('#7a4f26')); if (q.state === 'ground') glow('#ffd166', q.x, q.y, 55, 0.5 + 0.2 * Math.sin(t * 6)); } }
     else if (S.id === 'rescue') zone(S.mate.x, S.mate.y, 120, '#ffd166');
     else if (S.id === 'escort') { zone(S.goal.x, S.goal.y, 90, '#7bf0a0', 0.4); ring('#ffd166', S.vip.x, S.vip.y, C0.scenarios.escort.followR, 0.25); }
     else if (S.id === 'hold') zone(S.ring.x, S.ring.y, S.ring.r, S.inside ? '#7bf0a0' : '#ffd166');
@@ -530,7 +532,7 @@ person('basic0', p.x, p.y, Math.atan2(p.dy, p.dx), 1.08, walk, p.wp, { bare: out
     const arc = (x, y, rr, u, c) => { ctx.strokeStyle = c; ctx.lineWidth = 5; ctx.beginPath(); const n = Math.max(2, Math.ceil(40 * u)); for (let i = 0; i <= n; i++) { const an = -1.571 + 6.283 * u * i / n, [a, b] = project(x + Math.cos(an) * rr, y + Math.sin(an) * rr, 0); i ? ctx.lineTo(a, b) : ctx.moveTo(a, b); } ctx.stroke(); };
     const Q = g.scn; if (Q && !g.scnDone) {
       const at2 = (o, rr, s, c) => txt(s, o.x, o.y - rr - 12, 0, c, 14);
-      if (Q.id === 'cart') { at2(Q.home, Q.home.r, 'THE LAB', '#7bf0a0'); { const said = []; for (const z of g.zombies) if (z.troll && z.state === 'active' && !z.dead && !said.some((o) => Math.hypot(o.x - z.x, o.y - z.y) < 190)) { said.push(z); txt(z.troll.name, z.x, z.y, 62, z.troll.color, 11); } } } else if (Q.id === 'supply') at2(Q.home, Q.home.r, 'BASE  ' + Q.got + '/' + C0.scenarios.supply.crates, '#7bf0a0');
+      if (Q.job) { for (const l of g.invite.ms.labels(g)) { at2(l, l.r, l.text, l.col); if (l.k > 0) arc(l.x, l.y, l.r * 0.8, clamp(l.k, 0, 1), l.col); } } else if (Q.id === 'cart') { at2(Q.home, Q.home.r, 'THE LAB', '#7bf0a0'); { const said = []; for (const z of g.zombies) if (z.troll && z.state === 'active' && !z.dead && !said.some((o) => Math.hypot(o.x - z.x, o.y - z.y) < 190)) { said.push(z); txt(z.troll.name, z.x, z.y, 62, z.troll.color, 11); } } } else if (Q.id === 'supply') at2(Q.home, Q.home.r, 'BASE  ' + Q.got + '/' + C0.scenarios.supply.crates, '#7bf0a0');
       else if (Q.id === 'rescue') { at2(Q.mate, 120, 'BREAK IT OPEN', '#ffd166'); if (Q.breakT > 0) arc(Q.mate.x, Q.mate.y, 80, clamp(Q.breakT / C0.scenarios.rescue.breakSec, 0, 1), '#ffd166'); }
       else if (Q.id === 'escort') at2(Q.goal, 90, 'SAFE ZONE', '#7bf0a0'); else if (Q.id === 'hold') at2(Q.ring, Q.ring.r, 'HOLD THE LINE', Q.inside ? '#7bf0a0' : '#ffd166'); else if (Q.id === 'extract') at2(Q.van, 95, 'THE VAN', '#7bf0a0');
       else if (Q.id === 'fires') for (const f of Q.flares) if (!f.lit) { at2(f, 55, f.t > 0 ? Math.ceil(C0.scenarios.fires.holdSec - f.t) + 's' : 'FLARE', '#ff8a3c'); if (f.t > 0) arc(f.x, f.y, 44, clamp(f.t / C0.scenarios.fires.holdSec, 0, 1), '#ffd166'); }

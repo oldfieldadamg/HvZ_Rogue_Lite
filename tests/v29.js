@@ -8,13 +8,13 @@ const [SI, SN] = (process.env.SHARD || '0/1').split('/').map(Number); let partN 
 const safe = async (name, fn) => { if (partN++ % SN !== SI) return; try { await fn(); } catch (e) { check(name + ' (no exception)', false, e.stack.split('\n').slice(0, 4).join(' | ')); } };
 const V25 = read('tests/v25.js'), cut = (a, b) => { const i = V25.indexOf(a), j = V25.indexOf(b, i); if (i < 0 || j < 0) throw new Error('v25.js changed: ' + a); return V25.slice(i, j); };
 const { world } = new Function('read', 'vm', 'globalThis', cut('const FILES = ', 'const cover = ') + cut('  const world = () => {', '\n  };\n') + '\n  };\nreturn { app, world };')(read, vm, globalThis);
-const camp = () => { const W = world(); for (const f of ['campus-data', 'campus', 'names', 'mod', 'escort']) W.run(read('campaign/' + f + '.js').replace(/^'use strict';/, '')); return W; };
+const camp = () => { const W = world(); for (const f of ['campus-data', 'campus', 'names', 'mod', 'escort', 'jobs', 'night', 'power', 'rescue', 'final', 'stars']) W.run(read('campaign/' + f + '.js').replace(/^'use strict';/, '')); return W; };
 const mission = (W, m) => { W.run("Invite.mission = '" + m + "'"); const r = W.run('defaultRun()'); r.stage = 'campus'; const g = W.run('newGame')(r); W.run('Invite').setup(g); g.mode = 'playing'; return g; };
 const still = { mx: 0, my: 0, firing: false, aim: null, aimDown: false, special: false, sprint: false };
 
 (async () => {
   await safe('files', () => {
-    const sw = read('sw.js'), ix = read('index.html'), cp = read('campaign.html'), app = read('campaign/app.js'), miss = [], off = [];
+    const sw = read('sw.js'), ix = read('index.html'), cp = read('campaign.html'), app = read('campaign/app.js') + read('campaign/decks.js'), miss = [], off = [];
     const used = [...(ix + cp).matchAll(/(?:src="|href="|url\()([\w./-]+\.(?:js|jpg|html))[")]/g)].map((m) => m[1]).concat([...app.matchAll(/script\('([^']+)'\)/g)].map((m) => m[1]), fs.readdirSync(path.join(__dirname, '../campaign')).map((f) => 'campaign/' + f), fs.readdirSync(path.join(__dirname, '../assets/campaign')).map((f) => 'assets/campaign/' + f));
     for (const f of new Set(used)) { if (!there(f)) miss.push(f); if (!sw.includes("'" + f + "'")) off.push(f); }
     check('every file of the start screen and the campaign exists', used.length > 60 && !miss.length, miss.join()); check('and works offline', !off.length, off.join());

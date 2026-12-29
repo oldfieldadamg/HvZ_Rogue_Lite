@@ -870,6 +870,8 @@ function drawWorld(ctx, g) {
     disc(ctx, p.x, p.y, p.r + 2, '#8fd14f', '#fff'); shade(ctx, p.x, p.y, p.r + 2); hat(ctx, p.x, p.y - p.r * 0.2, p.r * 0.9);
     disc(ctx, p.x - 4, p.y - 1, 2.2, '#111'); disc(ctx, p.x + 4, p.y - 1, 2.2, '#111');
     }
+    if (!out && p.lid) { const f = Math.atan2(p.dy, p.dx); ctx.lineCap = 'round'; ctx.lineWidth = 7; ctx.strokeStyle = '#aeb9c6'; ctx.beginPath(); ctx.arc(p.x, p.y, p.r + 6, f - 1, f + 1); ctx.stroke(); ctx.lineCap = 'butt'; }      // campaign cards
+    if (!out && p.noodle) { const f = Math.atan2(p.dy, p.dx) + Math.sin(t * 5) * 0.4, L = p.r + 28; ctx.lineCap = 'round'; ctx.lineWidth = 7; ctx.strokeStyle = '#ff4fa3'; ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x + Math.cos(f) * L, p.y + Math.sin(f) * L); ctx.stroke(); ctx.lineCap = 'butt'; }
   }
   ctx.restore();
   p.x = realPX; p.y = realPY;
@@ -946,9 +948,9 @@ function drawHUD(ctx, g, showDebug) {
   else text(ctx, over ? 'OVERTIME' : fmtTime(remaining), UI.w / 2, 24 * s, 30, over ? '#ff6b6b' : '#fff', 'center');
   let alive = 0; for (const h of g.humans) if (h.state === 'active') alive++;
   const narrow = UI.w < 560;   // phone in portrait: shorter labels, buttons under the minimap
-  const phaseLabel = g.invite && g.invite.ms ? (g.phase === 1 ? 'Cart to the lab' : 'Stop the cart!  Tagged ' + g.tally) : g.invite && g.phase === 1 ? 'Crates to base  ' + g.scn.got + '/' + Invite.C.crates : narrow ? (g.phase === 1 ? (over ? 'Beat Zanta!' : 'Survive!') + '  Allies ' + alive : 'Tagged ' + g.tally + '  Left ' + alive)
+  const phaseLabel = g.invite && g.invite.ms ? g.invite.ms.label(g) : g.invite && g.phase === 1 ? 'Crates to base  ' + g.scn.got + '/' + Invite.C.crates : narrow ? (g.phase === 1 ? (over ? 'Beat Zanta!' : 'Survive!') + '  Allies ' + alive : 'Tagged ' + g.tally + '  Left ' + alive)
     : g.phase === 1 ? (over ? 'Defeat Zanta to win!' : 'HUMAN - survive!') + '   Allies: ' + alive : 'ZOMBIE - hunt the humans! Tagged: ' + g.tally + '   Left: ' + alive;
-  if (!g.story && !g.zdtm) text(ctx, phaseLabel, UI.w / 2, 50 * s, narrow ? 12 : 14, g.phase === 1 ? '#cfe6ff' : '#9be37b', 'center');
+  if (!g.story && !g.zdtm && !(g.invite && g.invite.ms && g.phase === 1)) text(ctx, g.invite && g.phase === 2 ? 'Tagged ' + g.tally : phaseLabel, UI.w / 2, 50 * s, narrow ? 12 : 14, g.phase === 1 ? '#cfe6ff' : '#9be37b', 'center');
   if (g.phase === 2 && g.p.needBase && !g.sweep) {
     const P2 = g.p, bx = g.base.x - P2.x, by = g.base.y - P2.y, a = Math.atan2(by, bx), pulse = 0.6 + 0.4 * Math.sin(performance.now() / 180);
     const far = Math.round(nearestHumanDist(g, P2) / (P2.r * 2)), needFar = CONFIG.player.respawnBodies;
@@ -957,7 +959,7 @@ function drawHUD(ctx, g, showDebug) {
       : P2.seen ? 'A human can see you - get behind cover'
       : !P2.farOk ? 'Too close - get ' + needFar + ' body lengths away (' + Math.min(far, needFar) + '/' + needFar + ')' : 'Hold still out of sight...';
     const nb = g.story ? (g.zanta ? 1 : 0) + (g.bosses || []).length : 0;       // (below the boss bars)
-    const oy0 = (narrow ? Math.max(UI.runTopBottom || 0, 160 * s) + 14 * s : (g.story || g.zdtm ? 100 : 72) * s) + (nb ? nb * 20 + 8 : 0) * s + (g.invite && g.invite.ms ? (narrow ? UI.h * 0.19 + 34 : 56 * s) : 0); UI.outY = oy0;
+    const oy0 = g.invite && narrow ? UI.h * 0.19 + 46 : (narrow ? Math.max(UI.runTopBottom || 0, 160 * s) + 14 * s : (g.story || g.zdtm ? 100 : 72) * s) + (nb ? nb * 20 + 8 : 0) * s + (g.invite && g.invite.ms ? (narrow ? UI.h * 0.19 + 34 : 56 * s) : 0); UI.outY = oy0;
     text(ctx, 'OUT', UI.w / 2, oy0, 22, '#ff8888', 'center');
     text(ctx, status + (P2.baseT > 0 ? '' : narrow ? '' : '   (or ' + (Pad.active ? (Pad.custom ? 'your reload button' : 'the left button of the four') : Input.isTouch ? 'tap BASE' : 'press R') + ' for the base)'), UI.w / 2, oy0 + 22 * s, narrow ? 13 : 15, '#ffd166', 'center');
     ctx.save(); ctx.translate(UI.w / 2 + Math.cos(a) * 70 * s, (g.invite && g.invite.ms ? oy0 + 62 * s : 110 * s) + Math.sin(a) * 28 * s); ctx.rotate(a); ctx.globalAlpha = pulse;
@@ -967,21 +969,24 @@ function drawHUD(ctx, g, showDebug) {
   if (g.phase === 1) {
     // level + xp bar
     const need = xpNeed(g), bw = 150 * s;
-    text(ctx, 'Lv ' + g.level, 12, 20 * s, 16, '#fff');
-    ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fillRect(12, 34 * s, bw, 8 * s);
-    ctx.fillStyle = '#3ddc84'; ctx.fillRect(12, 34 * s, bw * clamp(g.xp / need, 0, 1), 8 * s);
+    if (g.noLevels) text(ctx, 'Sprint', 12, 33 * s, 12, '#cfe6ff', 'left', false);      // campaign: cards after the mission, no levels
+    else {
+      text(ctx, 'Lv ' + g.level, 12, 20 * s, 16, '#fff');
+      ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fillRect(12, 34 * s, bw, 8 * s);
+      ctx.fillStyle = '#3ddc84'; ctx.fillRect(12, 34 * s, bw * clamp(g.xp / need, 0, 1), 8 * s);
+    }
     const smax = staminaMax(g), sk = clamp((p.stam === undefined ? smax : p.stam) / smax, 0, 1);
     ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fillRect(12, 44 * s, bw, 5 * s);
     ctx.fillStyle = p.exh ? '#ff6b6b' : p.dashT > 0 ? '#ffd166' : '#7bf0a0'; ctx.fillRect(12, 44 * s, bw * sk, 5 * s);
     if (p.exh || (g.story ? UI.w / 2 > 18 + 530 * s : !narrow)) text(ctx, p.exh ? 'WINDED' : Input.isTouch ? 'SPRINT: push stick further out' : Pad.active ? 'left trigger: sprint' : 'SHIFT sprint', 18 + bw, 46 * s, 10, p.exh ? '#ff6b6b' : 'rgba(207,230,255,0.75)', 'left', false);
     // tag pips
-    text(ctx, 'Tags', 12, 58 * s, 12, '#cfe6ff', 'left', false);
+    if (!g.noLevels || p.armor || p.antidote) { text(ctx, 'Tags', 12, 58 * s, 12, '#cfe6ff', 'left', false);
     const pips = [['base', '#ffffff'], ['antidote', '#ff9ecb'], ['armor', '#9bb7ff']];
     pips.forEach(([k, col], i) => {
       const on = k === 'base' || p[k];
       ctx.beginPath(); ctx.arc(60 * s + i * 20 * s, 58 * s, 7 * s, 0, 6.3);
       ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(10,25,45,0.85)'; ctx.stroke(); ctx.fillStyle = on ? col : 'rgba(10,25,45,0.55)'; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = '#fff'; ctx.stroke();
-    });
+    }); }
     // weapons + passives (icons) and candy coins
     text(ctx, isNinja(g) ? 'Socks only' : CONFIG.blasters[p.blaster].name, 12, 76 * s, 12, T.gold, 'left');
     let ey = drawInventory(ctx, g, 12, 86 * s) + 10 * s;
@@ -989,7 +994,7 @@ function drawHUD(ctx, g, showDebug) {
     for (const k in p.eff) if (p.eff[k] > 0) { text(ctx, labels[k] + ' ' + Math.ceil(p.eff[k]) + 's', 12, ey, 14, k === 'cloak' ? '#4dd2ff' : '#ffd166'); ey += 20 * s; }
     if (p.martyrT > 0) { text(ctx, 'MARTYR ' + Math.ceil(p.martyrT) + 's', 12, ey, 16, '#ff6b6b'); ey += 20 * s; }
     if (p.dualT > 0) { text(ctx, 'OFDEEZ NUTS ' + Math.ceil(p.dualT) + 's', 12, ey, 14, '#ff7a1a'); ey += 20 * s; }
-  } else {
+  } else if (!g.invite || CONFIG.player.zombieHp > 1) {
     text(ctx, 'Zombie HP', 12, 20 * s, 14, '#fff');
     for (let i = 0; i < CONFIG.player.zombieHp; i++) { ctx.fillStyle = i < p.hp ? '#8fd14f' : 'rgba(255,255,255,0.2)'; ctx.fillRect(12 + i * 18 * s, 32 * s, 14 * s, 10 * s); }
   }
@@ -1050,7 +1055,7 @@ function drawHUD(ctx, g, showDebug) {
     ctx.globalAlpha = Math.min(1, g.banner.t);
     let fs = 28; ctx.font = 'bold ' + Math.round(fs * s) + 'px system-ui, Arial, sans-serif';
     const tw = ctx.measureText(g.banner.text).width; if (tw > UI.w * 0.92) fs = Math.max(12, fs * UI.w * 0.92 / tw);
-    text(ctx, g.banner.text, UI.w / 2, g.phase === 2 && g.p.needBase && !g.sweep ? Math.max(UI.h * 0.3, (UI.outY || 0) + 54 * s) : UI.h * 0.3, fs, g.banner.color, 'center');
+    text(ctx, g.banner.text, UI.w / 2, g.phase === 2 && g.p.needBase && !g.sweep ? Math.max(UI.h * 0.3, (UI.outY || 0) + (g.invite && narrow ? 130 : 54) * s) : UI.h * 0.3, fs, g.banner.color, 'center');
     ctx.globalAlpha = 1;
   }
 
@@ -1074,9 +1079,10 @@ function drawHUD(ctx, g, showDebug) {
     } else Input.sockBtn.r = 0;
     if (g.phase === 2 && g.p.needBase && !g.sweep) {     // RESPAWN AT BASE
       const br = r * 0.85, busy = g.p.baseT > 0;
+      const fx0 = fx, fy0 = fy; { const fx = g.invite ? br + 10 : fx0, fy = g.invite ? Math.max(UI.h * 0.19, 128) + (narrow ? 88 : 58) + br : fy0;      // campaign: on the left, under Leave, far from the thumb on the trick button
       Input.baseBtn.x = fx; Input.baseBtn.y = fy; Input.baseBtn.r = br;
       ctx.beginPath(); ctx.arc(fx, fy, br, 0, 6.3); ctx.fillStyle = busy ? 'rgba(110,220,90,0.85)' : 'rgba(46,120,50,0.7)'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#fff'; ctx.stroke();
-      text(ctx, busy ? g.p.baseT.toFixed(1) + 's' : 'BASE', fx, fy - 6 * s, 15, '#fff', 'center'); text(ctx, 'respawn', fx, fy + 12 * s, 10, '#eaffea', 'center', false);
+      text(ctx, busy ? g.p.baseT.toFixed(1) + 's' : 'BASE', fx, fy - 6 * s, 15, '#fff', 'center'); text(ctx, busy && g.invite ? 'cancel' : 'respawn', fx, fy + 12 * s, 10, '#eaffea', 'center', false); }
     } else Input.baseBtn.r = 0;
     const top = showFire ? { x: fx, y: fy, r } : { x: Input.sockBtn.x, y: Input.sockBtn.y, r: Input.sockBtn.r || r * 0.78 };
     if (g.phase === 1 && g.special) {                              // SPECIAL above (once you own one)

@@ -48,7 +48,7 @@ const Weather = {
   tag(g) { return g.wx ? g.wx.kind + (g.wx.day ? '/day' : '/night') : ''; },
   tell(g) {
     const W = g.wx, C = CONFIG.weather; if (W.told === W.now) return; const first = W.told === null; W.told = W.now;
-    if (first && W.kind === 'none' || (!g.story && !this.force.kind)) return;
+    if (g.invite || first && W.kind === 'none' || (!g.story && !this.force.kind)) return;
     const id = first && W.kind === 'newengland' ? 'newengland' : W.now; banner(g, C.names[id] + ': ' + C.notes[id], '#9fd8ff', 3.5);
   },
   // the dev menu: change this game at once and every game after it

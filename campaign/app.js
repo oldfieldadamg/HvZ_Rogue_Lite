@@ -58,7 +58,7 @@ const DECK2 = {
     ['zmove', 'slide', 'You keep your trick from this morning. Or swap it. We are a very modern horde.'],
     ['zcount', 'slide', 'That is how many are left. Save me a crunchy one.'],
     ['zcount', 'back', 'Go and stand somewhere. Make me proud.']],
-    hands: { z2welcome: 'Soup is a friend. You do not eat friends. Except lunch.', z2why: 'No, zombies can not take math. I checked.', z2plan: 'Leaning also counts as standing.', z2lids: 'The handle goes on your side, Marge.', z2guests: 'They are leaving after dinner. Everybody leaves after dinner.', zrules: 'Licking counts as chewing.', zmove: 'No noodles until you put the lids back.', zcount: 'There is no extra credit.' } },
+    hands: { z2welcome: 'Soup is a friend. You do not eat friends. Except lunch.', z2why: 'No, zombies can not take math. I checked.', z2plan: 'Leaning also counts as standing.', z2lids: 'The handle goes on your side, Marge.', z2guests: 'They are leaving after dinner. Everybody leaves after dinner.', zrules: 'You can not put a lid on somebody\'s head. I checked the rules.', zmove: 'No noodles until you put the lids back.', zcount: 'You may bring a friend to dinner. That is the whole idea.' } },
 };
 const READY = {
   humans: { t: 'Get the snacks', facts: [['15', 'crates to carry back to base'], ['5', 'minutes (not 6)'], ['15', 'zombies who heard the same plan']], sq: 'You are with the Noodle Wranglers', heads: [['survivor', 'You'], ['ninja', 'Tess'], ['sniper', 'Moss'], ['engineer', 'Dee'], ['ofd', 'Ollie']], go: 'Deploy' },
@@ -68,7 +68,8 @@ const READY2 = {
   humans: { t: 'Push the professor', facts: [['1', 'cart, 1 professor, 1 pot. Keep the lid on'], ['5', 'minutes to reach the lab'], ['18', 'zombies, and one squad is running late']], sq: 'You are with Club Z13', heads: READY.humans.heads, go: 'Deploy' },
   zombies: { t: 'Stop the soup', facts: [['100%', 'of the way still to go'], ['5', 'minutes to hold the cart up'], ['19', 'humans, lightly salted']], sq: 'You are on cart duty', heads: [['basic0', 'You'], ['fast', 'Kevin'], ['shield', 'Doris'], ['dean', 'The Dean'], ['basic2', 'Marge']], go: 'Shamble out' },
 };
-let mission = 1; const deck = () => (mission === 2 ? DECK2 : DECK);
+let free = false;      // the Test menu may pick any mission
+let mission = 1; const deck = () => (mission === 1 ? DECK : mission === 2 ? DECK2 : DECKS.deck[mission]);      // missions 0, 3, 4 and 5: decks.js
 // The mission itself, when this runs on top of the game (start.js of the campus build): { ready3d(), roll(), facts(side), play(side, level), hold() }
 const GAME = window.CampaignGame || null; let level = 'medium', trick = 'lunge';
 let side = 'humans', step = 0, hall = null, scripts = null, raf = 0, last = 0, asked = 0, timers = [];
@@ -79,7 +80,7 @@ const picture = (u) => new Promise((r) => { const m = new Image(); m.onload = m.
 // files once, a room per side: only the hall you are sitting in exists
 function loadHall(who) {
   scripts = scripts || (async () => {
-    for (const u of ['campaign/slides.js']) await script(u);
+    await script('campaign/slides.js'); await script('campaign/slides2.js');
     await Promise.all(['700 20px "Comic Neue"', '400 20px "Comic Neue"', '400 20px Anton', '700 20px "Barlow Condensed"'].map((f) => document.fonts.load(f).catch(() => 0)));
     await Promise.all(Object.entries({ kevin: 'basic0', prof: 'prof', shield: 'shield', greg: 'ally2', dean: 'dean', boomer: 'boomer', blur: 'blur' }).map(async ([k, f]) => { Deck.pics[k] = await picture('assets/campaign/pt-' + f + '.jpg'); }));
     if (GAME) await GAME.ready3d();
@@ -100,20 +101,32 @@ function screen(n) {
   document.querySelectorAll('.screen').forEach((s) => { s.hidden = s.id !== n; }); app.dataset.screen = n; app.dataset.side = side; if (n === 'deploy' || n === 'over') leaveHall();
 }
 async function go(n) {
-  app.hidden = false; if (GAME) { GAME.hold(); GAME.pick(mission); } if (n === 'brief' && GAME) GAME.roll(level);
+  if (n === 'brief' && GAME && !can(mission) && !free) return go('campus');      // one go each, in order
+  if (n === 'brief' && GAME && Weekend.side(mission) === 'zombies') n = 'zbrief';      // tagged earlier this weekend: straight to the other hall
+  app.hidden = false; if (GAME) { GAME.hold(); GAME.pick(mission); if (n === 'campus') { GAME.leave(); week(); GAME.late(); } } if (n === 'brief' && GAME) GAME.roll(level);
   if (n === 'z13' || n === 'splash') { location.href = 'index.html'; return; }
   if (n === 'brief' || n === 'zbrief') { side = n === 'brief' ? 'humans' : 'zombies'; return brief(); }
   if (n === 'tagged') side = 'zombies'; else if (n !== 'deploy') side = 'humans';
-  screen(n); if (n === 'deploy') ready(); if (n === 'campus') loadHall('humans'); if (n === 'tagged') loadHall('zombies');
+  screen(n); if (n === 'deploy') ready(); if (n === 'campus') loadHall('humans'); if (n === 'tagged') { $('#until').textContent = UNTIL[mission] || UNTIL[1]; loadHall('zombies'); }
 }
+const UNTIL = ['You are with the horde until breakfast.', 'You are with the horde until Sunday.', 'You are with the horde until Sunday.', 'You are with the horde until Sunday.', 'You are with the horde until the end. It is not long.', 'You are with the horde for the big finish.'];
 const TRICK = { lunge: 'A short leap at whoever you face. Miss, and you stumble.', sprint: 'Two seconds of real running. Then you wheeze.' };
+const can = (n) => !GAME || n === Weekend.next();
 function choose(n) {      // which mission: the list on the campus screen, and the pins on the map
   mission = n; app.dataset.mission = n; document.querySelectorAll('.week button').forEach((b) => { const on = +b.dataset.mission === n; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
 }
+// stars on the mission list, and what you carry
+function week() {
+  document.querySelectorAll('.week button').forEach((b) => { const e = Weekend.entry(+b.dataset.mission), s = b.querySelector('span'); const n = +b.dataset.mission, ok = can(n); s.textContent = e ? (n ? '\u2605'.repeat(e.stars) + '\u2606'.repeat(3 - e.stars) : 'Done') : ok ? 'Play' : 'Later'; s.setAttribute('aria-label', e ? (n ? e.stars + ' of 3 stars' : 'Done') : ok ? 'Play' : 'Later'); b.classList.toggle('off', !ok); b.setAttribute('aria-disabled', String(!ok)); });
+  const over = Weekend.complete(); if (!over) { choose(Weekend.next()); if (GAME) GAME.pick(mission); } $('#start').hidden = over; $('.diff').hidden = over; $('#dnote').textContent = over ? 'The weekend is over: ' + Weekend.total() + ' of ' + Weekend.most + ' stars.' : $('.diff .on').dataset.d; $('#fresh').classList.toggle('big', over);
+  $('#fresh').hidden = !Weekend.any(); $('#fresh').textContent = 'Start a new weekend'; delete $('#fresh').dataset.sure;
+}
 function moves() { document.querySelectorAll('#moves button').forEach((x) => { const on = x.dataset.m === trick; x.classList.toggle('on', on); x.setAttribute('aria-checked', String(on)); }); $('#mnote').textContent = TRICK[trick]; }
 function ready() {
-  $('#trick').hidden = side === 'humans'; moves();
-  const r = Object.assign({}, (mission === 2 ? READY2 : READY)[side], GAME ? GAME.facts(side, level) : null); $('#dt').textContent = r.t; $('#sq').textContent = r.sq; $('#go').textContent = r.go;
+  const own = GAME ? Weekend.gear(mission) : {}, mine = GAME && Weekend.side(mission) === side ? Weekend.list(own) : [], aim = GAME ? Weekend.goals(side, level) : [];
+  $('#aims').innerHTML = (aim.length ? '<b>Stars</b> ' + aim.join(' &middot; ') : '') + (mine.length ? '<br><b>Cards</b> ' + mine.join(' &middot; ') : ''); $('#aims').hidden = !$('#aims').innerHTML;
+  $('#trick').hidden = side === 'humans'; moves(); if (own.both && mine.length) { $('#moves').hidden = true; $('#mnote').textContent = 'You have both: the button lunges, sprinting sprints.'; } else $('#moves').hidden = false;
+  const r = Object.assign({}, (mission === 1 ? READY : mission === 2 ? READY2 : DECKS.ready[mission])[side], GAME ? GAME.facts(side, level) : null); $('#dt').textContent = r.t; $('#sq').textContent = r.sq; $('#go').textContent = r.go;
   $('#facts').innerHTML = r.facts.map(([a, b]) => `<li><b>${a}</b><span>${b}</span></li>`).join(''); $('#basepin').textContent = side === 'humans' ? 'Base' : 'Humans';
   $('#heads').innerHTML = r.heads.map(([a, b], i) => `<figure class="${i ? '' : 'me'}"><img src="assets/campaign/pt-${a}.jpg" alt=""><figcaption>${b}</figcaption></figure>`).join('');
 }
@@ -140,7 +153,8 @@ document.addEventListener('click', (e) => {
     if (b.dataset.toast) return toast(b.dataset.toast); if (b.dataset.go) return go(b.dataset.go);
     if (b.id === 'next') return next(); if (b.id === 'hand') return hand(); if (b.id === 'skip') return go('deploy'); if (b.id === 'go') { app.hidden = true; return GAME.play(side, level, trick); }
     if (b.id === 'mockb') { const m = $('#mockm'); m.hidden = !m.hidden; b.setAttribute('aria-expanded', String(!m.hidden)); return; }
-    if (b.dataset.mission) return choose(+b.dataset.mission);
+    if (b.id === 'fresh') { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Sure? Stars and cards will be gone. Tap again'; return; } Weekend.reset(); week(); $('.panel').scrollTop = 0; return toast('A new weekend. Everybody is human again.'); }
+    if (b.dataset.mission) { const n = +b.dataset.mission; return can(n) ? choose(n) : toast(Weekend.entry(n) ? 'You played this one. Every mission is one go per weekend.' : Weekend.complete() ? 'The weekend is over. Start a new one.' : 'That one comes later this weekend.'); }
     if (b.dataset.m) { trick = b.dataset.m; moves(); return; }
     if (b.dataset.d) { document.querySelectorAll('.diff button').forEach((x) => { x.classList.toggle('on', x === b); x.setAttribute('aria-checked', String(x === b)); }); $('#dnote').textContent = b.dataset.d; level = b.textContent.toLowerCase(); }
     return;
@@ -148,7 +162,7 @@ document.addEventListener('click', (e) => {
   $('#mockm').hidden = true; if (scr === 'brief') next();
 });
 document.addEventListener('keydown', (e) => { if (app.hidden) return; if (app.dataset.screen === 'brief' && (e.key === 'ArrowRight' || (e.key === ' ' && e.target === document.body))) { e.preventDefault(); next(); } else if (e.key === 'Escape') go(app.dataset.screen === 'brief' ? 'deploy' : 'splash'); });
-choose(1);
-window.Campaign = { go, choose(n) { choose(n); if (GAME) GAME.pick(n); }, get mission() { return mission; }, get level() { return level; } };
+choose(0);
+window.Campaign = { go, choose(n, any) { free = !!any; choose(n); if (GAME) GAME.pick(n); }, get mission() { return mission; }, get level() { return level; } };
 go('campus');
 }
