@@ -16,9 +16,10 @@ const Loadout = (() => {
   function apply(g, own) {
     const s = fill(own.blaster), m = cls().m, p = g.p, M = g.mods;
     M.speed *= s.walk * (m.speed || 1); M.stamina = (M.stamina || 1) * (m.stamina || 1); M.sprint = (M.sprint || 1) * s.sprint * (m.sprint || 1); M.reload *= m.reload || 1; M.mag *= m.mag || 1; M.range *= m.range || 1;
-    p.blaster = IDX; p.prevBl = IDX; p.ammo = magOf(g, E); p.stam = CONFIG.player.stamina.max * M.stamina; for (const h of g.humans) h.tierSeen = IDX; refresh();
+    p.blaster = IDX; p.prevBl = IDX; p.ammo = magOf(g, E); p.stam = CONFIG.player.stamina.max * M.stamina; refresh();
   }
   { const ap = Weekend.apply; Weekend.apply = (g, sd) => { const own = ap(g, sd); g.arm = sd === 'humans' ? { id: blaster(), cls: cls().id } : null; if (g.arm) apply(g, own); return own; }; }
+  { const sync = syncAllyGuns; syncAllyGuns = (g) => { if (!g.arm) sync(g); }; }      // your loadout is yours: everybody else keeps the blaster they brought (the game would hand them all an FDL-3)
   // the card that used to hand out the Outlaw and the Stryfe now works on the blaster you chose
   Object.assign(Weekend.card('blaster'), { name: 'Tune-up', text: () => 'Your blaster shoots 10% faster and 5% further' });
   Object.assign(Weekend.card('ext'), { when: () => stats().mag * (cls().m.mag || 1) > 1.4 });

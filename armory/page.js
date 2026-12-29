@@ -25,6 +25,7 @@ const Armory = (() => {
 #app #armb{flex:none;margin-top:8px;width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:4px 14px;border:1px solid var(--line);background:rgba(242,239,230,.07)}#app #armb:hover,#app #load:hover{border-color:var(--bone)}#app #armb b,#app #load b{font:700 21px/1.1 "Barlow Condensed",Impact,sans-serif}#app #armb span{font-size:14px;color:var(--dim);text-align:right}
 #app #load{flex:none;display:grid;grid-template-columns:92px 1fr auto;align-items:center;gap:12px;width:100%;padding:6px 12px;border:1px solid var(--line);background:rgba(12,15,14,.6)}#app #load canvas{width:92px;height:46px}#app #load span{display:block;font-size:14px;color:var(--dim)}#app #load em{font-style:normal;font-weight:600;font-size:15px;color:var(--hot)}
 #app[data-screen=armory] .mock{display:none}
+@media(max-width:1180px){#app #armory .tabsb small{display:none}#app #armory .tabsb button{padding:0 12px;font-size:19px}}
 @media(max-aspect-ratio:1/1){#app #armory .pan{left:0;width:auto;top:auto;height:50%;padding:14px var(--sr) calc(14px + var(--sb)) var(--sl);background:linear-gradient(to top,rgba(10,13,13,.97) 88%,rgba(10,13,13,.86));border-top:1px solid var(--line)}#app #armory .tabsb{left:var(--sl);right:var(--sr);top:calc(64px + var(--st));gap:3px}#app #armory .tabsb button{flex:1;padding:0 4px;text-align:center;font-size:18px}#app #armory .tabsb small{display:none}#app #armory .shadeb{background:linear-gradient(to bottom,rgba(6,8,10,.82),rgba(6,8,10,0) 150px)}#app #armory h2{font-size:34px}}
 @media(max-height:480px) and (min-aspect-ratio:1/1){#app #armory .pan{width:min(360px,46vw);padding-top:calc(10px + var(--st));gap:7px}#app #armory .tabsb{left:calc(var(--sl) + 84px);gap:2px}#app #armory .tabsb button{padding:0 9px;font-size:17px}#app #armory .tabsb small{display:none}#app #armory h2{font-size:28px}#app #armory p{font-size:14.5px}#app #campus .tabs{display:none}#app #armb{min-height:44px;margin-top:6px}#app #load{padding:2px 10px}}`;
   let el = null, room = null, opening = 0, from = 'campus', tab = 'blasters', cur = null, slot = null, raf = 0, last = 0, slow = [], prime = null, note = '', opened = false;
@@ -140,7 +141,7 @@ const Armory = (() => {
 
   // -------------------------------------------------------- open, close ----
   function build() {
-    if (el) return; const st = document.createElement('style'); st.textContent = CSS; document.head.append(st); el = $('#armory');
+    if (el) return; el = $('#armory');
     el.innerHTML = '<canvas id="arflat" hidden></canvas><div class="shadeb"></div><button class="arw" data-a="prev" aria-label="Previous blaster">&#8249;</button><button class="arw" data-a="next" aria-label="Next blaster">&#8250;</button><div class="hintb"></div><div class="pan"></div><div class="tabsb" role="tablist">' + TABS.map(([k, n]) => '<button role="tab" data-tab="' + k + '">' + n + (k === 'progress' ? '<small></small>' : '') + '</button>').join('') + '</div><button class="back" data-a="back">Back</button><div class="hold"><span></span><div class="meter"><b></b></div></div>'; el.addEventListener('click', tap);
   }
   async function open(f) {
@@ -166,7 +167,7 @@ const Armory = (() => {
   }
   Profile.busy(() => !window.CAMPUS_HOLD);
   Profile.on((what) => { if (what === 'week' && window.Campaign && window.CAMPUS_HOLD && $('#app').dataset.screen === 'campus') Campaign.go('campus'); else { tell(); if (opened && tab === 'progress' && !(document.activeElement && document.activeElement.tagName === 'INPUT')) draw(); } });
-  document.head.append(Object.assign(document.createElement('style'), { textContent: CSS.slice(CSS.indexOf('#app #armb{'), CSS.indexOf('#app[data-screen=armory]')) }));      // the two buttons on the other screens need theirs right away
+  document.head.append(Object.assign(document.createElement('style'), { textContent: CSS }));
   tell();
   return { open, close, tell, get isOpen() { return opened; }, get room() { return room; }, get state() { return { tab, cur, slot, from }; } };
 })();
