@@ -1,4 +1,4 @@
-// Robot players for the campaign missions: node tests/campbots.js <mission> <level> <games> [human|zombie|hang] [yes|no] [live] [ace]   (ace = a player who is never tagged, in squads that shoot faster; not part of all.js)
+// Robot players for the campaign missions: node tests/campbots.js <mission> <level> <games> [human|zombie|hang] [yes|no] [live] [ace]   (GUN=fdl3 before it: with that blaster; ace = a player who is never tagged, in squads that shoot faster; not part of all.js)
 // The robot sprints now and then, can be tagged, and goes where the arrow points. Prints one line a game and the averages.
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm');
@@ -9,10 +9,14 @@ const [M, LV, N, WHO] = [process.argv[2] || 'power', process.argv[3] || 'medium'
 const SEED = Math.floor(Math.random() * 400);      // the world rolls the same dice every time: start each game somewhere else in the row
 for (let n = 0; n < N; n++) {
   const W = world(); for (let k = 0; k < SEED + n * 37; k++) W.run('Math.random()'); for (const f of ['campus-data', 'campus', 'names', 'mod', 'escort', 'jobs', 'night', 'power', 'rescue', 'final', 'twists', 'float', 'kevin', 'raid', 'deer', 'seat'].filter((f) => fs.existsSync(path.join(__dirname, '..', 'campaign', f + '.js')))) W.run(read('campaign/' + f + '.js').replace(/^'use strict';/, ''));
+  if (process.env.GUN) {      // GUN=fdl3: a player with that blaster from the armory
+    W.run('var __real = {}; window.PROFILE_STORE = { get() { return __real.p || null; }, set(v) { __real.p = v; } }; globalThis.fetch = () => new Promise(() => {}); globalThis.location = { hostname: "localhost", search: "" }; if (typeof window !== "undefined") window.location = globalThis.location;');
+    if (W.run('typeof BLASTERS') === 'undefined') W.run(read('blasters.js').replace(/^'use strict';/, '')); for (const f of ['campaign/stars', 'armory/data', 'armory/profile', 'armory/campaign']) W.run(read(f + '.js').replace(/^'use strict';/, '').replace("typeof module !== 'undefined'", 'false')); W.run('Meta').use(''); W.run('Profile').arm((A) => { A.sel = process.env.GUN; });
+  }
   const I0 = W.run('Invite'), C = W.run('CONFIG'), ms = I0.missions[M] || null, lv = (ms ? ms.LEVELS : { easy: { zombies: 17, saved: 1, plan: 21, you: 140 }, medium: { zombies: 20, plan: 17, you: 200 }, hard: { zombies: 24, breakAt: [230, 380], plan: 13, you: 240 } })[LV]; I0.mission = M; if (ms) ms.lv = lv;      // supply: the numbers in start.js
   Object.assign(I0.RULES, { tags: true, levels: true, live: process.argv[7] === 'live' }); I0.troll = 1 + Math.floor(Math.random() * 4);
   Object.assign(I0.C, { plan: lv.plan, you: lv.you, zombies: lv.zombies, floor: lv.floor === undefined ? 0.7 : lv.floor }); if (lv.breakAt) I0.C.breakAt = lv.breakAt; C.zombies.count = lv.zombies;
-  const r = W.run('defaultRun()'); r.stage = 'campus'; const g = W.run('newGame')(r); W.run('levelUp = () => {}'); I0.setup(g); const ace = process.argv[8] === 'ace'; if (ace) C.humans.shootCooldown *= 0.75; g.mode = 'playing'; if (lv.saved) g.p.armor = true;
+  const r = W.run('defaultRun()'); r.stage = 'campus'; const g = W.run('newGame')(r); W.run('levelUp = () => {}'); I0.setup(g); const ace = process.argv[8] === 'ace'; if (ace) C.humans.shootCooldown *= 0.75; if (process.env.GUN) W.run('Weekend').apply(g, 'humans'); g.mode = 'playing'; if (lv.saved) g.p.armor = true;
   const up = W.run('updateGame'), steer = W.run('steerDir'), target = W.run('scnTarget'); let tag = null, off = 0;
   if (WHO === 'zombie') { const z = g.zombies[0]; g.p.x = z.x; g.p.y = z.y; W.run('becomeZombie')(g, false); g.p.needBase = false; g.invite.move = 'lunge'; }
   for (let i = 0; i < 330 * 30 && !g.invite.over; i++) {

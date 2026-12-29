@@ -30,8 +30,8 @@ const Final = (() => {
         if (!S.asked && I.t < 125 && Jobs.lost(g) <= Jobs.K.early) Jobs.offer(g, 'wrong'); }
       return false;
     }
-    const over = Jobs.left(g) - lv.top > 0 && I.t < Invite.C.limit - 30;      // more people left than a last stand should have: the engine takes longer and more zombies turn up
-    b.why = b.zs > b.n * 0.5 ? 'zombie' : b.n ? '' : 'nobody'; if (!b.why) S.e = Math.min(1, S.e + dt / lv.need * Math.max(0.8, crew(b.n)) * (over && S.e > 0.4 ? (Jobs.left(g) > lv.top + 3 ? 0.15 : 0.5) : over ? 1 : 1.3));      // half as many zombies as people in the ring: the driver hides under the wheel
+    const over = Jobs.left(g) - lv.top > 0 && I.t < Invite.C.limit - (lv.crawl ? 30 : 45);      // more people left than a last stand should have: the engine takes longer and more zombies turn up
+    b.why = b.zs > b.n * 0.5 ? 'zombie' : b.n ? '' : 'nobody'; if (!b.why) S.e = Math.min(1, S.e + dt / lv.need * Math.max(0.8, crew(b.n)) * (over && S.e > 0.4 ? (Jobs.left(g) > lv.top + 3 ? lv.crawl || 0.15 : 0.5) : over ? 1 : lv.crawl ? 1.3 : S.e > 0.4 ? 1.9 : 1.3));      // half as many zombies as people in the ring: the driver hides under the wheel
     S.waveT -= dt; if (S.waveT <= 0) { S.waveT = over ? 9 : 14; if (!I.mercy && (over || !(I.e < -0.3)) && g.zombies.filter((z) => !z.dead).length < lv.zombies + (over ? 28 : 22)) Jobs.add(g, I, b, lv.more + (over ? Math.min(5, Math.ceil(Jobs.left(g) - lv.top)) : 0)); if (!I.mercy) for (const G of I.groups) G.attack = Math.max(G.attack, 8); }
     if (!S.asked && S.e > 0.45 && Jobs.lost(g) <= 0.4) Jobs.offer(g, 'dean');
     if (S.e >= 1) { if (S.moved || S.dean) S.bonus = true; return true; } return false;

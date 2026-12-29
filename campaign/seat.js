@@ -4,9 +4,9 @@
 const Seat = (() => {
   const { dist, live, count, panel, left } = Jobs, MOD = 'Head mod', DEAN = 'The Dean', DRIVER = 'Bus driver', LAB = { x: 2960, y: 1572, r: 165 }, DOOR = { dx: 128, dy: 0, r: 40, sec: 1.6 }, WAIT = 55;
   const LEVELS = {
-    easy: { zombies: 15, shields: 2, saved: 1, plan: 13, top: 16, you: 100, floor: 0.45, cool: 2.1, need: 74, wake: 9, more: 1, go: 0.93 },
-    medium: { zombies: 17, shields: 3, plan: 10, top: 11, you: 150, floor: 0.38, cool: 2.3, need: 78, wake: 9, more: 2, go: 0.93 },
-    hard: { zombies: 21, shields: 4, plan: 7, top: 7, you: 200, floor: 0.2, cool: 2.45, need: 74, wake: 9, more: 2, go: 0.93, breakAt: [230, 380] },
+    easy: { zombies: 15, shields: 2, saved: 1, plan: 13, top: 16, you: 100, floor: 0.45, cool: 2.1, need: 74, wake: 9, more: 1, go: 0.93, crawl: 0.5 },
+    medium: { zombies: 17, shields: 3, plan: 10, top: 11, you: 150, floor: 0.38, cool: 2.3, need: 78, wake: 9, more: 2, go: 0.93, crawl: 0.5 },
+    hard: { zombies: 21, shields: 4, plan: 7, top: 7, you: 200, floor: 0.2, cool: 2.45, need: 74, wake: 9, more: 2, go: 0.93, crawl: 0.5, breakAt: [230, 380] },
   };
   const isLate = (q) => q.i > 2, late = (g) => g.invite.squads.filter(isLate), ppl = (g, f) => g.humans.filter((h) => live(h) && f(h)), inBus = (g, e) => dist(e, g.scn.bus) < g.scn.bus.r + (e.sq && !e.late ? 150 : 30);      // the ones who held the ring jump on from a bit further away
   const coming = (g) => ppl(g, (h) => h.late && !inBus(g, h)).length, door = (S) => ({ x: S.bus.x + DOOR.dx, y: S.bus.y + DOOR.dy, r: DOOR.r });
