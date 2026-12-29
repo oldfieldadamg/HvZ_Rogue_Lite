@@ -80,5 +80,5 @@ const Jobs = (() => {
 
   // a mission = this, plus its own open(), begin(), update(), labels(), words
   const make = (m) => Object.assign({ K, goal, guards, wait, gather, pushDue, magnet, answer, mini, trolls() {}, pushAt: [], people: 25, day: 1, frac: () => 0, home: (g) => ({ x: g.p.x, y: g.p.y, r: 120 }), draw2d(ctx, S, t, ring, g) { rings2d(ctx, g, t, ring); }, lv: m.LEVELS.medium }, m);
-  return { K, make, dist, live, one, left, lost, count, shove, crew, choose, stand, goal, hide, wait0, zbase, add, offer, tick, panel, rings2d, at3 };
+  return { K, make, dist, live, one, left, lost, count, shove, crew, choose, stand, goal, guards, hide, wait0, zbase, add, offer, tick, panel, rings2d, at3 };
 })();
