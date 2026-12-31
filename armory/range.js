@@ -291,10 +291,13 @@ const Range = (() => {
   function gyroOff(t) { const s = S; if (!s) return; window.removeEventListener('deviceorientation', turned); s.gyro = 0; s.gm = null; const b = s.$('.gy'); b.textContent = 'Gyro'; b.classList.remove('on'); const q = s.$('[data-a="gyro"]'); if (q) { q.textContent = 'Gyro aiming: off'; q.setAttribute('aria-pressed', 'false'); } if (t) say(t); }
   async function gyro(on, tap) {      // from a tap: an iPhone asks for permission, and only then
     const s = S; if (!on) { data.gyro = false; save(data); return gyroOff(); } if (s.gyro) return;
-    try { if (window.askMotion) await window.askMotion(); const D = DeviceOrientationEvent; if (typeof D.requestPermission === 'function' && (await D.requestPermission()) === 'denied') throw 0; } catch (e) { if (S === s) gyroOff('The phone said no to motion. Allow it for this page, then try again.'); return; }
+    let w = null; const NONE = 'No motion from this phone here. Opened inside an app? Try the page in the browser.';
+    try {      // askMotion: only a page that has to ask its own viewer first brings one; saying yes there may load the page again, so remember what was wanted
+      w = window.askMotion ? window.askMotion() : null; if (w) { data.gyro = true; save(data); await w; } const D = DeviceOrientationEvent; if (typeof D.requestPermission === 'function' && (await D.requestPermission()) === 'denied') throw 0;
+    } catch (e) { data.gyro = false; save(data); if (S === s) gyroOff(e === 'none' ? NONE : w && e && e.name === 'NotAllowedError' ? 'One more tap on Gyro, then the phone asks you.' : 'The phone said no to motion. Allow it for this page, then try again.'); return; }
     if (S !== s || s.gyro) return; s.gyro = 1; s.gSeen = 0; s.gm = null; data.gyro = true; save(data); window.addEventListener('deviceorientation', turned); centre();
     const b = s.$('.gy'); b.textContent = 'Centre'; b.classList.add('on'); const q = s.$('[data-a="gyro"]'); if (q) { q.textContent = 'Gyro aiming: on'; q.setAttribute('aria-pressed', 'true'); } if (tap !== 0) say('Turn the phone to aim. Centre puts the dot back in the middle.');
-    setTimeout(() => { if (S === s && s.gyro && !s.gSeen) { data.gyro = false; save(data); gyroOff('No motion from this phone here. Opened inside an app? Try the page in the browser.'); } }, 1500);
+    setTimeout(() => { if (S === s && s.gyro && !s.gSeen) { data.gyro = false; save(data); gyroOff(NONE); } }, 1500);
   }
 
   // ---------------------------------------------------------------- hands on the controls
