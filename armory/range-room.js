@@ -35,8 +35,9 @@ function RangeRoom(T, R) {
   for (const d of [500, 1000, 1500]) { const m = put(new T.PlaneGeometry(5, HALF * 2 - 24), tape, d, 0.6, 0); m.rotation.x = -Math.PI / 2; m.castShadow = false; const t = tex(256, 128, (x, w, h) => { x.fillStyle = '#e9edf3'; x.font = '400 104px ' + BIG; x.textAlign = 'center'; x.fillText(d / 100 + ' M', w / 2, 108); }), n = put(new T.PlaneGeometry(92, 46), new T.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false }), d - 34, 0.8, -HALF + 74); n.rotation.set(-Math.PI / 2, 0, -Math.PI / 2); n.castShadow = false; }
   { const m = put(new T.PlaneGeometry(9, HALF * 2 - 10), flat({ color: '#ffb020' }), 62, 0.7, 0); m.rotation.x = -Math.PI / 2; m.castShadow = false; }
 
+  const pipe0 = lam({ color: '#15181d' });
   // ---- the net lane: black pipe, green light strips, a white sheet to catch the darts
-  const pipe = lam({ color: '#15181d' }), strip = flat({ color: GREEN, toneMapped: false }), rail = (w, h, d, x, y, z) => box(w, h, d, '#15181d', x, y, z);
+  const pipe = pipe0, strip = flat({ color: GREEN, toneMapped: false }), rail = (w, h, d, x, y, z) => box(w, h, d, '#15181d', x, y, z);
   const net = tex(64, 64, (x, w) => { x.clearRect(0, 0, w, w); x.strokeStyle = 'rgba(12,14,18,.95)'; x.lineWidth = 5; x.strokeRect(0, 0, w, w); }, 60, 13);
   const netM = new T.MeshBasicMaterial({ map: net, transparent: true, opacity: 0.8, side: T.DoubleSide === undefined ? 2 : T.DoubleSide, depthWrite: false });
   for (const s of [-1, 1]) {
@@ -66,6 +67,16 @@ function RangeRoom(T, R) {
   printer(130, -430); printer(250, -430); printer(170, 430);
   // the shooting bench at your left hand: a box of darts, spare mags, a mug
   { const top = lam({ map: tex(256, 128, (x, w, h) => { for (let i = 0; i < 6; i++) { x.fillStyle = i % 2 ? '#a9743f' : '#b88148'; x.fillRect(0, i * h / 6, w, h / 6 + 1); } for (let i = 0; i < 70; i++) { x.fillStyle = 'rgba(60,30,8,.16)'; x.fillRect(rnd() * w, rnd() * h, 20 + rnd() * 50, 1.5); } }) }); box(54, 5, 190, top, 78, 78, -160); for (const z of [-245, -75]) for (const x of [58, 98]) box(6, 76, 6, '#2d3238', x, 38, z); box(34, 14, 46, '#2f7fe0', 80, 87, -205); for (let i = 0; i < 26; i++) { const d = put(new T.CylinderGeometry(1, 1, 7, 7), lam({ color: i % 3 ? '#3f8cff' : '#ff8a2a' }), 70 + rnd() * 20, 95 + rnd() * 2, -222 + rnd() * 34); d.rotation.set(rnd() * 3, 0, 1.2 + rnd()); d.castShadow = false; } for (const z of [-150, -136, -122]) box(22, 4, 8, '#ff7a1c', 78, 82.5, z); put(new T.CylinderGeometry(5, 4.4, 11, 14), lam({ color: '#f2efe6' }), 66, 86, -92); }
+
+  // the chronograph: a little radar on a tripod that reads every shot and shows it to whoever stands behind it
+  const chrono = (() => {
+    const g = new T.Group(), cv = document.createElement('canvas'); cv.width = 256; cv.height = 176; const t = new T.CanvasTexture(cv); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; g.position.set(84, 0, 60); g.rotation.y = 0.16; scene.add(g);
+    box(9, 25, 34, '#ff7a1c', 2, 92, 0, g); box(3, 21, 30, '#15181d', -2.6, 92, 0, g); box(4, 13, 20, '#0d0f13', 7, 92, 0, g); for (const z of [-15.5, 15.5]) box(3, 5, 1.4, '#c9ced6', -1, 103, z, g); const m = put(new T.PlaneGeometry(28.4, 19.5), flat({ map: t, toneMapped: false }), -4.3, 92, 0, g); m.rotation.y = -Math.PI / 2; m.castShadow = false;
+    put(new T.CylinderGeometry(1.4, 1.4, 34, 10), pipe0, 2, 63, 0, g); put(new T.CylinderGeometry(3, 3, 5, 12), pipe0, 2, 47, 0, g); for (let i = 0; i < 3; i++) { const a = i * 2.094 + 1.05, l = put(new T.CylinderGeometry(1, 1, 52, 8), pipe0, 2 + Math.cos(a) * 12, 23.5, Math.sin(a) * 12, g); l.rotation.set(Math.sin(a) * -0.49, 0, Math.cos(a) * 0.49); }
+    const show = (o) => {      // { last, avg, n, cap }
+      const x = cv.getContext('2d'), n = o && o.n, bad = n && o.avg > o.cap; x.fillStyle = n ? (bad ? '#3a0d0a' : '#0b2b1c') : '#10202b'; x.fillRect(0, 0, 256, 176); x.textAlign = 'center'; x.fillStyle = n ? (bad ? '#ff8a7a' : '#7dffbf') : '#8fd8ff'; x.font = '700 24px ' + FONT; x.fillText('FEET A SECOND', 128, 28); x.font = '400 88px ' + BIG; x.fillText(n ? String(Math.round(o.last)) : '- - -', 128, 112); x.font = '700 25px ' + FONT; x.fillText(n ? 'average ' + Math.round(o.avg) + (n > 1 ? ' of ' + n : '') : 'ready', 128, 142); x.fillText(n ? (bad ? 'OVER THE CAP OF ' : 'HVZ LEGAL, CAP ') + o.cap : 'fire when you are', 128, 168); t.needsUpdate = true;
+    }; show(); return { g, show };
+  })();
 
   for (const x of [300, 800, 1300]) for (const z of [-150, 150]) { const l = box(150, 4, 14, flat({ color: '#fff6e0', toneMapped: false }), x, 470, z); l.castShadow = false; box(158, 8, 22, '#3a4149', x, 477, z); }      // tube lights
 
@@ -146,20 +157,21 @@ function RangeRoom(T, R) {
   const canHit = (o, vx, vy, vz) => { o.loose = 0.001; o.v = [vx * 0.05 + 90, 130 + rnd() * 90, (rnd() - 0.5) * 160 + vz * 0.05]; o.w = [(rnd() - 0.5) * 14, (rnd() - 0.5) * 8, -6 - rnd() * 8]; for (const q of cans) if (!q.loose && q.row === o.row + 1 && (q.i === o.i || q.i === o.i - 1)) canHit(q, vx * 0.3, 0, 0); };
   add({ kind: 'cans', x: CX - 14, y: CH, z: CZ, want: 1, show() { crate.visible = this.up > 0.02; crate.position.y = -(1 - this.up) * 150; }, test(y, z) { if (this.up < 0.9) return null; for (const o of cans) if (!o.loose && Math.abs(y - o.home[1]) < 11 && Math.abs(z - o.home[2]) < 8.6) return { zone: 'can', pts: 50, can: o }; return Math.abs(z - CZ) < 42 && y < CH ? { zone: 'wood', pts: 0 } : null; } });
 
-  // ---- darts: one instanced mesh each for foam, tips, balls and the streaks behind them
-  const N = 320, foam = new T.InstancedMesh(new T.CylinderGeometry(1.25, 1.25, 1, 9).rotateZ(Math.PI / 2), lam({ color: '#ffffff', emissive: '#202020' }), N), tip = new T.InstancedMesh(new T.CylinderGeometry(1.0, 1.35, 1.7, 9).rotateZ(-Math.PI / 2), lam({ color: '#ffffff', emissive: '#202020' }), N), ball = new T.InstancedMesh(new T.SphereGeometry(2, 10, 8), lam({ color: '#ffe23a', emissive: '#5a4a00' }), N), streak = new T.InstancedMesh(new T.BoxGeometry(1, 0.7, 0.7).translate(-0.5, 0, 0), new T.MeshBasicMaterial({ color: '#bfe6ff', transparent: true, opacity: 0.34, depthWrite: false }), N);
+  // ---- darts: one instanced mesh each for foam, tips, balls, discs and the streaks behind them
+  const N = 320, foam = new T.InstancedMesh(new T.CylinderGeometry(1.25, 1.25, 1, 9).rotateZ(Math.PI / 2), lam({ color: '#ffffff', emissive: '#202020' }), N), tip = new T.InstancedMesh(new T.CylinderGeometry(1.0, 1.35, 1.7, 9).rotateZ(-Math.PI / 2), lam({ color: '#ffffff', emissive: '#202020' }), N), ball = new T.InstancedMesh(new T.SphereGeometry(2, 10, 8), lam({ color: '#ffe23a', emissive: '#5a4a00' }), N), disc = new T.InstancedMesh(new T.TorusGeometry(2.5, 1.05, 8, 18).rotateX(Math.PI / 2).scale(1, 0.85, 1), lam({ color: '#a4ff4a', emissive: '#4f9a14' }), N), streak = new T.InstancedMesh(new T.BoxGeometry(1, 0.7, 0.7).translate(-0.5, 0, 0), new T.MeshBasicMaterial({ color: '#bfe6ff', transparent: true, opacity: 0.34, depthWrite: false }), N);
   const m4 = new T.Matrix4(), q4 = new T.Quaternion(), v4 = new T.Vector3(), s4 = new T.Vector3(), X1 = new T.Vector3(1, 0, 0), d4 = new T.Vector3(), zero = new T.Matrix4().makeScale(0, 0, 0), col = new T.Color();
-  for (const m of [foam, tip, ball, streak]) { m.frustumCulled = false; m.castShadow = m === foam || m === ball; scene.add(m); for (let i = 0; i < N; i++) m.setMatrixAt(i, zero); }
-  const darts = []; for (let i = 0; i < N; i++) darts.push({ i, on: 0, p: new T.Vector3(), v: new T.Vector3(), q: new T.Quaternion(), w: 0, len: 7, ball: false }); let next = 0;
-  const COLS = { dart: ['#3f8cff', '#ff8a2a'], half: ['#7ce03c', '#f4f1e6'], mega: ['#e8382e', '#f4f1e6'], ball: ['#ffe23a', '#ffe23a'] };
-  function dart(kind) { const d = darts[next]; next = (next + 1) % N; d.ball = kind === 'ball'; d.len = kind === 'half' ? 4.6 : kind === 'mega' ? 11 : 8.4; d.fat = kind === 'mega' ? 1.7 : 1; d.on = 1; d.age = 0; const c = COLS[kind] || COLS.dart; foam.setColorAt(d.i, col.set(c[0])); tip.setColorAt(d.i, col.set(c[1])); foam.instanceColor.needsUpdate = tip.instanceColor.needsUpdate = true; return d; }
+  for (const m of [foam, tip, ball, disc, streak]) { m.frustumCulled = false; m.castShadow = m !== tip && m !== streak; scene.add(m); for (let i = 0; i < N; i++) m.setMatrixAt(i, zero); }
+  const darts = []; for (let i = 0; i < N; i++) darts.push({ i, on: 0, p: new T.Vector3(), v: new T.Vector3(), q: new T.Quaternion(), w: 0, len: 7, ball: false, disc: false }); let next = 0;
+  const COLS = { dart: ['#3f8cff', '#ff8a2a'], half: ['#7ce03c', '#f4f1e6'], mega: ['#e8382e', '#f4f1e6'], ball: ['#ffe23a', '#ffe23a'], disc: ['#8ff03a', '#8ff03a'] };
+  function dart(kind) { const d = darts[next]; next = (next + 1) % N; d.ball = kind === 'ball'; d.disc = kind === 'disc'; d.len = kind === 'half' ? 4.6 : kind === 'mega' ? 11 : 8.4; d.fat = kind === 'mega' ? 1.7 : 1; d.on = 1; d.age = 0; const c = COLS[kind] || COLS.dart; foam.setColorAt(d.i, col.set(c[0])); tip.setColorAt(d.i, col.set(c[1])); foam.instanceColor.needsUpdate = tip.instanceColor.needsUpdate = true; return d; }
   function drawDart(d) {
-    if (d.ball) { m4.makeTranslation(d.p.x, d.p.y, d.p.z); ball.setMatrixAt(d.i, m4); foam.setMatrixAt(d.i, zero); tip.setMatrixAt(d.i, zero); }
-    else { if (d.on === 1) d.q.setFromUnitVectors(X1, d4.copy(d.v).normalize()); m4.compose(d.p, d.q, s4.set(d.len, d.fat, d.fat)); foam.setMatrixAt(d.i, m4); v4.set(d.len / 2, 0, 0).applyQuaternion(d.q).add(d.p); m4.compose(v4, d.q, s4.set(d.fat, d.fat, d.fat)); tip.setMatrixAt(d.i, m4); ball.setMatrixAt(d.i, zero); }
-    if (d.on === 1 && d.age > 0.012) { q4.setFromUnitVectors(X1, d4.copy(d.v).normalize()); m4.compose(d.p, q4, s4.set(Math.min(110, d.v.length() * 0.018), 1, 1)); streak.setMatrixAt(d.i, m4); } else streak.setMatrixAt(d.i, zero); dirty = true;
+    if (d.ball) { m4.makeTranslation(d.p.x, d.p.y, d.p.z); ball.setMatrixAt(d.i, m4); foam.setMatrixAt(d.i, zero); tip.setMatrixAt(d.i, zero); disc.setMatrixAt(d.i, zero); }
+    else if (d.disc) { const k = 1.1 + Math.min(0.9, d.p.x / 900); m4.compose(d.p, d.q, s4.set(k, k * 1.25, k)); disc.setMatrixAt(d.i, m4); foam.setMatrixAt(d.i, zero); tip.setMatrixAt(d.i, zero); ball.setMatrixAt(d.i, zero); }
+    else { if (d.on === 1) d.q.setFromUnitVectors(X1, d4.copy(d.v).normalize()); m4.compose(d.p, d.q, s4.set(d.len, d.fat, d.fat)); foam.setMatrixAt(d.i, m4); v4.set(d.len / 2, 0, 0).applyQuaternion(d.q).add(d.p); m4.compose(v4, d.q, s4.set(d.fat, d.fat, d.fat)); tip.setMatrixAt(d.i, m4); ball.setMatrixAt(d.i, zero); disc.setMatrixAt(d.i, zero); }
+    if (d.on === 1 && d.age > 0.012) { q4.setFromUnitVectors(X1, d4.copy(d.v).normalize()); m4.compose(d.p, q4, s4.set(Math.min(110, d.v.length() * 0.018), d.disc ? 1.6 : 1, d.disc ? 7 : 1)); streak.setMatrixAt(d.i, m4); } else streak.setMatrixAt(d.i, zero); dirty = true;
   }
-  let dirty = true; const flush = () => { if (dirty) { for (const m of [foam, tip, ball, streak]) m.instanceMatrix.needsUpdate = true; dirty = false; } };
-  const sweep = () => { for (const d of darts) { d.on = 0; for (const m of [foam, tip, ball, streak]) m.setMatrixAt(d.i, zero); } dirty = true; };
+  let dirty = true; const flush = () => { if (dirty) { for (const m of [foam, tip, ball, disc, streak]) m.instanceMatrix.needsUpdate = true; dirty = false; } };
+  const sweep = () => { for (const d of darts) { d.on = 0; for (const m of [foam, tip, ball, disc, streak]) m.setMatrixAt(d.i, zero); } dirty = true; };
 
   function step(dt) {                            // everything that moves by itself
     for (const o of targets) { if (o.up !== o.want) { const d = o.want - o.up, s = dt * (o.want ? 5.5 : 7); o.up = Math.abs(d) <= s ? o.want : o.up + Math.sign(d) * s; o.dirty = 1; } if (o.shake > 0) { o.shake = Math.max(0, o.shake - dt * (o.kind === 'gong' ? 0.5 : 2.4)); o.dirty = 1; } if (o.vz && o.up > 0.5) { o.z += o.vz * dt; const lim = HALF - 60; if (o.z > lim) { o.z = lim; o.vz *= -1; } else if (o.z < -lim) { o.z = -lim; o.vz *= -1; } o.dirty = 1; } if (o.dirty && o.show) o.show(); o.dirty = 0; }
@@ -167,6 +179,6 @@ function RangeRoom(T, R) {
   }
   still(); for (const o of targets) if (o.show) o.show();
   function dispose() { scene.traverse((o) => { if (o.geometry) o.geometry.dispose(); const m = o.material ? [].concat(o.material) : []; for (const q of m) { if (q.map) q.map.dispose(); q.dispose(); } }); for (const n in cards) cards[n].t.dispose(); }
-  return { scene, targets, cans, canReset, canHit, cards, print, dart, darts, drawDart, flush, sweep, step, flash, key, dispose, NET, HALF, TOP, kinds: (k) => targets.filter((o) => o.kind === k) };
+  return { scene, chrono, targets, cans, canReset, canHit, cards, print, dart, darts, drawDart, flush, sweep, step, flash, key, dispose, NET, HALF, TOP, kinds: (k) => targets.filter((o) => o.kind === k) };
 }
 window.RangeRoom = RangeRoom;

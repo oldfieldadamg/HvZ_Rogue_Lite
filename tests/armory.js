@@ -20,18 +20,33 @@ const end = (W, m, g, o, level) => { W.run("Invite.mission = '" + m + "'"); retu
 
 safe('data', () => {
   const A = require('../armory/data.js'), ids = A.blasters.concat(A.parts).map((x) => x.id), bad = [];
-  check('18 blasters, no id twice', A.blasters.length === 18 && new Set(ids).size === ids.length, ids.length);
+  check('20 blasters, no id twice', A.blasters.length === 20 && new Set(ids).size === ids.length, ids.length);
   for (const b of A.blasters) { for (const s in b.fits) for (const p of b.fits[s]) if (!A.part(p) || A.part(p).slot !== s) bad.push(b.id + ':' + p); for (const s of A.slots) for (const p of A.options(b.id, s.id)) { const q = A.stats(b.id, { [s.id]: p }); if (A.bars(q).some(([, v]) => !(v >= 0 && v <= 1)) || !(q.mag >= 1) || !(q.game.cooldown > 0.01) || !(q.game.range > 200)) bad.push(b.id + '+' + p); } }
   check('every part that fits exists and gives sane numbers', !bad.length, bad.join()); check('every challenge belongs to something', Object.keys(A.unlocks).every((k) => ids.includes(k))); const homeless = A.parts.filter((p) => !A.blasters.some((b) => A.fits(b.id, p.id))).map((p) => p.id); check('every part fits somewhere', !homeless.length, homeless.join());
   check('a part that does not fit falls off', Object.keys(A.clean('jolt', { muzzle: 'bcar', charm: 'bell', sight: 'nope', skin: 'gold' })).join() === 'charm,skin');
   const t = read('armory/data.js') + read('armory/page.js') + read('armory/campaign.js') + read('armory/room.js'); check('no long dashes', !/[\u2013\u2014]/.test(t));
+});
+// what the user asked for after playing the range, 2026-12-31
+safe('speed, accuracy, words', () => {
+  const A = require('../armory/data.js'), st = (id, a) => A.stats(id, a || {}), B = A.blasters, over = B.filter((b) => st(b.id).fps > 120).map((b) => b.id), nerf = B.filter((b) => /Nerf/.test(b.maker) && st(b.id).fps > 80).map((b) => b.id);
+  check('every blaster is HvZ legal the way it hangs on the wall: 120 feet a second', !over.length && A.CAP === 120, over.join()); check('stock Nerf stays under 80', !nerf.length && B.some((b) => /Nerf/.test(b.maker)), nerf.join());
+  const one = B.filter((b) => b.count === 1), sp = one.filter((b) => b.kind === 'springer' && b.ammo !== 'disc').map((b) => b.spread), fly = one.filter((b) => b.kind === 'flywheel').map((b) => b.spread); check('flywheelers are wilder than any springer', Math.min(...fly) > Math.max(...sp), Math.min(...fly) + ' against ' + Math.max(...sp));
+  const bad = []; for (const b of B) if (['pcar', 'bcar', 'sbcar'].every((p) => A.fits(b.id, p))) { const [n, p, c, s] = [{}, { muzzle: 'pcar' }, { muzzle: 'bcar' }, { muzzle: 'sbcar' }].map((a) => st(b.id, a)); if (!(s.spread < c.spread && c.spread < p.spread && p.spread < n.spread)) bad.push(b.id + ' spread'); if (!(p.fps < s.fps && s.fps < c.fps && c.fps < n.fps)) bad.push(b.id + ' speed'); } check('Super BCAR before BCAR before PCAR; the PCAR costs the most speed, the BCAR the least', !bad.length, bad.join());
+  check('the Meowser only knows full auto', st('meowser').modes.join() === 'auto' && !A.options('meowser', 'tune').includes('fauto')); check('one dart in the Jolt, six in a stock Stryfe', st('jolt').mag === 1 && st('stryfe').mag === 6); check('the Vortex blasters throw discs', B.filter((b) => b.ammo === 'disc').map((b) => b.id).join() === 'praxis,pyragon');
+  const W = camp('localhost'), hot = []; for (const b of W.A.blasters.filter((x) => !x.rangeOnly)) for (const q of W.A.options(b.id, 'tune').concat([''])) for (const m of W.A.options(b.id, 'muzzle').concat([''])) { W.P.arm((a) => { a.sel = b.id; a.att[b.id] = Object.assign({}, q && { tune: q }, m && { muzzle: m }); }); const l = W.L.stats(); if (l.fps > 120) hot.push(b.id + '+' + q + '+' + m); } check('nothing over the cap comes along to the campus', !hot.length, hot.join());
+  W.P.arm((a) => { a.sel = 'vesper'; a.att.vesper = { tune: 'full', muzzle: 'bcar', charm: 'bell' }; }); check('only the part that is too fast stays behind', JSON.stringify(W.L.parts()) === JSON.stringify({ muzzle: 'bcar', charm: 'bell' }) && W.P.data.arm.att.vesper.tune === 'full', JSON.stringify(W.L.parts()));
+  check('nothing jams at the range', !/\bjam/i.test(read('armory/range.js')));
+  // every text a player can read: string literals with a space in them, without tags and style sheets
+  const say = [], dir = path.join(__dirname, '..'), files = fs.readdirSync(dir).filter((f) => /\.js$/.test(f)).concat(...['armory', 'campaign'].map((d) => fs.readdirSync(path.join(dir, d)).filter((f) => /\.js$/.test(f)).map((f) => d + '/' + f)), ['index.html', 'campaign.html', 'stats.html']);
+  for (const f of files) for (const m of read(f).matchAll(/'((?:[^'\\\n]|\\.)*)'|"((?:[^"\\\n]|\\.)*)"|>([^<>{}]+)</g)) { const t = (m[1] || m[2] || m[3] || '').replace(/<[^>]*>?/g, ' ').replace(/^[^<]*>/, ' '); if (/ /.test(t) && !/[{}=;]|\.js|=>/.test(t) && /\b(guns?|pistols?|rifles?|shotguns?|weapons?|firearms?)\b/i.test(t)) say.push(f + ': ' + t.trim().slice(0, 60)); }
+  check('we say blaster, nothing else', !say.length, say.join(' | ').slice(0, 900));
 });
 safe('locks', () => {
   const W = camp(LIVE), T = camp('localhost'); check('the public site has locks, a test version is open', !W.P.owned('kunlun') && W.P.owned('jolt') && W.P.owned('outlaw') && T.P.owned('kunlun') && !T.P.real('kunlun'));
   T.P.preview = true; check('the test version can show the locks', !T.P.owned('kunlun')); T.P.arm((a) => { a.sel = 'kunlun'; a.att.outlaw = { muzzle: 'cone', charm: 'googly' }; }); check('a locked blaster stays at home', T.L.blaster() === 'outlaw' && Object.keys(T.L.parts()).join() === 'charm'); T.P.preview = false; check('and is back when the locks are off', T.L.blaster() === 'kunlun');
   T.P.arm((a) => { a.sel = 'moab'; }); check('the MOAB never goes to the campus', T.L.blaster() === 'outlaw');
   const n = W.P.range({ mode: 'rush', id: 'jolt', score: 900, hits: 20, shots: 22, streak: 10 }); check('a good round opens things', n.includes('blazer') && n.includes('scope') && n.includes('repeater') && n.includes('pcar') && W.P.data.best['range-rush'] === 900, n.join()); check('nonsense from the range does nothing', !W.P.range({}).length && !W.P.range(null).length && W.P.count('rounds') === 1);
-  const p = W.P.progress(); check('percentages add up', p.all.n === p.blasters.n + p.parts.n + p.extras.n && p.all.of === 66 && p.all.pct === Math.floor(p.all.n / 66 * 100), p.all.pct); check('progress never passes the goal', W.P.goal('pcar').part === 1 && W.P.goal('bcar').now === 20 && W.P.goal('bcar').of === 60);
+  const p = W.P.progress(); check('percentages add up', p.all.n === p.blasters.n + p.parts.n + p.extras.n && p.all.of === 71 && p.all.pct === Math.floor(p.all.n / 71 * 100), p.all.pct); check('progress never passes the goal', W.P.goal('pcar').part === 1 && W.P.goal('bcar').now === 20 && W.P.goal('bcar').of === 60);
 });
 safe('in a mission', () => {
   const W = camp('localhost'), C = W.run('CONFIG'), bad = [], step = W.run('updateGame'); let checked = 0;

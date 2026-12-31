@@ -19,7 +19,7 @@ const Options = {
       ['vib', 'Vibration', CONFIG.haptics.on ? 'ON' : 'OFF', !!CONFIG.haptics.on, 'Android phones only.'],
       ['low', 'Low effects', CONFIG.visual.low ? 'ON' : 'OFF', !!CONFIG.visual.low, 'For slower phones.'],
       ['pad', 'Controller', 'SHOW', true, 'Which button does what. Change them if yours are different.'],
-      ['dev', 'Dev menu', Dev.on ? 'ON' : 'OFF', Dev.on, 'Try anything: stages, bosses, weapons. Runs that use it are not scored.'],
+      ['dev', 'Dev menu', Dev.on ? 'ON' : 'OFF', Dev.on, 'Try anything: stages, bosses, blasters. Runs that use it are not scored.'],
     ];
   },
   act(id) {

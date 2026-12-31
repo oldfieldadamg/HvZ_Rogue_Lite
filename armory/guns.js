@@ -1,23 +1,23 @@
 'use strict';
 // The blasters and their parts in 3D. 1 unit = 1 cm, the grip sits at the origin, the muzzle points along +x, up is +y.
-// Every number is a pixel in a product photo (y down), looked at, never copied: all shapes and textures are made here. The six blasters the
-// game already had come from world3d-guns.js. A colour can carry its material: r = rubber, m = metal, c = see-through, e = glows, none = plastic.
+// Every number is a pixel in a product photo (y down), looked at, never copied: all shapes and textures are made here. Magazines and barrels are true to size. The six blasters the
+// game already had come from world3d-guns.js. A colour can carry its material: r = rubber, m = metal, c = see-through, t = thin and very see-through, e = glows, none = plastic.
 {
 const VIEW = {      // legacy: where world3d-guns.js put the grip in its photo
   jolt: { x: 235, y: 500, k: 0.03 }, outlaw: { x: 100, y: 330, k: 0.052 }, stryfe: { x: 14, y: 42, k: 0.33 }, fdl3: { x: 1690, y: 900, k: 0.0172, flip: 1 }, meowser: { x: 330, y: 1250, k: 0.0138 }, seagull: { x: 1510, y: 560, k: 0.0192, flip: 1 },
 };
 const OWN = {       // x, y = the hand, px = how long the photo's blaster is
-  hamster: { x: 100, y: 150, px: 285 }, blazer: { x: 135, y: 600, px: 355 }, nightingale: { x: 305, y: 205, px: 318, flip: 1 }, diana: { x: 668, y: 190, px: 370 }, repeater: { x: 215, y: 650, px: 1165 }, nexusx: { x: 360, y: 325, px: 514 }, harrier: { x: 740, y: 185, px: 1172, flip: 1 }, kunlun: { x: 205, y: 415, px: 1135 }, breacher: { x: 262, y: 240, px: 1096 }, vesper: { x: 345, y: 690, px: 1100 }, proton: { x: 0, y: 0, px: 60 }, moab: { x: 0, y: 0, px: 95 },
+  hamster: { x: 100, y: 150, px: 285 }, blazer: { x: 135, y: 600, px: 355 }, nightingale: { x: 305, y: 205, px: 318, flip: 1 }, diana: { x: 668, y: 190, px: 370 }, repeater: { x: 215, y: 650, px: 1165 }, nexusx: { x: 360, y: 325, px: 514 }, harrier: { x: 740, y: 185, px: 1172, flip: 1 }, kunlun: { x: 205, y: 415, px: 1135 }, breacher: { x: 262, y: 240, px: 1096 }, vesper: { x: 345, y: 690, px: 1100 }, proton: { x: 88, y: 232, px: 334 }, moab: { x: 0, y: 0, px: 105 }, praxis: { x: 160, y: 455, px: 1188 }, pyragon: { x: 125, y: 330, px: 785 },
 };
 // where things bolt on (photo pixels). muzzle: the end of the barrel, r its radius. sight: the top rail. grip: the rail under the front. stock: the back. mag: the mouth of the
 // magazine well, a = lean in degrees. charm: a spot on the side, z = how far out. fore: the front hand
 const AT = {
-  jolt: { muzzle: [809, 222], r: 60, sight: [520, 154], charm: [260, 385, 76], fore: [560, 470], top: 154 },
+  jolt: { muzzle: [818, 222], r: 60, sight: [520, 154], charm: [260, 385, 76], fore: [560, 470], top: 154 },
   outlaw: { muzzle: [551, 189], r: 20, sight: [300, 120], charm: [200, 175, 34], fore: [430, 270] },
-  stryfe: { muzzle: [101, 26], r: 5.6, sight: [36, 1.5], grip: [76, 43], stock: [4, 12], mag: [54, 49, 8], charm: [34, 10, 6.6], fore: [58, 48] },
+  stryfe: { muzzle: [101, 26], r: 5.6, sight: [36, 1.5], grip: [76, 43], stock: [4, 12], mag: [50.5, 47, 0], charm: [34, 10, 6.6], fore: [58, 48] },
   fdl3: { muzzle: [34, 560], r: 60, sight: [900, 246], grip: [300, 1000], mag: [700, 960, 0], charm: [1330, 560, 149], fore: [330, 960] },
-  meowser: { muzzle: [1726, 665], r: 60, sight: [940, 600], mag: [975, 1160, 14], charm: [830, 830, 134], fore: [1180, 1000] },
-  seagull: { muzzle: [190, 300], r: 22, sight: [1060, 184], grip: [600, 400], stock: [2060, 300], mag: [1110, 500, -10], charm: [1420, 330, 66], fore: [600, 540] },
+  meowser: { muzzle: [1726, 665], r: 60, sight: [940, 600], mag: [975, 1160, 8], charm: [830, 830, 134], fore: [1180, 1000] },
+  seagull: { muzzle: [190, 300], r: 22, sight: [1060, 184], grip: [600, 400], stock: [2060, 300], mag: [1110, 500, 0], charm: [1420, 330, 66], fore: [600, 540] },
   hamster: { muzzle: [262, 46], r: 11, sight: [190, 0], charm: [50, 60, 26], fore: [150, 60] },
   blazer: { muzzle: [434, 523], r: 14, sight: [300, 503], charm: [205, 540, 17], fore: [300, 590] },
   nightingale: { muzzle: [70, 70], r: 10, sight: [190, 47], charm: [300, 100, 21], fore: [110, 150] },
@@ -28,16 +28,25 @@ const AT = {
   kunlun: { muzzle: [1085, 293], r: 13, sight: [440, 255], grip: [660, 332], mag: [365, 384, 0], charm: [400, 320, 33], fore: [560, 345] },
   breacher: { muzzle: [1064, 112], r: 34, sight: [620, 68], mag: [600, 95, 0], charm: [180, 125, 32], fore: [810, 235] },
   vesper: { muzzle: [1076, 497], r: 40, sight: [560, 398], grip: [860, 552], mag: [600, 678, 8], charm: [600, 470, 38], fore: [860, 570] },
-  proton: { muzzle: [38, -1], r: 4, sight: [8, -6], charm: [4, -1, 4.2], fore: [24, 4] },
-  moab: { muzzle: [68, -2], r: 7, sight: [16, -16], charm: [6, -2, 8.2], fore: [22, 9] },
+  proton: { muzzle: [352, 105], r: 27, sight: [150, 22], charm: [100, 60, 43], fore: [285, 165] },
+  moab: { muzzle: [103, -4], r: 8.6, sight: [20, -24.6], charm: [22, -6, 7.9], fore: [23, -34] },
+  praxis: { muzzle: [844, 300], r: 40, sight: [440, 246], stock: [120, 305], charm: [470, 420, 42], fore: [790, 392] },
+  pyragon: { muzzle: [772, 204], r: 40, sight: [360, 106], charm: [300, 290, 45], fore: [665, 400] },
 };
 // how it is primed: which part, how far in cm (along x, down for the Jolt), or how far it turns
-const PRIME = { jolt: { part: 'pull', y: -4.2 }, hamster: { part: 'pull', x: -4 }, outlaw: { part: 'hammer', turn: 0.8, at: [100, 186], cyl: 5 }, blazer: { part: 'hammer', turn: 0.9, at: [200, 512], cyl: 6 }, repeater: { part: 'lever', turn: -0.95, at: [345, 645] }, nexusx: { part: 'pump', x: -7 }, seagull: { part: 'pump', x: -8 }, harrier: { part: 'pump', x: -9 }, kunlun: { part: 'bolt', x: -9.5, twist: 1 }, breacher: { part: 'pump', x: -9 } };
+const PRIME = { jolt: { part: 'pull', y: -4.2 }, hamster: { part: 'pull', x: -4 }, outlaw: { part: 'hammer', turn: 0.8, at: [100, 186], cyl: 6 }, blazer: { part: 'hammer', turn: 0.9, at: [200, 512], cyl: 6 }, repeater: { part: 'lever', turn: -0.95, at: [345, 645] }, nexusx: { part: 'pump', x: -7 }, seagull: { part: 'pump', x: -8 }, harrier: { part: 'pump', x: -9 }, kunlun: { part: 'bolt', x: -9.5, twist: 1 }, breacher: { part: 'pump', x: -9 }, praxis: { part: 'pump', x: -7 }, pyragon: { part: 'pump', x: -5 } };
 // parts of the old models by their number in the list
 const LEGACY = {
-  jolt: { pull: [19, 20, 21, 22] }, outlaw: { hammer: [4], cylinder: [18, 19, 20, 21, 22, 23], trigger: [36] }, stryfe: { trigger: [35], mag: [] }, fdl3: { mag: [62, 63, 64], trigger: [67], front: [68, 69] }, meowser: { mag: [[96, 114]], trigger: [60] }, seagull: { mag: [61, 62, 63], grip: [66, 67], stock: [68, 69], sight: [[38, 44]], trigger: [7] },
+  jolt: { pull: [19, 20, 21, 22], gone: [2, [27, 34]] }, outlaw: { hammer: [4], cylinder: [18, 19, 20, 21, 22, 23], trigger: [36] }, stryfe: { trigger: [35], mag: [] }, fdl3: { mag: [62, 63, 64], trigger: [67], front: [68, 69] }, meowser: { mag: [[96, 114]], trigger: [60] }, seagull: { mag: [61, 62, 63], grip: [66, 67], stock: [68, 69], sight: [[38, 44]], trigger: [7] },
 };
-const K = '#1b1d21', G = '#5a636e', O = '#ff7a1c', RED = '#d8321c', SIL = 'm#b9c0c9', GUN = 'm#4a5257';
+// the magazine a blaster comes with, where it is one of the parts below: same size, own colour
+const STOCK = { stryfe: 'f6', fdl3: 'banana', meowser: 'm15', seagull: 'claw0', nexusx: 't12', vesper: 'h16s' };
+// the packs: at = where they stand next to the blaster (cm, y up). gun = where the hose or belt goes in, out = where it leaves the pack (measured from the pack), with the way it points there
+const PACKS = {
+  proton: { at: [-33, 6, -4], gun: [-6.2, 9.2, 0], gd: [-1, 0.25, 0.1], out: [17, -16, 0], od: [1, 0.2, 0.2], sag: 15 },
+  moab: { at: [-3, 17, -26], gun: [20, -11, 0], gd: [0, -1, 0], out: [-27, 21, 0], od: [-0.35, -1, 0.35], sag: 36 },
+};
+const K = '#1b1d21', G = '#5a636e', O = '#ff7a1c', RED = '#d8321c', D2 = '#30343a', DH = ['#7ce03c', '#f4f1e6'], DF = ['#3f8cff', '#ff8a2a'], SIL = 'm#b9c0c9', GUN = 'm#4a5257';
 
 function kit(T, o) {
   const list = [], k = o.k, X = (x) => (o.flip ? o.x - x : x - o.x) * k, Y = (y) => (o.y - y) * k; let part = 'body';
@@ -59,13 +68,17 @@ function kit(T, o) {
     pipe(x1, x2, y, r, inner, c, z) {      // hollow, so you can look down it
       const L = Math.abs(x2 - x1) * k, s = new T.Shape(), h = new T.Shape(), N = 28; for (let i = 0; i <= N; i++) { const a = i / N * 6.2832; s[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r * k, Math.sin(a) * r * k); h[i ? 'lineTo' : 'moveTo'](Math.cos(-a) * inner * k, Math.sin(-a) * inner * k); } s.holes.push(h);
       return push(new T.ExtrudeGeometry(s, { depth: L, bevelEnabled: false }).rotateY(Math.PI / 2).translate(Math.min(X(x1), X(x2)), Y(y), (z || 0) * k), c); },
-    stick(x1, y1, x2, y2, r, c, z, z2) { const a = new T.Vector3(X(x1), Y(y1), (z || 0) * k), b = new T.Vector3(X(x2), Y(y2), (z2 === undefined ? z || 0 : z2) * k), d = b.clone().sub(a), g = new T.CylinderGeometry(r * k, r * k, d.length(), 12), m = new T.Matrix4().makeRotationFromQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), d.normalize())); g.applyMatrix4(m); return push(g.translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2), c); },
+    stick(x1, y1, x2, y2, r, c, z, z2, n) { const a = new T.Vector3(X(x1), Y(y1), (z || 0) * k), b = new T.Vector3(X(x2), Y(y2), (z2 === undefined ? z || 0 : z2) * k), d = b.clone().sub(a), g = new T.CylinderGeometry(r * k, r * k, d.length(), n || 12), m = new T.Matrix4().makeRotationFromQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), d.normalize())); g.applyMatrix4(m); return push(g.translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2), c); },
     ball(x, y, r, c, z, sx, sy, sz) { return push(new T.SphereGeometry(r * k, 20, 14).scale(sx || 1, sy || 1, sz || 1).translate(X(x), Y(y), (z || 0) * k), c); },
     disc(x, y, r, off, c, t) { for (const s of [-1, 1]) push(new T.CylinderGeometry(r * k, r * k, (t || 3) * k, 18).rotateX(Math.PI / 2).translate(X(x), Y(y), s * off * k), c); return q; },
     screws(pts, off, r, c) { for (const [x, y] of pts) q.disc(x, y, r || 4, off, c || 'm#2a2d31', 2); return q; },
     ring(x, y, r, t, c, z, face) { const g = new T.TorusGeometry(r * k, t * k, 10, 28); if (face === 'x') g.rotateY(Math.PI / 2); return push(g.translate(X(x), Y(y), (z || 0) * k), c); },
     rail(x1, x2, y, w, h, c) { const a = Math.min(x1, x2), b = Math.max(x1, x2); q.box(a, y + h * 0.45, b, y + h, w, c, 0, 0.5); const n = Math.max(2, Math.round((b - a) / (h * 1.5))); for (let i = 0; i < n; i++) { const p = (b - a) / n; push(new T.BoxGeometry(p * 0.56 * k, h * 0.6 * k, w * k).translate(X(a + p * (i + 0.5)), Y(y + h * 0.28), 0), c); } return q; },
     srail(x1, x2, y1, y2, off, c) { const n = Math.max(3, Math.round(Math.abs(x2 - x1) / 16)); q.sides([[x1, y1], [x2, y1], [x2, y2], [x1, y2]], off, c, 5); for (let i = 1; i < n - 1; i++) { const x = x1 + (x2 - x1) * i / (n - 1); for (const s of [-1, 1]) push(new T.BoxGeometry(6 * k, Math.abs(y2 - y1) * 0.8 * k, 4 * k).translate(X(x), Y((y1 + y2) / 2), s * (off + 3.5) * k), c); } return q; },
+    can(x, y1, y2, r, c, z, r2, n) { return push(new T.CylinderGeometry(r * k, (r2 === undefined ? r : r2) * k, Math.abs(y2 - y1) * k, n || 28).translate(X(x), (Y(y1) + Y(y2)) / 2, (z || 0) * k), c); },      // a tube that stands up, r at the top
+    brick(x1, y1, x2, y2, d, c, z) { return push(new T.BoxGeometry(Math.abs(x2 - x1) * k, Math.abs(y2 - y1) * k, d * k).translate((X(x1) + X(x2)) / 2, (Y(y1) + Y(y2)) / 2, (z || 0) * k), c); },      // a plain box, for things there are many of
+    dot(x, y, r, c, z) { return push(new T.SphereGeometry(r * k, 8, 6).translate(X(x), Y(y), (z || 0) * k), c); },
+    round(i, n) { for (let j = 1; j <= (n || 1); j++) list[list.length - j].round = i; return q; },      // the last n pieces are dart number i of the magazine
     text(s, x, y, h, c, off) { list.push({ text: s, x: X(x), y: Y(y), h: h * k, c, z: off * k, part }); return q; },
   };
   return q;
@@ -76,7 +89,7 @@ const M = {
     const v = '#7a5fd0', V = '#5d45ad';
     q.prof([[0, 0], [250, 0], [250, 168], [18, 168], [0, 150]], 46, v, 0, 5, 14, [[[16, 102], [200, 102], [200, 156], [28, 156], [16, 146]]]);
     q.box(82, 16, 208, 78, 50, 'm#f1f3f6', 0, 2).box(206, 16, 240, 78, 50, '#59b957', 0, 2).prof([[28, 30], [28, 66], [62, 48]], 48, V, 0, 1, 2);
-    q.pipe(250, 262, 46, 13, 8, O).part('trigger').prof([[152, 100], [198, 100], [192, 124], [160, 132]], 22, O, 0, 3, 6);
+    q.pipe(248, 262, 46, 17, 13.4, O).tube(249, 250, 46, 13.4, '#1a0c04').part('loaded').tube(200, 260, 46, 12.6, DH[0], 0, 16).tube(260, 270, 46, 13, DH[1], 0, 16, 11).part('trigger').prof([[152, 100], [198, 100], [192, 124], [160, 132]], 22, O, 0, 3, 6);
     q.part('pull').stick(0, 46, -4, 46, 9, 'm#8f969e').ring(-26, 46, 31, 6, O).stick(0, 46, 60, 46, 6, 'm#8f969e');
   },
   blazer(q) {
@@ -95,7 +108,7 @@ const M = {
     q.pipe(70, 90, 70, 13, 8, O).rail(114, 286, 47, 22, 12, GUN).sides([[90, 67], [152, 67], [146, 82], [132, 90], [90, 90]], 20, k, 3).srail(88, 158, 95, 121, 20, GUN).screws([[196, 103], [248, 104], [322, 111], [135, 151], [181, 181], [320, 57]], 20.6, 4.6);
     q.prof([[180, 188], [222, 190], [210, 203], [190, 202]], 10, GUN, 0, 1, 4, [[[190, 191], [212, 192], [205, 198], [194, 198]]]).ball(263, 176, 9, k, 0, 1.2, 0.6, 2.4);
     q.prof([[285, 136], [322, 136], [328, 180], [346, 250], [278, 270], [262, 196], [276, 182]], 38, k, 0, 8, 12); for (let i = 0; i < 7; i++) q.sides([[288 + i * 2.2, 176 + i * 9], [320 + i * 2.6, 170 + i * 9], [321 + i * 2.6, 174 + i * 9], [289 + i * 2.2, 180 + i * 9]], 19.2, '#2c2f35', 1.5); q.text('NIGHTINGALE', 218, 78, 11, '#ffc08a', 20.6);
-    q.part('mag').prof([[276, 268], [346, 250], [354, 354], [302, 366]], 32, 'r#24262b', 0, 4, 6).sides([[286, 290], [340, 276], [344, 340], [306, 350]], 16.4, '#33363c', 1.5).part('trigger').prof([[226, 142], [242, 142], [238, 160], [228, 172], [230, 156]], 9, k, 0, 1.5, 3);
+    q.part('mag').prof([[276, 268], [346, 250], [361, 386], [309, 399]], 32, 'r#24262b', 0, 4, 6).sides([[286, 290], [340, 276], [349, 368], [313, 377]], 16.4, '#33363c', 1.5).part('trigger').prof([[226, 142], [242, 142], [238, 160], [228, 172], [230, 156]], 9, k, 0, 1.5, 3);
   },
   diana(q) {
     const y = 'c#b4ee2e', p = 'c#8f7fe8', k = 'r' + K;
@@ -127,7 +140,7 @@ const M = {
     q.prof([[602, 214], [642, 226], [690, 240], [690, 284], [622, 293], [602, 284]], 42, o, 0, 5, 8).pipe(640, 684, 233, 12, 8, o).tube(660, 730, 262, 14, RED, 0, 10).pipe(726, 740, 262, 15, 7, O).tube(734, 736, 262, 8, '#1a0c04'); for (let i = 0; i < 4; i++) q.sides([[668 + i * 15, 258], [676 + i * 15, 258], [676 + i * 15, 266], [668 + i * 15, 266]], 13.5, o, 2);
     q.prof([[348, 284], [388, 291], [370, 368], [332, 361]], 30, d, 0, 6, 8); for (let i = 0; i < 6; i++) q.sides([[348 - i * 2.4, 304 + i * 9], [376 - i * 2.4, 308 + i * 9], [375 - i * 2.4, 312 + i * 9], [347 - i * 2.4, 308 + i * 9]], 15.2, '#33363b', 1.4); q.prof([[384, 291], [420, 293], [414, 330], [380, 326]], 10, v, 0, 2, 4, [[[389, 297], [408, 298], [404, 322], [386, 320]]]);
     q.part('sight').box(352, 188, 404, 200, 18, d, 0, 2).tube(340, 372, 172, 11, d, 0, 18, 13).box(370, 156, 412, 188, 28, d, 0, 4).box(411, 160, 414, 184, 22, 'c#a8e0ff', 0, 0.5).prof([[566, 200], [574, 184], [590, 184], [598, 200]], 14, o, 0, 2, 3, [[[577, 196], [580, 188], [585, 188], [588, 196]]]);
-    q.part('grip').prof([[546, 293], [612, 293], [616, 304], [596, 330], [574, 382], [544, 372], [562, 322]], 30, d, 0, 7, 9); q.part('mag').prof([[418, 300], [456, 300], [481, 430], [441, 435]], 22, 'c' + '#ff8a24', 0, 3, 4); for (let i = 0; i < 7; i++) q.tube(430 + i * 3.1, 456 + i * 3.1, 334 + i * 13, 4.6, i % 2 ? '#3f8de0' : '#4a9cf0', 0, 10).tube(456 + i * 3.1, 461 + i * 3.1, 334 + i * 13, 4.8, O, 0, 10);
+    q.part('grip').prof([[546, 293], [612, 293], [616, 304], [596, 330], [574, 382], [544, 372], [562, 322]], 30, d, 0, 7, 9); 
     q.part('stock').tube(282, 304, 236, 11, v).prof([[226, 214], [286, 210], [292, 250], [276, 262], [270, 320], [250, 320], [242, 264], [226, 262]], 26, v, 0, 5, 6).prof([[242, 210], [288, 208], [290, 222], [262, 262], [266, 316], [253, 316], [246, 262], [240, 230]], 31, d, 0, 4, 5); q.part('trigger').prof([[391, 294], [401, 294], [398, 308], [402, 319], [393, 318]], 8, o, 0, 1.4, 3);
   },
   harrier(q) {
@@ -171,31 +184,76 @@ const M = {
     q.sides([[268, 461], [534, 461], [534, 489], [268, 489]], 38, 'r#2a2d32', 4).sides([[484, 546], [560, 548], [662, 576], [662, 600], [560, 578], [484, 574]], 36, k, 4).sides([[378, 518], [402, 518], [392, 572], [376, 566]], 36, k, 5).sides([[540, 505], [564, 505], [564, 538], [540, 538]], 38, k, 4).screws([[330, 502], [558, 478], [710, 479], [456, 566], [776, 432]], 38, 6).text('VESPER', 740, 540, 13, '#6f7d10', 38.6);
     q.pipe(985, 1078, 497, 40, 24, o).tube(1040, 1050, 497, 25, '#241006'); q.prof([[304, 590], [412, 592], [405, 650], [372, 702], [346, 836], [238, 818], [300, 662]], 56, k, 0, 12, 14); q.sides([[326, 640], [378, 645], [336, 800], [270, 790]], 28, '#2b2e33', 2);
     q.part('stock').prof([[-26, 420], [20, 420], [36, 560], [62, 562], [16, 710], [-26, 708], [4, 600]], 54, k, 0, 7, 8).stick(20, 470, 90, 470, 6, 'm#8f969e', 24).stick(20, 470, 90, 470, 6, 'm#8f969e', -24);
-    q.part('mag').prof([[534, 640], [654, 636], [694, 856], [584, 874]], 38, 'c#3a3f48', 0, 5, 7); for (let i = 0; i < 8; i++) q.tube(556 + i * 5.2, 620 + i * 5.2, 672 + i * 23, 10, i % 2 ? '#e8e8ee' : '#dcdce6', 0, 10).tube(620 + i * 5.2, 634 + i * 5.2, 672 + i * 23, 10.5, '#e03030', 0, 10); q.part('trigger').prof([[452, 594], [468, 594], [466, 626], [480, 656], [458, 640]], 10, k, 0, 2, 5);
+    q.part('trigger').prof([[452, 594], [468, 594], [466, 626], [480, 656], [458, 640]], 10, k, 0, 2, 5);
   },
-  proton(q) {      // a wand on a hose, and the pack it hangs from
-    const d = '#33373e', D = 'r#1f2227';
-    q.prof([[-14, -5], [16, -5], [18, -3], [18, 3], [-12, 3], [-14, 1]], 7, d, 0, 0.8, 1).box(-8, -7, 6, -4.6, 5, 'm#767d86', 0, 0.3).tube(16, 30, -1, 2.6, 'm#4c525a').ring(20, -1, 2.7, 0.35, '#e8b70a', 0, 'x').ring(23, -1, 2.7, 0.35, '#e8b70a', 0, 'x').tube(28, 36, -1, 3.4, d).pipe(33, 38, -1, 4, 2.4, O).tube(35, 35.6, -1, 2.5, 'e#ffe600');
-    q.sides([[-10, -3], [0, -3], [0, 1], [-10, 1]], 3.6, '#c8102e', 0.4).sides([[3, -3.4], [8, -3.4], [8, 0], [3, 0]], 3.6, 'e#5cf2ff', 0.4).prof([[-9, 2], [-2, 2], [-3, 12], [-9.5, 12]], 4, D, 0, 1, 1.4).prof([[20, 1], [25, 1], [25.5, 9], [21, 9]], 4, D, 0, 1, 1.4).stick(-3, -5, 0, -9, 0.5, 'm#b9c0c9').ball(0, -9.4, 0.9, 'e#ff3a2a').text('DO NOT CROSS', 9, 1.7, 1.4, '#e8b70a', 3.7);
-    q.part('trigger').prof([[0, 2.6], [1.6, 2.6], [1.2, 5.6], [0.2, 5]], 1.4, O, 0, 0.2, 0.4); q.part('pack');
-    { let px = -13, py = 0, pz = 0; for (let i = 1; i <= 16; i++) { const t = i / 16, x = -13 - 17 * t - Math.sin(t * 3.14) * 5, y = 0 + Math.sin(t * 3.14) * 12 + t * 4, z = Math.sin(t * 6) * 2; q.stick(px, py, x, y, i % 2 ? 1.5 : 1.25, i % 2 ? '#1a1c20' : '#3a3f47', pz, z); px = x; py = y; pz = z; } }
-    q.prof([[-54, -18], [-30, -18], [-28, -14], [-28, 20], [-32, 24], [-52, 24], [-56, 20], [-56, -14]], 13, d, 0, 2, 3).prof([[-53, -17], [-31, -17], [-31, -1], [-53, -1]], 17, 'c#ffef9a', 0, 2, 2); for (let i = 0; i < 26; i++) q.ball(-50 + (i * 7.3) % 17, -14 + ((i * 3.7) % 11), 1.9, i % 5 ? '#ffd21a' : '#ffe65a', ((i * 5.1) % 11) - 5.5);
-    q.disc(-42, 11, 8.5, 7, 'm#5a616a', 1.6).disc(-42, 11, 5.5, 8, D, 1); for (let i = 0; i < 4; i++) q.disc(-42 + Math.cos(i * 1.571 + 0.785) * 7, 11 + Math.sin(i * 1.571 + 0.785) * 7, 1.1, 8.2, 'e#ff3a2a', 0.8); for (let i = 0; i < 6; i++) q.sides([[-54 + i * 4, 20], [-51 + i * 4, 20], [-52.5 + i * 4, 23], [-55.5 + i * 4, 23]], 6.7, i % 2 ? '#17181c' : '#e8b70a', 0.5);
+  proton(q) {      // the blaster of the pack: a Juno, all but the hose
+    const t = '#1f7f9c', t2 = '#176579', d = 'r#1b1d21', D = '#25282e', br = 'm#c9a24a';
+    q.prof([[45, 25], [238, 23], [262, 20], [280, 50], [280, 75], [255, 110], [235, 113], [45, 113]], 82, t, 0, 9, 10).prof([[15, 34], [28, 14], [54, 14], [54, 145], [28, 145], [15, 126]], 88, d, 0, 8, 10).box(52, 21, 206, 28, 34, O, 0, 2);
+    q.prof([[262, 26], [320, 28], [338, 50], [338, 150], [318, 176], [235, 181], [235, 110], [254, 108], [279, 76], [279, 50]], 90, D, 0, 8, 7).sides([[290, 60], [326, 60], [326, 138], [300, 160], [262, 162], [262, 122]], 45, '#31353c', 2);
+    for (let i = 0; i < 6; i++) for (const x of [213, 226]) q.sides([[x, 34 + i * 11], [x + 8, 34 + i * 11], [x + 8, 41 + i * 11], [x, 41 + i * 11]], 41, t2, 1.5); q.sides([[60, 34], [200, 34], [200, 42], [60, 42]], 41, t2, 1.5).screws([[68, 62], [205, 100], [68, 100], [252, 40]], 41.5, 5, br).text('JUNO', 136, 72, 27, '#eaf6fa', 42.4);
+    q.prof([[52, 112], [236, 112], [236, 190], [218, 207], [143, 207], [122, 190], [86, 172], [52, 140]], 62, d, 0, 6, 7, [[[149, 152], [216, 152], [216, 195], [149, 195]]]).sides([[150, 197], [216, 197], [212, 205], [150, 205]], 31, O, 2);
+    q.prof([[60, 130], [138, 130], [140, 205], [121, 250], [111, 308], [45, 299], [42, 270], [60, 216], [84, 171]], 60, d, 0, 11, 12).sides([[74, 220], [118, 226], [104, 292], [56, 286]], 30, '#2c2f35', 2);
+    q.pipe(332, 352, 105, 28, 19.5, O).tube(333, 336, 105, 19.6, '#1a0c04').tube(2, 18, 78, 15, 'm#3a3f47').ball(2, 78, 17, d).part('trigger').prof([[149, 152], [171, 152], [166, 176], [171, 196], [157, 196], [150, 176]], 26, O, 0, 3, 4);
   },
-  moab(q) {
-    const d = '#3b3f46', D = 'r#1f2227', r = '#d62828';
-    q.prof([[-20, -9], [18, -9], [22, -6], [22, 5], [18, 7], [-16, 7], [-20, 3]], 15, d, 0, 2, 3).sides([[-14, -5], [14, -5], [14, 1], [-14, 1]], 7.6, r, 0.8).text('M.O.A.B.', 0, -2, 4.4, '#ffffff', 8.2).box(-26, -6, -19, 3, 12, 'm#767d86', 0, 1); for (let i = 0; i < 5; i++) q.box(-25.4 + i * 1.3, -7, -24.8 + i * 1.3, 4, 13, '#22252a', 0, 0.1);
-    q.prof([[-6, -9], [-4, -18], [24, -18], [26, -9], [21, -9], [20, -14], [0, -14], [-1, -9]], 3.4, O, 0, 0.8, 2).prof([[-12, 6], [-4, 6], [-6, 20], [-13, 20]], 5, D, 0, 1.2, 2).prof([[20, 5], [26, 5], [26, 10], [30, 10], [30, 14], [18, 14], [18, 10], [20, 10]], 4, D, 0, 1, 1.4);
-    q.part('mag').tube(2, 15, 14, 9.5, 'r#26292f', 0, 32).tube(1.4, 2.4, 14, 7, r, 0, 28).tube(14.6, 15.6, 14, 7, r, 0, 28).box(3, 4, 14, 10, 7, D, 0, 0.5); for (let i = 0; i < 8; i++) { const a = i / 8 * 6.2832; q.tube(2.2, 14.8, 14 + Math.sin(a) * 9.3, 0.7, '#3a3e46', Math.cos(a) * 9.3, 8); }
-    q.part('barrels'); for (let i = 0; i < 6; i++) { const a = i / 6 * 6.2832, y = -2 + Math.sin(a) * 4.4, z = Math.cos(a) * 4.4; q.pipe(22, 64, y, 1.65, 1, i % 2 ? 'm#c3cad2' : 'm#98a1ab', z).pipe(63, 69, y, 1.95, 1, O, z); } for (const x of [24, 40, 56]) q.tube(x, x + 2, -2, 6.6, 'm#3a4048', 0, 28); q.tube(22, 60, -2, 1.6, 'm#5a626c');
-    q.part('trigger').prof([[-3, 6.6], [-1, 6.6], [-1.6, 11], [-3, 10.4]], 2, O, 0, 0.3, 0.6);
+  moab(q) {      // six barrels, two fat motors, one handle at the back with a button on it
+    const b = '#2458cc', B = '#1b3f96', L = '#3b74e6', d = 'r#1b1d21', D = '#24272c';
+    q.box(6, -15, 35, 8, 14, b, 0, 1).box(9, -24, 31, -14, 11, L, 0, 0.8).sides([[12, -22], [28, -22], [28, -16], [12, -16]], 5.6, B, 0.4).screws([[10.4, -22.6], [29.6, -22.6], [10.4, -15.4], [29.6, -15.4]], 5.7, 0.55, SIL).text('MOAB', 20, -19, 4.6, '#ffffff', 6.1);
+    for (const z of [-6.4, 6.4]) { q.tube(2, 24, -4, 6.6, b, z, 32).tube(1, 3.4, -4, 7, D, z, 32).tube(22.6, 25, -4, 7, D, z, 32); for (let i = 0; i < 6; i++) for (const a of [-1, -0.45, 0.1, 0.65, 1.2]) q.dot(5.4 + i * 3, -4 - Math.sin(a) * 6.35, 0.86, '#0d0f13', z + Math.sign(z) * Math.cos(a) * 6.35); }
+    q.tube(35, 38, -4, 14.6, '#17181c', 0, 44).tube(38, 38.8, -4, 12.4, D, 0, 40).ring(36.5, -4, 14.6, 0.55, L, 0, 'x'); for (let i = 0; i < 8; i++) { const a = i / 8 * 6.2832 + 0.39; q.tube(38, 38.9, -4 + Math.sin(a) * 13.4, 0.55, SIL, Math.cos(a) * 13.4, 8); }
+    q.box(12, 6, 28, 11, 11, d, 0, 0.8).box(-2, -9.6, 7, -7, 4.6, D, 0, 0.5).box(-2, 4.6, 7, 7.2, 4.6, D, 0, 0.5).can(0, -8, 6, 1.9, d, 0, 1.9, 20); for (let i = 0; i < 5; i++) q.can(0, -5.6 + i * 2.2, -4.6 + i * 2.2, 2.1, '#2c3037', 0, 2.1, 20);
+    q.prof([[9, -23], [11, -36], [35, -36], [38, -17], [34.6, -17], [32.4, -32.6], [14.2, -32.6], [12.6, -23]], 3.4, 'r#17181c', 0, 1, 1.6); for (let i = 0; i < 7; i++) q.box(14.6 + i * 2.5, -36.6, 15.8 + i * 2.5, -32.2, 4, '#2c3037', 0, 0.4);
+    q.part('barrels'); for (let i = 0; i < 6; i++) { const a = i / 6 * 6.2832, y = -4 + Math.sin(a) * 6.2, z = Math.cos(a) * 6.2; q.tube(37, 97, y, 1.7, 'm#23262b', z, 14).pipe(95, 103, y, 2.1, 1.25, O, z).tube(95.4, 96, y, 1.3, '#1a0c04', z, 10); } for (const x of [44, 56, 68, 80, 91]) q.tube(x, x + 1.7, -4, 8.5, '#15171b', 0, 32); q.tube(37, 94, -4, 1.9, 'm#4a5058');
+    q.part('trigger').can(0, -12, -9.6, 1.5, O, 0, 1.5, 18);
+  },
+  praxis(q) {      // the photo leans 9.7 degrees: lv() puts it level
+    const g = '#7ec32f', g2 = '#5f9a1c', o = O, d = '#3a3e45', gr = '#9aa1a9', k = 'r' + K, C = 0.9857, N = 0.1685, lv = (p) => p.map(([x, y]) => [470 + (x - 470) * C + (y - 380) * N, 380 - (x - 470) * N + (y - 380) * C]);
+    q.prof([[116, 284], [214, 282], [220, 334], [122, 336]], 46, o, 0, 5, 8).prof(lv([[222, 214], [352, 238], [345, 300], [330, 372], [236, 336], [214, 290]]), 74, g, 0, 8, 10).prof(lv([[340, 240], [572, 262], [582, 300], [560, 300], [340, 270]]), 62, g, 0, 5, 6).rail(300, 548, 240, 32, 13, g2);
+    q.prof(lv([[330, 282], [580, 300], [625, 330], [640, 392], [600, 420], [330, 380]]), 66, d, 0, 6, 8).prof(lv([[272, 276], [350, 247], [562, 285], [580, 332], [420, 340], [288, 322]]), 78, gr, 0, 5, 7); for (let i = 0; i < 3; i++) q.sides(lv([[306 + i * 34, 274 + i * 5], [324 + i * 34, 272 + i * 5], [338 + i * 34, 318 + i * 4], [320 + i * 34, 320 + i * 4]]), 39, o, 3);
+    q.prof(lv([[330, 362], [622, 378], [617, 420], [572, 494], [490, 486], [345, 432]]), 80, g, 0, 8, 10).disc(540, 446, 21, 40, gr, 6).disc(540, 446, 11, 43, o, 5).text('VORTEX', 474, 404, 26, '#ffffff', 41.5);
+    q.prof(lv([[606, 332], [770, 310], [810, 296], [850, 344], [850, 364], [838, 375], [848, 396], [640, 388]]), 88, o, 0, 7, 7).box(818, 290, 845, 311, 70, '#2a1206', 0, 1).prof([[600, 330], [836, 322], [836, 352], [600, 392]], 44, d, 0, 3, 4).text('PRAXIS', 706, 312, 24, '#ffffff', 45.4).sides(lv([[626, 346], [650, 342], [652, 374], [630, 376]]), 45, '#d9550c', 2);
+    q.prof(lv([[166, 306], [236, 326], [184, 432], [154, 524], [98, 492], [86, 450]]), 52, k, 0, 10, 12).sides(lv([[160, 372], [190, 380], [150, 492], [112, 474]]), 26, '#30343a', 2);
+    q.part('mag').prof([[336, 396], [448, 396], [448, 648], [336, 660]], 78, 't' + o, 0, 5, 8).box(330, 640, 454, 668, 84, k, 0, 5); for (let i = 0; i < 10; i++) q.can(392, 404 + i * 23.4, 420 + i * 23.4, 32, '#8fe03a', 0, 32, 18).round(i);
+    q.part('pump').prof([[706, 356], [872, 348], [888, 372], [874, 414], [724, 416], [700, 392]], 72, gr, 0, 8, 10).prof([[724, 380], [866, 374], [858, 424], [736, 426]], 60, g, 0, 6, 8); for (let i = 0; i < 6; i++) q.sides([[742 + i * 20, 366], [751 + i * 20, 366], [751 + i * 20, 404], [742 + i * 20, 404]], 36, d, 2);
+    q.part('trigger').ring(273, 414, 27, 9, o); q.part('stock').stick(-240, 296, 130, 296, 10, o).stick(-240, 326, 130, 326, 10, o).prof([[-300, 262], [-226, 266], [-214, 340], [-240, 470], [-286, 482], [-300, 440]], 52, k, 0, 9, 14).sides([[-282, 290], [-244, 292], [-250, 420], [-280, 430]], 26, '#30343a', 2);
+  },
+  pyragon(q) {      // the drum stands upright under it: forty discs in eight stacks
+    const w = '#f1f3f0', W = '#cfd4d8', gr = '#8b929b', o = O, D = '#2a2d33', k = 'r' + K;
+    q.box(70, 144, 140, 200, 48, W, 0, 5).prof([[126, 132], [186, 108], [200, 250], [160, 252], [126, 215]], 72, k, 0, 7, 9).prof([[172, 152], [186, 108], [690, 134], [690, 168], [560, 178], [200, 178]], 86, w, 0, 9, 9).rail(230, 480, 104, 32, 14, D);
+    q.prof([[180, 160], [500, 162], [424, 250], [200, 250]], 82, gr, 0, 5, 6); for (let i = 0; i < 3; i++) q.sides([[214 + i * 44, 180], [234 + i * 44, 180], [218 + i * 44, 240], [198 + i * 44, 240]], 41, o, 3); q.box(334, 180, 362, 198, 100, o, 0, 3);
+    q.prof([[488, 186], [545, 164], [690, 169], [700, 130], [746, 125], [768, 180], [763, 236], [540, 266], [470, 244]], 94, o, 0, 8, 8).box(744, 194, 773, 215, 74, '#2a1206', 0, 1).prof([[734, 250], [852, 247], [853, 282], [822, 312], [734, 306]], 42, o, 0, 4, 6).text('PYRAGON', 626, 205, 24, '#ffffff', 48.4);
+    q.prof([[232, 228], [472, 240], [552, 290], [552, 342], [512, 376], [370, 376], [234, 332]], 90, w, 0, 9, 11).sides([[300, 262], [470, 264], [520, 296], [300, 292]], 45, W, 2).text('VORTEX', 452, 336, 25, '#2a2d33', 46.4).disc(366, 330, 17, 45, o, 7);
+    q.prof([[80, 240], [172, 226], [182, 330], [152, 442], [125, 450], [70, 396], [118, 292]], 54, k, 0, 11, 13).sides([[128, 306], [166, 300], [160, 352], [134, 424], [92, 388]], 27, W, 2);
+    q.part('mag').can(350, 356, 426, 122, D, 0, 122, 36).can(350, 426, 582, 118, 't' + o, 0, 118, 36).can(350, 582, 640, 122, D, 0, 116, 36).can(350, 426, 582, 26, k); for (let i = 0; i < 40; i++) { const a = (i % 8) / 8 * 6.2832; q.can(350 + Math.cos(a) * 78, 432 + Math.floor(i / 8) * 29, 450 + Math.floor(i / 8) * 29, 30, '#8fe03a', Math.sin(a) * 78, 30, 14).round(i); }
+    q.part('pump').prof([[580, 254], [757, 252], [757, 312], [736, 330], [692, 474], [628, 470], [602, 350], [580, 318]], 62, D, 0, 8, 9, [[[630, 326], [690, 326], [676, 380], [638, 380]]]).sides([[640, 400], [672, 400], [660, 456], [648, 456]], 31, gr, 3).box(600, 262, 742, 276, 66, o, 0, 3);
+    q.part('trigger').ring(204, 290, 28, 9, o);
+  },
+};
+// parts the old models did not have
+const ADD = { jolt: (q) => { q.pipe(799, 818, 222, 80, 31, '#ff8a14').tube(800, 803, 222, 31.5, '#1a0c04').text('JOLT', 634, 224, 48, K, 65.5).part('loaded').tube(690, 806, 222, 25, DF[0], 0, 16).tube(806, 834, 222, 26, DF[1], 0, 16, 21); } };
+// what you carry on your back, in cm around its own middle (y down), its good side to the viewer
+const PACK = {
+  proton(q) {      // a jar full of balls on a blower, with a few lamps that do nothing
+    const p = '#4a3fb0', d = 'r#17181c';
+    q.can(0, 9, 25, 13.4, '#15161b', 0, 14, 36).can(0, 7, 10, 14, p, 0, 14, 36).can(0, 22.4, 25.4, 14.8, p, 0, 14.8, 36).can(0, -21, 8, 9.6, '#e3ad08', 0, 9.6, 24);
+    for (let j = 0; j < 11; j++) for (let i = 0; i < 22; i++) { const a = (i + (j % 2) / 2) / 22 * 6.2832, r = 10.6 + Math.sin(i * 7.3 + j * 3.1) * 0.35; if (j === 10 && i % 3 === 0) continue; q.dot(Math.cos(a) * r, 6 - j * 2.55 + Math.sin(i * 5 + j) * 0.3, 1.5, (i * 5 + j * 3) % 7 ? '#ffd21a' : '#ffe65a', Math.sin(a) * r); }
+    q.can(0, -23, 8, 12.6, 't#eaf6ff', 0, 12.6, 36).can(0, -26, -22, 13.4, '#f4f5f2', 0, 13.4, 36).can(0, -27.4, -25.8, 6, '#d5d9dd', 0, 6, 28); for (const y of [-15, -2]) q.can(0, y, y + 1, 12.9, '#c9d3da', 0, 12.9, 36);
+    q.disc(0, 16.4, 6.4, 13.3, p, 1.6).disc(0, 16.4, 5, 14.3, '#0f1014', 0.8); for (let i = -2; i < 3; i++) q.sides([[-4.4, 16.1 + i * 1.9], [4.4, 16.1 + i * 1.9], [4.4, 16.7 + i * 1.9], [-4.4, 16.7 + i * 1.9]], 14.7, '#33373e', 0.4); for (const a of [-1, 1]) for (const b of [12.6, 20.4]) q.dot(a * 8.6, b, 1, 'e#ff3a2a', 11.4);
+    q.tube(11, 16, 15, 3, d, 0, 24).tube(15.6, 17, 15, 2.3, 'm#3a3f47', 0, 20).box(-9, -20, 9, 22, 3, d, -13.6, 0.8); for (const a of [-6, 6]) q.box(a - 1.6, -18, a + 1.6, 20, 1.6, 'r#30343a', -15.6, 0.4);
+  },
+  moab(q) {      // tall, flat, riveted, much too heavy
+    const b = '#2a5fd0', B = '#1b3f96', L = '#3b74e6', d = 'r#17181c';
+    q.box(-22.5, -32.5, 22.5, 32.5, 11, B, 0, 0.8); for (let i = 0; i < 2; i++) for (let j = 0; j < 3; j++) { const x = -21 + i * 21.4, y = -31 + j * 21; q.sides([[x, y], [x + 20.6, y], [x + 20.6, y + 20], [x, y + 20]], 5.6, (i + j) % 2 ? b : L, 0.7); for (const [u, v] of [[1.4, 1.4], [19.2, 1.4], [1.4, 18.6], [19.2, 18.6], [10.3, 1.4], [10.3, 18.6]]) q.disc(x + u, y + v, 0.6, 6.1, SIL, 0.5); }
+    q.disc(0, -13, 11, 6.2, '#f4f5f2', 0.7).disc(0, -13, 10.2, 6.5, '#101114', 0.7).text('MOAB', 0, -12.8, 6.4, '#ffffff', 7); q.box(-28, -32, -18, -22, 10, d, 0, 0.8).box(-29, -24, -25, -20, 9, D2, 0, 0.5);
+    for (const a of [-9, 9]) q.box(a - 2.2, -26, a + 2.2, 24, 2.4, d, -7.2, 0.8).box(a - 2.6, -6, a + 2.6, -3, 3.2, '#30343a', -7.4, 0.3); q.box(-12, 14, 12, 18, 2.4, d, -7.2, 0.6);
   },
 };
 
 // ---------------------------------------------------------------- the parts, in cm, around the place they bolt to (y down)
 const PART = {
-  bcar: (q, r) => { q.pipe(0, 9, 0, r + 0.55, r * 0.6, 'm#8c949e'); for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) { const a = j / 3 * 6.2832 + i * 0.25; q.stick(1.4 + i * 1.9, Math.sin(a) * (r + 0.5), 2.2 + i * 1.9, Math.sin(a) * (r + 0.5), 0.26, 'm#e2b04a', Math.cos(a) * (r + 0.5)); } q.ring(8.6, 0, r + 0.45, 0.22, O, 0, 'x').ring(0.4, 0, r + 0.55, 0.2, 'm#5a626c', 0, 'x'); },
-  pcar: (q, r) => { q.pipe(0, 7.5, 0, r + 0.4, r * 0.6, '#ff8a24'); for (let i = 0; i < 5; i++) q.ring(1 + i * 1.3, 0, r + 0.42, 0.12, '#e0640c', 0, 'x'); },
+  // the three that spin the dart, true to size: 7.3 cm of metal with nine bearings, 7 cm of plastic with grooves, 15.7 cm of open frame with eighteen bearings
+  bcar: (q, r) => { const R = 1.32; q.tube(-0.4, 0.8, 0, Math.max(R + 0.1, r + 0.1), 'm#3d3a8c').pipe(0, 7.3, 0, R, 0.74, 'm#5a52c8'); for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) { const a = j * 2.0944 + i * 0.35, x = 1.9 + i * 1.9; q.stick(x - 0.5, Math.sin(a - 0.16) * R, x + 0.5, Math.sin(a + 0.16) * R, 0.36, 'm#e4e9ee', Math.cos(a - 0.16) * R, Math.cos(a + 0.16) * R); } q.ring(7.2, 0, R - 0.1, 0.16, O, 0, 'x'); },
+  pcar: (q, r) => { const R = 0.98; q.tube(-0.4, 0.8, 0, Math.max(R + 0.1, r + 0.1), '#e0640c').pipe(0, 7, 0, R, 0.7, 'c#ff8a24'); for (let j = 0; j < 3; j++) for (let i = 0; i < 8; i++) { const a = j * 2.0944 + i * 0.3, b = a + 0.3; q.stick(0.8 + i * 0.75, Math.sin(a) * 0.84, 1.55 + i * 0.75, Math.sin(b) * 0.84, 0.1, '#d9550c', Math.cos(a) * 0.84, Math.cos(b) * 0.84, 6); } },
+  sbcar: (q, r) => { const R = 1.3, o = 'm#ff6a14'; q.tube(-0.4, 0.9, 0, Math.max(R + 0.1, r + 0.1), 'm#d9550c'); for (let i = 0; i < 7; i++) q.ring(0.9 + i * 2.42, 0, R - 0.2, 0.24, o, 0, 'x'); for (let j = 0; j < 3; j++) { const a = j * 2.0944 + 1.05; q.stick(0, Math.sin(a) * (R - 0.1), 15.6, Math.sin(a) * (R - 0.1), 0.25, o, Math.cos(a) * (R - 0.1), Math.cos(a) * (R - 0.1)); for (let i = 0; i < 6; i++) { const b = j * 2.0944 + 0.12, x = 2.1 + i * 2.42; q.stick(x - 0.55, Math.sin(b - 0.18) * (R - 0.1), x + 0.55, Math.sin(b + 0.18) * (R - 0.1), 0.38, 'm#e4e9ee', Math.cos(b - 0.18) * (R - 0.1), Math.cos(b + 0.18) * (R - 0.1)); } } },
   long: (q, r) => { q.tube(0, 14, 0, r * 0.82, 'm#7d858f').tube(0, 1.4, 0, r + 0.15, GUN).pipe(13, 17.5, 0, r * 0.95, r * 0.55, O); },
   shroud: (q, r) => { q.pipe(-15, 12, 0, r + 1.3, r + 0.9, GUN); for (let i = 0; i < 7; i++) for (const s of [-1, 1]) q.prof([[-13 + i * 3.2, -0.7], [-11 + i * 3.2, -0.7], [-11 + i * 3.2, 0.7], [-13 + i * 3.2, 0.7]], 0.4, '#15171a', s * (r + 1.25), 0.05, 0.4); q.pipe(12, 14, 0, r + 1.4, r * 0.7, O); },
   horn: (q, r) => { q.tube(0, 3, 0, r * 0.9, '#f4d03a').tube(3, 13, 0, r * 0.7, '#e84a8a', 0, 24, r * 0.7 + 3.4).pipe(12.8, 13.4, 0, r * 0.7 + 3.7, r * 0.7 + 2.9, '#f4d03a'); for (let i = 0; i < 9; i++) { const a = i * 0.7; q.stick(13, Math.sin(a) * 3, 16 + (i % 3), Math.sin(a) * 4.6, 0.16, ['#f4d03a', '#4ac8f0', '#7ee06a'][i % 3], Math.cos(a) * 3, Math.cos(a) * 4.6); } for (let i = 0; i < 4; i++) q.ring(4.5 + i * 2.2, 0, r * 0.7 + 0.7 + i * 0.75, 0.22, '#ffffff', 0, 'x'); },
@@ -221,8 +279,18 @@ const PART = {
   bell: (q) => { q.ball(0, -0.4, 1.8, 'm#d8dde3', 1.2, 1, 0.9, 1).tube(-0.5, 0.5, 0.9, 1.9, 'm#8f969e', 1.2).stick(1.2, 0.4, 2.8, -0.6, 0.25, K, 1.6).ball(2.9, -0.7, 0.45, K, 1.6); },
   bandana: (q) => { const o = '#ff7a14'; q.ball(0, 0, 1.1, o, 0.6).prof([[0, 0], [3.4, 5.6], [0.6, 7], [-0.8, 1]], 0.4, o, 0.8, 0.1, 0.4).prof([[0, 0], [-3.6, 5], [-1.2, 7], [0.8, 1]], 0.4, '#e8640a', 0.5, 0.1, 0.4); for (let i = 0; i < 4; i++) q.ball(1.2 + (i % 2) * 0.8, 2.6 + i, 0.24, '#fff4e0', 1.05, 1, 1, 0.4); },
 };
-const mag = (n, r, len, curve, c, w) => (q) => { const S = 8, h = len / S; let x = 0, a = 0; const p = [[0, -2]]; for (let i = 1; i <= S; i++) { a += curve / S; x += Math.sin(a) * h; p.push([x, i * h]); } q.prof(p.map(([u, v]) => [u - w / 2, v]).concat(p.slice().reverse().map(([u, v]) => [u + w / 2, v])), r, c, 0, 0.3, 0.5); const m = Math.floor(len / 1.45); for (let i = 1; i < m; i++) { const t = i / m * S, k = Math.floor(t), f = t - k, u = p[k][0] * (1 - f) + p[Math.min(S, k + 1)][0] * f, v = i * 1.45; q.tube(u - w * 0.36, u + w * 0.16, v, 0.58, i % 2 ? '#4a9cf0' : '#3f8de0', 0, 10).tube(u + w * 0.16, u + w * 0.34, v, 0.62, O, 0, 10); } const e = p[S]; q.box(e[0] - w * 0.56, e[1] - 0.6, e[0] + w * 0.56, e[1] + 0.6, r * 1.12, 'r' + K, 0, 0.2); };
-Object.assign(PART, { t10: mag(10, 2.2, 9, 0, 'c#c8d4de', 4.4), t15: mag(15, 2.2, 13, 0, 'c#ff9a4a', 4.4), claw: mag(15, 2.2, 13.5, 0.5, 'c#ff8420', 4.4), c18: mag(18, 2.2, 15.5, 0.62, 'c#5a6470', 4.4), koda: mag(23, 2.2, 19, 0, 'c#8a929c', 4.4), f22: mag(22, 2.6, 25, 0, 'c#ff9a4a', 7.6), h10: mag(10, 2, 7.4, 0, 'c#e8f07a', 4), h16: mag(16, 2, 12, 0, 'c#e8f07a', 4) });
+// Magazines, true to size: a dart every 1.3 cm. n = darts, out = how far it sticks out of the well, into = how much of it sits inside, w = front to back, th = how thick, bend = the curve in radians.
+// d = the darts you see through the plastic (none: it is not see-through)
+const mag = (n, out, into, w, th, bend, c, d, end) => (q) => {
+  const S = 14, L = out + into, h = L / S, p = [[0, -into, 0]]; let x = 0, y = -into, a = 0; for (let i = 1; i <= S; i++) { if (i * h > into * 0.8) a += bend / S; x += Math.sin(a) * h; y += Math.cos(a) * h; p.push([x, y, a]); }
+  const at = (u) => { const t = Math.min(S - 0.001, u / h), k = Math.floor(t), f = t - k; return p[k].map((v, i) => v + (p[k + 1][i] - v) * f); }, side = (s) => p.map(([u, v, r]) => [u + Math.cos(r) * w / 2 * s, v - Math.sin(r) * w / 2 * s]);
+  q.prof(side(1).concat(side(-1).reverse()), th, c, 0, 0.25, 0.3);
+  if (d) for (let i = 0; i < n; i++) { const [u, v, r] = at(1.7 + i * 1.3), C = Math.cos(r) * w, N = Math.sin(r) * w; q.stick(u - C * 0.45, v + N * 0.45, u + C * 0.22, v - N * 0.22, 0.6, d[0], 0, 0, 9).stick(u + C * 0.22, v - N * 0.22, u + C * 0.45, v - N * 0.45, 0.6, d[1], 0, 0, 9).round(i, 2); }
+  const [u, v, r] = p[S], C = Math.cos(r), N = Math.sin(r), e = w * 0.56; q.prof([[u - C * e, v + N * e], [u + C * e, v - N * e], [u + C * e + N * 1.1, v - N * e + C * 1.1], [u - C * e + N * 1.1, v + N * e + C * 1.1]], th * 1.14, end || 'r' + K, 0, 0.2, 0.2);
+};
+const talon = (n, bend, c, d) => mag(n, n * 1.3, 4.3, 4.2, 2, bend, c, d), full = (n, bend, c) => mag(n, n * 1.3 - 3, 8, 8, 2.9, bend, c, DF);
+Object.assign(PART, { t10: talon(10, 0, 't#c8d4de', DH), t12: talon(12, 0, 't#ff8a24', DH), t15: talon(15, 0, 't#ff9a4a', DH), m15: talon(15, 0, 't#ff9a3a', DH), claw: talon(15, 0.5, 't#ff8420', DH), claw0: talon(15, 0.5, '#202329'), c18: talon(18, 0.62, 't#7c8894', DH), koda: talon(23, 0, 't#a9b2bc', DH),
+  f6: full(6, 0, 't#ff7a24'), f12: full(12, 0, 't#dfe6ec'), f22: full(22, 0.38, 't#ff9a4a'), banana: full(22, 0.38, 't#97a3b0'), h10: mag(10, 12, 4.3, 4, 1.9, 0, 't#e8f07a', DH), h16: mag(16, 19, 4.3, 4, 1.9, 0, 't#e8f07a', DH), h16s: mag(16, 19, 4.3, 4, 1.9, 0, 't#8a93a2', DH), h16d: mag(16, 10, 8, 3.8, 1.9, 0, 't#e8f07a', DH) });
 PART.spork = (q, r) => { q.stick(-3, r + 0.9, 7, r + 0.9, 0.32, SIL).ball(9, r + 0.9, 1.3, SIL, 0, 1.4, 0.28, 0.9).tube(-2.2, -0.8, 0, r + 0.25, '#b8bfc7').tube(1, 2.2, 0, r + 0.25, '#b8bfc7'); for (const z of [-0.7, 0, 0.7]) q.stick(10.2, r + 0.9, 11.8, r + 0.8, 0.14, SIL, z); };
 
 // ------------------------------------------------------------ putting one together
@@ -236,20 +304,22 @@ function pieces(T, id, att) {      // every piece of the blaster with its parts 
     const f = b.len / (z - a); v = { x: o.x, y: o.y, k: o.k * f, flip: o.flip }; const of = (i) => { for (const p in L) if (L[p].some((e) => (Array.isArray(e) ? i >= e[0] && i <= e[1] : e === i))) return p; return 'body'; };
     list = src.map((p, i) => ({ g: (p.g.index ? p.g.toNonIndexed() : p.g.clone()).scale(f, f, f), c: RUB[p.c] ? 'r' + p.c : p.c, part: of(i) }));
   } else { const o = OWN[id]; v = { x: o.x, y: o.y, k: b.len / o.px, flip: o.flip }; const q = kit(T, v); M[id](q); list = q.list; }
+  if (ADD[id]) { const q = kit(T, v); ADD[id](q); list = list.filter((p) => p.part !== 'gone').concat(q.list); }
   const X = (x) => (v.flip ? v.x - x : x - v.x) * v.k, Y = (y) => (v.y - y) * v.k;
   const put = (pid, x, y, z, turn, side, tag) => { const q = kit(T, { x: 0, y: 0, k: 1 }); PART[pid](q, (A.r || 10) * v.k); for (const p of q.list) { if (turn) p.g.rotateZ(turn); p.g.translate(x, y, z || 0); p.part = tag || p.part; p.own = 1; list.push(p); } };
   const drop = (n) => { list = list.filter((p) => p.part !== n); };
   if (att.stock) { drop('stock'); if (att.stock !== 'maresleg') put(att.stock, X(A.stock[0]), Y(A.stock[1]), 0, 0); }
   if (att.sight) { drop('sight'); put(att.sight, X(A.sight[0]), Y(A.sight[1])); }
   if (att.grip) { drop('grip'); put(att.grip, X(A.grip[0]), Y(A.grip[1]), 0, 0, 0, b.prime === 'pump' ? 'pump' : ''); }
-  if (att.mag) { drop('mag'); put(att.mag, X(A.mag[0]), Y(A.mag[1]), 0, (A.mag[2] || 0) * Math.PI / 180, 0, 'mag'); }
+  const box = id === 'diana' && att.mag === 'h16' ? 'h16d' : att.mag || STOCK[id]; if (box) { drop('mag'); put(box, X(A.mag[0]), Y(A.mag[1]), 0, (A.mag[2] || 0) * Math.PI / 180, 0, 'mag'); }
   if (b.prime === 'pump') for (const p of list) if (p.part === 'grip') p.part = 'pump';
-  let mz = X(A.muzzle[0]); if (att.muzzle) { put(att.muzzle, mz, Y(A.muzzle[1])); mz += { bcar: 9, pcar: 7.5, long: 17.5, shroud: 14, horn: 13.4, cone: 17 }[att.muzzle]; }
+  let mz = X(A.muzzle[0]); if (att.muzzle) { put(att.muzzle, mz, Y(A.muzzle[1])); mz += { bcar: 7.3, pcar: 7, sbcar: 15.7, long: 17.5, shroud: 14, horn: 13.4, cone: 17 }[att.muzzle]; }
   if (att.charm === 'spork') put('spork', X(A.muzzle[0]) - (id === 'hamster' ? -1 : 1), Y(A.muzzle[1])); else if (att.charm === 'googly') { const q = kit(T, { x: 0, y: 0, k: 1 }); PART.googly(q); q.list.forEach((p, i) => { p.g.translate(X(A.charm[0]), Y(A.charm[1]), (i < 4 ? -1 : 1) * A.charm[2] * v.k); p.part = 'body'; p.own = 1; list.push(p); }); } else if (att.charm) put(att.charm, X(A.charm[0]), Y(A.charm[1]), A.charm[2] * v.k);
+  if (PACK[id]) { const q = kit(T, { x: 0, y: 0, k: 1 }), at = PACKS[id].at; q.part('pack'); PACK[id](q); for (const p of q.list) { if (p.text) { p.x += at[0]; p.y += at[1]; p.dz = at[2]; } else p.g.translate(...at); p.own = 1; list.push(p); } for (const g of feed(T, id)) list.push({ g: g.g, c: g.c, part: 'feed', own: 1 }); }
   // paint: the biggest colours change, the orange tip, the darts and the parts you bolted on stay as they are
   const skin = att.skin && ARMORY.part(att.skin);
   if (skin) {
-    const area = {}, hex = (c) => c.replace(/^[rmce]/, ''), lum = (c) => { const n = parseInt(hex(c).slice(1), 16); return ((n >> 16) * 0.3 + ((n >> 8) & 255) * 0.59 + (n & 255) * 0.11) / 255; };
+    const area = {}, hex = (c) => c.replace(/^[rmcet]/, ''), lum = (c) => { const n = parseInt(hex(c).slice(1), 16); return ((n >> 16) * 0.3 + ((n >> 8) & 255) * 0.59 + (n & 255) * 0.11) / 255; };
     const tipCol = (c) => { const n = parseInt(hex(c).slice(1), 16); return (n >> 16) > 170 && ((n >> 8) & 255) < 170 && (n & 255) < 90; }, size = (g) => { g.computeBoundingBox(); const s = g.boundingBox; return (s.max.x - s.min.x) * (s.max.y - s.min.y); }, tip = X(A.muzzle[0]) - b.len * 0.1, can = (p) => !p.own && !p.text && p.c[0] !== 'e' && p.part !== 'mag' && !(tipCol(p.c) && (p.g.computeBoundingBox(), 1) && p.g.boundingBox.max.x > tip && p.g.boundingBox.min.x > tip - b.len * 0.2);
     for (const p of list) if (can(p)) area[p.c] = (area[p.c] || 0) + size(p.g); const rank = Object.keys(area).sort((m, n) => area[n] - area[m]).filter((c) => c[0] !== 'r' && c[0] !== 'm' && lum(c) > 0.14);
     for (const p of list) if (can(p)) { const i = rank.indexOf(p.c), dark = i < 0; if (p.c[0] === 'm') continue; const to = dark ? skin.c[2] : skin.c[i === 0 ? 0 : i < 4 ? 1 : 0]; p.c = (dark ? 'r' : skin.clear ? 'c' : skin.metal ? 'm' : '') + to; }
@@ -257,11 +327,30 @@ function pieces(T, id, att) {      // every piece of the blaster with its parts 
   const eye = att.sight ? { iron: 3.4, dot: 3, scope: 3.6, tube: 2.9, duck: 6 }[att.sight] : 2.2;
   return { list, v, X, Y, muzzle: [mz, Y(A.muzzle[1]), 0], sight: [X(A.sight[0]), Y(A.sight[1]) + eye, 0], fore: [X((A.fore || A.muzzle)[0]), Y((A.fore || A.muzzle)[1]), 0] };
 }
+// the hose of the ball pack and the belt of the MOAB: one link, laid along a curve that hangs between two points
+const link = (T, id) => { const q = kit(T, { x: 0, y: 0, k: 1 }); if (id === 'proton') q.tube(-1, 0.1, 0, 1.75, '#c2ab84', 0, 14).tube(0.1, 1, 0, 1.5, '#9c875f', 0, 14); else q.brick(-1.02, 0.1, 1.02, 0.9, 9, '#17181c').brick(-0.5, -0.5, 0.5, 0.2, 1.1, '#30343a', 4).brick(-0.5, -0.5, 0.5, 0.2, 1.1, '#30343a', -4).stick(0, -0.45, 0, -0.45, 0.63, DF[0], -3.3, 1.9, 8).stick(0, -0.45, 0, -0.45, 0.65, DF[1], 1.9, 3.3, 8); return q.list; };
+const LINKGAP = { proton: 1.95, moab: 2.15 };
+// how a link lies: along d, its darts facing the viewer (n)
+const lie = (T, m, d, n) => { const y = new T.Vector3().copy(n).addScaledVector(d, -n.dot(d)); if (y.lengthSq() < 1e-4) y.set(0, 1, 0).addScaledVector(d, -d.y); y.normalize(); return m.makeBasis(d, y, new T.Vector3().crossVectors(d, y)); };
+// a, b = the ends, ad, bd = the way it leaves them, sag = how far it hangs. Calls f(point, along) for every link
+function hang(T, a, ad, b, bd, sag, gap, f, shift) {
+  const c1 = a.clone().addScaledVector(ad, sag), c2 = b.clone().addScaledVector(bd, sag); c1.y -= sag * 0.35; c2.y -= sag * 0.35; const p = new T.Vector3(), q = new T.Vector3(), d = new T.Vector3(), at = (t, o) => { const u = 1 - t; return o.set(0, 0, 0).addScaledVector(a, u * u * u).addScaledVector(c1, 3 * u * u * t).addScaledVector(c2, 3 * u * t * t).addScaledVector(b, t * t * t); };
+  let run = gap - (shift || 0) * gap, n = 0; at(0, q); for (let i = 1; i <= 90 && n < 90; i++) { at(i / 90, p); const L = p.distanceTo(q); d.copy(p).sub(q).normalize(); while (run <= L && n < 90) { f(q.clone().addScaledVector(d, run), d, n++); run += gap; } run -= L; q.copy(p); } return n;
+}
+const pin = (T, id, k) => { const P = PACKS[id], V = (a) => new T.Vector3(...a); return { a: V(P.gun), ad: V(P.gd).normalize(), b: V(P.out).multiplyScalar(k || 1), bd: V(P.od).normalize(), at: V(P.at), sag: P.sag, gap: LINKGAP[id] }; };
+function feed(T, id) {
+  const o = pin(T, id), L = link(T, id), out = [], m = new T.Matrix4(), n = new T.Vector3(0, 0, 1); hang(T, o.a, o.ad, o.b.clone().add(o.at), o.bd, o.sag, o.gap, (p, d) => { lie(T, m, d, n); m.setPosition(p.x, p.y, p.z); for (const q of L) out.push({ g: q.g.clone().applyMatrix4(m), c: q.c }); }); return out;
+}
+// for the range, where the pack hangs on a back and everything moves: links that are laid anew every frame
+ARMORY.feed = function (T, id) {
+  if (!PACKS[id]) return null; const L = link(T, id), mesh = new T.InstancedMesh(T.mergeGeometries(L.map((p) => paint(T, p.g, split(p.c)[1]))), materials(T).p, 90), m = new T.Matrix4(), one = new T.Vector3(1, 1, 1), n = new T.Vector3(-0.9, 0.35, 0.2).normalize(); mesh.frustumCulled = false; mesh.castShadow = true;
+  return { mesh, pin: (k) => pin(T, id, k), lay(a, ad, b, bd, sag, size, shift) { one.setScalar(size); mesh.count = hang(T, a, ad, b, bd, sag, LINKGAP[id] * size, (p, d, i) => { lie(T, m, d, n).scale(one); m.setPosition(p.x, p.y, p.z); mesh.setMatrixAt(i, m); }, shift); mesh.instanceMatrix.needsUpdate = true; } };
+};
 const MATS = new Map();
 function materials(T) {
   let m = MATS.get(T); if (m) return m; const S = T.MeshStandardMaterial, P = T.MeshPhysicalMaterial, L = T.MeshPhongMaterial, v = { vertexColors: true };
-  m = S ? { p: P ? new P(Object.assign({ roughness: 0.42, metalness: 0, clearcoat: 0.35, clearcoatRoughness: 0.35 }, v)) : new S(Object.assign({ roughness: 0.45 }, v)), r: new S(Object.assign({ roughness: 0.82 }, v)), m: new S(Object.assign({ roughness: 0.3, metalness: 0.85 }, v)), c: P ? new P(Object.assign({ roughness: 0.18, transparent: true, opacity: 0.62, clearcoat: 1, clearcoatRoughness: 0.15, side: T.DoubleSide, depthWrite: false }, v)) : null, e: new T.MeshBasicMaterial(v) }
-    : { p: new L(Object.assign({ shininess: 60, specular: 0x444444 }, v)), r: new L(Object.assign({ shininess: 8, specular: 0x111111 }, v)), m: new L(Object.assign({ shininess: 90, specular: 0x999999 }, v)), c: new L(Object.assign({ shininess: 120, specular: 0x888888, transparent: true, opacity: 0.62, side: T.DoubleSide, depthWrite: false }, v)), e: new T.MeshBasicMaterial(v) };
+  m = S ? { p: P ? new P(Object.assign({ roughness: 0.42, metalness: 0, clearcoat: 0.35, clearcoatRoughness: 0.35 }, v)) : new S(Object.assign({ roughness: 0.45 }, v)), r: new S(Object.assign({ roughness: 0.82 }, v)), m: new S(Object.assign({ roughness: 0.3, metalness: 0.85 }, v)), c: P ? new P(Object.assign({ roughness: 0.18, transparent: true, opacity: 0.62, clearcoat: 1, clearcoatRoughness: 0.15, side: T.DoubleSide, depthWrite: false }, v)) : null, t: new S(Object.assign({ roughness: 0.2, transparent: true, opacity: 0.38, depthWrite: false }, v)), e: new T.MeshBasicMaterial(v) }
+    : { p: new L(Object.assign({ shininess: 60, specular: 0x444444 }, v)), r: new L(Object.assign({ shininess: 8, specular: 0x111111 }, v)), m: new L(Object.assign({ shininess: 90, specular: 0x999999 }, v)), c: new L(Object.assign({ shininess: 120, specular: 0x888888, transparent: true, opacity: 0.62, side: T.DoubleSide, depthWrite: false }, v)), t: new L(Object.assign({ shininess: 120, specular: 0x888888, transparent: true, opacity: 0.38, depthWrite: false }, v)), e: new T.MeshBasicMaterial(v) };
   MATS.set(T, m); return m;
 }
 function paint(T, g, hex) { for (const k in g.attributes) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k); const n = g.attributes.position.count, a = new Float32Array(n * 3), c = new T.Color(hex); for (let i = 0; i < n; i++) { a[i * 3] = c.r; a[i * 3 + 1] = c.g; a[i * 3 + 2] = c.b; } g.setAttribute('color', new T.BufferAttribute(a, 3)); return g; }
@@ -272,32 +361,37 @@ function sign(T, p) {      // a name on the side, on both sides
   for (const s of [1, -1]) { const q = new T.Mesh(new T.PlaneGeometry(w, p.h * 1.25), m); q.position.set(p.x, p.y, s * (p.z + 0.03)); if (s < 0) q.rotation.y = Math.PI; q.userData.sign = 1; G.add(q); } return G;
 }
 ARMORY.model = function (T, id, att) {
-  const P = pieces(T, id, att), mats = materials(T), root = new T.Group(), by = {}, parts = {}, pr = PRIME[id], V3 = (a) => new T.Vector3(a[0], a[1], a[2]);
-  for (const p of P.list) { const n = p.part || 'body'; by[n] = by[n] || { signs: [] }; if (p.text) { by[n].signs.push(p); continue; } const [m, c] = split(p.c); (by[n][m] = by[n][m] || []).push(paint(T, p.g, c)); }
-  const pivot = { cylinder: id === 'outlaw' ? [298, 212] : [302, 543], barrels: [40, -2] }; if (pr && pr.at) pivot[pr.part] = pr.at;
+  const P = pieces(T, id, att), mats = materials(T), root = new T.Group(), by = {}, parts = {}, pr = PRIME[id]; let rounds = null; const V3 = (a) => new T.Vector3(a[0], a[1], a[2]);
+  for (const p of P.list) { const n = p.part || 'body'; by[n] = by[n] || { signs: [] }; if (p.text) { by[n].signs.push(p); continue; } const [m, c] = split(p.c); if (p.round !== undefined) { (by[n].rounds = by[n].rounds || []).push(p); paint(T, p.g, c); continue; } (by[n][m] = by[n][m] || []).push(paint(T, p.g, c)); }
+  const pivot = { cylinder: id === 'outlaw' ? [298, 212] : [302, 543], barrels: [66, -4] }; if (pr && pr.at) pivot[pr.part] = pr.at;
   for (const n in by) {
-    const g = new T.Group(), at = pivot[n] ? [P.X(pivot[n][0]), P.Y(pivot[n][1])] : [0, 0]; g.name = n; g.position.set(at[0], at[1], 0);
-    for (const m of ['p', 'r', 'm', 'e', 'c']) if (by[n][m]) { const e = new T.Mesh(T.mergeGeometries(by[n][m].map((q) => q.translate(-at[0], -at[1], 0))), mats[m]); e.castShadow = m !== 'e' && m !== 'c'; e.receiveShadow = m !== 'e'; if (m === 'c') e.renderOrder = 2; g.add(e); }
-    if (typeof document !== 'undefined') for (const s of by[n].signs) { const e = sign(T, s); e.position.set(-at[0], -at[1], 0); g.add(e); }
+    const g = new T.Group(), at = n === 'pack' ? PACKS[id].at : pivot[n] ? [P.X(pivot[n][0]), P.Y(pivot[n][1]), 0] : [0, 0, 0]; g.name = n; g.position.set(...at);
+    for (const m of ['p', 'r', 'm', 'e', 'c', 't']) if (by[n][m]) { const e = new T.Mesh(T.mergeGeometries(by[n][m].map((q) => q.translate(-at[0], -at[1], -at[2]))), mats[m]); e.castShadow = !'ect'.includes(m); e.receiveShadow = m !== 'e'; if (m === 'c' || m === 't') e.renderOrder = 2; g.add(e); }
+    if (typeof document !== 'undefined') for (const s of by[n].signs) { const e = sign(T, s); e.position.set(-at[0], -at[1], (s.dz || 0) - at[2]); g.add(e); }
+    if (by[n].rounds) { const L = by[n].rounds.sort((a, b) => a.round - b.round), e = new T.Mesh(T.mergeGeometries(L.map((q) => q.g.translate(-at[0], -at[1], -at[2]))), mats.p); e.castShadow = e.receiveShadow = true; g.add(e); rounds = { e, n: L[L.length - 1].round + 1, v: e.geometry.attributes.position.count }; }
     root.add(g); parts[n] = g; g.userData.home = g.position.clone();
   }
   const U = root.userData; U.id = id; U.parts = parts; U.muzzle = V3(P.muzzle); U.sight = V3(P.sight); U.fore = V3(P.fore); const fore = U.fore.clone(); let turn = 0, was = 0, sp = 0;
   U.prime = (t) => {      // 0 = at rest, 1 = all the way back
     t = Math.max(0, Math.min(1, t)); if (!pr || !parts[pr.part]) return; const g = parts[pr.part], h = g.userData.home; g.position.x = h.x + (pr.x || 0) * t; g.position.y = h.y + (pr.y || 0) * t; if (pr.turn) g.rotation.z = pr.turn * t; if (pr.twist) { const k = Math.min(1, t * 4); g.rotation.x = -k * 0.9; g.position.x = h.x + pr.x * Math.max(0, (t - 0.25) / 0.75); }
     if (pr.part === 'pump') U.fore.x = fore.x + pr.x * t; if (pr.cyl && parts.cylinder) { if (was > 0.5 && t < 0.02) { turn++; was = 0; } else was = Math.max(was, t); parts.cylinder.rotation.x = (turn + (was > 0.5 && t < was ? 1 : t)) * 6.2832 / pr.cyl; } };
-  U.spin = (dt, k) => { if (parts.barrels) parts.barrels.rotation.x += dt * k * 26; if (parts.pack && k) { sp += dt * 60; parts.pack.position.y = parts.pack.userData.home.y + Math.sin(sp) * 0.06 * k; } };
-  U.mag = (o) => { const g = parts.mag; if (!g) return; const a = id === 'nightingale' ? 0.23 : id === 'diana' ? -0.16 : id === 'vesper' || id === 'nexusx' ? 0.17 : 0; if (id === 'breacher') { g.position.y = g.userData.home.y + o * 9; g.visible = o < 0.98; return; } g.position.x = g.userData.home.x + Math.sin(a) * o * 24 * (id === 'nightingale' ? -1 : 1); g.position.y = g.userData.home.y - o * 24; g.visible = o < 0.98; };
+  U.spin = (dt, k) => { if (parts.barrels) parts.barrels.rotation.x += dt * k * 26; if (parts.pack && k && !U.still) { sp += dt * 60; parts.pack.position.y = parts.pack.userData.home.y + Math.sin(sp) * 0.06 * k; } };
+  // how full the magazine is, 0..1: the ones that are left sit at the top. And the one dart in the barrel of a Jolt: 0 = none, 1 = in
+  U.ammo = (k) => { if (rounds) rounds.e.geometry.setDrawRange(0, Math.ceil(Math.max(0, Math.min(1, k)) * rounds.n - 1e-6) * rounds.v / rounds.n); };
+  U.load = (k) => { const g = parts.loaded; if (g) { g.visible = k > 0.02; g.position.x = g.userData.home.x + (1 - k) * 9; } };
+  const lean = { nightingale: -0.23, diana: -0.16 }[id] || ((AT[id].mag || [])[2] || 0) * Math.PI / 180;
+  U.mag = (o) => { const g = parts.mag; if (!g) return; const a = lean; if (id === 'breacher') { g.position.y = g.userData.home.y + o * 9; g.visible = o < 0.98; return; } g.position.x = g.userData.home.x + Math.sin(a) * o * 30; g.position.y = g.userData.home.y - o * 30; g.visible = o < 0.98; };
   U.dispose = () => root.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.userData.sign && o.material.map) { o.material.map.dispose(); o.material.dispose(); } });
   return root;
 };
 // one mesh in the units of the 3D game, for the hands of the player on the campus
-ARMORY.gameGeo = function (T, id, att, toCol) { const P = pieces(T, id, att), k = 0.42 + 0.1 * Math.min(1, 40 / ARMORY.get(id).len), L = P.list.filter((p) => !p.text && p.part !== 'pack').map((p) => paint(T, p.g, split(p.c)[1])), g = T.mergeGeometries(L).scale(k, k, k); g.computeBoundingBox(); return g; };
+ARMORY.gameGeo = function (T, id, att, toCol) { const P = pieces(T, id, att), k = 0.42 + 0.1 * Math.min(1, 40 / ARMORY.get(id).len), L = P.list.filter((p) => !p.text && p.part !== 'pack' && p.part !== 'feed').map((p) => paint(T, p.g, split(p.c)[1])), g = T.mergeGeometries(L).scale(k, k, k); g.computeBoundingBox(); return g; };
 // a picture from the side, without any WebGL: the triangles, back to front, shaded by where they face
 ARMORY.picture = function (T, id, att, w, h, pad) {
   const P = pieces(T, id, att), tri = [], c = document.createElement('canvas'); c.width = w; c.height = h; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
-  for (const p of P.list) { if (p.text || p.part === 'pack') continue; const [m, col] = split(p.c), a = p.g.attributes.position.array, k = new T.Color(col).convertLinearToSRGB ? new T.Color(col) : null, r = parseInt(col.slice(1).length === 3 ? col.slice(1).replace(/./g, '$&$&') : col.slice(1), 16);
+  for (const p of P.list) { if (p.text || p.part === 'pack' || p.part === 'feed') continue; const [m, col] = split(p.c), a = p.g.attributes.position.array, k = new T.Color(col).convertLinearToSRGB ? new T.Color(col) : null, r = parseInt(col.slice(1).length === 3 ? col.slice(1).replace(/./g, '$&$&') : col.slice(1), 16);
     for (let i = 0; i < a.length; i += 9) { const nz = (a[i + 3] - a[i]) * (a[i + 7] - a[i + 1]) - (a[i + 4] - a[i + 1]) * (a[i + 6] - a[i]); if (nz <= 1e-6) continue; const ux = a[i + 3] - a[i], uy = a[i + 4] - a[i + 1], uz = a[i + 5] - a[i + 2], vx = a[i + 6] - a[i], vy = a[i + 7] - a[i + 1], vz = a[i + 8] - a[i + 2], nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, L = Math.hypot(nx, ny, nz) || 1, s = m === 'e' ? 1.15 : 0.62 + 0.3 * nz / L + 0.36 * ny / L - 0.05 * nx / L;
-      for (let j = 0; j < 9; j += 3) { x0 = Math.min(x0, a[i + j]); x1 = Math.max(x1, a[i + j]); y0 = Math.min(y0, a[i + j + 1]); y1 = Math.max(y1, a[i + j + 1]); } tri.push([(a[i + 2] + a[i + 5] + a[i + 8]) / 3, a, i, r, s, m === 'c' ? 0.75 : 1]); } }
+      for (let j = 0; j < 9; j += 3) { x0 = Math.min(x0, a[i + j]); x1 = Math.max(x1, a[i + j]); y0 = Math.min(y0, a[i + j + 1]); y1 = Math.max(y1, a[i + j + 1]); } tri.push([(a[i + 2] + a[i + 5] + a[i + 8]) / 3, a, i, r, s, m === 'c' ? 0.75 : m === 't' ? 0.45 : 1]); } }
   tri.sort((a, b) => a[0] - b[0]); pad = pad === undefined ? 4 : pad; const k = Math.min((w - pad * 2) / (x1 - x0), (h - pad * 2) / (y1 - y0)), ox = w / 2 - (x0 + x1) / 2 * k, oy = h / 2 + (y0 + y1) / 2 * k, x = c.getContext('2d'), f = (v, s) => Math.max(0, Math.min(255, Math.round(v * s))); x.lineJoin = 'round'; x.lineWidth = 0.7;
   for (const [, a, i, r, s, al] of tri) { x.globalAlpha = al; x.fillStyle = x.strokeStyle = 'rgb(' + f(r >> 16, s) + ',' + f((r >> 8) & 255, s) + ',' + f(r & 255, s) + ')'; x.beginPath(); x.moveTo(ox + a[i] * k, oy - a[i + 1] * k); x.lineTo(ox + a[i + 3] * k, oy - a[i + 4] * k); x.lineTo(ox + a[i + 6] * k, oy - a[i + 7] * k); x.closePath(); x.fill(); if (al === 1) x.stroke(); }
   c.box = { x0, x1, y0, y1, k, ox, oy }; return c;

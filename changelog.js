@@ -124,7 +124,7 @@ const CHANGELOG = [
     '3D: wood, leaf and brick textures, dodge balls and socks fly in an arc, and the music should start on every phone.',
     'Darts only glow where it is really dark.',
     'REPORT A BUG on the title screen and the pause menu: a picture, your comment, and no name.',
-    'DEV MENU for everyone (in SETTINGS): try any stage, boss or weapon. Those runs are not scored.',
+    'DEV MENU for everyone (in SETTINGS): try any stage, boss or blaster. Those runs are not scored.',
   ] },
   { v: 'V18', date: '2026-12-22', title: 'Real blasters, and a 3D version', items: [
     'The Jolt, Outlaw, Stryfe and FDL-3 are redrawn to match the real blasters, and the top-left icon shows the one you are holding.',
@@ -172,7 +172,7 @@ const CHANGELOG = [
     'Your name now shows under your player.',
     'Settings are gone from the normal game. Old custom settings show a red warning: those scores don\'t count.',
   ] },
-  { v: 'V13', date: '2026-12-18', title: 'Music on its own, auto-aim big guns', items: [
+  { v: 'V13', date: '2026-12-18', title: 'Music on its own, auto-aim big blasters', items: [
     'Music is now its own radio: every song on a shuffled loop, at a steady pace. The game no longer changes it, so it can\'t stutter or stop.',
     'The Proton Pack and MOAB aim themselves, like every other blaster.',
     'Leaderboard: CAMPAIGN tab, labelled with the current version.',
@@ -242,7 +242,7 @@ const CHANGELOG = [
   ] },
   { v: 'V6', date: '2026-12-17', title: 'Stages, loot, real blasters, music', items: [
     'Five stages: Backyard, Frozen Lake, North Pole Workshop, Mall Parking Lot, Candy Cane Forest.',
-    'Survivors loot: passives, weapons, evolutions, chests, coins, conga lines.',
+    'Survivors loot: passives, gadgets, evolutions, chests, coins, conga lines.',
     'Pixel-art Nerf blasters: Jolt, Outlaw, Stryfe, FDL-3, Proton Pack, MOAB.',
     'Stamina and sprint; zombies that see, hear, search and lunge.',
     '12 carols arranged live, plus sound effects for everything.',

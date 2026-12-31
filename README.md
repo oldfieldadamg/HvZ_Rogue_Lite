@@ -32,7 +32,7 @@ version; the **V30 - WHAT'S NEW** button (top right of the title screen) shows i
 | V16 | 2026-12-18 | Classic scored in points (time + Brains + bosses + win), one random 5:00 mini boss then Zanta, rotation borders fixed, name tip spacing | - |
 | V15 | 2026-12-18 | Z13 EVENT seeds (short checked codes, no upgrades, allowed characters), event link + QR, Z13 EVENT leaderboard, best score per player on every board, boss by 5:00 | [V15](#v15-z13-event-seeds) |
 | V14 | 2026-12-18 | Event seeds + dev seed editor, KrampuZ + sock-bomb rescue, Hold the Line 3 zones, Super BCAR / Double Tap / Extendos, escort ring, ZTDM countdown lock + chatter, boomers leave, player name, Settings dev-only, dev gear tab | [V14](#v14-krampuz-hold-the-line-zones-new-blaster-mods) |
-| V13 | 2026-12-18 | Music decoupled from the game, Proton Pack + MOAB auto-aim, CAMPAIGN leaderboard tab with the current version, Campaign wording, dev: spawn every unit + SANDBOX | [V13](#v13-music-on-its-own-auto-aim-big-guns) |
+| V13 | 2026-12-18 | Music decoupled from the game, Proton Pack + MOAB auto-aim, CAMPAIGN leaderboard tab with the current version, Campaign wording, dev: spawn every unit + SANDBOX | [V13](#v13-music-on-its-own-auto-aim-big-blasters) |
 | V12 | 2026-12-18 | Z13 Campaign rename, Classic map picker, Upgrades rename, music fixes, per-version leaderboard, character unlock fix, 3 s invulnerability after a save, stunned zombies ignored, tank shout/timer/lunge, ZTDM late boomer + tanks, boomers clear of objectives, squad blaster upgrades, OFD 6 s, Paula Zean double blast, closer sock bombs, super sweep popup, Add to Home Screen | [V12](#v12-z13-campaign-steadier-music-tougher-tanks) |
 | V11 | 2026-12-17 | Stage briefing and STAGE CLEAR cards, objective bar and squad tips, boss at the objective + 4 minutes, CONTINUE AS ZOMBIE / RAGE QUIT, SUPER DART SWEEEEEEP, blaster-free sweeps, zombie OUT state, ZTDM last-human-standing rounds and team vests, exclusive specials, Invictus FORM VOLTRON, phone character cards, mute switch, `?dev` mode | [V11](#v11-clearer-stages-play-on-as-a-zombie-super-dart-sweep) |
 | V10 | 2026-12-17 | PLAY RUN (ZTDM match + 3 objective stages with hidden bosses), dart sweep, Z Creds and the shop, standalone ZTDM (Red vs Blue), Invictus / DDW / OFD, Gingerbread Man, The Mod, The OZ, Mall Santa, cinematics, RUN leaderboard, iPhone sound fix, What's New popup | [V10](#v10-the-run-ztdm-scenarios-the-shop-new-characters-and-bosses) |
@@ -84,7 +84,7 @@ python -m http.server 8000     # then open http://localhost:8000
 - Other weapons: Sock Grenade (lobbed AoE + stun), Candy Cane (spinning melee) - both level up
 - Present drops (random): speed boost, rapid fire, shield, antidote, body armor, cloak
 - **Cloak** (blue glow stick): zombies and Zanta ignore you and *all auto-fire stops* until you fire manually, which reveals you.
-- Blasters (magazine, then reload): Jolt 1 shot / 1s -> Outlaw 5 / 1s -> Stryfe 14 / 1.5s -> FDL-3 22 / 2s -> Proton Pack 500 (yellow Rival balls) / 3s -> **MOAB** (minigun, 50 darts/s, one magazine of 500 and no reload: when it is empty your previous blaster comes back; offered from level 10). Stryfe/FDL-3/Proton/MOAB reload times were my picks: change them in `config.js` (`mag`, `reload`) or in the pause > Settings menu. The ammo panel at the bottom of the screen shows the magazine and animates the reload.
+- Blasters (magazine, then reload): Jolt 1 shot / 1s -> Outlaw 5 / 1s -> Stryfe 14 / 1.5s -> FDL-3 22 / 2s -> Proton Pack 500 (yellow Rival balls) / 3s -> **MOAB** (50 darts/s, one magazine of 500 and no reload: when it is empty your previous blaster comes back; offered from level 10). Stryfe/FDL-3/Proton/MOAB reload times were my picks: change them in `config.js` (`mag`, `reload`) or in the pause > Settings menu. The ammo panel at the bottom of the screen shows the magazine and animates the reload.
 - Proton Pack and MOAB are manual: they never auto-fire. Aim with the mouse and hold click (or Space); on touch, hold FIRE: it aims at the nearest zombie in range, or straight ahead if there is none.
 - Blasters jam now and then ("Dart jam!" / "Aww jam it!"): 3s to clear, then it has to reload. Chance per blaster is `jam` in `config.js`; `player.jamScale` scales it (0 = off).
 - When a human is tagged they become a zombie and must find a safe respawn first: break line of sight from every human, or reach the **Zombie Base** (marked circle near the arena centre). Until then they cannot tag.
@@ -163,8 +163,8 @@ Push to GitHub, then Settings -> Pages -> "Deploy from a branch" -> `main` / roo
 | Candy Cane Forest | Dense and dark. Spitters love it. |
 
 **Survivors layer** (borrowed from Vampire Survivors and friends, adapted to HvZ):
-- **Weapons + passives:** up to 4 weapons (Snowball, Ugly Sweater aura, Nutcracker sentry, plus the dart/sock/cane line) and 5 passives (Cocoa, Mittens, Boots, Sweater, Tinsel, Snow Globe, Star, Extra Hands). Inventory shows top-left.
-- **Evolutions:** a maxed weapon + its passive evolves when you open a chest: sock + tinsel = Stocking Stuffer, cane + mittens = Peppermint Twister, snowball + snow globe = Blizzard, aura + cocoa = Hideous Holiday Sweater, sentry + sweater = Nutcracker Battalion.
+- **Gadgets + passives:** up to 4 gadgets (Snowball, Ugly Sweater aura, Nutcracker sentry, plus the dart/sock/cane line) and 5 passives (Cocoa, Mittens, Boots, Sweater, Tinsel, Snow Globe, Star, Extra Hands). Inventory shows top-left.
+- **Evolutions:** a maxed gadget + its passive evolves when you open a chest: sock + tinsel = Stocking Stuffer, cane + mittens = Peppermint Twister, snowball + snow globe = Blizzard, aura + cocoa = Hideous Holiday Sweater, sentry + sweater = Nutcracker Battalion.
 - **Elites** (big glowing zombies) drop **treasure chests**: 1, 3 or 5 items with a slot-machine reveal, plus candy coins. Arrows at the screen edge point to chests.
 - **Lamp posts** break and drop cocoa (heal), magnet, freeze, Christmas miracle (clears the screen), coins or a big gem.
 - **Candy coins** turn into Brains at the end of the run. **Conga line** events: a long line of zombies marches straight across the map. Gems merge when too many lie around.
@@ -438,7 +438,7 @@ Most fixes have a test in `tests/v25.js` that failed before the fix.
 - Settings is only in the dev version. If a browser still has custom gameplay settings from before, a red warning says its scores won't count, those scores aren't posted, and a button resets them.
 - Dev: a GEAR tab to switch to any blaster or special move. The panel stays open after spawning, so you can add several in a row.
 
-## V13: music on its own, auto-aim big guns
+## V13: music on its own, auto-aim big blasters
 
 **Music**
 - The music is decoupled from the game. It plays every song in a shuffled loop at a fixed tempo and intensity.

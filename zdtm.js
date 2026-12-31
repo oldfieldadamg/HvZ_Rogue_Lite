@@ -10,7 +10,7 @@
 
 const TEAM = { red: { name: 'RED', color: '#e0393b', dark: '#8e1c1e' }, blue: { name: 'BLUE', color: '#3b7bff', dark: '#1d3f8e' } };
 const ZD_CLASSES = [
-  { id: 'meowser', blaster: 6, name: 'OFD Meowser', blurb: 'Flywheel pistol. Fast fire, more spread, shorter range.' },
+  { id: 'meowser', blaster: 6, name: 'OFD Meowser', blurb: 'Small flywheeler. Fast fire, more spread, shorter range.' },
   { id: 'seagull', blaster: 7, name: 'Worker Seagull', blurb: 'Springer carbine. Slower, accurate, long range.' },
 ];
 const otherTeam = (t) => (t === 'red' ? 'blue' : 'red');

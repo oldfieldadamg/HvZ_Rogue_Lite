@@ -5,9 +5,9 @@ const Loadout = (() => {
   const FALL = 'outlaw', E = { id: 'loadout', zdtm: true, name: '', damage: 1.5, cooldown: 0.4, mag: 5, reload: 1, jam: 0.02, count: 1, spread: 0, jitter: 0, speed: 560, range: 420, pierce: 0, color: '#fb8500' };
   CONFIG.blasters.push(E); const IDX = CONFIG.blasters.length - 1;      // zdtm: never offered as an upgrade
   const arm = () => Profile.data.arm, usable = (id) => Profile.owned(id) && !ARMORY.get(id).rangeOnly;
-  // what you really take along: a locked blaster or part (somebody turned the test unlocks off) stays at home
+  // what you really take along: a locked blaster or part (somebody turned the test unlocks off) stays at home, and so does whatever makes it faster than HvZ allows
   const blaster = () => (usable(arm().sel) ? arm().sel : usable(FALL) ? FALL : 'jolt');
-  const parts = (id) => { id = id || blaster(); const a = ARMORY.clean(id, arm().att[id]); for (const k in a) if (!Profile.owned(a[k])) delete a[k]; return a; };
+  const parts = (id) => { id = id || blaster(); const a = ARMORY.clean(id, arm().att[id]); for (const k in a) if (!Profile.owned(a[k])) delete a[k]; return ARMORY.hvz(id, a); };
   const cls = () => ARMORY.cls(arm().cls), stats = () => ARMORY.stats(blaster(), parts()), key = () => blaster() + JSON.stringify(parts());
   function fill(tune) {      // the numbers of the loadout go into the one entry the game knows
     const s = stats(), G = s.game, n = tune || 0;
