@@ -31,13 +31,13 @@ function vsChoices(g, add) {
     const W = V.weapons[id], lv = g.inv.w[id] || 0;
     if (W.off) continue;                              // not in this theme
     if (lv >= W.max || (lv === 0 && wFull)) continue;
-    add('w:' + id, lv ? W.name + ' Lv ' + (lv + 1) : 'NEW: ' + W.name, lv ? W.up : W.desc, 1.1);
+    add('w:' + id, lv ? W.name + ' Lv ' + upTo(lv, W.max) : 'NEW: ' + W.name, lv ? W.up : W.desc, 1.1);
   }
   for (const id in V.passives) {
     const P = V.passives[id], lv = g.inv.p[id] || 0;
     if (P.noNinja && g.char && g.char.ninja) continue;   // no blaster, nothing to load
     if (lv >= P.max || (lv === 0 && pFull)) continue;
-    add('p:' + id, lv ? P.name + ' Lv ' + (lv + 1) : P.name, P.desc + evoHint(g, id), 1);
+    add('p:' + id, lv ? P.name + ' Lv ' + upTo(lv, P.max) : P.name, perLevel(P.desc, upTo(lv, P.max) - lv) + evoHint(g, id), 1);
   }
 }
 // Only hint at an evolution once you actually own the weapon: "(evolves Snowball Flinger)" on a
@@ -49,9 +49,9 @@ function evoHint(g, pid) {
 function weaponName(id) { return id === 'sock' ? 'Sock Grenade' : id === 'cane' ? CONFIG.words.cane : CONFIG.vs.weapons[id].name; }
 
 // returns true if it handled the id
-function vsApply(g, id) {
-  if (id.startsWith('w:')) { const k = id.slice(2); g.inv.w[k] = (g.inv.w[k] || 0) + 1; return true; }
-  if (id.startsWith('p:')) { addPassive(g, id.slice(2)); return true; }
+function vsApply(g, id, n) {      // n = how many levels: one, unless it is a level-up card
+  if (id.startsWith('w:')) { const k = id.slice(2); g.inv.w[k] = Math.min(CONFIG.vs.weapons[k].max, (g.inv.w[k] || 0) + (n || 1)); return true; }
+  if (id.startsWith('p:')) { const k = id.slice(2); for (let i = 0; i < (n || 1) && (!i || g.inv.p[k] < CONFIG.vs.passives[k].max); i++) addPassive(g, k); return true; }
   return false;
 }
 function addPassive(g, id) {

@@ -3,6 +3,17 @@
 // returning players see a "WHAT'S NEW" popup once per new version (title screen), and can reopen it any time.
 
 const CHANGELOG = [
+  { v: 'V31', date: '2026-12-31', title: 'The armory opens', items: [
+    'ARMORY: 20 blasters on the wall of a workshop, on the campus screen of the campaign. Swap barrels, sights, magazines and paint, pick one of four classes, and take it all into your missions.',
+    'FIRING RANGE: over your shoulder, with scores and medals. Rev the flywheelers, prime the springers. The Proton Pack and the MOAB are there too.',
+    'CHRONOGRAPH: see how fast your blaster shoots. HvZ allows 120 feet a second. Anything faster stays at the range.',
+    'GYRO AIMING at the range: turn your phone to aim.',
+    'CHALLENGES unlock blasters and parts, and the armory shows how much you have. A finished weekend gets a score, and one card comes along to the next one.',
+    'FIVE TEST MISSIONS: herd the deer, walk Kevin, raid the kitchen, stop the parade, save a seat. Play them as often as you like, from both sides, and tell us which ones to keep.',
+    'TIPS IN ONE LINE: new zombies no longer stop the game.',
+    'HALF THE LEVEL-UPS: each card is worth two levels. A blaster card is still one step.',
+    'JAMS ONLY IN RAIN, and a little less often.',
+  ] },
   { v: 'V30', date: '2026-12-29', title: 'The whole weekend: six missions', items: [
     'FOUR NEW MISSIONS: HOLD THE LINE, LIGHTS ON, GET THE INTERNS and CATCH THE LAST BUS.',
     'ONE WEEKEND, IN ORDER: every mission gets one go, from Friday night to Sunday noon.',

@@ -33,7 +33,7 @@ safe('seed', () => {
   S.plan = { event: true, stages: [{}, {}, {}] }; let on = 0; for (let i = 0; i < 12; i++) { S.code = 'Z13-T' + i; const g = story(3); if (g.wx.now !== 'none') on++; } check('an event ignores the switches', on > 3, on); S.plan = null; S.code = ''; W.on = W.tod = true;
 });
 safe('effects', () => {
-  const g = wx('rain'); check('rain jams more', W.jam(g) === CW.rainJam && W.jam(wx('none')) === 1);
+  const g = wx('rain'); check('blasters jam in rain only', W.jam(g) === CW.rainJam && W.jam(wx('florida')) === CW.rainJam && ['none', 'wind', 'heat', 'fog', 'kansas'].every((k) => W.jam(wx(k)) === 0));
   const h = wx('heat'); check('heat: 20% less stamina', Math.abs(run('staminaMax')(h) / run('staminaMax')(wx('none')) - 0.8) < 1e-9); step(h, 0.5); for (let i = 0; i < 60; i++) { h.p.x += 3; step(h, 0.05); } check('sweat trails', h.wx.sweat.length > 3, h.wx.sweat.length); check('a heat wave is bright', W.isDay(h));
   let most = 0, any = 0; const w = wx('wind'); w.obstacles = []; step(w, 1); for (let k = 0; k < 12; k++) { w.bullets = [{ x: 1000, y: 1000, vx: 600, vy: 0, life: 2, dmg: 0, owner: 'x', r: 3 }]; const b = w.bullets[0]; step(w, 0.5); const off = Math.hypot(b.x - 1300, b.y - 1000) / 300; most = Math.max(most, off); any += off; step(w, 2); }
   check('wind drifts darts, never past 20%', most <= 0.215 && any > 0.4, (most * 100).toFixed(1) + '%');

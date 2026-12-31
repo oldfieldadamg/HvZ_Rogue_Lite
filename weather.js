@@ -6,14 +6,14 @@
 CONFIG.weather = {
   mid: { none: 0.6, rain: 1, wind: 1, heat: 1, fog: 1, snow: 0.7 },      // chances (snow: normal mode only, Christmas always has it)
   last: { none: 0.5, kansas: 1, florida: 1, newengland: 1 }, dayChance: 0.5,
-  rainJam: 2.5,                                      // x the blaster's normal jam chance
+  rainJam: 0.85,                                     // blasters jam in rain only: x the chance in config.js (2026-12-31)
   windDrift: 0.2,                                    // a dart ends up as much as this share of its flight off target
   heatStamina: 0.8, sweatEvery: 0.35, sweatSec: 6,
   tornado: { every: 45, sec: 8, count: 2, speed: 130, r: 85, carrySec: 3, safeSec: 3, max: 12, dogChance: 0.35 },
   lightning: { every: 30, warnSec: 3, r: 150, stunSec: 3, near: 650 },
   switchSec: 60,                                     // New England
   names: { none: 'CLEAR SKIES', rain: 'RAIN', wind: 'WIND', heat: 'HEAT WAVE', fog: 'FOG', snow: 'SNOW', kansas: 'KANSAS', florida: 'FLORIDA', newengland: 'NEW ENGLAND' },
-  notes: { none: 'You got lucky', rain: 'blasters jam more', wind: 'darts drift off target', heat: '20% less stamina', fog: 'you can\'t see far', snow: 'just pretty',
+  notes: { none: 'You got lucky', rain: 'blasters can jam', wind: 'darts drift off target', heat: '20% less stamina', fog: 'you can\'t see far', snow: 'just pretty',
     kansas: 'wind and tornadoes', florida: 'rain and lightning', newengland: 'wait a minute, it changes' },
 };
 const Weather = {
@@ -44,7 +44,7 @@ const Weather = {
   target(g) { const k = g.wx.now; return !this.isDay(g) ? 1 : k === 'heat' ? 0 : k === 'rain' || k === 'kansas' ? 0.3 : k === 'fog' ? 0.2 : 0.1; },
   wet(g) { return !!g.wx && (g.wx.now === 'rain' || g.wx.now === 'florida'); },
   windy(g) { return !!g.wx && (g.wx.now === 'wind' || g.wx.now === 'kansas'); },
-  jam(g) { return this.wet(g) ? CONFIG.weather.rainJam : 1; },
+  jam(g) { return this.wet(g) ? CONFIG.weather.rainJam : 0; },
   tag(g) { return g.wx ? g.wx.kind + (g.wx.day ? '/day' : '/night') : ''; },
   tell(g) {
     const W = g.wx, C = CONFIG.weather; if (W.told === W.now) return; const first = W.told === null; W.told = W.now;

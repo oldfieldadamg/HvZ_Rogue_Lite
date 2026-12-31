@@ -136,7 +136,7 @@ function drawRunHUD(ctx, g) {
     text(ctx, sup ? 'SUPER DART SWEEEEEEP!' : 'DART SWEEP!', UI.w / 2, UI.h * 0.2, sup ? 32 : 40, sup ? '#ff9ecb' : '#ffd166', 'center');
     text(ctx, Math.ceil(W.t) + '', UI.w / 2, UI.h * 0.2 + 56 * s, 64, W.t < 3 ? '#ff6b6b' : '#fff', 'center');
     text(ctx, W.got + ' darts' + (sup ? '  -  ' + Math.round(pct) + '% of the map  ->  +' + Math.round(Math.min(CONFIG.story.superSweep.capPct, pct)) + '% score' : ''), UI.w / 2, UI.h * 0.2 + 104 * s, sup ? 18 : 22, '#9bd1ff', 'center');
-    if (W.t > W.max - 4) text(ctx, sup ? 'Grab as many as you can - every one counts!' : 'Grab them before your squad does!', UI.w / 2, UI.h * 0.2 + 132 * s, 15, '#fff', 'center', false);
+    if (W.t > W.max - 4) text(ctx, sup ? 'Grab as many as you can - every one counts!' : 'Darts buy items in the shop. Your squad grabs them too!', UI.w / 2, UI.h * 0.2 + 132 * s, 15, '#fff', 'center', false);
   }
   if (g.oneOfUsT !== undefined) text(ctx, 'ONE OF US!', UI.w / 2, UI.h * 0.42, 54, '#9be37b', 'center');
   // cutscene letterbox
