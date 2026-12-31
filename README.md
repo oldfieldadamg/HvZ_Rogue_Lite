@@ -86,7 +86,7 @@ python -m http.server 8000     # then open http://localhost:8000
 - **Cloak** (blue glow stick): zombies and Zanta ignore you and *all auto-fire stops* until you fire manually, which reveals you.
 - Blasters (magazine, then reload): Jolt 1 shot / 1s -> Outlaw 5 / 1s -> Stryfe 14 / 1.5s -> FDL-3 22 / 2s -> Proton Pack 500 (yellow Rival balls) / 3s -> **MOAB** (minigun, 50 darts/s, one magazine of 500 and no reload: when it is empty your previous blaster comes back; offered from level 10). Stryfe/FDL-3/Proton/MOAB reload times were my picks: change them in `config.js` (`mag`, `reload`) or in the pause > Settings menu. The ammo panel at the bottom of the screen shows the magazine and animates the reload.
 - Proton Pack and MOAB are manual: they never auto-fire. Aim with the mouse and hold click (or Space); on touch, hold FIRE: it aims at the nearest zombie in range, or straight ahead if there is none.
-- Blasters jam now and then ("Dart jam!" / "Aww jam it!"): 3s to clear, then it has to reload. Chance per blaster is `jam` in `config.js`; `player.jamScale` scales it (0 = off).
+- Blasters jam in rain only ("Dart jam!" / "Aww jam it!"): 3s to clear, then it has to reload. Chance per blaster is `jam` in `config.js`; `player.jamScale` scales it (0 = off).
 - When a human is tagged they become a zombie and must find a safe respawn first: break line of sight from every human, or reach the **Zombie Base** (marked circle near the arena centre). Until then they cannot tag.
 - Late game (from 5:00, `zombies.tactics`): zombies shelter behind tanks as dart shields, and every ~28s a column of zombies lines up (orange dotted telegraph) then rushes together. When the last human turns the horde chants "All of Us, All of Us!".
 - Humans wear an orange bandana on their arms. Darts are drawn at nerf-dart proportions and the rounds no longer glow.
@@ -172,7 +172,9 @@ Push to GitHub, then Settings -> Pages -> "Deploy from a branch" -> `main` / roo
 
 **Living AI:** zombies see (line of sight) and hear (shots, alarms), search where they last saw you, wander in herds, lunge when close (watch for the wind-up), and stagger when hit. Ally humans have names and personalities (brave, cautious, scout, sock-thrower), hang around you as a loose squad (milling about, pausing, glancing around on their own), each watch their own direction and pick their own targets (but always cover zombies about to tag you), kite, sprint, reload, call out "Behind you!", and carry real blasters.
 
-**Specials are announced:** a banner and a fanfare every time. The first time a player meets one (each zombie type, elites, conga lines, Zanta and their own special move), the game pauses on a card with the sprite and how it works until they tap GOT IT. Remembered per browser; Settings can turn it off or show them all again. Card text lives in `CONFIG.intros`.
+**Specials are announced:** a banner and a fanfare every time. The first time a player meets one (each zombie type, elites, conga lines, Zanta and their own special move), one line says what to do about it, and the game goes on. Remembered per browser; Settings can turn the tips off or show them all again. The lines live in `CONFIG.intros`.
+
+**Level-ups:** half as many as in V30, and a card is worth two levels (`xp.perPick`). Cards that lasted only a few seconds (cloak, speed, rapid, shield) come up only when there is nothing better left.
 
 **Blasters:** pixel-art Jolt (blue/white, orange priming handle), Dart Zone Max Outlaw (red/white revolver), Stryfe (white/blue with the vertical mag), FDL-3, Proton Pack (with backpack and hose) and the spinning MOAB, drawn from photos of the real blasters. Every one has an orange tip.
 
@@ -340,7 +342,7 @@ Most fixes have a test in `tests/v25.js` that failed before the fix.
 
 - Rules in `weather.js` (all numbers in `CONFIG.weather`), looks in `weatherdraw.js` (2D and screen effects) and `weather3` in `world3d.js`.
 - **When:** campaign stages 2 and 3 roll none, rain, wind, heat, fog or snow (snow only in normal mode); stage 4 rolls none, Kansas, Florida or New England. Every outdoor map rolls day or night. Classic keeps clear skies unless the dev menu picks one. Indoor maps have neither.
-- **Rain** jams 2.5x as often. **Wind** moves darts up to 20% of their flight off target. **Heat wave** takes 20% stamina. **Fog** hides what is far away.
+- **Rain** is the only weather in which blasters jam, a little less often than they used to when dry (`rainJam` 0.85). **Wind** moves darts up to 20% of their flight off target. **Heat wave** takes 20% stamina. **Fog** hides what is far away.
 - **Kansas:** wind, two tornadoes every 45 s for 8 s. Riders can't be tagged or shot, nor for 3 s after the drop. Mission VIPs are never picked up.
 - **Florida:** rain, lightning every 30 s with a 3 s ring. Humans in it are stunned 3 s and can't be turned; zombies go out and respawn by the rules (tanks are stunned, as always). Florida ignores day and night.
 - **New England** switches between Kansas, Florida and nothing every minute.

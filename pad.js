@@ -11,7 +11,7 @@ const Pad = {
   DEAD: 0.22,
   A: 0, B: 1, X: 2, LB: 4, RB: 5, LT: 6, RT: 7, START: 9, L3: 10, UP: 12, DOWN: 13, LEFT: 14, RIGHT: 15,
   BACK: ['resume', 'padback', 'sback', 'optback', 'pinback', 'seedback', 'se:back', 'homeback', 'bugback', 'newsok', 'title'],
-  FIRST: ['resumerun', 'story', 'resume', 'introok', 'briefgo', 'clearok', 'pick0', 'zgo', 'again', 'newsok'],
+  FIRST: ['resumerun', 'story', 'resume', 'briefgo', 'clearok', 'pick0', 'zgo', 'again', 'newsok'],
 
   init() {
     window.addEventListener('pointerdown', () => { this.active = false; });

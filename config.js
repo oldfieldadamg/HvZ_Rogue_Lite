@@ -36,7 +36,7 @@ const CONFIG = {
     // phase 2 (player is a zombie)
     zombieSpeed: 210,      // slightly faster than the human speed above
     jamFixSec: 3,          // a jammed blaster takes this long to clear, then it must reload
-    jamScale: 1,           // multiplies every blaster's jam chance (0 = never jam)
+    jamScale: 1,           // multiplies every blaster's jam chance (0 = never jam). Blasters jam in rain only: see weather.js
     zombieReach: 10,
     stamina: {             // hold Shift (or push the touch stick all the way) to sprint
       max: 100, drain: 32, regen: 22, delay: 0.7, sprintMult: 1.55,
@@ -62,7 +62,7 @@ const CONFIG = {
     { id: 'fdl3', jam: 0.006,    name: 'FDL-3',            damage: 2,   cooldown: 0.16, mag: 22,  reload: 2.0, count: 1, spread: 0,    jitter: 0.06, speed: 620, range: 480, pierce: 1, color: '#e63946' },
     { id: 'proton', jam: 0.0008, loud: true,   name: 'Proton Pack',      damage: 2.5, cooldown: 0.10, mag: 500, reload: 5.5, count: 2, spread: 0.10, jitter: 0.05, speed: 660, range: 560, pierce: 3, color: '#ffe600', ball: true, manual: true, fromStage: 3 },  // yellow Rival balls. fromStage: the campaign stage it may show up in (V27)
     // MOAB (Mother Of All Blasters): ONE magazine of 500, 50 darts per second, then back to the blaster before it (oneMag). manual: fires only while you hold FIRE. Offered from level 'minLevel'.
-    { id: 'moab', jam: 0.0003, loud: true,     name: 'MOAB',             damage: 1.5, cooldown: 0.02, mag: 500, reload: 8.0, count: 1, spread: 0, jitter: 0.12, speed: 700, range: 520, pierce: 1, color: '#d62828', minLevel: 10, manual: true, oneMag: true, fromStage: 4 },
+    { id: 'moab', jam: 0.0003, loud: true,     name: 'MOAB',             damage: 1.5, cooldown: 0.02, mag: 500, reload: 8.0, count: 1, spread: 0, jitter: 0.12, speed: 700, range: 520, pierce: 1, color: '#d62828', minLevel: 5, manual: true, oneMag: true, fromStage: 4 },
     // ZTDM classes only (never offered as upgrades). Same reload, same 22-round mag.
     // OFD Meowser: small Mauser-shaped flywheel pistol - fast, sprays, short range.
     { id: 'meowser', zdtm: true, jam: 0.008, name: 'OFD Meowser',     damage: 1.5, cooldown: 0.17, mag: 22, reload: 2.2, count: 1, spread: 0, jitter: 0.13, speed: 560, range: 330, pierce: 0, color: '#ff7a1a' },
@@ -286,7 +286,7 @@ const CONFIG = {
       { id: 'speed', name: 'Fast Feet', desc: '+4% move speed per level', max: 5, cost: [60, 100, 150, 220, 300] },
       { id: 'mag', name: 'Extended Mags', desc: '+10% magazine size per level', max: 5, cost: [50, 90, 140, 200, 280] },
       { id: 'reload', name: 'Speed Loader', desc: '-8% reload time per level', max: 5, cost: [50, 90, 140, 200, 280] },
-      { id: 'jam', name: 'Jam-Proof Darts', desc: '-20% jam chance per level', max: 4, cost: [40, 80, 130, 200] },
+      { id: 'jam', name: 'Jam-Proof Darts', desc: '-20% jam chance in rain per level', max: 4, cost: [40, 80, 130, 200] },
       { id: 'fire', name: 'Trigger Finger', desc: '+5% fire rate per level', max: 5, cost: [70, 120, 180, 260, 360] },
       { id: 'allies', name: 'Squad Up', desc: '+1 starting ally per level', max: 3, cost: [120, 240, 400] },
       { id: 'startblaster', name: 'Better Starter Blaster', desc: 'Start one blaster tier higher per level', max: 2, cost: [200, 450] },
@@ -509,31 +509,30 @@ const CONFIG = {
   // Specials are always announced with a banner. The FIRST time a player meets one (remembered
   // in this browser), the game pauses on a card that explains how it works, until they tap GOT IT.
   intros: {
-    on: 1,                 // 0 = banners only, never pause
-    fast:    { title: 'FAST ZOMBIE', lines: ['Half again as quick as a basic zombie.', 'Still goes down to one dart - pick them off early.'] },
-    noodle:  { title: 'NOODLE ZOMBIE', lines: ['Swings a pool noodle: it can tag you from farther away.', 'Keep a little extra distance.'] },
-    shield:  { title: 'SHIELD ZOMBIE', lines: ['Darts bounce off the shield in front.', 'It turns slowly: flank it and shoot it from the side or back.', 'A sock grenade busts the shield.'] },
-    spitter: { title: 'SPITTER', lines: ['Stops at range and lobs a dodgeball at you.', 'A hit STUNS you for 5 seconds - unless an ally runs over and touches you.', 'Strafe sideways to dodge.'] },
-    boomer:  { title: 'BOOMER', lines: ['It cannot tag you. Shoot it and it stops, spins and goes BOOM for 15 seconds (orange ring).', 'Every tagged-out zombie nearby runs to it, swings half a lap around it and is back in at once.', 'Lead the fight away from the ring until the timer runs out.'] },
-    elite:   { title: 'ELITE ZOMBIE', lines: ['A huge, tough zombie with a health bar.', 'Take it down and it drops a TREASURE CHEST.', 'Chests level up your gear - and evolve maxed weapons.'] },
-    conga:   { title: 'CONGA LINE', lines: ['A long line of dancing zombies marches straight across the map.', 'They do not turn - step out of the way, or mow them down for XP.'] },
-    zena:    { title: 'JOHN ZENA', lines: ["\"YOU CAN'T SEE ME!\" - he turns invisible for a few seconds (darts pass right through).", 'Then he winds up and CHARGES in a straight line. Sidestep!', 'Make him charge into a tree or wall and he knocks himself silly.'] },
-    bfz:     { title: 'THE BFZ', lines: ['Huge, 220 HP, swinging TWO full-length pool noodles.', 'Socks do not stun him. Every dart STAGGERS him until he goes 3 seconds without a hit.', 'While staggered, his noodles only stun you instead of turning you. Keep the darts coming!'] },
-    krampus: { title: 'KRAMPUZ', lines: ['He is here for one of your squad-mates, and NOTHING stops him.', 'Darts pass right through. He grabs someone and carries them off to join the horde.', 'Get out of his way - he will flatten you if you stand in his path.', 'Chase him down and hit him with a SOCK BOMB while he carries someone: he drops his sack!'] },
-    sapper:  { title: 'SAPPER', lines: ['Darts do not stop it, and it cannot tag you.', 'It walks to a piece of cover - a tree, a wall, YOUR barricade - and tears it down.', 'Then it is done and walks off. Plan for the cover to disappear.'] },
-    demon:   { title: 'THE DEMON', lines: ['Darts do not stop it. If it tags a squad-mate, they are POSSESSED (purple).', 'The possessed hunts another human. If they tag someone, they are free.', 'You can mercy-shoot a possessed human (manual fire). After 10 seconds the Demon takes them anyway.'] },
-    jack:    { title: 'JACK SPARROW', lines: ['A tank who stumbles around asking why the rum is gone.', 'When he shows up, a bottle of RUM lies somewhere on the map. The arrow points to it.', 'Bring it to him: he drops a treasure chest and 100 Brains, and he leaves. Darts only stun him.'] },
-    tank:    { title: 'TANK', lines: ['Cannot be eliminated - darts only STUN it for 3 seconds.', 'When the stun wears off it ALWAYS gets one step and a swipe - back off first.', 'Other zombies hide behind it as a dart shield. Keep moving!'] },
-    special: { title: 'SPECIAL MOVES', lines: ['A gold star gift just appeared (gold star on the minimap).', 'Grab it to unlock your special move. Later stars level it up or swap it for another one.'] },
-    ammo:    { title: 'HARDCORE: LIMITED DARTS', lines: ['You start with 50 darts. Every shot is a dart you have to pick back up.', 'Walk over your spent darts (they glint) to grab them. Gift boxes can hold dart resupplies.', 'The MOAB uses darts too (carry up to 500). The Proton Pack has its own 200 balls.'] },
-    zanta:   { title: 'ZANTA', lines: ['The last boss: zombie Santa. A blue shield blocks everything - a sock breaks it.', 'His tag ALWAYS turns you, even with Antidote or Body Armor.', 'Sock grenades stun him. Take him down for bonus Brains!'] },
-    gingerbread: { title: 'GINGERBREAD MAN', lines: ['Not much health - but take him down and he CRUMBLES into 3 fast minis.', 'Each mini splits once more. Keep the darts coming until every crumb is gone.'] },
-    mod:     { title: 'THE MOD', lines: ['A referee who is NOT on your side.', '"RULE CHECK!" - a whistle, then every human in his sight freezes for 2 seconds. Get behind cover when he winds up!', 'He also calls "That\'s a tag!" on squad-mates near him.'] },
-    oz:      { title: 'THE OZ', lines: ['One of your squad-mates was the Original Zombie all along.', 'Fast, and dodges darts. Keep shooting - every dodge has a cooldown.'] },
-    mallsanta: { title: 'MALL SANTA', lines: ['Darts bounce off his big belly from the front. Flank him!', 'He rings his bell to call in waves of zombies.'] },
-    zdtm:    { title: 'ZTDM: RED vs BLUE', lines: ['Two human teams and one horde. A dart (or sock) from the OTHER team turns you.', 'No friendly fire. Zombies you hit are OUT until they respawn.', 'A team wins the round when the other team is all zombies, or has fewer humans when time runs out.'] },
-    supersweep: { title: 'SUPER DART SWEEEEEEP!', lines: ['The campaign is over - this is your LAST CHANCE to score points!', '10 seconds with a huge pull: every dart you grab is worth more score.', 'Your bonus is the % of the map\'s darts you collect, up to +' + 15 + '% of your score.'] },
-    sweep:   { title: 'DART SWEEP!', lines: ['10 seconds: grab as many darts off the floor as you can. Your squad is grabbing them too!', 'Darts turn into Z Creds for the shop. Hidden brown treasure chests hold a Cred each.'] },
+    // One line the first time you meet something. The game never stops for it. Keep them under 50 characters: a phone is narrow.
+    on: 1,                 // 0 = the long banners, no tips
+    fast: 'FAST ZOMBIE: shoot it first',
+    noodle: 'NOODLE ZOMBIE: long reach, stay back',
+    shield: 'SHIELD ZOMBIE: flank it or throw a sock',
+    spitter: 'SPITTER: sidestep the dodgeball',
+    boomer: 'BOOMER: stay away from its ring',
+    sapper: 'SAPPER: harmless, but it eats your cover',
+    demon: 'DEMON: keep your squad away from it',
+    jack: 'JACK SPARROW: bring him his rum',
+    tank: 'TANK: darts only stun it, keep moving',
+    elite: 'ELITE ZOMBIE: beat it for a chest',
+    conga: 'CONGA LINE: step aside',
+    zena: 'JOHN ZENA: sidestep his charge',
+    bfz: 'THE BFZ: keep hitting him so he staggers',
+    krampus: 'KRAMPUZ: sock him to save your friend',
+    gingerbread: 'GINGERBREAD MAN: he splits into three',
+    mod: 'THE MOD: hide when he calls RULE CHECK',
+    oz: 'THE OZ: he dodges, keep shooting',
+    mallsanta: 'MALL SANTA: shoot him from behind',
+    zanta: 'ZANTA: a sock breaks his shield',
+    special: 'GOLD STAR: grab it for a special move',
+    ammo: 'HARDCORE: pick your darts back up',
+    zdtm: 'Dodge darts from the other team',
   },
 
   // Computer-controlled human survivors (phase 2)
@@ -560,7 +559,8 @@ const CONFIG = {
   xp: {
     gemMagnetSpeed: 330,
     maxGems: 250,
-    levelNeeded: (level) => 4 + level * 4,   // XP to go from `level` to level+1
+    levelNeeded: (level) => (level === 1 ? 10 : 4 + level * 14),   // XP to go from `level` to level+1: half as many level-ups as before 2026-12-31...
+    perPick: 2,            // ...and a level-up card is worth this many levels
   },
 
   // Level-up choices. 'weight' is how likely each card is to be offered.
@@ -575,7 +575,7 @@ const CONFIG = {
   },
 
   upgrades: {
-    blaster:  { weight: 3,   title: null,                   desc: 'Upgrade your blaster' }, // title filled from blasters[]
+    blaster:  { weight: 5,   title: null,                   desc: 'Upgrade your blaster' }, // title filled from blasters[]
     sock:     { weight: 2.5, title: 'Sock Grenade',         desc: 'Lobbed stun grenade' },
     cane:     { weight: 2.5, title: 'Candy Cane',           desc: 'Spinning melee arms' },
     antidote: { weight: 1.5, title: 'Antidote',             desc: 'Survive 1 extra tag' },

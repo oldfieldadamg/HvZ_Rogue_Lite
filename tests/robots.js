@@ -12,7 +12,7 @@ const run = (c) => vm.runInContext(c, ctx), Re = run('Resume'), Run = run('Run')
 C.leaderboard.remoteUrl = ''; Meta.p = Meta.blank(); run('var seedRnd = (n) => { Math.random = mulberry32(n); }; Meta.allChars = 1'); C.meta.allChars = 1;
 const [A, B, SEC] = [+process.argv[2] || 1, +process.argv[3] || +process.argv[2] || 20, +process.argv[4] || 1e9], t0 = Date.now();
 const BOSS = Object.keys(C.bosses).filter((k) => k !== 'schedule').concat('zanta'), SCN = Object.keys(C.scenarios), found = {}, stats = {};
-const F = {}; for (const f of ['updateGame', 'newGame', 'chooseUpgrade', 'closeChest', 'closeIntro', 'closeBrief', 'closeClear', 'leaveShop', 'buyItem', 'turnChoice', 'zdtmPick', 'zdtmNext', 'scnTarget', 'steerDir', 'newZdtmMatch', 'useItem', 'rerollChoices', 'skipLevel']) F[f] = run(f);
+const F = {}; for (const f of ['updateGame', 'newGame', 'chooseUpgrade', 'closeChest', 'closeBrief', 'closeClear', 'leaveShop', 'buyItem', 'turnChoice', 'zdtmPick', 'zdtmNext', 'scnTarget', 'steerDir', 'newZdtmMatch', 'useItem', 'rerollChoices', 'skipLevel']) F[f] = run(f);
 
 function play(n) {
   const R = run('mulberry32')(n * 7919 + 13), pick = (l) => l[Math.floor(R() * l.length)], chance = (p) => R() < p;
@@ -36,7 +36,6 @@ function play(n) {
     if (g.mode === 'end') break;
     if (g.mode === 'levelup') { if (chance(0.05)) F.rerollChoices(g); if (g.mode === 'levelup') { if (chance(0.03)) F.skipLevel(g); else F.chooseUpgrade(g, Math.floor(R() * 3)); if (g.mode === 'levelup' && !(g.choices && g.choices.length)) bug('level-up without choices'); if (g.mode === 'levelup') F.chooseUpgrade(g, 0); } }
     else if (g.mode === 'chest') { F.updateGame(g, D, {}); if (g.chestOpen && g.chestOpen.t > 2) F.closeChest(g); }
-    else if (g.mode === 'intro') { F.updateGame(g, D, {}); if (g.intro && g.intro.t > 1) F.closeIntro(g); }
     else if (g.mode === 'brief') { F.updateGame(g, D, {}); F.closeBrief(g); }
     else if (g.mode === 'clear') { F.updateGame(g, D, {}); F.closeClear(g); }
     else if (g.mode === 'shop') { for (let k = 0; k < 3; k++) F.buyItem(g, pick(C.shop.items).id); F.leaveShop(g); }

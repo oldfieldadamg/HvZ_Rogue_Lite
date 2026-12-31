@@ -147,7 +147,6 @@
     else if (id === 'skip' && game) skipLevel(game);
     else if (id === 'banish' && game) toggleBanish(game);
     else if (id === 'chestok' && game) closeChest(game);
-    else if (id === 'introok' && game) closeIntro(game);
   }
   function hit(tap) {
     for (let i = UI.prevButtons.length - 1; i >= 0; i--) {
@@ -263,7 +262,6 @@
         else if (game.mode === 'levelup' && k === 'x') skipLevel(game);
         else if (game.mode === 'levelup' && k === 'b') toggleBanish(game);
         else if (game.mode === 'chest') closeChest(game);
-        else if (game.mode === 'intro' && (k === 'enter' || k === ' ' || k === 'escape')) closeIntro(game);
         if (k === ']' && Dev.on) skipTime(game, CONFIG.run.debugSkipSec);
         if (k === 'l' && Dev.on) debugLevelUp(game);
         if (k === 'b' && DEBUG.stats && Dev.on) { if (Math.random() < 0.34) summonKrampus(game); else debugBoss(game, pick(['zena', 'bfz'])); }
@@ -316,7 +314,6 @@
       drawHUD(ctx, game, !Input.isTouch);
       if (game.mode === 'levelup') drawLevelUp(ctx, game);
       if (game.mode === 'chest') drawChestOverlay(ctx, game);
-      if (game.mode === 'intro') drawIntro(ctx, game);
       if (game.mode === 'end') drawEnd(ctx, game);
       if (game.mode === 'bag') drawBag(ctx, game);
       if (game.mode === 'shop') drawShop(ctx, game);
