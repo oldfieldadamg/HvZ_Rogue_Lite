@@ -135,8 +135,8 @@ function drawZombieExtra(ctx, z, t) {
     drawIcon(ctx, 'chest', z.x, z.y - z.r - 18, 14);
   }
   if (z.frozen > 0) { ctx.globalAlpha = 0.45; disc(ctx, z.x, z.y, z.r + 2, '#bfe8ff'); ctx.globalAlpha = 1; }
-  if (z.conga) {                                      // party hat
-    ctx.fillStyle = ['#ff8cf0', '#ffd166', '#7bf0a0', '#9bd1ff'][z.ci % 4];
+  if (z.conga || z.hat) {                             // party hat
+    ctx.fillStyle = z.hat || ['#ff8cf0', '#ffd166', '#7bf0a0', '#9bd1ff'][z.ci % 4];
     ctx.beginPath(); ctx.moveTo(z.x - 6, z.y - z.r - 2); ctx.lineTo(z.x + 6, z.y - z.r - 2); ctx.lineTo(z.x, z.y - z.r - 16); ctx.fill();
   }
 }
@@ -209,65 +209,6 @@ function choiceIcon(id) {
   if (id.startsWith('p:')) return passiveIcon(id.slice(2));
   if (id.startsWith('w:')) return id.slice(2);
   return { blaster: 'blaster', sock: 'sock', cane: 'cane', antidote: 'cocoa', armor: 'sweater', cloak: 'freeze', speed: 'boots', rapid: 'mittens', shield: 'star' }[id] || 'star';
-}
-
-// First-time explainer card for a special (paused until GOT IT).
-function drawIntro(ctx, g) {
-  const I = g.intro; if (!I) return;
-  const s = UI.s, cx = UI.w / 2, t = I.t, tp = performance.now() / 1000;
-  ctx.fillStyle = 'rgba(8,10,25,' + Math.min(0.8, t * 3) + ')'; ctx.fillRect(0, 0, UI.w, UI.h);
-  const pw = Math.min(UI.w - 24, 520 * s), short = UI.h < 520, spriteH = (short ? 70 : 120) * s;
-  const lineFs = Math.max(13, 16 * s), wrapW = pw - 40 * s;
-  // measure wrapped lines so the panel fits its text
-  const countLines = (ln) => {
-    ctx.font = Math.round(lineFs) + 'px system-ui, Arial, sans-serif';
-    let cur = '', n = 1;
-    for (const w of ln.split(' ')) { const tst = cur ? cur + ' ' + w : w; if (ctx.measureText(tst).width > wrapW && cur) { n++; cur = w; } else cur = tst; }
-    return n;
-  };
-  let nLines = 0; for (const ln of I.lines) nLines += countLines(ln);
-  const ph = Math.min(UI.h - 16, 62 * s + spriteH + nLines * lineFs * 1.3 + I.lines.length * 8 * s + 80 * s);
-  const isBoss = I.kind === 'krampus' || !!(CONFIG.bosses && CONFIG.bosses[I.kind] && I.kind !== 'schedule');
-  const pop = Math.min(1, t * 6), py = UI.h / 2 - ph / 2 + (1 - pop) * 40 * s;
-  ctx.globalAlpha = pop;
-  ctx.fillStyle = '#0b2a45'; rrect(ctx, cx - pw / 2, py, pw, ph, 14 * s); ctx.fill();
-  ctx.lineWidth = 3; ctx.strokeStyle = I.kind === 'special' ? '#7bdc7b' : I.kind === 'zanta' || isBoss ? '#ff4d4d' : I.kind === 'ammo' ? '#9bd1ff' : '#ffb36b'; ctx.stroke();
-  text(ctx, I.kind === 'special' ? 'NEW MOVE' : isBoss || I.kind === 'zanta' ? 'BOSS' : I.kind === 'ammo' ? 'HARDCORE RULES' : I.kind === 'zdtm' || I.kind === 'sweep' || I.kind === 'supersweep' ? 'HOW IT WORKS' : 'NEW SPECIAL', cx, py + 16 * s, 12, '#9fc4e8', 'center');
-  text(ctx, I.title, cx, py + 38 * s, short ? 22 : 26, I.kind === 'zanta' || isBoss ? '#ff6b6b' : '#ffd166', 'center');
-  // the real sprite, big
-  const sy = py + 60 * s + spriteH / 2;
-  ctx.save(); ctx.beginPath(); ctx.rect(cx - pw / 2, py + 52 * s, pw, spriteH + 12 * s); ctx.clip();
-  if (I.kind === 'special') drawIcon(ctx, 'star', cx, sy, spriteH * 0.7);
-  else if (I.kind === 'zdtm') {                       // red vs blue
-    const k = spriteH / (120 * s) * s * 2.6; ctx.translate(cx, sy); ctx.scale(k, k);
-    Sprites.human(ctx, { x: -14, y: 8, r: 10 }, 'ally0', 0, { band: 'red', scale: 2 }); Sprites.human(ctx, { x: 14, y: 8, r: 10 }, 'ally1', Math.PI, { band: 'blue', scale: 2 });
-  } else if (I.kind === 'ammo' || I.kind === 'sweep' || I.kind === 'supersweep') {                       // a fan of darts
-    const k = spriteH / (120 * s) * s * 4.2;
-    ctx.translate(cx, sy); ctx.scale(k, k);
-    for (let i = -3; i <= 3; i++) dartShape(ctx, i * 4.2, Math.abs(i) * 1.2, -Math.PI / 2 + i * 0.12);
-  } else {
-    if (!I.fake) {
-      const mk = (type) => { const z = { x: 0, y: 0, face: 0.5, wa: 0, wt: 1, idle: false, ox: 0, oy: 0 }; initZombie(z, type); z.state = 'active'; z.wiggle = 0; z.swing = 0; return z; };
-      if (isBoss) I.fake = [fakeBoss(I.kind)];
-      else if (I.kind === 'zanta') I.fake = [{ zanta: true, x: 0, y: 0, r: CONFIG.zanta.radius, hp: 1, maxHp: 1, stun: 0, flash: 0 }];
-      else if (I.kind === 'conga') I.fake = [-1, 0, 1].map((k) => { const z = mk('basic'); z.x = k * 30; z.conga = true; z.ci = k + 1; return z; });
-      else if (I.kind === 'elite') { const z = mk('basic'); z.elite = true; z.r = Math.round(z.r * CONFIG.vs.elite.radiusMult); I.fake = [z]; }
-      else I.fake = [mk(I.kind)];
-    }
-    const big = I.kind === 'bfz' ? 1.05 : isBoss ? 1.9 : I.kind === 'zanta' ? 1.3 : I.kind === 'conga' ? 1.6 : I.kind === 'tank' || I.kind === 'elite' ? 2.2 : 2.8, k = big * spriteH / (120 * s) * s;
-    ctx.translate(cx, sy + 4 * s); ctx.scale(k, k);
-    for (const z of I.fake) {
-      z.face = I.kind === 'conga' ? 0 : 0.6 + Math.sin(tp * 1.5) * 0.5; z.wiggle = tp * 4; z.swing = tp * 5;
-      if (z.boss) { z.face = Math.PI / 2 + Math.sin(tp * 1.5) * 0.4; z.y = z.r * 0.4; drawBoss(ctx, z, tp); }
-      else if (z.zanta) drawZanta(ctx, z, tp); else drawZombie(ctx, z, tp);
-    }
-  }
-  ctx.restore();
-  let ly = py + 70 * s + spriteH;
-  for (const ln of I.lines) { wrapText(ctx, ln, cx, ly, wrapW, lineFs, '#eaf4ff'); ly += countLines(ln) * lineFs * 1.3 + 8 * s; }
-  ctx.globalAlpha = 1;
-  if (t > 0.7) button(ctx, 'introok', 'GOT IT', cx, py + ph - 30 * s, 180, 44, CONFIG.theme.green, 18);
-  else button(ctx, 'none', '...', cx, py + ph - 30 * s, 180, 44, '#3a4656', 18);
 }
 
 function drawChestOverlay(ctx, g) {

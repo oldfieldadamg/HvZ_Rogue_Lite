@@ -203,29 +203,21 @@ function buzz(g, ms) { g.buzz = Math.max(g.buzz || 0, ms); }   // phone vibratio
 function say(g, x, y, text, color) { g.floaters.push({ x, y, text, color: color || '#fff', t: 1.3 }); }
 function banner(g, text, color, sec) { g.banner = { text, color: color || '#fff', t: sec || 3 }; }
 
-// First time a player meets a special (zombie type, elite, conga, Zanta, their own special move),
-// queue a pause card that explains it. Remembered per browser, so it only happens once.
-function introduce(g, id, always) {
-  const I = CONFIG.intros;
-  if (!I || (!I.on && !always) || (g.phase !== 1 && !always)) return;
+// The first time you meet something, one line says what to do about it (CONFIG.intros). The game goes on; tips wait for each other.
+// Remembered per browser, so each tip comes once. (Until V30 this was a card that stopped the game.)
+function introduce(g, id) {
+  const I = CONFIG.intros, St = typeof Store !== 'undefined' ? Store : null;
+  if (!I || !I.on || !I[id] || g.phase !== 1) return;
   g.introSeen = g.introSeen || {};
-  if (g.introSeen[id] && !always) return;
-  g.introSeen[id] = true;
-  const St = typeof Store !== 'undefined' ? Store : null;
-  if (St && St.seenIntro(id) && !always) return;
-  let card;
-  if (id.indexOf('special:') === 0) {
-    const sp = g.special; if (!sp) return;
-    card = { title: 'YOUR SPECIAL: ' + sp.name.toUpperCase(), lines: [sp.desc, (typeof Pad !== 'undefined' && Pad.active ? (Pad.custom ? 'Press your special button' : 'Press the bottom button of the four') : 'Press E (or tap SPECIAL)') + '. Recharges every ' + sp.cd + ' seconds.', 'More gold stars level it up or swap it for another move.'], kind: 'special' };
-  } else if (I[id]) card = { title: I[id].title, lines: I[id].lines, kind: id };
-  else return;
-  card.t = 0; card.id = id;
-  (g.introQ = g.introQ || []).push(card);
+  if (g.introSeen[id] || (St && St.seenIntro(id))) return;
+  g.introSeen[id] = true; (g.introQ = g.introQ || []).push(id);
 }
-function closeIntro(g) {
-  if (g.mode !== 'intro' || !g.intro || g.intro.t < 0.7) return;
-  if (typeof Store !== 'undefined') Store.markIntro(g.intro.id);   // only counts as seen once confirmed
-  g.intro = null; g.mode = 'playing';
+function showTip(g) {
+  if (g.phase !== 1) { g.introQ = []; return; }
+  if (g.sweep) return;      // it would cover the countdown
+  const b = g.banner, id = g.introQ[0]; if (b && b.t > 0.3 && (b.tip || id === 'zdtm')) return;      // ZTDM: first the banner that says which team you are on
+  g.introQ.shift(); banner(g, CONFIG.intros[id], '#ffd166', 4); g.banner.tip = true;
+  if (typeof Store !== 'undefined') Store.markIntro(id);
 }
 
 function pickWeighted(weights) {
@@ -1413,7 +1405,7 @@ function pickUpSocks(g, dt) {                      // thrown socks fly back to y
 const CANDY = ['#ff3b3b', '#ffd166', '#3dd9a0', '#3b9bff', '#ff8cf0', '#ffffff', '#ff8a3c'];
 function juiceLevel(g) {
   const p = g.p;
-  const pw = p.blaster + p.sockLvl * 0.8 + p.caneLvl * 0.8 + (g.level - 1) * 0.15 + (p.eff.rapid > 0 ? 1 : 0) + (p.eff.speed > 0 ? 0.5 : 0) + (p.eff.shield > 0 ? 0.5 : 0);
+  const pw = p.blaster + p.sockLvl * 0.8 + p.caneLvl * 0.8 + (g.level - 1) * 0.3 + (p.eff.rapid > 0 ? 1 : 0) + (p.eff.speed > 0 ? 0.5 : 0) + (p.eff.shield > 0 ? 0.5 : 0);
   g.power = pw; return clamp(pw / 9, 0, 1) * ((typeof UI !== 'undefined' && UI.fps && UI.fps < 35) ? 0.4 : 1);
 }
 function confetti(g, x, y, n, speed, life, a0, spread, palette) {
@@ -1533,7 +1525,6 @@ function grantSpecial(g) {
   if (!g.special) {                                  // first star: your character's signature move
     g.special = g.run.special || allSpecials()[0]; g.spLvl = 1; p.spT = 0;
     banner(g, 'SPECIAL UNLOCKED: ' + g.special.name.toUpperCase() + (typeof Pad !== 'undefined' && Pad.active ? '!' : '!  (E / SPECIAL)'), '#ffd166', 3.5); sfx(g, 'evolve');
-    introduce(g, 'special:' + g.special.id);
     return;
   }
   const choices = [];
@@ -1545,7 +1536,7 @@ function grantSpecial(g) {
 }
 function chooseSpecial(g, id) {
   if (id === 'sp:up') { g.spLvl++; say(g, g.p.x, g.p.y - 30, g.special.name + ' Lv ' + g.spLvl + '!', '#ffd166'); }
-  else { const n = allSpecials().find((s) => 'sp:' + s.id === id); if (n) { g.special = n; g.p.spT = 0; introduce(g, 'special:' + n.id); } }
+  else { const n = allSpecials().find((s) => 'sp:' + s.id === id); if (n) { g.special = n; g.p.spT = 0; } }
   g.spChoice = false;
 }
 
@@ -1752,6 +1743,10 @@ function levelUp(g) {
   g.mode = 'levelup';
 }
 
+// A level-up card is worth CONFIG.xp.perPick levels (fewer when only one is left), and says so
+const upTo = (lv, max) => Math.min(max, lv + (CONFIG.xp.perPick || 1));
+const perLevel = (desc, n) => desc.replace(/\d+/, (x) => x * n);
+
 function pickChoices(g) {
   const U = CONFIG.upgrades, p = g.p, pool = [];
   const add = (id, title, desc, w) => { if (!g.banished || !g.banished[id]) pool.push({ id, title: title || U[id].title, desc: desc || U[id].desc, weight: w || U[id].weight }); };
@@ -1761,20 +1756,20 @@ function pickChoices(g) {
     const nb = nb0;
     if (!nb.minLevel || g.level >= nb.minLevel) add('blaster', nb.name, nb.id === 'moab' ? 'The Mother Of All Blasters: ONE magazine of ' + nb.mag + ', ' + Math.round(1 / nb.cooldown) + ' darts a second. Then it is back to your ' + CONFIG.blasters[p.blaster].name + '. Hold FIRE' : 'Blaster upgrade: ' + nb.mag + ' rounds per magazine' + (nb.manual ? '. Hold FIRE to shoot' : ''));
   }
-  if (p.sockLvl < CONFIG.sock.maxLevel) add('sock', p.sockLvl ? 'Sock Grenade Lv ' + (p.sockLvl + 1) : 'Sock Grenade', p.sockLvl ? 'Bigger blast, more damage' : U.sock.desc);
-  if (!isNinja(g) && p.caneLvl < CONFIG.cane.maxLevel) add('cane', p.caneLvl ? CONFIG.words.cane + ' Lv ' + (p.caneLvl + 1) : CONFIG.words.cane, p.caneLvl ? 'Longer reach, more damage' : U.cane.desc);
+  if (p.sockLvl < CONFIG.sock.maxLevel) add('sock', p.sockLvl ? 'Sock Grenade Lv ' + upTo(p.sockLvl, CONFIG.sock.maxLevel) : 'Sock Grenade', p.sockLvl ? 'Bigger blast, more damage' : U.sock.desc);
+  if (!isNinja(g) && p.caneLvl < CONFIG.cane.maxLevel) add('cane', p.caneLvl ? CONFIG.words.cane + ' Lv ' + upTo(p.caneLvl, CONFIG.cane.maxLevel) : CONFIG.words.cane, p.caneLvl ? 'Longer reach, more damage' : U.cane.desc);
   if (tagsLeft(g) < CONFIG.player.maxTags) { if (!p.antidote) add('antidote'); if (!p.armor) add('armor'); }
-  add('cloak'); add('speed'); add('rapid'); add('shield');
   if (!isNinja(g)) {                                  // V14 blaster mods
-    if ((p.bcar || 0) < 3) add('bcar', p.bcar ? 'Super BCAR Lv ' + (p.bcar + 1) : null, p.bcar ? 'Even tighter shots, even more range' : null);
+    if ((p.bcar || 0) < 3) add('bcar', p.bcar ? 'Super BCAR Lv ' + upTo(p.bcar, 3) : null, p.bcar ? 'Even tighter shots, even more range' : null);
     if (!p.dtap && CONFIG.blasters[p.blaster].id !== 'jolt' && CONFIG.blasters[p.blaster].mag > 1) add('dtap');
-    if ((p.ext || 0) < 3 && CONFIG.blasters[p.blaster].mag > 1) add('ext', p.ext ? 'Extendos! Lv ' + (p.ext + 1) : null, p.ext ? 'Even BIGGER mags (+30%)' : null);
+    if ((p.ext || 0) < 3 && CONFIG.blasters[p.blaster].mag > 1) add('ext', p.ext ? 'Extendos! Lv ' + upTo(p.ext, 3) : null, perLevel(p.ext ? 'Even BIGGER mags (+30%)' : U.ext.desc, upTo(p.ext || 0, 3) - (p.ext || 0)));
   }
   if (typeof vsChoices === 'function') vsChoices(g, add);
   if (g.inv) {                                   // limited weapon slots: sock / cane only while there's room
     const full = weaponCount(g) >= CONFIG.vs.maxWeapons;
     for (let i = pool.length - 1; i >= 0; i--) if (full && ((pool[i].id === 'sock' && !p.sockLvl) || (pool[i].id === 'cane' && !p.caneLvl))) pool.splice(i, 1);
   }
+  if (pool.length < 3) for (const id of ['cloak', 'speed', 'rapid', 'shield']) add(id);      // a few seconds of something is no reward for a level: only when nothing better is left
   const out = [];
   if (g.story && g.story.idx >= 2 && nb0 && !nb0.oneMag) { const i = pool.findIndex((c) => c.id === 'blaster'); if (i >= 0) out.push(pool.splice(i, 1)[0]); }      // V27: from stage 3 on there is always a blaster card until you hold a Proton Pack
   while (out.length < 3 && pool.length) {
@@ -1799,7 +1794,7 @@ function ninjaChoices(g, add) {
   const sk = g.sk || {};
   for (const k in NINJA_UP) {
     const u = NINJA_UP[k], lv = sk[k] === true ? 1 : (sk[k] || 0);
-    if (lv < u.max) add('sk:' + k, u.title + (u.max > 1 && lv ? ' Lv ' + (lv + 1) : ''), u.desc, k === 'back' ? 0.6 : 1.6);
+    if (lv < u.max) add('sk:' + k, u.title + (u.max > 1 && lv ? ' Lv ' + upTo(lv, u.max) : ''), perLevel(u.desc, upTo(lv, u.max) - lv), k === 'back' ? 0.6 : 1.6);
   }
 }
 
@@ -1808,11 +1803,11 @@ function chooseUpgrade(g, i) {
   if (g.banishMode) { banishChoice(g, i); return; }
   const id = g.choices[i].id, p = g.p;
   (g.picks = g.picks || []).push(id);
-  if (id === 'bcar') p.bcar = (p.bcar || 0) + 1;
+  if (id === 'bcar') p.bcar = upTo(p.bcar || 0, 3);
   else if (id === 'dtap') p.dtap = true;
-  else if (id === 'ext') { p.ext = (p.ext || 0) + 1; if (!g.ammoLim && !CONFIG.blasters[p.blaster].oneMag) p.ammo = magOf(g, CONFIG.blasters[p.blaster]); }
+  else if (id === 'ext') { p.ext = upTo(p.ext || 0, 3); if (!g.ammoLim && !CONFIG.blasters[p.blaster].oneMag) p.ammo = magOf(g, CONFIG.blasters[p.blaster]); }
   else if (id.startsWith('sp:')) chooseSpecial(g, id);
-  else if (typeof vsApply === 'function' && vsApply(g, id)) { /* passive or extra weapon */ }
+  else if (typeof vsApply === 'function' && vsApply(g, id, CONFIG.xp.perPick)) { /* passive or extra weapon */ }
   else if (id === 'blaster') {                       // new blaster comes loaded
     if (g.ammoLim) {                                  // hardcore: unload into your pouch, then load the new one from it
       p[poolOf(CONFIG.blasters[p.blaster])] += p.ammo; p.ammo = 0; p.blaster++;
@@ -1822,9 +1817,9 @@ function chooseUpgrade(g, i) {
     } else { p.blaster++; p.ammo = magOf(g, CONFIG.blasters[p.blaster]); }
     p.reloadT = 0; p.jamT = 0; const mb = CONFIG.blasters[p.blaster]; if (mb.manual) banner(g, mb.name.toUpperCase() + ': hold ' + (typeof Input !== 'undefined' && Input.isTouch ? 'FIRE' : 'CLICK or SPACE') + ' to shoot', '#ffd166', 3);
   }
-  else if (id === 'sock') { p.sockLvl++; p.sockT = 0.5; }
-  else if (id.startsWith('sk:')) { const k = id.slice(3); g.sk = g.sk || {}; g.sk[k] = (g.sk[k] || 0) + 1; if (k === 'carry') { p.socks += 2; } if (k === 'back') g.sk.back = true; if (k === 'bounce') g.sk.bounce = 1; }
-  else if (id === 'cane') p.caneLvl++;
+  else if (id === 'sock') { p.sockLvl = upTo(p.sockLvl, CONFIG.sock.maxLevel); p.sockT = 0.5; }
+  else if (id.startsWith('sk:')) { const k = id.slice(3); g.sk = g.sk || {}; const was = g.sk[k] || 0; g.sk[k] = upTo(was, NINJA_UP[k].max); if (k === 'carry') { p.socks += 2 * (g.sk[k] - was); } if (k === 'back') g.sk.back = true; if (k === 'bounce') g.sk.bounce = 1; }
+  else if (id === 'cane') p.caneLvl = upTo(p.caneLvl, CONFIG.cane.maxLevel);
   else applyPowerup(g, id);
   g.choices = null; g.mode = 'playing';
   if (g.xp >= xpNeed(g)) levelUp(g);
@@ -1855,11 +1850,10 @@ function runStats(g) {
 // ---------------------------------------------------------------- update ---
 function updateGame(g, dt, inp) {
   if (g.mode === 'chest' && g.chestOpen) { g.chestOpen.t += dt; return; }
-  if (g.mode === 'intro' && g.intro) { g.intro.t += dt; return; }
   if (g.mode === 'playing' && g.choices && g.phase === 1 && !g.sweep) g.mode = 'levelup';      // V25: a chest or a stage card came up on top of the level-up cards: show them now
   if (g.mode !== 'playing') { if (typeof storyIdle === 'function') storyIdle(g, dt); return; }   // sweep bag, shop, ZTDM pick screen
   if (g.cut && typeof updateCut === 'function') { updateCut(g, dt); return; }                      // cutscene: the world freezes
-  if (g.introQ && g.introQ.length) { g.intro = g.introQ.shift(); g.mode = 'intro'; g.shake = 0; sfx(g, 'announce'); return; }
+  if (g.introQ && g.introQ.length) showTip(g);
   if (!g.spIntro && g.t > 0.6) { g.spIntro = true; if (g.ammoLim) introduce(g, 'ammo'); }
   g.t += dt;
   if (g.banner) { g.banner.t -= dt; if (g.banner.t <= 0) g.banner = null; }
@@ -1868,7 +1862,7 @@ function updateGame(g, dt, inp) {
 
   for (const k in CONFIG.zombies.types) {
     const d = CONFIG.zombies.types[k];
-    if (d.announce && !g.announced[k] && !g.zdtm && typeOk(g, k) && !(k === 'demon' && (g.demonDone || activeHumans(g) < 2))) { g.announced[k] = true; if (g.phase === 1) { banner(g, 'NEW: ' + d.announce, '#ffb36b', 4.5); sfx(g, 'announce'); introduce(g, k); } }
+    if (d.announce && !g.announced[k] && !g.zdtm && typeOk(g, k) && !(k === 'demon' && (g.demonDone || activeHumans(g) < 2))) { g.announced[k] = true; if (g.phase === 1) { const I = CONFIG.intros; banner(g, I && I.on && I[k] ? I[k] : 'NEW: ' + d.announce, '#ffb36b', 4); sfx(g, 'announce'); } }
   }
   if (g.zdtm && g.zr && g.zr.phase === 'pre') inp = Object.assign({}, inp, { mx: 0, my: 0, firing: false, special: false, sock: false, sprint: false });   // ZTDM: nobody moves before GO
   if (g.phase === 1) updateHumanPlayer(g, dt, inp); else updateZombiePlayer(g, dt, inp);

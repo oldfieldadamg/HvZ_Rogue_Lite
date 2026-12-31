@@ -194,22 +194,29 @@ if (part()) {
   best.yard = 200; check('surviving 3:00 in the yard opens the lake', run('stageUnlocked')('lake', best));
 }
 
+// ---- level-up cards are worth two levels, jams need rain ----
+if (part()) {
+  const g = run('newGame()'), C = run('CONFIG'), take = (id) => { g.mode = 'levelup'; g.banishMode = false; g.choices = [{ id }]; g.xp = 0; run('chooseUpgrade')(g, 0); };
+  take('p:boots'); check('a card is two levels', g.inv.p.boots === 2); take('p:boots'); take('p:boots'); check('and stops at the top', g.inv.p.boots === C.vs.passives.boots.max, g.inv.p.boots);
+  take('w:sentry'); take('bcar'); take('bcar'); take('ext'); check('weapons and mods too', g.inv.w.sentry === 2 && g.p.bcar === 3 && g.p.ext === 2);
+  const s0 = g.p.sockLvl; take('sock'); check('socks too', g.p.sockLvl === s0 + 2); const b0 = g.p.blaster; take('blaster'); check('a blaster is one step', g.p.blaster === b0 + 1);
+  run('vsApply')(g, 'p:globe'); check('a chest still gives one level', g.inv.p.globe === 1);
+  let temp = 0, card = null; for (let i = 0; i < 200; i++) for (const c of run('pickChoices')(g)) { if (['cloak', 'speed', 'rapid', 'shield'].includes(c.id)) temp++; if (c.id === 'p:mittens') card = c; }
+  check('no cards that last a few seconds', temp === 0, temp); check('the card says what you get', card && card.desc.startsWith('+16% fire rate'), card && card.desc);
+  g.banished = {}; for (const c of ['blaster', 'sock', 'cane', 'antidote', 'armor', 'bcar', 'dtap', 'ext']) g.banished[c] = true; for (const k in C.vs.weapons) g.banished['w:' + k] = true; for (const k in C.vs.passives) g.banished['p:' + k] = true;
+  check('there are always three cards', run('pickChoices')(g).length === 3);
+}
+
 // ---- special explainer cards ----
 if (part()) {
   run('CONFIG').intros.on = 1;
-  const g = run('newGame()'); g.t = run('CONFIG').zombies.types.fast.fromSec - 0.01;
-  step(g, 0.05);
-  run('updateGame')(g, 1 / 60, idle);
-  const seen = [];
-  for (let i = 0; i < 5 && g.mode === 'intro' && g.intro.id !== 'fast'; i++) { seen.push(g.intro.id); g.intro.t = 1; run('closeIntro')(g); run('updateGame')(g, 1 / 60, idle); }
-  check('a new special pauses the game on its card', g.mode === 'intro' && g.intro.id === 'fast', g.mode + ' after ' + seen.join(','));
-  g.intro.t = 1;
-  const t0 = g.t; run('updateGame')(g, 1, idle);
-  check('the game clock is frozen while the card is up', g.t === t0);
-  run('closeIntro')(g);
-  check('GOT IT resumes the game', g.mode === 'playing');
-  run('introduce')(g, 'fast');
-  check('a card is only shown once', !(g.introQ && g.introQ.length));
+  const g = run('newGame()'), C = run('CONFIG'); g.t = C.zombies.types.fast.fromSec - 0.01; g.p.invuln = 99;
+  step(g, 0.1); check('a new zombie: one line, and the game goes on', g.mode === 'playing' && g.banner && g.banner.text === C.intros.fast, g.mode + ' ' + (g.banner && g.banner.text));
+  const t0 = g.t; run('introduce')(g, 'elite'); run('introduce')(g, 'conga'); run('introduce')(g, 'elite'); step(g, 0.1);
+  check('a tip never stops the clock', g.t > t0 && g.mode === 'playing' && g.banner.text === C.intros.elite && g.introQ.length === 1);
+  step(g, 4); check('the next tip waits its turn', g.banner && g.banner.text === C.intros.conga, g.banner && g.banner.text);
+  run('introduce')(g, 'elite'); check('a tip comes once', !g.introQ.length);
+  const T = run('typeof Theme === "undefined" ? null : Theme'), all = Object.entries(C.intros).filter(([k]) => k !== 'on'); check('tips fit on one line', all.length > 20 && all.every(([, v]) => typeof v === 'string' && v.length < 50));
   run('CONFIG').intros.on = 0;
 }
 
@@ -345,7 +352,7 @@ if (part()) {
   check('no special move at the start', !g.special);
   let star = null; for (let i = 0; i < 60 * 45 && !star; i++) { step(g, 1 / 60); star = g.presents.find((q) => q.kind === 'special'); }
   check('a gold star gift shows up', !!star && g.t < 45, Math.round(g.t));
-  check('...with an explainer card', g.introSeen && g.introSeen.special);
+  check('...with a tip', g.introSeen && g.introSeen.special);
   for (let i = 0; i < 200 && !g.special; i++) { g.p.x = star.x; g.p.y = star.y; step(g, 1 / 30); }
   check('picking it up unlocks your signature special', g.special && g.special.id === g.run.special.id && g.spLvl === 1, g.special && g.special.id);
   C.intros.on = 0; const cd1 = run('specialCd')(g);

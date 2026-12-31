@@ -120,7 +120,7 @@ const World3D = (function () {
     const sc = moon.shadow.camera; sc.left = sc.bottom = -820; sc.right = sc.top = 820; sc.near = 100; sc.far = 2300; scene.add(moon, moon.target);
     lamp = new T.PointLight('#ffd6a0', 200, 520, 1); flash = new T.PointLight('#ffb950', 0, 340, 1); scene.add(lamp, flash);
 
-    MOOD = World3DMood(T, { col, hash, sheet, uCam, LOOK }); ENV = World3DEnv(T, { col, hash, paint, at, merge, lam, seeThrough, scene, MOOD }); GUNS = World3DGuns(T, paint, merge); loadModels();
+    MOOD = World3DMood(T, { col, hash, sheet, uCam, LOOK }); ENV = World3DEnv(T, { col, hash, paint, at, merge, lam, seeThrough, scene, MOOD }); GUNS = World3DGuns(T, paint, merge); if (typeof Loadout !== 'undefined') Loadout.gun(T, GUNS); loadModels();
 
     // falling snow
     const n = 420, pos = new Float32Array(n * 3); for (let i = 0; i < n; i++) { pos[i * 3] = hash(i) * 1600; pos[i * 3 + 1] = hash(i + 0.5) * 600; pos[i * 3 + 2] = hash(i + 0.7) * 1400; }
@@ -278,7 +278,7 @@ const World3D = (function () {
   function zombie(g, z, t) {
     const def = C0.zombies.types[z.type], ty = z.type, out = z.state === 'out' || z.state === 'circling', walk = step(z), s = sizeOf(z.r) * (ty === 'fast' ? 0.92 : ty === 'demon' ? 1.06 : z.elite ? 1.1 : 1) * (ty === 'tank' ? 1.08 : ty === 'jack' ? 0.95 : 1);
     const stun = z.stun > 0, off = out || stun, hop = z.conga && !stun && z.state === 'active' ? Math.abs(Math.sin(t * 7 + z.ci * 0.9)) * 11 : 0, wave = z.conga ? t * 1.2 + z.ci : z.wp, id = z.body || (ty === 'basic' ? 'basic' + (z.sk | 0) : ty), boom = z.state === 'planted';
-    const o = { bare: off, dazed: stun, arms: z.conga && !stun ? 'cheer' : off ? 'down' : 'pose', wob: Math.sin(z.wp * 2.2 + s * 9) * (ty === 'fast' ? 0.12 : ty === 'shield' || ty === 'sapper' || ty === 'noodle' ? 0.03 : 0.2), flash: z.flash > 0, dim: out ? 0.62 : z.tucked ? 0.6 : 1, lift: hop, party: z.conga ? ['#ff8cf0', '#ffd166', '#7bf0a0', '#9bd1ff'][z.ci % 4] : null };
+    const o = { bare: off, dazed: stun, arms: z.conga && !stun ? 'cheer' : off ? 'down' : 'pose', wob: Math.sin(z.wp * 2.2 + s * 9) * (ty === 'fast' ? 0.12 : ty === 'shield' || ty === 'sapper' || ty === 'noodle' ? 0.03 : 0.2), flash: z.flash > 0, dim: out ? 0.62 : z.tucked ? 0.6 : 1, lift: hop, party: z.hat || (z.conga ? ['#ff8cf0', '#ffd166', '#7bf0a0', '#9bd1ff'][z.ci % 4] : null) };
     if (z.body && !off) { ring(z.troll.color, z.x, z.y, z.r + 7, 0.7); }
     if (z.team && ty !== 'tank') { o.vest = vestOf(z.team, z.sk); o.vestDim = off ? 0.75 : 0.6; }
     if (off) o.lean = stun ? 0.12 : 0; else if (z.lw > 0) o.lean = 0.42; else if (ty === 'basic') o.lean = 0.1;
@@ -333,7 +333,7 @@ const World3D = (function () {
     if (h.state === 'snatched' && !Theme.xmas) { const k = g.krampus; if (k) { const c = Math.cos(k.face), s = Math.sin(k.face), id = allyId(h); person(id, k.x - c * 36, k.y - s * 36, k.face + Math.PI + Math.sin(t * 5) * 0.4, 1.0, 0, t * 0.8, { arms: 'cheer', lift: 24, band: true }); } return; }
     if (h.state === 'snatched') { const k = g.krampus; if (k) { const id = allyId(h), s = 1.28; root(Hd, k.x - Math.cos(k.face) * 26, 16, k.y - Math.sin(k.face) * 26, t * 5, s); inst(chr(id, Theme.xmas ? 'xmas' : 'look'), Hd, ONE, LOOK.model); } return; }      // a head sticking out of the sack
     const walk = step(h), id = allyId(h), act = h.state === 'active', near2 = h.team && g.p.team === h.team;
-    person(id, h.x, h.y, h.face || 0, 1, walk, h.wp, { santa: Theme.xmas, arms: act ? (UI.noGuns ? 'walk' : 'aim') : 'up', band: act, vest: vestOf(h.team, h.look), dim: act ? 1 : 0.65 });
+    person(id, h.x, h.y, h.face || 0, 1, walk, h.wp, { santa: Theme.xmas, arms: act ? (UI.noGuns ? 'walk' : 'aim') : 'up', band: act, party: h.hat || null, vest: vestOf(h.team, h.look), dim: act ? 1 : 0.65 });
     if (act) gun(h.gun || 'outlaw', Math.max(0, h.kick || 0));
     if (h.possessed) glow('#b04dff', h.x, h.y, 48, 0.8);
     if (h.team && act) { ring(TEAM[h.team].color, h.x, h.y, h.r + 6, near2 ? 1 : 0.8); glow(TEAM[h.team].color, h.x, h.y, 34, near2 ? 0.5 : 0.3); }
@@ -346,7 +346,7 @@ const World3D = (function () {
     const walk = step(p), blink = p.invuln > 0 && p.invuln < 100 && Math.floor(t * 12) % 2 ? 0.5 : 1;
     if (g.phase === 1) {
       const a = p.aimT > 0 ? p.aim : Math.atan2(p.dy, p.dx), id = g.run.char, ninja = typeof isNinja === 'function' && isNinja(g), b = C0.blasters[p.blaster].id;
-      person(id, p.x, p.y, a, 1.04, walk, p.wp, { santa: Theme.xmas, arms: ninja || UI.noGuns ? 'walk' : 'aim', band: true, vest: g.zdtm ? vestOf(p.team, 0) : null, dim: p.eff.cloak > 0 ? 0.6 : blink });
+      person(id, p.x, p.y, a, 1.04, walk, p.wp, { santa: Theme.xmas, arms: ninja || UI.noGuns ? 'walk' : 'aim', band: true, party: p.hat || null, vest: g.zdtm ? vestOf(p.team, 0) : null, dim: p.eff.cloak > 0 ? 0.6 : blink });
       if (!ninja) gun(b, p.kick); const muz = 9.6 + (GUNS[b] || GUNS.outlaw).len * 0.78;
       if (p.bcar && !ninja && b !== 'proton' && !UI.noGuns) part(P.box, muz + 4, 21, GZ, 0, 9 + p.bcar * 2, 4, 4, col('#ff7a1a'), 1.1);
       if (p.antidote) put(P.gem, p.x - 14, 46, p.y, 4, 5, 4, t * 2, col('#ff9ecb'), 1.1);
@@ -363,7 +363,7 @@ const World3D = (function () {
       ring('#ffd166', p.x, p.y, p.r + 3, 0.5);
     } else {
       const out = p.needBase && !g.sweep;
-person('basic0', p.x, p.y, Math.atan2(p.dy, p.dx), 1.08, walk, p.wp, { bare: out, arms: out ? 'down' : 'pose', wob: Math.sin(p.wp * 2.2) * 0.2, vest: g.zdtm ? vestOf(p.team, 0) : null, vestDim: 0.6, dim: out ? 0.6 : blink, lean: 0.1 }); ring('#8fd14f', p.x, p.y, p.r + 5);
+person('basic0', p.x, p.y, Math.atan2(p.dy, p.dx), 1.08, walk, p.wp, { bare: out, arms: out ? 'down' : 'pose', wob: Math.sin(p.wp * 2.2) * 0.2, party: p.hat || null, vest: g.zdtm ? vestOf(p.team, 0) : null, vestDim: 0.6, dim: out ? 0.6 : blink, lean: 0.1 }); ring('#8fd14f', p.x, p.y, p.r + 5);
       if (p.lid && !out) prop('p_shield', Bd, 0, 0, 0);      // campaign cards
       if (p.noodle && !out) { const f = Math.atan2(p.dy, p.dx); root(Hd, p.x, B.y, p.y, f + Math.sin(t * 5) * 0.3, B.k); prop('p_noodle', Hd, 0, 0, 0, Math.sin(t * 7) * 0.05); }
     }

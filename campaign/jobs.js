@@ -65,7 +65,7 @@ const Jobs = (() => {
   // too easy? The Dean has an idea: at most once a mission, and it is always up to you
   function offer(g, kind) { const S = g.scn; if (S.asked) return; S.asked = true; if (g.phase === 1) { S.offer = { t: K.offerSec, kind }; sfx(g, 'announce'); } else if (Math.random() < 0.6) g.invite.ms.yes(g, kind); }
   function answer(g, yes) { const S = g.scn, I = g.invite, o = S && S.offer; if (!o || I.over) return; S.offer = null; S.answered = yes ? 'yes' : 'no'; if (yes) I.ms.yes(g, o.kind); }
-  function tick(g, dt) { const o = g.scn.offer; if (o) { o.t -= dt; if (g.phase !== 1 || o.t <= 0) answer(g, false); } }
+  function tick(g, dt) { const o = g.scn.offer; if (o) { o.t -= dt; if ((g.phase !== 1 && !o.z) || o.t <= 0) g.invite.ms.answer(g, false); } }      // o.z: a question for the zombies (test missions)
 
   // ------------------------------------------------------------- what you see ----
   function panel(ctx, g, t, col, right, k, fill, marks) {
@@ -80,5 +80,5 @@ const Jobs = (() => {
 
   // a mission = this, plus its own open(), begin(), update(), labels(), words
   const make = (m) => Object.assign({ K, goal, guards, wait, gather, pushDue, magnet, answer, mini, trolls() {}, pushAt: [], people: 25, day: 1, frac: () => 0, home: (g) => ({ x: g.p.x, y: g.p.y, r: 120 }), draw2d(ctx, S, t, ring, g) { rings2d(ctx, g, t, ring); }, lv: m.LEVELS.medium }, m);
-  return { K, make, dist, live, one, left, lost, count, shove, crew, choose, stand, goal, hide, wait0, zbase, add, offer, tick, panel, rings2d, at3 };
+  return { K, make, dist, live, one, left, lost, count, shove, crew, choose, stand, goal, guards, hide, wait0, zbase, add, offer, tick, panel, rings2d, at3 };
 })();
