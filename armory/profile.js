@@ -26,10 +26,12 @@ const Profile = (() => {
     return r;
   }
   const most = (a, b) => { const r = Object.assign({}, a); for (const k in b) r[k] = Math.max(r[k] || 0, b[k]); return r; };
+  // the later of two weekends. One from V30 carries no time: then the one with more missions in it
+  const later = (a, b) => { if (!a || !b) return a || b; const d = b.at - a.at, n = (w) => Object.keys(w.done).length; return d > 0 || (!d && n(b) > n(a)) ? b : a; };
   function merge(a, b) {      // two devices: counters and records keep the higher number, the weekend and the loadout are the later ones
     a = tidy(a); b = tidy(b); const r = blank(); r.at = Math.max(a.at, b.at); r.sent = Math.max(a.sent, b.sent); r.count = most(a.count, b.count); r.best = most(a.best, b.best);
     for (const k of new Set(Object.keys(a.use).concat(Object.keys(b.use)))) r.use[k] = most(a.use[k] || {}, b.use[k] || {});
-    r.arm = b.arm.at > a.arm.at ? b.arm : a.arm; r.week = !a.week ? b.week : !b.week ? a.week : b.week.at > a.week.at ? b.week : a.week; return r;
+    r.arm = b.arm.at > a.arm.at ? b.arm : a.arm; r.week = later(a.week, b.week); return r;
   }
   const get = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* private window */ } }, copies = () => { try { return obj(JSON.parse(get(COPY))); } catch (e) { return {}; } };
   let C = blank(), heard = [], busy = () => false;
@@ -46,7 +48,8 @@ const Profile = (() => {
   // The weekend is read by stars.js from its own key, one per device. Hand it the one of this player.
   function week() {
     if (busy()) return; let here = null; try { here = JSON.parse(get(WEEK)); } catch (e) { here = null; } const who = get(WHO), was = get(WEEK);
-    if (here && here.v === 1 && (who === null || who === id()) && !(C.week && C.week.at > num(here.at))) { C.week = tidy({ week: here }).week; keep(); }      // played before there were profiles, or simply the same player
+    here = tidy({ week: here }).week;
+    if (here && (who === null || who === id()) && later(here, C.week) === here) { C.week = here; keep(); }      // played before there were profiles, or simply the same player
     else set(WEEK, JSON.stringify(C.week || { v: 1, done: {} }));
     set(WHO, id()); Weekend.reload(); if (get(WEEK) !== was) tell('week');
   }
