@@ -8,7 +8,7 @@
 //   leaves   light through leaves, and a little through skin (a cheap subsurface look)   lamps    lamps throw shadows behind people and light them from their own side
 //   grade    colour grade: cool shadows, warm light, soft highlights, a bit more contrast
 function World3DFX(T, H) {
-  const on = { relief: 1, shine: 1, corners: 1, soft: 1, mirror: 1, leaves: 1, lamps: 1, grade: 1 };
+  const on = { relief: 1, shine: 1, corners: 1, soft: 1, mirror: 1, leaves: 1, lamps: 1, posts: 1, grade: 1 };
   const white = (() => { const c = document.createElement('canvas'); c.width = c.height = 2; const x = c.getContext('2d'); x.fillStyle = 'rgb(128,128,128)'; x.fillRect(0, 0, 2, 2); return new T.CanvasTexture(c); })();
   const U = { fA: { value: [0, 0, 0, 0] }, fB: { value: [0, 0, 0, 0] }, uRM: { value: new T.Matrix4() }, uRT: { value: white }, uGs: { value: new T.Color(1, 1, 1) }, uGh: { value: new T.Color(1, 1, 1) } };
 
@@ -103,5 +103,18 @@ function World3DFX(T, H) {
     };
     cast(g.p.x, g.p.y, 1); for (const h of g.humans) if (!h.dead) cast(h.x, h.y, 1); for (const z of g.zombies) if (!z.gone && !z.dead) cast(z.x, z.y, z.r > 20 ? 1.5 : 1); for (const q of g.bosses || []) if (!q.dead) cast(q.x, q.y, 1.7); if (g.zanta) cast(g.zanta.x, g.zanta.y, 1.8);
   }
-  return { on, U, inject, relief, forget, light, mirror, shade, shades, get mirrored() { return used; } };
+  // ---- what the breakable lamps look like indoors: a scoreboard in the gym, a tripod work light in the other halls. Only looks: same spot, same light, same loot
+  function post(g, l, NG, D) {
+    if (!on.posts || !g.stage.indoor) return false; const { put, stick, P, col, halo } = D, x = l.x, z = l.y, k = 0.85 + 0.15 * Math.sin(l.flick * 9), box = (X, y, Z, a, b, c, h, m) => put(P.box, x + X, y, z + Z, a, b, c, 0, col(h), m), lit = (X, y, Z, a, b, c, h, m) => put(P.fx, x + X, y, z + Z, a, b, c, 0, col(h), m);
+    if (g.stage.id === 'gym') {
+      for (const s of [-1, 1]) { box(s * 15, 19, 0, 3, 38, 3, '#8f98a3'); box(s * 15, 2, 0, 5, 4, 17, '#2b3038'); } box(0, 49, 0, 46, 29, 5, '#14181f'); lit(0, 49, 2, 46, 29, 2, '#11151d'); for (const y of [34.5, 63.5]) lit(0, y, 2, 48, 2.6, 4, '#c8102e'); lit(0, 66.5, 1, 34, 3.4, 5, '#fff0cc', 1.3 * k);
+      const seg = (X, y, a, b) => lit(X, y, 3.6, a, b, 1, '#ff4a22', 1.5 * k); seg(-9, 50, 2.6, 18); for (const y of [42.3, 50, 57.7]) seg(6.5, y, 10, 2.6); seg(11.2, 50, 2.6, 18);      // 13
+      halo('#ffeccc', x, 78, z - 4, 30, 0.35 * k * NG);
+    } else {
+      for (const a of [1.57, 3.67, 5.76]) stick(P.stick, x, 30, z, x + Math.cos(a) * 14, 0, z + Math.sin(a) * 14, 1.5, col('#2b3038')); stick(P.stick, x, 24, z, x, 54, z, 1.8, col('#8f98a3')); box(0, 54, 0, 34, 2.6, 3, '#2b3038');
+      for (const s of [-1, 1]) { box(s * 10, 62, -1, 17, 14, 6, '#f2b21c'); box(s * 10, 70, -3, 12, 2, 3, '#2b3038'); lit(s * 10, 62, 2.6, 13.5, 10.5, 1.6, '#fff2c8', 1.35 * k); }
+      halo(D.tint || '#ffdf90', x, 62, z + 3, 46, 0.7 * k * NG);
+    } return true;
+  }
+  return { on, U, post, inject, relief, forget, light, mirror, shade, shades, get mirrored() { return used; } };
 }

@@ -135,7 +135,7 @@ function World3DMood(T, H) {
     const mist = (c, x, y, z, rx, ry, k) => put(P.mist, x, y, z, rx, ry, 1, 0, c, k), wind = U.uWi.value, inn = g.stage.indoor;
     // light you can see: a cone under every lamp, moths around it
     if (NG > 0.15) {
-      const c = col(headOf()); for (const l of g.lamps) if (near(l.x, l.y, 90)) { put(P.cone, l.x, 0, l.y, 62, 58, 62, 0, c, 0.3 * NG); if (q > 0 && !inn && !Theme.xmas) for (let i = 0; i < 4; i++) { const a = t * (2.1 + i * 0.7) + i * 2 + l.x, r = 9 + 6 * Math.sin(t * 1.7 + i * 3); put(P.fx, l.x + Math.cos(a) * r, 58 + Math.sin(a * 1.7) * 8, l.y + Math.sin(a) * r, 1.7, 0.7, 1.7, a, c, 1.1); } }
+      const c = col(headOf()); for (const l of g.lamps) if (near(l.x, l.y, 90)) { put(P.cone, l.x, 0, l.y, 62, 58, 62, 0, c, (FX && FX.on.posts && g.stage.id === 'gym' ? 0.05 : 0.3) * NG); if (q > 0 && !inn && !Theme.xmas) for (let i = 0; i < 4; i++) { const a = t * (2.1 + i * 0.7) + i * 2 + l.x, r = 9 + 6 * Math.sin(t * 1.7 + i * 3); put(P.fx, l.x + Math.cos(a) * r, 58 + Math.sin(a * 1.7) * 8, l.y + Math.sin(a) * r, 1.7, 0.7, 1.7, a, c, 1.1); } }
       for (const e of env.glows) if (e[1] > 20 && near(e[0], e[2], 90)) put(P.cone, e[0], 0, e[2], Math.min(80, e[4] * 0.42), e[1], Math.min(80, e[4] * 0.42), 0, col(e[3]), 0.24 * e[5] * NG);
     }
     if (FX) FX.shades(g, near, D, base);
