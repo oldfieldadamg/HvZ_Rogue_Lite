@@ -43,7 +43,7 @@ function World3DFX(T, H) {
       // roughness: how tight and how strong the highlight of the big light is
       + ' if (fA.y > 0.5) { float gs = ' + (o.ground ? 'clamp(max(' + gloss + ' * (0.55 + 0.9 * nmT.b), pud * 0.95) + 0.10 * nmT.b + 0.06, 0.0, 1.0)' : o.rim ? '0.30' : o.sway ? '0.16' : 'dc0.g > dc0.r * 1.15 ? 0.16 : abs(dc0.r - dc0.b) < 0.10 ? 0.52 : 0.30') + '; float sh = exp2(2.0 + 6.0 * gs), nh = max(0.0, dot(normal, normalize(Lk + geometryViewDir))); reflectedLight.directDiffuse += kc * lit * smoothstep(0.0, 0.2, nl) * gs * gs * (sh + 8.0) * 0.0125 * pow(nh, sh)' + (o.ground ? ' * (1.0 - 3.6 * pud * (1.0 - pud))' : '') + '; }\n'
       // light through leaves and skin
-      + (o.sway ? ' if (fB.y > 0.5) { float leaf = smoothstep(1.02, 1.3, dc0.g / max(dc0.r, 0.004)); float thru = pow(saturate(dot(-geometryViewDir, normalize(Lk * -1.0 - normal * 0.35)) * 0.5 + 0.5), 2.0) * (0.35 + 0.65 * saturate(0.35 - nl)); reflectedLight.indirectDiffuse += dc0 * vec3(1.5, 1.35, 0.35) * kc * thru * leaf * 0.20; }\n' : '')
+      + (o.sway ? ' if (fB.y > 0.5) { float leaf = smoothstep(1.02, 1.3, dc0.g / max(dc0.r, 0.004)); float thru = pow(saturate(dot(-geometryViewDir, normalize(Lk * -1.0 - normal * 0.35)) * 0.5 + 0.5), 2.0) * (0.35 + 0.65 * saturate(0.35 - nl)); reflectedLight.indirectDiffuse += dc0 * vec3(1.5, 1.35, 0.35) * kc * thru * leaf * 0.20 * (1.0 - 0.7 * clamp(uLK * 0.4, 0.0, 1.0)); }\n' : '')
       + (o.rim ? ' if (fB.y > 0.5) { float skin = smoothstep(0.02, 0.14, dc0.r - dc0.g) * smoothstep(-0.02, 0.05, dc0.g - dc0.b) * smoothstep(0.18, 0.4, dc0.r); float edge = smoothstep(-0.45, 0.05, nl) * (1.0 - smoothstep(0.05, 0.5, nl)); reflectedLight.indirectDiffuse += dc0 * vec3(0.9, 0.22, 0.10) * kc * edge * skin * 0.14; }\n' : '') + ' }\n#endif\n';
     const ao = o.ground ? ' if (fA.z > 0.5) { float a2 = dot(texture2D(uAO, luv).rgb, vec3(0.3333)); diffuseColor.rgb *= 0.45 + 0.55 * a2; }\n'
       : ' if (fA.z > 0.5) { vec3 wn = inverseTransformDirection(normal, viewMatrix); float low = ' + (o.rim ? 'mix(0.62, 1.0, smoothstep(0.0, 15.0, vWP.y))' : 'mix(0.50, 1.0, smoothstep(0.0, 30.0, vWP.y + max(wn.y, 0.0) * 18.0))') + '; diffuseColor.rgb *= low * mix(0.66, 1.0, smoothstep(-0.7, 0.35, wn.y)); }\n';
@@ -88,12 +88,18 @@ function World3DFX(T, H) {
       s.fragmentShader = 'varying float vH; varying vec3 vCN; varying vec3 vCV; varying vec3 vAx;\n' + s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n vec3 v = normalize(vCV); v = normalize(v - vAx * dot(v, vAx)); float ce = abs(dot(normalize(vCN), v)); diffuseColor.rgb *= smoothstep(0.0, 0.3, vH) * (1.0 - smoothstep(0.45, 1.0, vH)) * ce * ce * ce;');
     }; return c;
   }
+  let spots = [], spotsG = null;
   function shafts(g, t, near, D, L) {
-    if (!on.shafts || D.quality < 1 || !D.P.shaft) return; const wet = typeof Weather !== 'undefined' && Weather.wet(g), d = L.dir, l = Math.hypot(d[0], d[1], d[2]), inn = g.stage.indoor, k0 = wet ? 0 : inn ? (g.stage.id === 'gym' || g.stage.id === 'shop' || g.stage.id === 'warehouse' ? 0.016 : 0) : 0.042 * (1 - D.NG) + 0.016 * D.NG; if (k0 < 0.01) return;
+    if (!on.shafts || D.quality < 1 || !D.P.shaft) return; const wet = typeof Weather !== 'undefined' && Weather.wet(g), d = L.dir, l = Math.hypot(d[0], d[1], d[2]), inn = g.stage.indoor, k0 = wet ? 0 : inn ? (g.stage.id === 'gym' || g.stage.id === 'shop' || g.stage.id === 'warehouse' ? 0.016 : 0) : 0.036 * Math.max(0, 1 - D.NG * 2); if (k0 < 0.01) return;
     const c = [U.uFK.value.r, U.uFK.value.g, U.uFK.value.b]; let n = 0;
     const beam = (x, z, s) => { if (n >= 10 || !near(x, z, 120)) return; n++; const q = 300 + 90 * hash(s), r = 16 + 20 * hash(s + 3), k = k0 * (0.55 + 0.45 * Math.sin(t * 0.35 + s * 2.1)) * (0.6 + 0.6 * hash(s + 7)); D.stick(D.P.shaft, x, 1, z, x + d[0] / l * q, d[1] / l * q, z + d[2] / l * q, r, c, k); };
     if (inn) { const A = CONFIG.arena; for (let i = 0; i < 60; i++) beam(hash(i * 1.7) * A.width, hash(i * 2.9 + 1) * A.height, i); return; }
-    g.obstacles.forEach((o, i) => { if (o.kind !== 'tree') return; beam(o.x - d[0] / l * 60 + (hash(i) - 0.5) * 60, o.y - d[2] / l * 90 + (hash(i + 2) - 0.5) * 50, i); if (hash(i + 5) > 0.5) beam(o.x + (hash(i + 4) - 0.5) * 190, o.y + 70 * hash(i + 6), i + 0.5); });
+    // outdoors: only on open ground. A beam next to a tree pointed away from its shadow and looked like a second, bright one (Adam, 2027-01-01)
+    if (spotsG !== g) {
+      spotsG = g; spots = []; const A = CONFIG.arena, trees = g.obstacles.filter((o) => o.kind === 'tree'), sx = d[0] / l * 390, sz = (d[2] - 0.73 * d[1]) / l * 390;      // where the beam runs on the screen, as seen on the ground
+      for (let i = 0; i < 160 && spots.length < 40; i++) { const x = hash(i * 1.7 + 3) * A.width, z = hash(i * 2.9 + 1) * A.height; if (!trees.some((o) => { const u = Math.max(0, Math.min(1, ((o.x - x) * sx + (o.y - z) * sz) / (sx * sx + sz * sz))); return Math.hypot(o.x - x - sx * u, o.y - z - sz * u) < 70 + o.r * 2.2; }) && !spots.some((q) => Math.hypot(q[0] - x, q[1] - z) < 260)) spots.push([x, z, i]); }
+    }
+    for (const q of spots) { beam(q[0], q[1], q[2]); beam(q[0] + 62, q[1] + 18, q[2] + 0.5); }
   }
   return { on, U, inject, relief, forget, light, mirror, shaft, shafts, get mirrored() { return used; } };
 }
