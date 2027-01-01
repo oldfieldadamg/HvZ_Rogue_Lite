@@ -151,7 +151,7 @@ const World3D = (function () {
     P.puff = Pool(sph(1, 14, 10), add(null, { opacity: 0.55 }), 14, { order: 5 });
     P.mist = Pool(new T.PlaneGeometry(2, 2).rotateX(-LOOK.pitch), add(MOOD.cloudPic(), { depthTest: false }), 260, { order: 6 });
     P.cone = Pool(at(new T.CylinderGeometry(0.07, 1, 1, 20, 1, true), 0, 0.5, 0), MOOD.cone(), 60, { order: 5 });
-    if (FX) P.shaft = Pool(at(new T.CylinderGeometry(0.8, 1, 1, 20, 1, true), 0, 0.5, 0), FX.shaft(), 24, { order: 5 });
+    if (FX) P.shade = Pool(at(new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), 0.42, 0, 0), FX.shade(), 400, { order: 2 });
     P.icon = {};
   }
   function iconPool(id) {                                 // pickups: the little pixel icons, standing up and facing the camera

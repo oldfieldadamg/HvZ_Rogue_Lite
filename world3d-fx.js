@@ -5,12 +5,12 @@
 //   relief   normal maps, made from the painted ground pictures and the noise sheet      shine    roughness: highlights that differ per surface
 //   corners  ambient occlusion: darker where things meet the ground and under leaves     soft     wide, soft shadow edges
 //   mirror   planar reflection: the scene drawn once more, upside down, for wet and polished floors
-//   leaves   light through leaves, and a little through skin (a cheap subsurface look)   shafts   sunbeams between the trees
+//   leaves   light through leaves, and a little through skin (a cheap subsurface look)   lamps    lamps throw shadows behind people and light them from their own side
 //   grade    colour grade: cool shadows, warm light, soft highlights, a bit more contrast
 function World3DFX(T, H) {
-  const { hash, col } = H, on = { relief: 1, shine: 1, corners: 1, soft: 1, mirror: 1, leaves: 1, shafts: 1, grade: 1 };
+  const on = { relief: 1, shine: 1, corners: 1, soft: 1, mirror: 1, leaves: 1, lamps: 1, grade: 1 };
   const white = (() => { const c = document.createElement('canvas'); c.width = c.height = 2; const x = c.getContext('2d'); x.fillStyle = 'rgb(128,128,128)'; x.fillRect(0, 0, 2, 2); return new T.CanvasTexture(c); })();
-  const U = { fA: { value: [0, 0, 0, 0] }, fB: { value: [0, 0, 0, 0] }, uRM: { value: new T.Matrix4() }, uRT: { value: white }, uGs: { value: new T.Color(1, 1, 1) }, uGh: { value: new T.Color(1, 1, 1) }, uFK: { value: new T.Color() } };
+  const U = { fA: { value: [0, 0, 0, 0] }, fB: { value: [0, 0, 0, 0] }, uRM: { value: new T.Matrix4() }, uRT: { value: white }, uGs: { value: new T.Color(1, 1, 1) }, uGh: { value: new T.Color(1, 1, 1) } };
 
   // ---- normal maps: bright paint stands up, dark joints sink in. Red and green: slope, blue: height ----
   const maps = new Map();
@@ -56,6 +56,7 @@ function World3DFX(T, H) {
       .replace('#include <shadowmap_pars_fragment>', SOFT)
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n vec3 dc0 = diffuseColor.rgb;\n' + n + ao)
       .replace('#include <lights_fragment_end>', key + '#include <lights_fragment_end>')
+      .replace('lm = lm / (1.0', (o.ground || o.sway ? '' : 'if (fB.z > 0.5) { vec3 lw = vec3(0.3333); vec2 le = vec2(14.0, 0.0); vec2 lg = vec2(dot(texture2D(uLM, luv + le.xy * uAr).rgb - texture2D(uLM, luv - le.xy * uAr).rgb, lw), dot(texture2D(uLM, luv + le.yx * uAr).rgb - texture2D(uLM, luv - le.yx * uAr).rgb, lw)); float ll = length(lg); vec3 ld = normalize(vec3(lg.x, ll * 0.7 + 0.002, lg.y)); float side = dot(inverseTransformDirection(normal, viewMatrix), ld) * 0.5 + 0.5; lm *= mix(1.0, 0.35 + 1.15 * side * side, smoothstep(0.004, 0.03, ll)); }\n ') + 'lm = lm / (1.0')
       .replace('#include <aomap_fragment>', '#include <aomap_fragment>\n' + (mir ? ' vec3 geometryViewDirW = normalize(uCa - vWP);\n' + mir : ''))
       .replace('#include <opaque_fragment>', grade + '#include <opaque_fragment>');
   }
@@ -63,12 +64,12 @@ function World3DFX(T, H) {
   // ---- every frame ----
   function light(o, night) {                               // the grade of this map: its shadows lean to the sky, its light to the big lamp
     const tint = (v, c, k) => { v.set(1, 1, 1).lerp(c, k); const l = v.r * 0.3 + v.g * 0.59 + v.b * 0.11; v.multiplyScalar(1 / l); }, hi = (c) => { const m = Math.max(c.r, c.g, c.b) || 1; return new T.Color(c.r / m, c.g / m, c.b / m); };
-    tint(U.uGs.value, hi(o.hemi.color), 0.24); tint(U.uGh.value, hi(o.moon.color), 0.18 + 0.06 * (1 - night)); U.uGs.value.multiplyScalar(0.94); U.uGh.value.multiplyScalar(1.0); U.uFK.value.copy(o.moon.color);
+    tint(U.uGs.value, hi(o.hemi.color), 0.24); tint(U.uGh.value, hi(o.moon.color), 0.18 + 0.06 * (1 - night)); U.uGs.value.multiplyScalar(0.94); U.uGh.value.multiplyScalar(1.0);
   }
   let rt = null, vc = null, used = false; const size = new T.Vector2(), BI = new T.Matrix4();
-  const HIDE = ['glow', 'blob', 'print', 'ring', 'ring2', 'mist', 'cone', 'shaft'];
+  const HIDE = ['glow', 'blob', 'print', 'ring', 'ring2', 'mist', 'cone', 'shade'];
   function mirror(R, scene, cam, moon, quality, P, at, g) {
-    const A = U.fA.value, B = U.fB.value; A[0] = on.relief; A[1] = on.shine; A[2] = on.corners; A[3] = on.soft && quality > 1 ? 1 : 0; B[1] = on.leaves; B[2] = on.shafts; B[3] = on.grade; B[0] = 0; used = false;
+    const A = U.fA.value, B = U.fB.value; A[0] = on.relief; A[1] = on.shine; A[2] = on.corners; A[3] = on.soft && quality > 1 ? 1 : 0; B[1] = on.leaves; B[2] = on.lamps; B[3] = on.grade; B[0] = 0; used = false;
     const shiny = g.stage.id === 'lot' || g.stage.ground.kind !== 'grass' && g.stage.ground.kind !== 'snow' || (g.zones || []).some((z) => z.kind === 'ice') || (typeof Weather !== 'undefined' && !g.stage.indoor && Weather.wet(g));
     if (!on.mirror || quality < 2 || !shiny || !moon.shadow.map) return;
     R.getDrawingBufferSize(size); const w = Math.max(64, Math.round(size.x * 0.5)), h = Math.max(64, Math.round(size.y * 0.5));
@@ -80,26 +81,27 @@ function World3DFX(T, H) {
     B[0] = 1; used = true;
   }
 
-  // ---- sunbeams ----
-  function shaft() {
-    const c = new T.MeshBasicMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide, fog: false }); c.customProgramCacheKey = () => 'shaft';
-    c.onBeforeCompile = (s) => {
-      s.vertexShader = 'varying float vH; varying vec3 vCN; varying vec3 vCV; varying vec3 vAx;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vH = position.y; vec4 cw = instanceMatrix * vec4(position, 1.0); vAx = normalize(instanceMatrix[1].xyz); vCN = mat3(instanceMatrix) * vec3(position.x, 0.0, position.z); vCV = cameraPosition - cw.xyz;');
-      s.fragmentShader = 'varying float vH; varying vec3 vCN; varying vec3 vCV; varying vec3 vAx;\n' + s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n vec3 v = normalize(vCV); v = normalize(v - vAx * dot(v, vAx)); float ce = abs(dot(normalize(vCN), v)); diffuseColor.rgb *= smoothstep(0.0, 0.3, vH) * (1.0 - smoothstep(0.45, 1.0, vH)) * ce * ce * ce;');
-    }; return c;
+  // ---- shadows that lamps and fires throw behind people. (Cover has its own, painted into the light picture in world3d-mood.js.)
+  // The soft glow around the player and the squad is not a lamp, only a help to see, so it throws none.
+  function shade() {
+    const c = document.createElement('canvas'); c.width = 128; c.height = 64; const x = c.getContext('2d'); x.shadowColor = '#000'; x.fillStyle = '#000';
+    const blob = (X, rx, ry, b, a) => { x.globalAlpha = a; x.shadowBlur = b; x.beginPath(); x.ellipse(X, 32, rx, ry, 0, 0, 6.3); x.fill(); }; blob(26, 20, 8, 4, 0.8); blob(52, 22, 12, 7, 0.6); blob(86, 22, 16, 11, 0.5);      // feet, body, head: softer the further away
+    const m = new T.MeshBasicMaterial({ map: new T.CanvasTexture(c), transparent: true, depthWrite: false, fog: false }); m.customProgramCacheKey = () => 'shade';
+    m.onBeforeCompile = (q) => { q.fragmentShader = q.fragmentShader.replace('#include <color_fragment>', 'diffuseColor = vec4(0.004, 0.005, 0.012, diffuseColor.a * vColor.r);'); }; return m;
   }
-  let spots = [], spotsG = null;
-  function shafts(g, t, near, D, L) {
-    if (!on.shafts || D.quality < 1 || !D.P.shaft) return; const wet = typeof Weather !== 'undefined' && Weather.wet(g), d = L.dir, l = Math.hypot(d[0], d[1], d[2]), inn = g.stage.indoor, k0 = wet ? 0 : inn ? (g.stage.id === 'gym' || g.stage.id === 'shop' || g.stage.id === 'warehouse' ? 0.016 : 0) : 0.036 * Math.max(0, 1 - D.NG * 2); if (k0 < 0.01) return;
-    const c = [U.uFK.value.r, U.uFK.value.g, U.uFK.value.b]; let n = 0;
-    const beam = (x, z, s) => { if (n >= 10 || !near(x, z, 120)) return; n++; const q = 300 + 90 * hash(s), r = 16 + 20 * hash(s + 3), k = k0 * (0.55 + 0.45 * Math.sin(t * 0.35 + s * 2.1)) * (0.6 + 0.6 * hash(s + 7)); D.stick(D.P.shaft, x, 1, z, x + d[0] / l * q, d[1] / l * q, z + d[2] / l * q, r, c, k); };
-    if (inn) { const A = CONFIG.arena; for (let i = 0; i < 60; i++) beam(hash(i * 1.7) * A.width, hash(i * 2.9 + 1) * A.height, i); return; }
-    // outdoors: only on open ground. A beam next to a tree pointed away from its shadow and looked like a second, bright one (Adam, 2027-01-01)
-    if (spotsG !== g) {
-      spotsG = g; spots = []; const A = CONFIG.arena, trees = g.obstacles.filter((o) => o.kind === 'tree'), sx = d[0] / l * 390, sz = (d[2] - 0.73 * d[1]) / l * 390;      // where the beam runs on the screen, as seen on the ground
-      for (let i = 0; i < 160 && spots.length < 40; i++) { const x = hash(i * 1.7 + 3) * A.width, z = hash(i * 2.9 + 1) * A.height; if (!trees.some((o) => { const u = Math.max(0, Math.min(1, ((o.x - x) * sx + (o.y - z) * sz) / (sx * sx + sz * sz))); return Math.hypot(o.x - x - sx * u, o.y - z - sz * u) < 70 + o.r * 2.2; }) && !spots.some((q) => Math.hypot(q[0] - x, q[1] - z) < 260)) spots.push([x, z, i]); }
-    }
-    for (const q of spots) { beam(q[0], q[1], q[2]); beam(q[0] + 62, q[1] + 18, q[2] + 0.5); }
+  const W1 = [1, 1, 1], fall = (u) => (u >= 1 ? 0 : u < 0.22 ? 1 - u * 0.9 : u < 0.55 ? 0.8 - (u - 0.22) * 1.33 : 0.36 * (1 - u) / 0.45);
+  const blocked = (o, x1, y1, x2, y2) => {                 // does this piece of cover stand between the lamp and the person?
+    let a = 0.04, b = 0.9; for (const [p, d, lo, hi] of [[x1, x2 - x1, o.bx, o.bx + o.bw], [y1, y2 - y1, o.by, o.by + o.bh]]) { if (Math.abs(d) < 1e-6) { if (p < lo || p > hi) return false; continue; } const u = (lo - p) / d, v = (hi - p) / d; a = Math.max(a, Math.min(u, v)); b = Math.min(b, Math.max(u, v)); } return a < b;
+  };
+  function shades(g, near, D, base) {
+    if (!on.lamps || D.NG < 0.15 || !D.P.shade) return; const L = []; for (const l of base) if (near(l.x, l.y, l.r)) L.push(l); for (const l of g.lamps) if (near(l.x, l.y, 330)) L.push({ x: l.x, y: l.y, r: 330, k: 1 }); if (!L.length) return;
+    for (const l of L) l.o = g.obstacles.filter((o) => o.bx < l.x + l.r && o.bx + o.bw > l.x - l.r && o.by < l.y + l.r && o.by + o.bh > l.y - l.r);
+    const cast = (x, y, size) => {
+      if (!near(x, y, 60)) return; let a = null, b = null, ka = 0.1, kb = 0.1;
+      for (const l of L) { const d = Math.hypot(x - l.x, y - l.y), k = fall(d / l.r) * l.k; if (d < 8 || k <= kb || l.o.some((o) => blocked(o, l.x, l.y, x, y))) continue; if (k > ka) { b = a; kb = ka; a = l; ka = k; } else { b = l; kb = k; } }
+      for (const [l, k] of [[a, ka], [b, kb]]) if (l) { const d = Math.hypot(x - l.x, y - l.y), n = Math.max(24, Math.min(92, 14 + d * 0.62)) * size; D.put(D.P.shade, x, 1.3, y, n, 1, 34 * size, Math.atan2(y - l.y, x - l.x), W1, Math.min(0.85, 1.05 * k) * D.NG); }
+    };
+    cast(g.p.x, g.p.y, 1); for (const h of g.humans) if (!h.dead) cast(h.x, h.y, 1); for (const z of g.zombies) if (!z.gone && !z.dead) cast(z.x, z.y, z.r > 20 ? 1.5 : 1); for (const q of g.bosses || []) if (!q.dead) cast(q.x, q.y, 1.7); if (g.zanta) cast(g.zanta.x, g.zanta.y, 1.8);
   }
-  return { on, U, inject, relief, forget, light, mirror, shaft, shafts, get mirrored() { return used; } };
+  return { on, U, inject, relief, forget, light, mirror, shade, shades, get mirrored() { return used; } };
 }
