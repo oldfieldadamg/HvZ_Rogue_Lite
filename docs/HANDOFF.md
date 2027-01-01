@@ -127,3 +127,7 @@ Read this first, then README.md (Versions table and per-version notes) and chang
 - **Switch 3D off for everyone:** make `Options.want3d()` (options.js) return false, bump `CACHE` in sw.js, push.
 - **Back to V18 completely:** `git revert --no-edit v18..HEAD`, set `CACHE` in sw.js to a NEW name, push. V18 is the tag `v18`.
 - **Back to V17 completely:** `git revert --no-edit v17..HEAD`, then set `CACHE` in sw.js to a NEW name (phones only refresh on a new name) and push. V17 is the tag `v17`; the 3D work is also on the branch `3d-version`.
+
+## Graphics trial (2027-01-01, not released)
+- `world3d-fx.js` holds eight trial effects for the 3D view; only `graphics.html` loads it. Without that file the game draws as before (`FX` is null in world3d.js, world3d-mood.js and world3d-env.js). Switches: `World3D.fx`.
+- To release: load it in `main.js` (before `world3d.js`) and in `campaign.html`, and add it to `FILES3D` in `sw.js`. Mirror floors and soft shadows cost the most.

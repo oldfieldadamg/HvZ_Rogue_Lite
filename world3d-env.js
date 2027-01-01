@@ -47,7 +47,7 @@ function World3DEnv(T, H) {
   }
 
   // ---- ground pictures ----
-  function canvasTex(size, fn, rx, ry) { const c = document.createElement('canvas'); c.width = c.height = size; fn(c.getContext('2d'), size); const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; t.repeat.set(rx, ry); return t; }
+  function canvasTex(size, fn, rx, ry) { const c = document.createElement('canvas'); c.width = c.height = size; fn(c.getContext('2d'), size); const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; t.repeat.set(rx, ry); if (H.FX) H.FX.relief(t); return t; }
   const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)).join(',');
   function snowPic(G) {
     return (x) => {
@@ -79,7 +79,7 @@ function World3DEnv(T, H) {
     };
   }
   const GR = (o, k) => MOOD.patch(lam(o), Object.assign({ ground: 1 }, k)), own = (m) => { extras.push(m); scene.add(m); return m; };
-  function drop(keep) { if (!keep) { for (const m of extras) { scene.remove(m); m.geometry.dispose(); if (m.material.map) m.material.map.dispose(); m.material.dispose(); } extras = []; } if (env) for (const k in env.kinds) { scene.remove(env.kinds[k].m); env.kinds[k].m.dispose(); } env = null; }
+  function drop(keep) { if (!keep) { for (const m of extras) { scene.remove(m); m.geometry.dispose(); if (m.material.map) { if (H.FX) H.FX.forget(m.material.map); m.material.map.dispose(); } m.material.dispose(); } extras = []; } if (env) for (const k in env.kinds) { scene.remove(env.kinds[k].m); env.kinds[k].m.dispose(); } env = null; }
 
   function floors(g) {
     const st = g.stage, G = st.ground, snow = G.kind === 'snow', plane = (w, h, y, m) => { const q = new T.Mesh(new T.PlaneGeometry(w, h).rotateX(-Math.PI / 2), m); q.position.set(A.width / 2, y, A.height / 2); q.receiveShadow = true; return own(q); };

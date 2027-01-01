@@ -7,14 +7,15 @@
 //  - each map has its own key light, sky, fog and mist (LOOKS); clouds pass over by day and night; plants move in the wind
 //  - fire, smoke, steam, mist, fireflies, leaves, dust, moths, crows and rats. Only looks: no rules, nothing is saved.
 function World3DMood(T, H) {
-  const { col, hash, sheet, uCam, LOOK } = H, A = CONFIG.arena, PAD = 320, GW = A.width + PAD * 2, GH = A.height + PAD * 2, S = 0.25, TAU = Math.PI * 2;
+  const FX = H.FX, { col, hash, sheet, uCam, LOOK } = H, A = CONFIG.arena, PAD = 320, GW = A.width + PAD * 2, GH = A.height + PAD * 2, S = 0.25, TAU = Math.PI * 2;
   const pic = (w, h) => { const c = document.createElement('canvas'); c.width = Math.round(w); c.height = Math.round(h); return c; };
   const tex = (c) => { const t = new T.CanvasTexture(c); t.flipY = false; t.generateMipmaps = false; t.minFilter = t.magFilter = T.LinearFilter; return t; };
   const cLM = pic(GW * S, GH * S), cStatic = pic(GW * S, GH * S), cEM = pic(GW * S, GH * S), cAO = pic(GW * S, GH * S), tLM = tex(cLM), tEM = tex(cEM), tAO = tex(cAO);
   const U = { uT: { value: 0 }, uLM: { value: tLM }, uEM: { value: tEM }, uAO: { value: tAO }, uLK: { value: 0 }, uCl: { value: 0 }, uWet: { value: 0 }, uWi: { value: 0.5 }, uSky: { value: new T.Color() }, uRim: { value: new T.Color() }, uRD: { value: new T.Vector3(0, 1, 0) }, uGl: { value: 0 }, uCa: uCam, uTx: { value: null } };
+  if (FX) Object.assign(U, FX.U);
 
   // what every surface gets. o.sway: how much it bends in the wind; o.ground: puddles, shade and relief; o.rim: light on the edge of people
-  function inject(s, o) {
+  function inject(s, o, mat) {
     U.uTx.value = sheet(); Object.assign(s.uniforms, U);
     s.vertexShader = 'varying vec3 vWP; uniform float uT; uniform float uWi;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n'
       + (o.sway ? '#ifdef USE_INSTANCING\n { vec3 ip = instanceMatrix[3].xyz; float hh = max(position.y - ' + (o.sway0 || 0).toFixed(2) + ', 0.0); float w1 = sin(uT * 1.5 + ip.x * 0.011 + ip.z * 0.017) + 0.45 * sin(uT * 3.7 + ip.x * 0.05); transformed.x += (w1 + 0.5) * hh * uWi * ' + o.sway.toFixed(3) + '; transformed.z += w1 * hh * uWi * ' + (o.sway * 0.5).toFixed(3) + '; }\n#endif\n' : '')
@@ -28,8 +29,9 @@ function World3DMood(T, H) {
           + ' if (uCl > 0.01) { float cl = texture2D(uTx, vWP.xz / 1900.0 + uT * vec2(0.0075, 0.0042)).g; reflectedLight.directDiffuse *= 1.0 - uCl * (1.0 - smoothstep(0.40, 0.60, cl)); }\n'
           + (o.rim ? ' { float rm = 1.0 - saturate(dot(normal, geometryViewDir)); reflectedLight.indirectDiffuse += uRim * rm * rm * 2.1 * smoothstep(-0.25, 0.7, dot(normal, uRD)); }\n' : '') + shine)
         .replace('#include <opaque_fragment>', ' outgoingLight = max(vec3(0.0), mix(vec3(dot(outgoingLight, vec3(0.3, 0.59, 0.11))), outgoingLight, 1.22));\n#include <opaque_fragment>');   // richer colour
+    if (FX) FX.inject(s, o, mat);
   }
-  function patch(mat, o) { o = o || {}; mat.onBeforeCompile = (s) => inject(s, o); const k = 'mood' + JSON.stringify(o); mat.customProgramCacheKey = () => k; return mat; }
+  function patch(mat, o) { o = o || {}; mat.onBeforeCompile = (s) => inject(s, o, mat); const k = 'mood' + JSON.stringify(o); mat.customProgramCacheKey = () => k; return mat; }
 
   // ---- the look of each map. key: the big light (colour, strength), dir: where it stands, sky/earth: soft light from above/below ----
   const LOOKS = {
@@ -54,6 +56,7 @@ function World3DMood(T, H) {
     o.moon.color.copy(c(L.n.key[0], D.key[0])).lerp(new T.Color('#ff7a3c'), dusk * 0.55); o.moon.intensity = mix(L.n.key[1] * (snow ? 0.72 : 1), D.key[1] * (snow ? 0.58 : 1));
     o.hemi.color.copy(c(L.n.sky[0], D.sky[0])).lerp(new T.Color('#c06a9a'), dusk * 0.4); o.hemi.groundColor.copy(c(L.n.earth, D.earth)); o.hemi.intensity = mix(L.n.sky[1], D.sky[1] * (snow ? 0.72 : 1));
     const f = c(L.n.fog, D.fog || L.n.fog).lerp(new T.Color('#e08a5c'), dusk * 0.35); o.scene.background.copy(f); o.scene.fog.color.copy(f); U.uSky.value.copy(f).multiplyScalar(0.7 + 0.5 * night);
+    if (FX) FX.light(o, night);
     U.uRim.value.set(L.n.rim[0]).multiplyScalar(L.n.rim[1] * (0.25 + 0.75 * night)); U.uLK.value = (snow ? 1.25 : 2.7) * Math.max(0, night - 0.06); U.uGl.value = L.gloss || 0; cloud = g.stage.indoor ? 0 : 0.34 + 0.2 * night;
   }
   let cloud = 0;
@@ -135,6 +138,7 @@ function World3DMood(T, H) {
       const c = col(headOf()); for (const l of g.lamps) if (near(l.x, l.y, 90)) { put(P.cone, l.x, 0, l.y, 62, 58, 62, 0, c, 0.3 * NG); if (q > 0 && !inn && !Theme.xmas) for (let i = 0; i < 4; i++) { const a = t * (2.1 + i * 0.7) + i * 2 + l.x, r = 9 + 6 * Math.sin(t * 1.7 + i * 3); put(P.fx, l.x + Math.cos(a) * r, 58 + Math.sin(a * 1.7) * 8, l.y + Math.sin(a) * r, 1.7, 0.7, 1.7, a, c, 1.1); } }
       for (const e of env.glows) if (e[1] > 20 && near(e[0], e[2], 90)) put(P.cone, e[0], 0, e[2], Math.min(80, e[4] * 0.42), e[1], Math.min(80, e[4] * 0.42), 0, col(e[3]), 0.24 * e[5] * NG);
     }
+    if (FX) FX.shafts(g, t, near, D, L);
     for (const [k, x, y, z, s] of env.live) {
       if (!near(x, z, 90)) continue;
       if (k === 'fire') {
