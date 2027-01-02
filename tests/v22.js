@@ -44,6 +44,7 @@ function worker(src, site, store) {
 }
 async function offline() {
   const src = read('sw.js'), V = /const VERSION = '(V\d+)'/.exec(src)[1], list = [...src.matchAll(/'([\w./-]+\.(?:js|json|html|png|jpg|webp))'/g)].map((m) => m[1]).concat('./');
+  const list3d = [...read('main.js').match(/\['lib\/three\.min\.js'.*?\]/)[0].matchAll(/'([^']+)'/g)].map((m) => m[1]); check('every 3D file the game loads is in the offline copy', list3d.includes('world3d-fx.js') && list3d.every((f) => /const FILES3D = (.*)/.exec(src)[1].includes("'" + f + "'")), list3d.length);
   check('sw.js and config.js name the same version', read('config.js').includes("version: '" + V + "'") && src.includes('hvz-z13-' + V.toLowerCase()), V);
   const site = (v) => { const files = {}; for (const f of list) files[f] = f === 'config.js' ? "version: '" + v + "'" : f + ' ' + v; return { files, hits: [], down: false }; };
   const next = src.replace("'" + V + "'", "'V99'").replace('hvz-z13-' + V.toLowerCase(), 'hvz-z13-v99'), store = { 'hvz-z13-v21': { 'game.js': 'old' } };

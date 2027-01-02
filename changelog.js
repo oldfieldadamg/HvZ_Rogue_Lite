@@ -3,6 +3,16 @@
 // returning players see a "WHAT'S NEW" popup once per new version (title screen), and can reopen it any time.
 
 const CHANGELOG = [
+  { v: 'V32', date: '2027-01-02', title: 'Late for Class, together', items: [
+    'CO-OP is new on the start screen: LATE FOR CLASS. Four of you run through a campus that never ends. Every checkpoint locks behind you, and bosses wait on the way.',
+    'PLAY ONLINE: tap Host a squad, give your friends the four letters, and up to four phones are in one run. Bots fill the empty seats, also when somebody drops out.',
+    'SOMEBODY LEFT? Come back with the same code and your seat is yours again. If the host is gone, another phone can carry on from the last checkpoint.',
+    '3D GRAPHICS: lamps and fires light you from their own side and throw your shadow away from them.',
+    'WET AND POLISHED FLOORS mirror what stands on them. Bricks, grass and ice have depth and their own shine.',
+    'SOFTER SHADOWS, darker corners, light through the leaves, and richer colours on every map and in the campaign.',
+    'INDOORS the street lamps are now work lights, and small scoreboards in the gym. They still drop the same loot.',
+    'Only the look changed: no rules, no numbers. The campaign has it right away; for Z13, turn on 3D graphics in SETTINGS.',
+  ] },
   { v: 'V31', date: '2026-12-31', title: 'The armory opens', items: [
     'ARMORY: 20 blasters on the wall of a workshop, on the campus screen of the campaign. Swap barrels, sights, magazines and paint, pick one of four classes, and take it all into your missions.',
     'FIRING RANGE: over your shoulder, with scores and medals. Rev the flywheelers, prime the springers. The Proton Pack and the MOAB are there too.',

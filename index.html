@@ -33,7 +33,7 @@
       background: rgba(255,255,255,0.95); color: #102030; font-family: system-ui, Arial, sans-serif; }
     #safe { position: fixed; visibility: hidden; pointer-events: none; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
     body { -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
-    /* the start screen: Z13 or the campaign */
+    /* the start screen: Z13, the campaign or co-op */
     #app{--ink:#0c0f0e;--bone:#f2efe6;--dim:#b9b8ad;--hot:#ff6a13;--tox:#9fd62b;--acc:var(--hot);--line:rgba(242,239,230,.18);--sb:env(safe-area-inset-bottom,0px);--st:env(safe-area-inset-top,0px);--sl:max(20px,env(safe-area-inset-left,0px));--sr:max(20px,env(safe-area-inset-right,0px))}
     #app,#app *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
     #app [hidden]{display:none!important}
@@ -48,19 +48,22 @@
     @keyframes drift{from{transform:scale(1.02)}to{transform:scale(1.09)}}
     #app #splash{background:#000}
     #app .mode{position:absolute;inset:0;overflow:hidden;display:block;padding:0;transition:clip-path .45s cubic-bezier(.2,.8,.2,1)}
-    #app .mode.z13{clip-path:polygon(0 0,calc(50% + 7vh) 0,calc(50% - 7vh) 100%,0 100%)}
-    #app .mode.camp{clip-path:polygon(calc(50% + 7vh + 5px) 0,100% 0,100% 100%,calc(50% - 7vh + 5px) 100%)}
-    #app .mode .art{position:absolute;top:-15%;bottom:15%;width:62%;background-size:cover;animation:drift 22s ease-in-out infinite alternate;transition:filter .3s;filter:brightness(.98)}
+    #app .mode.z13{clip-path:polygon(0 0,calc(33.33% + 7vh) 0,calc(33.33% - 7vh) 100%,0 100%)}
+    #app .mode.camp{clip-path:polygon(calc(33.33% + 7vh + 5px) 0,calc(66.67% + 7vh) 0,calc(66.67% - 7vh) 100%,calc(33.33% - 7vh + 5px) 100%)}
+    #app .mode.coop{clip-path:polygon(calc(66.67% + 7vh + 5px) 0,100% 0,100% 100%,calc(66.67% - 7vh + 5px) 100%)}
+    #app .mode .art{position:absolute;top:-15%;bottom:15%;width:46%;background-size:cover;animation:drift 22s ease-in-out infinite alternate;transition:filter .3s;filter:brightness(.98)}
     #app .z13 .art{left:-3%;background-position:46% 40%}
-    #app .camp .art{right:-3%;background-position:42% 40%}
+    #app .camp .art{left:27%;background-position:42% 40%}
+    #app .coop .art{right:-4%;background-position:78% 60%}
     #app .mode::after{content:"";position:absolute;inset:0;background:linear-gradient(to top,rgba(6,8,8,1) 0,rgba(6,8,8,.97) 14%,rgba(6,8,8,.66) 34%,rgba(6,8,8,0) 54%),linear-gradient(to bottom,rgba(6,8,8,.7),rgba(6,8,8,0) 20%)}
     #app .mode:hover .art,#app .mode:focus-visible .art{filter:brightness(1.2)}
     #app .mode:focus-visible{outline:none}
     #app .mode:focus-visible .cta{outline:3px solid var(--bone);outline-offset:3px}
-    #app .mode .copy{position:absolute;z-index:2;bottom:calc(92px + var(--sb));width:40%;display:flex;flex-direction:column;align-items:flex-start;gap:12px;animation:up .6s .1s both}
+    #app .mode .copy{position:absolute;z-index:2;bottom:calc(92px + var(--sb));width:25%;display:flex;flex-direction:column;align-items:flex-start;gap:12px;animation:up .6s .1s both}
     #app .z13 .copy{left:max(4vw,var(--sl))}
-    #app .camp .copy{left:calc(50% + 3vw)}
-    #app .mode b{font-weight:800;font-size:clamp(52px,7.4vw,116px);line-height:.82;text-transform:uppercase}
+    #app .camp .copy{left:calc(33.33% + 2.5vw)}
+    #app .coop .copy{left:calc(66.67% + 2.5vw)}
+    #app .mode b{font-weight:800;font-size:clamp(46px,5.9vw,100px);line-height:.82;text-transform:uppercase}
     #app .mode .line{font-size:clamp(16px,1.35vw,20px);max-width:32ch;color:#e4e1d6;text-wrap:balance}
     #app .tags{display:flex;gap:8px;flex-wrap:wrap}
     #app .tags i{font-style:normal;font-size:14px;padding:3px 10px;border:1px solid var(--line);background:rgba(12,15,14,.55)}
@@ -69,13 +72,22 @@
     #app .top{position:absolute;z-index:3;top:0;left:0;right:0;display:flex;align-items:center;gap:12px;padding:calc(14px + var(--st)) var(--sr) 0 var(--sl);pointer-events:none}
     #app .top>img{width:46px;height:46px;border-radius:50%}
     #app .brand b{font-weight:700;font-size:23px;line-height:1}
-    @media (max-aspect-ratio:1/1){#app .mode.z13{clip-path:polygon(0 0,100% 0,100% calc(50% - 30px),0 calc(50% + 4px))}#app .mode.camp{clip-path:polygon(0 calc(50% + 9px),100% calc(50% - 25px),100% 100%,0 100%)}#app .mode .art{width:100%;left:0;right:0}#app .z13 .art{top:0;bottom:46%;background-position:44% 50%}#app .camp .art{top:45%;bottom:0;background-position:40% 0}#app .z13::after{background:linear-gradient(to top,transparent 48%,rgba(6,8,8,.94) 52%,rgba(6,8,8,.5) 68%,transparent 82%),linear-gradient(to bottom,rgba(6,8,8,.75),transparent 16%)}#app .mode .copy{width:auto;left:var(--sl)!important;right:var(--sr);gap:7px}#app .z13 .copy{bottom:calc(50% + 38px)}#app .camp .copy{bottom:calc(74px + var(--sb))}#app .mode b{font-size:clamp(54px,17vw,110px)}#app .mode .line{font-size:16px;max-width:27ch}#app .tags{display:none}#app .cta{min-height:44px;font-size:21px;padding:0 20px}#app .mode .cta{position:absolute;right:0;bottom:0}#app .mode .line{padding-right:0;max-width:calc(100% - 175px)}#app .z13 .line{max-width:calc(100% - 100px)}#app .brand{display:none}}
-    @media (max-height:480px) and (min-aspect-ratio:1/1){#app .mode b{font-size:64px}#app .mode .copy{bottom:calc(58px + var(--sb));gap:7px}#app .mode .line{font-size:15px}#app .tags{display:none}#app .cta{min-height:44px;font-size:20px}#app .top>img{width:36px;height:36px}}
+    /* upright: three slanted bands, each with its own picture, text at the left and the button at the right */
+    @media (max-aspect-ratio:1/1){
+      #app .mode.z13{clip-path:polygon(0 0,100% 0,100% calc(33.33% - 24px),0 calc(33.33% + 4px))}
+      #app .mode.camp{clip-path:polygon(0 calc(33.33% + 9px),100% calc(33.33% - 19px),100% calc(66.67% - 24px),0 calc(66.67% + 4px))}
+      #app .mode.coop{clip-path:polygon(0 calc(66.67% + 9px),100% calc(66.67% - 19px),100% 100%,0 100%)}
+      #app .mode .art{width:100%;left:0;right:0} #app .z13 .art{top:0;bottom:62%;background-position:44% 42%} #app .camp .art{top:30%;bottom:32%;background-position:40% 20%} #app .coop .art{top:63%;bottom:0;background-position:50% 62%}
+      #app .z13::after{background:linear-gradient(to bottom,rgba(6,8,8,.6),transparent 9%,transparent 13%,rgba(6,8,8,.94) 31%)} #app .camp::after{background:linear-gradient(to bottom,transparent 42%,rgba(6,8,8,.94) 63%)} #app .coop::after{background:linear-gradient(to bottom,transparent 73%,rgba(6,8,8,.95) 92%)}
+      #app .mode .copy{width:auto;left:var(--sl)!important;right:var(--sr);gap:5px} #app .mode b{font-size:clamp(46px,14.5vw,110px)} #app .mode .line{font-size:16px;line-height:1.28;max-width:calc(100% - 140px);padding-right:0} #app .camp .line{max-width:calc(100% - 172px)} #app .tags{display:none}
+      #app .cta{min-height:44px;font-size:21px;padding:0 20px} #app .mode .cta{position:absolute;right:0;bottom:0} #app .brand{display:none}
+    }
+    @media (max-height:480px) and (min-aspect-ratio:1/1){#app .mode b{font-size:46px}#app .mode .copy{bottom:calc(58px + var(--sb));gap:7px}#app .mode .line{font-size:15px}#app .tags{display:none}#app .cta{min-height:44px;font-size:20px}#app .top>img{width:36px;height:36px}}
     @media (prefers-reduced-motion:reduce){#app,#app *{animation-duration:.01s!important;animation-iteration-count:1!important;transition-duration:.01s!important}}
     #app{z-index:20;background:#000}
     #app .mode .copy{bottom:calc(40px + var(--sb))}
     #app a.mode{color:inherit;text-decoration:none}
-    @media (max-aspect-ratio:1/1){#app .z13 .copy{bottom:calc(50% + 38px)}#app .camp .copy{bottom:calc(30px + var(--sb))}}
+    @media (max-aspect-ratio:1/1){#app .z13 .copy{bottom:calc(66.67% + 34px)}#app .camp .copy{bottom:calc(33.33% + 34px)}#app .coop .copy{bottom:calc(22px + var(--sb))}}
     @media (max-height:480px) and (min-aspect-ratio:1/1){#app .mode .copy{bottom:calc(20px + var(--sb))}}
   </style>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -91,6 +103,7 @@
     <section class="screen" id="splash" aria-label="Start screen">
       <button class="mode z13" id="toz13"><span class="art" style="background-image:url(assets/campaign/art-z13.jpg)"></span><span class="copy"><b>Z13</b><span class="line">Hold out. Level up. Beat the boss. Do it again.</span><span class="tags"><i>Stages</i><i>Classic</i><i>Team deathmatch</i></span><span class="cta">Play</span></span></button>
       <a class="mode camp" href="campaign.html"><span class="art" style="background-image:url(assets/campaign/art-hall.jpg)"></span><span class="copy"><b>Campaign</b><span class="line">One campus, one weekend. Get tagged and you switch sides.</span><span class="tags"><i>Story</i><i>Six missions</i><i>Armory</i></span><span class="cta">Go to campus</span></span></a>
+      <a class="mode coop" href="crawl.html"><span class="art" style="background-image:url(crawl/art.jpg)"></span><span class="copy"><b>Co-op</b><span class="line">Late for Class. Four of you, endless checkpoints, no way back.</span><span class="tags"><i>Endless</i><i>Four classes</i><i>Bots fill in</i></span><span class="cta">Squad up</span></span></a>
       <header class="top"><img src="assets/z13-logo.jpg" alt="Club Z13"><div class="brand"><b>Humans vs Zombies</b></div></header>
     </section>
   </main>
