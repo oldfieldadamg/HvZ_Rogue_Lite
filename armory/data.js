@@ -125,8 +125,8 @@ const ARMORY = (() => {
     stryfe: ['level', 2, 'Reach level 2'], blazer: ['level', 3, 'Reach level 3'], nightingale: ['level', 6, 'Reach level 6'], nexusx: ['level', 5, 'Reach level 5'], seagull: ['clean2', 1, 'Win the escort without being tagged'], diana: ['level', 9, 'Reach level 9'],
     meowser: ['level', 10, 'Reach level 10'], repeater: ['sharp', 1, 'Hit 80% at the range (20 shots or more)'], harrier: ['level', 8, 'Reach level 8'], breacher: ['won4', 1, 'Win the rescue'], vesper: ['weekStars', 10, 'Earn 10 stars in one weekend'], kunlun: ['oneDart', 1, 'Win a mission with a one-dart blaster'], fdl3: ['weekends', 1, 'Play a whole weekend'],
     praxis: ['level', 4, 'Reach level 4'], pyragon: ['level', 7, 'Reach level 7'], proton: ['hits', 150, 'Hit 150 targets at the range'], moab: ['won5', 1, 'Win the last stand'],
-    bcar: ['crawlBest', 6, 'Reach 6th period in Late for Class'], sbcar: ['crawlBest', 8, 'Reach 8th period in Late for Class'], pcar: ['crawlBest', 3, 'Reach 3rd period in Late for Class'], long: ['stars', 8, 'Earn 8 stars'], shroud: ['crawlOuts', 400, 'Stop 400 zombies in Late for Class'], horn: ['missions', 2, 'Finish 2 missions'], cone: ['won1', 1, 'Bring the snacks home'],
-    dot: ['stars', 3, 'Earn 3 stars'], scope: ['crawlBest', 5, 'Reach 5th period in Late for Class'], duck: ['crawlRuns', 1, 'Play a run of Late for Class'],
+    bcar: ['crawlBest', 11, 'Reach 11th period in Late for Class'], sbcar: ['crawlBest', 15, 'Reach 15th period in Late for Class'], pcar: ['crawlBest', 3, 'Reach 3rd period in Late for Class'], long: ['stars', 8, 'Earn 8 stars'], shroud: ['crawlOuts', 400, 'Stop 400 zombies in Late for Class'], horn: ['missions', 2, 'Finish 2 missions'], cone: ['won1', 1, 'Bring the snacks home'],
+    dot: ['stars', 3, 'Earn 3 stars'], scope: ['crawlBest', 7, 'Reach 7th period in Late for Class'], duck: ['crawlRuns', 1, 'Play a run of Late for Class'],
     angled: ['stars', 4, 'Earn 4 stars'], stub: ['missions', 3, 'Finish 3 missions'], bipod: ['crawlCps', 15, 'Pass 15 checkpoints in Late for Class'], chicken: ['turned', 1, 'Get turned into a zombie'],
     premium: ['wins', 3, 'Win 3 missions'], cheeks: ['crawlCps', 5, 'Pass 5 checkpoints in Late for Class'], maresleg: ['wins', 2, 'Win 2 missions'], noodle: ['tags', 5, 'Tag 5 people as a zombie'],
     c18: ['wins', 2, 'Win 2 missions'], koda: ['wins', 4, 'Win 4 missions'], f22: ['missions', 2, 'Finish 2 missions'], h16: ['stars', 9, 'Earn 9 stars'], slug: ['stars', 11, 'Earn 11 stars'], hot: ['stars', 6, 'Earn 6 stars'], full: ['stars', 7, 'Earn 7 stars'], kit: ['wins', 1, 'Win a mission'], fauto: ['wins', 3, 'Win 3 missions'], s4: ['hard', 1, 'Win a mission as a Junior'], low: ['missions', 6, 'Finish 6 missions'],
@@ -135,6 +135,15 @@ const ARMORY = (() => {
   };
   // what these took until V32. Somebody who had them by then keeps them (profile.js)
   const BEFORE = { stryfe: ['missions', 1], blazer: ['streak', 6], praxis: ['rounds', 2], nexusx: ['won2', 1], nightingale: ['stars', 5], pyragon: ['hits', 120], harrier: ['three', 1], diana: ['won3', 1], meowser: ['bestTags', 3], duck: ['rounds', 5], pcar: ['hits', 20], cheeks: ['rounds', 3], clear: ['hits', 80], scope: ['streak', 10], bcar: ['hits', 60], bipod: ['hits', 100], shroud: ['streak', 15], sbcar: ['hits', 200] };
+
+  // ---------------------------------------------- what a player has ----
+  // Read from the profile alone, so every page can ask: p = Meta.p (on the campaign page Profile.meta.p, or simply Profile.owned).
+  const CRAWL = { crawlRuns: 'runs', crawlBest: 'best', crawlCps: 'cps', crawlSaves: 'saves', crawlOuts: 'outs' }, num = (v) => (typeof v === 'number' && isFinite(v) && v > 0 ? v : 0);
+  const count = (p, n) => (!p ? 0 : n === 'level' ? Level.of(Level.sec(p)) : num(CRAWL[n] ? (p.crawl || {})[CRAWL[n]] : ((p.campaign || {}).count || {})[n]));
+  const kept = (c) => { c = c || {}; const k = Array.isArray(c.kept) ? c.kept.filter((i) => BEFORE[i]) : []; return c.rules >= 2 ? k : [...new Set(k.concat(Object.keys(BEFORE).filter((i) => num((c.count || {})[BEFORE[i][0]]) >= BEFORE[i][1])))]; };
+  const unlocked = (p, id) => { const u = U[id]; return !u || count(p, u[0]) >= u[1] || kept(p && p.campaign).includes(id); };
+  // anywhere but on the public site this is a test version, where everything can be used
+  const open = () => (typeof location !== 'undefined' && location.hostname !== 'oldfieldadamg.github.io') || (typeof Dev !== 'undefined' && !!Dev.on), owned = (p, id) => open() || unlocked(p, id);
 
   // --------------------------------------------------------------- maths ----
   const get = (id) => B.find((b) => b.id === id) || B[0], part = (id) => P.find((p) => p.id === id) || null, cls = (id) => C.find((c) => c.id === id) || C[0];
@@ -159,6 +168,6 @@ const ARMORY = (() => {
   const hvz = (id, att) => { const a = clean(id, att); for (const k of ['tune', 'muzzle', 'mag']) if (!stats(id, a).legal) delete a[k]; return a; };
   // the bars on the screen, 0..1
   const bars = (s) => [['Accuracy', 1 - Math.min(1, Math.max(0, (s.spread - 0.4) / 5.8))], ['Speed', Math.min(1, s.fps / 140)], ['Rate of fire', Math.min(1, Math.log2(1 + s.rof) / 4.3)], ['Reach', Math.min(1, (s.game.range - 220) / 560)], ['Magazine', Math.min(1, Math.sqrt(s.mag / 24))], ['Easy to carry', Math.min(1, Math.max(0.05, (s.walk - 0.78) / 0.32))]];
-  return { version: 2, CAP, blasters: B, parts: P, slots: SLOTS, classes: C, unlocks: U, before: BEFORE, get, part, cls, options, fits, clean, stats, hvz, bars, why: (id, slot) => (get(id).adapter || {})[slot] || '' };
+  return { version: 2, CAP, blasters: B, parts: P, slots: SLOTS, classes: C, unlocks: U, before: BEFORE, count, kept, unlocked, owned, get, part, cls, options, fits, clean, stats, hvz, bars, why: (id, slot) => (get(id).adapter || {})[slot] || '' };
 })();
 if (typeof module !== 'undefined') module.exports = ARMORY;

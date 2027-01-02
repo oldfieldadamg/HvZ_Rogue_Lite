@@ -5,7 +5,7 @@ const Player = (() => {
   const LIVE = 'oldfieldadamg.github.io', IDLE = 30, test = typeof location === 'undefined' || location.hostname !== LIVE;
   const hasProfile = () => typeof Profile !== 'undefined', B = () => (hasProfile() ? Profile.meta : Meta), P = () => B().p;      // the campaign page keeps the real profile in Profile
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => '&#' + c.charCodeAt(0) + ';'), $ = (q) => el.querySelector(q);
-  let where = () => '', live = () => false, el = null, bar = null, step = '', then = null, guest = null, back = '', note = '', bad = false, busy = false, wait = 0, fails = 0, held = false, drawn = '', from = null, name = '';
+  let where = () => '', live = () => false, on = () => {}, el = null, bar = null, step = '', then = null, guest = null, back = '', note = '', bad = false, busy = false, wait = 0, fails = 0, held = false, drawn = '', from = null, name = '';
 
   // ------------------------------------------------------------- who ----
   const flag = (k, v) => { const d = Store.load(); if (v !== undefined) { d[k] = v; Store.save(d); } return d[k]; };
@@ -16,6 +16,9 @@ const Player = (() => {
   }
   function call(n) { Store.setName(n); const i = document.getElementById('name'); if (i) i.value = n; Meta.use(n); if (!P()) return; seen(); tell(); }      // the one place that changes the name
   function seen() { const p = P(); if (p && typeof p.seen !== 'number') p.seen = Level.sec(p); }
+  function first() {      // V32 kept the best run of Late for Class on the device only: it counts for whoever plays here first
+    try { const k = 'hvz-crawl-best', d = JSON.parse(localStorage.getItem(k) || '{}'), p = P(); if (!p || d.given) return; d.given = 1; localStorage.setItem(k, JSON.stringify(d)); if (!(d.best > 0)) return; const q = Object.assign({ runs: 0, best: 0, cps: 0, saves: 0, outs: 0 }, p.crawl); q.runs = Math.max(1, q.runs); q.best = Math.max(q.best, d.best); q.cps = Math.max(q.cps, d.best - 1); p.crawl = q; if (hasProfile()) Profile.played(0); else Meta._saveLocal(); } catch (e) { /* no storage */ }
+  }
   const settle = async () => { for (let i = 0; i < 70 && B().syncStatus === 'syncing'; i++) await new Promise((r) => setTimeout(r, 100)); };
   const save = () => (hasProfile() ? Profile.save() : Meta.save());
 
@@ -41,7 +44,7 @@ const Player = (() => {
   function flush() { const s = Math.round(due); if (!s || !P()) return; due = 0; if (hasProfile()) Profile.played(s); else { Level.add(P(), s); Meta._saveLocal(); } }
 
   // what somebody keeps from before the levels (armory/profile.js writes the list on the campaign page; until then it is worked out here)
-  const had = (p) => { const c = p.campaign; if (!c) return []; if (c.rules >= 2 || typeof ARMORY === 'undefined') return c.kept || []; const n = c.count || {}, b = ARMORY.before; return Object.keys(b).filter((i) => n[b[i][0]] >= b[i][1]); };
+  const had = (p) => (typeof ARMORY === 'undefined' ? (p.campaign || {}).kept || [] : ARMORY.kept(p.campaign));
 
   // ---------------------------------------------------- after a run ----
   // what the last run brought, for the result screens of the campaign and Late for Class
@@ -87,7 +90,7 @@ const Player = (() => {
     const s = state(), p = P(), L = Level.state(p), n = esc(B().name), br = (p.brains || 0).toLocaleString('en-US') + ' Brains';
     const T = { guest: ['Hi guest', 'Not saved online', 'Sign in'], look: ['Hi ' + n, 'Looking for your save', ''], locked: [n, 'This name has a PIN', 'Enter PIN'], nopin: ['Hi ' + n, 'Not saved online', 'Add a PIN'], in: ['Hi ' + n, 'Level ' + L.n + ', ' + br, ''] }[s];
     const h = '<span class="lv"><small>Level</small>' + L.n + '</span><span class="who"><b>' + T[0] + '</b><span>' + (s === 'in' ? br + (L.opens ? ', ' + esc(L.opens) + ' next' : '') : T[1]) + '</span></span>' + (T[2] ? '<span class="do">' + T[2] + '</span>' : '') + '<i><u style="width:' + Math.round(L.part * 100) + '%"></u></i>';
-    if (h !== drawn) { drawn = h; bar.innerHTML = h; bar.setAttribute('aria-label', T[0].replace(/&#\d+;/g, '') + '. ' + T[1] + '. ' + (T[2] || 'Your player')); }
+    if (h !== drawn) { drawn = h; bar.innerHTML = h; bar.setAttribute('aria-label', T[0].replace(/&#\d+;/g, '') + '. ' + T[1] + '. ' + (T[2] || 'Your player')); on(); }
   }
 
   // ------------------------------------------------ name, PIN, player ----
@@ -150,7 +153,7 @@ const Player = (() => {
     if (now && !pad) { const l = [...el.querySelectorAll('input,button')].filter((b) => !b.disabled), i = l.indexOf(document.activeElement); if (now === 1) { if (i >= 0) l[i].click(); } else if (now === 2) DO[step === 'ask' ? 'play' : 'close'](); else l[i < 0 ? 0 : (i + (now === 3 ? -1 : 1) + l.length) % l.length].focus(); } pad = now;
   }
   function start(o) {
-    where = o.at; live = o.live || live; if (typeof document === 'undefined' || !document.body || !document.body.append) return; const css = document.createElement('style'); css.textContent = CSS; document.head.append(css);
+    where = o.at; live = o.live || live; on = o.on || on; if (typeof document === 'undefined' || !document.body || !document.body.append) return; const css = document.createElement('style'); css.textContent = CSS; document.head.append(css);
     bar = document.createElement('button'); bar.type = 'button'; bar.id = 'player'; bar.className = 'plr'; bar.hidden = true; bar.onclick = (e) => { e.stopPropagation(); open(); };
     el = document.createElement('div'); el.id = 'playerbox'; el.className = 'plr'; el.hidden = true; el.innerHTML = '<form role="dialog" aria-modal="true" autocomplete="off"></form>'; document.body.append(bar, el);
     el.firstElementChild.onsubmit = submit; el.addEventListener('click', (e) => { const b = e.target.closest('[data-do]'); if (b && !busy) DO[b.dataset.do](); }); el.addEventListener('input', (e) => { if (e.target.name === 'p') { const v = e.target.value.replace(/\D/g, '').slice(0, 4); if (v !== e.target.value) e.target.value = v; } });
@@ -158,8 +161,8 @@ const Player = (() => {
     document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('[data-player]'); if (b) { e.stopPropagation(); open(); } }, true);
     for (const t of ['pointerdown', 'pointermove', 'keydown', 'touchmove']) window.addEventListener(t, () => { lastAct = Date.now(); }, { passive: true, capture: true });
     window.addEventListener('pagehide', flush); window.addEventListener('pageshow', (e) => { if (e.persisted && !live()) location.reload(); });      // another page may have changed the profile meanwhile
-    seen(); lastTick = Date.now(); setInterval(clock, 1000); setInterval(tell, 200); setInterval(padTick, 50); tell();
+    first(); seen(); lastTick = Date.now(); setInterval(clock, 1000); setInterval(tell, 200); setInterval(padTick, 50); tell();
   }
-  return { start, open, ask, line, levelUp, crawl, state, call, flush, bring, tell, box: () => (step ? el : null), get isOpen() { return !!step; }, get name() { return B().nameless() ? '' : B().name; } };
+  return { start, first, open, ask, line, levelUp, crawl, state, call, flush, bring, tell, box: () => (step ? el : null), get isOpen() { return !!step; }, get name() { return B().nameless() ? '' : B().name; } };
 })();
 if (typeof window !== 'undefined') window.Player = Player;
