@@ -139,6 +139,8 @@ const Meta = {
   owns(id) { return !!(this.p && (this.p.chars[id] || CONFIG.meta.allChars)); },
 
   // Everything newGame() needs: character, stat multipliers, starting kit.
+  // how much of the Workshop you own, 0 to 1 (only Classic looks at it: CONFIG.classic.workshop)
+  shopShare() { let n = 0, max = 0; for (const u of CONFIG.meta.upgrades) { n += this.level(u.id); max += u.max; } return max ? n / max : 0; },
   runConfig() {
     const hard = this.mode === 'hardcore', ch = this.charDef(this.selected());
     const mods = { dmg: 1, range: 1, fire: 1, speed: 1, mag: 1, reload: 1, jam: 1, xp: 1, magnet: 1 };
@@ -151,7 +153,7 @@ const Meta = {
     }
     for (const k in ch.mods) mods[k] *= ch.mods[k];
     if (ch.start) Object.assign(start, ch.start, { blaster: start.blaster, allies: start.allies + (ch.start.allies || 0), antidote: start.antidote || !!ch.start.antidote });
-    return { mode: this.mode, char: ch.id, special: ch.special, mods, start, stage: this.stage() };
+    return { mode: this.mode, char: ch.id, special: ch.special, mods, start, stage: this.stage(), shop: hard ? 0 : this.shopShare() };
   },
 
   // Brains for a finished run. Returns {earned, total}.

@@ -11,6 +11,8 @@
 function bossesInit(g) {
   g.bosses = []; g.bossKills = 0;
   g.bossPlan = (g.story || g.zdtm ? [] : (CONFIG.bosses && CONFIG.bosses.schedule) || []).map((s) => ({ at: s.at, id: pick(s.pool), done: false }));
+  const K = classicRules(g);
+  if (K && g.bossPlan.length) { const pool = CONFIG.bosses.schedule[0].pool.slice().sort(() => Math.random() - 0.5); g.bossPlan = K.bosses.map((b, i) => ({ at: b.at, id: pool[i % pool.length], tier: b.tier, done: false })); }   // never the same one twice
 }
 
 // V27: the version of a boss for stage 2, 3 or 4 (tier 0, 1, 2)
@@ -81,7 +83,7 @@ function bossSay(g, b, text, color) { say(g, b.x, b.y - b.r - 22, text, color ||
 
 function updateBosses(g, dt) {
   if (!g.bosses) return;
-  if (g.bossPlan) for (const s of g.bossPlan) if (!s.done && g.t >= s.at) { s.done = true; spawnBoss(g, s.id); }
+  if (g.bossPlan) for (const s of g.bossPlan) if (!s.done && g.t >= s.at) { s.done = true; spawnBoss(g, s.id, { tier: s.tier }); }
   for (const b of g.bosses) {
     if (b.dead) continue;
     const B = CONFIG.bosses[b.boss];
