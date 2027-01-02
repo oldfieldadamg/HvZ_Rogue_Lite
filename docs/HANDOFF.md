@@ -142,7 +142,9 @@ Read this first, then README.md (Versions table and per-version notes) and chang
 ## Player banner and levels (planned for V33, not released)
 - `player.js`: the banner, the one box for name and PIN on every page, and the clock for the levels. `Player.start({ at, live })`: `at()` names the menu the banner is on ('' hides it), `live()` is true while time counts. The title screen has no name field any more; `pin.js` is only left for the DEV practice.
 - `Level` in `meta.js`: profile fields `play` (seconds), `seen` (what the last result screen showed) and `crawl` (Late for Class records). Level n+1 takes 5 minutes longer than level n, starting with 10.
-- Unlocks in `armory/data.js`: `level` for 9 blasters, `crawl...` for 9 accessories. `BEFORE` is the old list: a save with `rules` below 2 gets everything it had by then into `kept` (`armory/profile.js`).
+- Unlocks in `armory/data.js`: `level` for 9 blasters, `crawl...` for 9 accessories. `BEFORE` is the old list: a save with `rules` below 2 gets everything it had by then into `kept` (`armory/profile.js`). The accessories that need a period take the 3rd (Worker PCAR), 7th (Faux scope), 11th (Metal BCAR) and 15th (Super BCAR).
+- `ARMORY.owned(p, id)` answers on any page whether a player has a blaster or part, from the profile alone (`p = Meta.p`); `ARMORY.unlocked` is the same without the test version's "everything is open".
+- V32 kept the best period only on the device (`hvz-crawl-best`). `Player.first` counts it once, for whoever opens the new version there first.
 - A guest's progress moves to the name on sign-in (`Player.bring`; campaign counts go through `bring` in the profile, picked up by `armory/profile.js`).
 - On every address except the public one, sign-in is only practice (Store key `practice`) and the player box has a button that adds 10 minutes.
 - Class years are names for the difficulty (Freshman = easy, Sophomore = medium, Junior = hard); the code still says easy, medium, hard. Senior is not built.

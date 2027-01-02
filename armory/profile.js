@@ -22,7 +22,7 @@ const Profile = (() => {
   function tidy(c) {      // whatever comes out of a file or the database: only what we know, in the shape we know
     const r = blank(); c = obj(c); r.at = num(c.at); r.sent = num(c.sent); r.count = nums(c.count); r.best = nums(c.best);
     // V33 changed what opens some things. Whatever was open by the old list stays open
-    r.kept = (Array.isArray(c.kept) ? c.kept.filter((i) => ARMORY.before[i]) : []); if (!(c.rules >= 2)) for (const i in ARMORY.before) if ((r.count[ARMORY.before[i][0]] || 0) >= ARMORY.before[i][1] && !r.kept.includes(i)) r.kept.push(i);
+    r.kept = ARMORY.kept(c);
     for (const k in obj(c.use)) if (ARMORY.get(k).id === k) r.use[k] = nums(c.use[k]);
     const a = obj(c.arm); r.arm.at = num(a.at); if (a.sel && ARMORY.get(a.sel).id === a.sel) r.arm.sel = a.sel; r.arm.cls = ARMORY.cls(a.cls).id; for (const k in obj(a.att)) if (ARMORY.get(k).id === k) r.arm.att[k] = ARMORY.clean(k, a.att[k]);
     const w = c.week; if (w && typeof w === 'object' && w.v === 1) r.week = Object.assign({}, w, { at: num(w.at), done: w.done && typeof w.done === 'object' ? w.done : {} });
@@ -64,8 +64,7 @@ const Profile = (() => {
 
   // ------------------------------------------------------- challenges ----
   // the level and Late for Class are kept next to the Brains, because the other pages write them too (meta.js)
-  const CRAWL = { crawlRuns: 'runs', crawlBest: 'best', crawlCps: 'cps', crawlSaves: 'saves', crawlOuts: 'outs' };
-  const has = (n) => (n === 'level' ? Level.of(Level.sec(M.p)) : CRAWL[n] ? num(M.p && M.p.crawl && M.p.crawl[CRAWL[n]]) : C.count[n] || 0), items = () => ARMORY.blasters.concat(ARMORY.parts), real = (i) => { const u = ARMORY.unlocks[i]; return !u || has(u[0]) >= u[1] || C.kept.includes(i); };
+  const me = () => Object.assign({}, M.p, { campaign: C }), has = (n) => ARMORY.count(me(), n), items = () => ARMORY.blasters.concat(ARMORY.parts), real = (i) => ARMORY.unlocked(me(), i);
   const open = () => (test || (typeof Dev !== 'undefined' && Dev.on)) && !preview;
   const owned = (i) => open() || real(i);
   const goal = (i) => { const u = ARMORY.unlocks[i]; return u ? { text: u[2], now: Math.min(u[1], has(u[0])), of: u[1], part: Math.min(1, has(u[0]) / u[1]), done: real(i) } : { text: 'Yours from the start', now: 1, of: 1, part: 1, done: true }; };
