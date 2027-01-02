@@ -8,7 +8,7 @@ const VERSION = 'V32';             // must be CONFIG.version: a half-published u
 const CACHE = 'hvz-z13-v32';
 const FILES = ['./', 'index.html', 'manifest.json', 'config.js', 'theme.js', 'storage.js', 'meta.js', 'settings.js', 'audio.js', 'pad.js', 'input.js',
   'game.js', 'ai.js', 'stages.js', 'vs.js', 'bosses.js', 'scenarios.js', 'run.js', 'cutscene.js', 'zdtm.js', 'weather.js', 'rundraw.js', 'sprites.js', 'blasters.js', 'themedraw.js', 'weatherdraw.js', 'vsdraw.js', 'bossdraw.js',
-  'stagedraw.js', 'render.js', 'menus.js', 'changelog.js', 'qr.js', 'dev.js', 'resume.js', 'pin.js', 'options.js', 'main.js', 'assets/z13-logo.jpg', 'assets/props.webp', 'assets/icon-192.png', 'assets/icon-512.png', 'assets/icon-maskable-512.png', 'manifest-dev.json', 'manifest-event.json',
+  'stagedraw.js', 'render.js', 'menus.js', 'changelog.js', 'qr.js', 'dev.js', 'resume.js', 'pin.js', 'player.js', 'options.js', 'main.js', 'assets/z13-logo.jpg', 'assets/props.webp', 'assets/icon-192.png', 'assets/icon-512.png', 'assets/icon-maskable-512.png', 'manifest-dev.json', 'manifest-event.json',
   // the campaign (its own page, V29 and later) with the armory and the firing range (V31)
   'armory/data.js', 'armory/guns.js', 'armory/profile.js', 'armory/campaign.js', 'armory/page.js', 'armory/room.js', 'armory/range.js', 'armory/range-room.js', 'armory/sounds.js',
   'crawl.html', 'crawl/rules.js', 'crawl/net.js', 'crawl/view.js', 'crawl/app.js', 'crawl/art.jpg',

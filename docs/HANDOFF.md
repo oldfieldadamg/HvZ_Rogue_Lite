@@ -138,3 +138,11 @@ Read this first, then README.md (Versions table and per-version notes) and chang
 - A relay of your own: `npm run dev` in `relay/`, then open `http://localhost:<port>/crawl.html?net=http://localhost:8787` in several browser profiles.
 - The host's phone has to stay on: a locked phone stops the run. After 5 seconds the first of the others who still answers gets Carry on without them, and the old host comes back as a guest in their own seat.
 - **Switch online play off:** set `CONFIG.online.relay` to `''` (with a new version number, as for any release).
+
+## Player banner and levels (planned for V33, not released)
+- `player.js`: the banner, the one box for name and PIN on every page, and the clock for the levels. `Player.start({ at, live })`: `at()` names the menu the banner is on ('' hides it), `live()` is true while time counts. The title screen has no name field any more; `pin.js` is only left for the DEV practice.
+- `Level` in `meta.js`: profile fields `play` (seconds), `seen` (what the last result screen showed) and `crawl` (Late for Class records). Level n+1 takes 5 minutes longer than level n, starting with 10.
+- Unlocks in `armory/data.js`: `level` for 9 blasters, `crawl...` for 9 accessories. `BEFORE` is the old list: a save with `rules` below 2 gets everything it had by then into `kept` (`armory/profile.js`).
+- A guest's progress moves to the name on sign-in (`Player.bring`; campaign counts go through `bring` in the profile, picked up by `armory/profile.js`).
+- On every address except the public one, sign-in is only practice (Store key `practice`) and the player box has a button that adds 10 minutes.
+- Class years are names for the difficulty (Freshman = easy, Sophomore = medium, Junior = hard); the code still says easy, medium, hard. Senior is not built.

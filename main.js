@@ -49,6 +49,7 @@
   const saveRun = () => !!game && !window.CAMPUS_GO && Resume.save(game, lastKind, zBestOf, nameEl.value.trim());
   function resumeRun() {
     const r = Resume.load(); if (!r) return;
+    if (!r.name) r.name = nameEl.value;      // V33: saved as a guest, signed in since
     nameEl.value = r.name; Store.setName(r.name); Meta.use(r.name); lastKind = r.kind; zBestOf = r.best;
     begin(r.g); paused = game.mode === 'playing';        // you say when it goes on
   }
@@ -61,7 +62,7 @@
   let deferredInstall = null;
   window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredInstall = e; });
   function act(id) {
-    if (['story', 'stages', 'zdtm'].includes(id) && screen === 'title') { Meta.use(nameEl.value); if (Pin.shouldAsk()) { Pin.open(id); nameEl.blur(); screen = 'pin'; return; } }      // V24: asked once per name
+    if (['story', 'stages', 'zdtm'].includes(id) && screen === 'title') { Meta.use(nameEl.value); if (typeof Player !== 'undefined' && Player.ask(() => act(id))) return; }      // V33: sign in? Asked once (player.js)
     if (id === 'start') startRun();
     else if (id === 'pin') { Meta.use(nameEl.value); Pin.open(''); nameEl.blur(); screen = 'pin'; }
     else if (id === 'pinback') { const go = Pin.after; Pin.skip(); screen = 'title'; if (go) act(go); }
@@ -199,6 +200,7 @@
     const dt = clamp(rawDt, 0, 0.05); last = now;   // never negative (rAF stamps can trail performance.now)
     if (rawDt > 0 && rawDt < 1) { UI.fms = (UI.fms || 1 / 60) * 0.95 + rawDt * 0.05; UI.fps = 1 / UI.fms; }   // V17: average the frame TIME (averaging fps hid the slow frames)
     Music.tick();
+    UI.bar = screen === 'title' && typeof Player !== 'undefined' && !(window.innerWidth > window.innerHeight && window.innerHeight < 560) ? 54 : 0;      // V33: room for the player banner
     beginFrame(ctx, canvas); UI.dt = dt; UI.noGuns = !!(game && game.sweep && screen === 'game');
 
     const playing = screen === 'game' && game && game.mode === 'playing' && !paused;
@@ -220,10 +222,9 @@
     if (UI.p3 && screen !== 'game' && screen !== 'bug') World3D.hide();
     if (screen === 'title' && newVersion && !Resume.peek() && document.activeElement !== nameEl) { newVersion = false; location.reload(); return; }
     if (screen === 'title') {
-      drawTitle(ctx, nameEl);
-      if (typeof Dev !== 'undefined' && Dev.open) nameEl.style.display = 'none';
-      if (Input.pressed.includes('enter') && document.activeElement !== nameEl) startRun();
-    } else nameEl.style.display = 'none';
+      drawTitle(ctx);
+      if (Input.pressed.includes('enter')) startRun();
+    }
 
     if (screen === 'board') {
       boardTimer += dt;
@@ -335,5 +336,5 @@
   requestAnimationFrame(frame);
 
   // expose for debugging / automated checks
-  window.__hvz = { get game() { return game; }, startRun, startStory, startZdtm, act, begin, tick: (n) => { for (let i = 0; i < (n || 1); i++) { const t = performance.now(); last = t - 1000 / 60; tick(t); } }, get paused() { return paused; }, set paused(v) { paused = v; } };
+  window.__hvz = { get game() { return game; }, get screen() { return screen; }, startRun, startStory, startZdtm, act, begin, tick: (n) => { for (let i = 0; i < (n || 1); i++) { const t = performance.now(); last = t - 1000 / 60; tick(t); } }, get paused() { return paused; }, set paused(v) { paused = v; } };
 })();
