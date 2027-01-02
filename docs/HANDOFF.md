@@ -113,6 +113,7 @@ Read this first, then README.md (Versions table and per-version notes) and chang
 - Browser-pane trap: `localhost:8137` kept running old files even after a forced refetch. Use a server that sends `Cache-Control: no-store`, on another port.
 
 ## Rolling back
+- **Back to V31:** take `world3d-fx.js` out of the list in `main.js` and out of `FILES3D` in `sw.js`, then `VERSION`, `CONFIG.version` and a NEW `CACHE` name as below. Only the 3D look changed in V32.
 - **Back to V30:** `git revert --no-edit -m 1 <the V31 merge>` (V30 is commit `ef00dc3`), then `VERSION`, `CONFIG.version` and a NEW `CACHE` name as below. V31 adds `campaign` to the profiles and `hvz-armory-v1`, `hvz-campaign-who`, `hvz-range-v1` and `hvz-campaign-test-v1` to the device: V30 ignores all of them and keeps the weekend of whoever played last.
 - **Back to V27:** revert `v27..HEAD` as below. No rules or save format changed in V28. Only the look: remove `world3d-mood.js` from `main.js` and `sw.js` is NOT enough, `world3d-env.js` uses it. Only the music: empty `Music.TRACKS`.
 - **Back to V26:** revert `v26..HEAD` as below. No save format changed in V27; scores and stats can carry `dev: true`.
@@ -127,3 +128,7 @@ Read this first, then README.md (Versions table and per-version notes) and chang
 - **Switch 3D off for everyone:** make `Options.want3d()` (options.js) return false, bump `CACHE` in sw.js, push.
 - **Back to V18 completely:** `git revert --no-edit v18..HEAD`, set `CACHE` in sw.js to a NEW name, push. V18 is the tag `v18`.
 - **Back to V17 completely:** `git revert --no-edit v17..HEAD`, then set `CACHE` in sw.js to a NEW name (phones only refresh on a new name) and push. V17 is the tag `v17`; the 3D work is also on the branch `3d-version`.
+
+## Graphics effects (V32)
+- `world3d-fx.js` holds nine effects for the 3D view; main.js loads it just before `world3d.js`, for the normal game and the campaign. Without that file the game draws as in V31 (`FX` is null in world3d.js, world3d-mood.js and world3d-env.js). Switches: `World3D.fx`.
+- `graphics.html` is a test page with a switch for each effect; DEV panel, NEW tab turns all of them on and off. Mirror floors and soft shadows cost the most.
