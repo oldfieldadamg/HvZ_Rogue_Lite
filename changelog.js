@@ -12,6 +12,7 @@ const CHANGELOG = [
     'NEW PARTS OF CAMPUS after each boss: Sports Side, Back Lots and North Woods.',
     'YOUR BANNER: your name and level on every start page, and one sign-in for the whole game. Your 4-digit PIN stays the same.',
     'LEVELS come from time played in any mode and open blasters. Campaign and Late for Class open accessories. You keep everything you had.',
+    'HARDER CLASSIC: the horde keeps growing, three mini bosses come at 4:00, 6:30 and 9:00, and the last boss takes a lot more darts. Workshop upgrades make it tougher too. Hardcore Classic is harder as well.',
     'ONLINE SQUADS now connect phone to phone when they can, and switch to the relay by themselves when they can\'t.',
   ] },
   { v: 'V32', date: '2027-01-02', title: 'Late for Class, together', items: [
