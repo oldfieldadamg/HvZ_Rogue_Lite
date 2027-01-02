@@ -594,6 +594,10 @@ const CONFIG = {
 
   version: 'V32',
 
+  // Online squads in Late for Class (crawl.html). The address of our relay on Cloudflare (folder relay/), for example
+  //   'https://hvz-relay.YOUR-NAME.workers.dev'. Leave '' and Host a squad / Join a squad stay switched off.
+  online: { relay: '' },
+
   leaderboard: {
     stats: 1,               // also send anonymous run stats (no name) to <remoteUrl>/runs, for balancing: see ?stats
     maxEntries: 10,

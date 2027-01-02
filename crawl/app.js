@@ -29,8 +29,8 @@
   const online = CrawlNet.offered(); for (const id of ['host', 'join']) { $(id).disabled = !online; $(id).querySelector('small').hidden = online; }
   function hangUp() { if (net) net.close(); net = null; role = ''; lost = false; $('lag').hidden = $('waiting').hidden = true; menuOpen = false; ME = 0; names[0] = 'You'; }
   async function meet(r, c) {
-    hangUp(); role = r; code = c; myName = $('myname').value.trim().slice(0, 10) || 'Player'; save(Object.assign(load(), { name: myName })); show('squad'); let link = null; try { link = await CrawlNet.open(c); } catch (e) { link = null; }
-    if (role !== r || code !== c) { if (link) link.close(); return; } if (!link) { show('menu'); $('joinbox').hidden = false; $('joinsay').textContent = 'Could not connect. Check that you are signed in, then try again.'; return; }
+    hangUp(); role = r; code = c; myName = $('myname').value.trim().slice(0, 10) || 'Player'; save(Object.assign(load(), { name: myName })); show('squad'); let link = null; try { link = await CrawlNet.open(c); for (let n = 0; r === 'host' && link && link.others && n < 4; n++) { link.close(); code = c = CrawlNet.code(); link = await CrawlNet.open(c); } } catch (e) { link = null; }      // somebody else has this code already: take another
+    if (role !== r || code !== c) { if (link) link.close(); return; } if (!link) { show('menu'); $('joinbox').hidden = false; $('joinsay').textContent = 'Could not connect. Try again in a moment. If it keeps failing, online play may have reached its limit for today.'; return; }
     attach(r, link); squad();
   }
   function attach(r, link) {

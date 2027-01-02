@@ -8,7 +8,7 @@
 const CrawlNet = (() => {
   const C = typeof Crawl !== 'undefined' ? Crawl : require('./rules.js');
   const V = 1, CAP = 3900, SEE = 1050, TAU = Math.PI * 2, clamp = (v, a, b) => (v < a ? a : v > b ? b : v), IDS = Object.keys(C.CARDS), TYPE = Object.keys(C.ZOMBIE), BK = Object.keys(C.BOSS), HOW = ['', 'slam', 'charge', 'lunge', 'check'], ACT = ['walk', 'wind', 'go', 'rest'];
-  const SEND = 50, GUEST = 33, GONE = 2500, PULSE = 400;      // ms: how often the host and a guest send, and how long silence lasts before a bot steps in
+  const SEND = 50, GUEST = 50, IDLE = 250, GONE = 2500, PULSE = 400;      // ms: how often the host and a guest send (IDLE: in the lobby, or when nobody is in the run), and how long silence lasts before a bot steps in. The relay counts messages: see relay/README.md
 
   // ---- bytes, as text ----
   const b64 = { to: (a, n) => { let s = ''; for (let i = 0; i < n; i++) s += String.fromCharCode(a[i]); return btoa(s); }, from: (t) => { const s = atob(t), a = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return a; } };
@@ -92,7 +92,7 @@ const CrawlNet = (() => {
       if (S) for (const e of S.ev) if (e.k !== 'dart') recent.push({ t: S.tick, n: ++count, e });
       for (const p of people.values()) if (!p.away && now - p.seen > GONE) { p.away = true; if (!H.started) people.delete(p.tok); tell('left', p); }
       if (S) { S.seats.forEach((s, i) => { if (i !== H.seat) s.human = H.holds(S, i); }); for (const p of people.values()) if (p.seat < 0 && !p.away) { const i = S.seats.findIndex((s, j) => j !== H.seat && !seatOf(j)); if (i < 0) for (const q of people.values()) { if (q.away) { p.seat = q.seat; people.delete(q.tok); break; } } else p.seat = i; if (p.seat >= 0) { S.seats[p.seat].name = p.name; p.at = Math.max(0, p.top - 2); } } }
-      if (now - t0 < SEND - 4) return; t0 = now; const m = { v: V, h: me.tok, p: Math.floor(now / PULSE) }; if (H.olds.length) m.o = H.olds;
+      if (now - t0 < (S && !S.over && people.size ? SEND : IDLE) - 4) return; t0 = now; const m = { v: V, h: me.tok, p: Math.floor(now / PULSE) }; if (H.olds.length) m.o = H.olds;
       if (!S) { m.lobby = { s: [[me.name, me.cls, me.tok]].concat([...people.values()].map((p) => [p.name, p.cls, p.tok])), b: me.bots ? me.bots() : [] }; link.send(m); return; }
       recent = recent.filter((r) => S.tick - r.t < 36); const acks = [0, 1, 2, 3].map((i) => { const p = seatOf(i); return p ? p.at : 0; }), focus = [];
       S.seats.forEach((s, i) => { if (i === H.seat || !seatOf(i)) return; focus.push(s); if (s.state !== 'up') { const o = S.seats.filter((q) => q.state === 'up').sort((a, b) => Math.hypot(a.x - s.x, a.y - s.y) - Math.hypot(b.x - s.x, b.y - s.y))[0]; if (o) focus.push(o); } }); if (!focus.length) { if (!people.size) { m.run = 1; link.send(m); return; } focus.push(S.seats[H.seat]); }
@@ -134,7 +134,7 @@ const CrawlNet = (() => {
       const q = same(inp); tick++; out.push({ t: tick, q }); if (out.length > 60) out.shift(); made.set(tick, G.now()); if (made.size > 400) made.delete(made.keys().next().value);
       const S = G.S, s = S && S.seats[G.seat]; if (!s || S.over) return; const top = snaps[snaps.length - 1]; if (s.state === 'up' && top && top.slow.leg.n === S.leg.n && G.quiet < 1000) C.walk(S, C.map(S), s, q);
     };
-    G.post = (now) => { if (now - sent < GUEST - 4) return; sent = now; const m = { v: V, g: me.tok, n: me.name, c: me.cls, r: run, p: Math.floor(now / PULSE) }; if (out.length && G.state === 'run') { const w = W(), l = out.slice(-45); w.u32(l[0].t); for (const o of l) putInput(w, o.q); m.i = w.text(); } link.send(m); };
+    G.post = (now) => { if (now - sent < (G.state === 'run' && !(G.S && G.S.over) ? GUEST : IDLE) - 4) return; sent = now; const m = { v: V, g: me.tok, n: me.name, c: me.cls, r: run, p: Math.floor(now / PULSE) }; if (out.length && G.state === 'run') { const w = W(), l = out.slice(-45); w.u32(l[0].t); for (const o of l) putInput(w, o.q); m.i = w.text(); } link.send(m); };
     function adopt(S, a) {
       const w = a.slow; if (!S || S.seed !== w.seed) { S = C.create({ seed: w.seed, seats: w.seats, leg: w.leg, cp: w.cp }); S.ev = []; }
       if (S.slowNow !== w) { S.slowNow = w; if (S.leg.n !== w.leg.n || S.leg.place !== w.leg.place) S.leg = w.leg; S.cp = w.cp; w.seats.forEach((q, i) => Object.assign(S.seats[i], { cls: q.cls, name: q.name, human: q.human, own: q.own, cards: q.cards, picks: q.picks, bonus: q.bonus })); if (w.over && !S.over) { (w.st || []).forEach((q, i) => Object.assign(S.seats[i], { outs: q[0] | 0, saves: q[1] | 0, tags: q[2] | 0 })); S.over = w.over; } } return S;
@@ -180,9 +180,26 @@ const CrawlNet = (() => {
     const r = await window.claude.use('room'); if (!r) return null; const q = await r.join('late-' + code.toLowerCase()), seen = new Map(), L = { send(m) { q.presence({ m }).catch((e) => { L.error = e.code; }); }, close() { q.leave().catch(() => {}); } };
     q.onPeers(({ peers, left }) => { for (const p of peers) { if (p.sameTab) continue; const m = p.presence && p.presence.m; if (m && seen.get(p.peer) !== m) { seen.set(p.peer, m); if (L.onmsg) L.onmsg(p.peer, m); } } for (const p of left) { seen.delete(p.peer); if (L.onleft) L.onleft(p.peer); } }, (e) => { L.error = e.code; if (L.onleft) for (const k of seen.keys()) L.onleft(k); }); return L;
   }
+  // the public game: our relay on Cloudflare (relay/). A lost connection comes back by itself, under the same id, so the others notice nothing but a pause
+  function socket(c, base) {
+    const id = (Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2)).slice(0, 16), url = base.replace(/^http/, 'ws').replace(/\/$/, '') + '/r/' + c + '?id=' + id, WAIT = 8000;
+    return new Promise((done) => {
+      let ws = null, shut = false, tries = 0, timer = 0, stuck = 0, hid = 0, up = false; const L = { others: 0, lost: 0, send(m) { if (!up) return; if (ws.bufferedAmount > 9000) { const now = Date.now(); if (!stuck) stuck = now; else if (now - stuck > 3000) again(); return; } stuck = 0; ws.send(JSON.stringify(m)); }, close() { shut = true; clearTimeout(timer); document.removeEventListener('visibilitychange', seen); drop(); } };
+      const drop = () => { up = false; if (!ws) return; ws.onopen = ws.onmessage = ws.onclose = null; try { ws.close(); } catch (e) { /* was not open yet */ } ws = null; };
+      const again = () => { drop(); stuck = 0; clearTimeout(timer); if (!shut) go(); };      // an old line that leads nowhere: take a new one
+      const seen = () => { if (document.hidden) hid = Date.now(); else if (hid && (!up || Date.now() - hid > 3000)) { tries = 0; again(); } };      // a phone that was locked often does not notice that its line is dead
+      function go() {
+        const w = ws = new WebSocket(url); w.onclose = () => { if (ws !== w) return; drop(); L.lost++; if (!shut && (L.met || tries < 1)) timer = setTimeout(go, Math.min(4000, 300 * 2 ** tries++)); else if (!L.met) { L.close(); done(null); } };
+        w.onmessage = (e) => { const t = String(e.data); if (t[0] === '!') { up = true; tries = 0; if (!L.met) { L.met = true; L.others = +t.slice(1) || 0; done(L); } return; } const i = t.indexOf(' '); if (i < 0) { if (L.onleft) L.onleft(t); return; } let m; try { m = JSON.parse(t.slice(i + 1)); } catch (x) { return; } if (L.onmsg) L.onmsg(t.slice(0, i), m); };
+      }
+      document.addEventListener('visibilitychange', seen); setTimeout(() => { if (!L.met) { L.close(); done(null); } }, WAIT); go();
+    });
+  }
   const LETTERS = 'BCDFGHJKMNPQRTVWXY', code = () => Array.from({ length: 4 }, () => LETTERS[Math.floor(Math.random() * LETTERS.length)]).join('');
-  async function open(c) { if (typeof location !== 'undefined') { const q = new URLSearchParams(location.search); if (q.get('net') === 'local' && /^(localhost|127\.)/.test(location.hostname)) return local(c, { lag: +q.get('lag') || 0, jitter: +q.get('jitter') || 0, loss: +q.get('loss') || 0 }); } return window.claude && window.claude.use ? room(c) : null; }
-  const offered = () => (typeof location !== 'undefined' && /[?&]net=local/.test(location.search) && /^(localhost|127\.)/.test(location.hostname)) || !!(typeof window !== 'undefined' && window.claude && window.claude.use);
+  const query = new URLSearchParams(typeof location !== 'undefined' ? location.search : ''), here = typeof location !== 'undefined' && /^(localhost|127\.)/.test(location.hostname), trial = here ? query.get('net') : '';      // on this computer: ?net=local, or ?net=http://localhost:8787 for a relay of your own
+  const relay = () => (/^http/.test(trial || '') ? trial : (typeof CONFIG !== 'undefined' && CONFIG.online && CONFIG.online.relay) || ''), claude = () => typeof window !== 'undefined' && !!(window.claude && window.claude.use);
+  const open = async (c) => (trial === 'local' ? local(c, { lag: +query.get('lag') || 0, jitter: +query.get('jitter') || 0, loss: +query.get('loss') || 0 }) : claude() ? room(c) : relay() ? socket(c, relay()) : null);
+  const offered = () => trial === 'local' || claude() || !!relay();
   return { host, guest, open, offered, code, fast, slow, read, putInput, getInput, W, R, CAP, GONE };
 })();
 if (typeof module !== 'undefined') module.exports = CrawlNet;

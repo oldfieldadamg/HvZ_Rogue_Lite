@@ -132,3 +132,9 @@ Read this first, then README.md (Versions table and per-version notes) and chang
 ## Graphics effects (V32)
 - `world3d-fx.js` holds nine effects for the 3D view; main.js loads it just before `world3d.js`, for the normal game and the campaign. Without that file the game draws as in V31 (`FX` is null in world3d.js, world3d-mood.js and world3d-env.js). Switches: `World3D.fx`.
 - `graphics.html` is a test page with a switch for each effect; DEV panel, NEW tab turns all of them on and off. Mirror floors and soft shadows cost the most.
+
+## Online squads (V32)
+- `crawl/net.js`: host-authoritative. `CrawlNet.host` / `CrawlNet.guest` work over any link with `send`, `onmsg`, `onleft`, `close`; the links are `socket` (the relay), `room` (a private claude.ai test page) and `local` (`?net=local&lag=60&jitter=40&loss=0.03`, two tabs on localhost). Tests: `tests/net.js`, `relay/test.js`.
+- A relay of your own: `npm run dev` in `relay/`, then open `http://localhost:<port>/crawl.html?net=http://localhost:8787` in several browser profiles.
+- The host's phone has to stay on: a locked phone stops the run. After 5 seconds the first of the others who still answers gets Carry on without them, and the old host comes back as a guest in their own seat.
+- **Switch online play off:** set `CONFIG.online.relay` to `''` (with a new version number, as for any release).

@@ -1,0 +1,8 @@
+{
+  "name": "hvz-relay",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Passes messages between the phones of one online squad in HvZ: Rogue Lite",
+  "scripts": { "dev": "wrangler dev", "deploy": "wrangler deploy", "test": "node test.js" },
+  "devDependencies": { "wrangler": "^4.0.0", "ws": "^8.0.0" }
+}
