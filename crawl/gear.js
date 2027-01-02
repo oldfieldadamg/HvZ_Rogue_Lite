@@ -12,8 +12,8 @@ const CrawlGear = (() => {
     meowser: { name: 'OFD Meowser', cd: 0.14, mag: 22, reload: 2.0, range: 340, speed: 600, dmg: 0.65, jit: 0.1 },
     seagull: { name: 'Worker Seagull', cd: 0.5, mag: 10, reload: 1.6, range: 480, speed: 760, dmg: 2.2, jit: 0.012, pierce: 1 },
     // V33: the rest of the armory
-    jolt:        { name: 'Jolt', cd: 0.1, mag: 1, reload: 0.62, range: 380, speed: 620, dmg: 2.1, jit: 0.01, pierce: 1, walk: 1.05, tip: 'One dart, goes through two' },
-    hamster:     { name: 'Hamster', cd: 0.1, mag: 1, reload: 0.5, range: 420, speed: 680, dmg: 1.8, jit: 0.015, walk: 1.06, tip: 'One dart, quick hands, quick feet' },
+    jolt:        { name: 'Jolt', cd: 0.1, mag: 1, reload: 0.62, range: 380, speed: 620, dmg: 2, jit: 0.01, pierce: 1, walk: 1.05, tip: 'One dart, goes through two' },
+    hamster:     { name: 'Hamster', cd: 0.1, mag: 1, reload: 0.5, range: 420, speed: 680, dmg: 1.7, jit: 0.015, walk: 1.06, tip: 'One dart, quick hands, quick feet' },
     blazer:      { name: 'Retro-Shot Blazer', cd: 0.28, mag: 6, reload: 1.0, range: 370, speed: 580, dmg: 1.5, jit: 0.035, walk: 1.02, tip: 'Six quick ones' },
     nightingale: { name: 'Nightingale 2.0', cd: 0.16, mag: 16, reload: 1.3, range: 375, speed: 620, dmg: 0.8, jit: 0.085, tip: 'A stream of small darts' },
     diana:       { name: 'Diana', cd: 0.18, mag: 11, reload: 1.0, range: 395, speed: 640, dmg: 0.9, jit: 0.05, walk: 1.02, tip: 'Quick, and quick to reload' },
@@ -21,11 +21,11 @@ const CrawlGear = (() => {
     nexusx:      { name: 'Nexus Pro X', cd: 0.32, mag: 12, reload: 1.6, range: 445, speed: 700, dmg: 1.45, jit: 0.03, tip: 'A bit of everything' },
     harrier:     { name: 'Harrier', cd: 0.45, mag: 5, reload: 1.2, range: 510, speed: 760, dmg: 2.2, jit: 0.01, pierce: 1, walk: 0.98, tip: 'Far and straight, five at a time' },
     kunlun:      { name: 'Kunlun', cd: 0.85, mag: 6, reload: 1.8, range: 560, speed: 860, dmg: 3.6, jit: 0, pierce: 2, walk: 0.95, tip: 'One dart, a whole row of zombies' },
-    breacher:    { name: 'Breacher', cd: 0.6, mag: 5, reload: 1.9, range: 310, speed: 620, dmg: 1.05, jit: 0.03, count: 3, fan: 0.15, tip: 'Three darts at once, up close' },
+    breacher:    { name: 'Breacher', cd: 0.6, mag: 5, reload: 1.9, range: 310, speed: 620, dmg: 1.12, jit: 0.03, count: 3, fan: 0.15, tip: 'Three darts at once, up close' },
     vesper:      { name: 'Vesper', cd: 0.15, mag: 16, reload: 1.6, range: 410, speed: 660, dmg: 0.8, jit: 0.06, walk: 0.98, tip: 'Fast and fairly straight' },
     fdl3:        { name: 'FDL-3', cd: 0.16, mag: 22, reload: 2.2, range: 400, speed: 650, dmg: 0.82, jit: 0.06, walk: 0.97, tip: 'Keeps going and going' },
     praxis:      { name: 'Vortex Praxis', cd: 0.42, mag: 10, reload: 1.6, range: 440, speed: 500, dmg: 1.5, jit: 0.03, pierce: 1, tip: 'Slow discs that go through two' },
-    pyragon:     { name: 'Vortex Pyragon', cd: 0.3, mag: 40, reload: 3.4, range: 400, speed: 520, dmg: 1.05, jit: 0.055, walk: 0.97, tip: 'Forty discs, and then a break' },
+    pyragon:     { name: 'Vortex Pyragon', cd: 0.3, mag: 40, reload: 3.4, range: 400, speed: 520, dmg: 1.15, jit: 0.055, walk: 0.97, tip: 'Forty discs, and then a break' },
   };
   // parts: good and bad in words, e: what it multiplies (stam: how long you can sprint). Magazines work out by themselves: more darts, longer reload
   const P = {
