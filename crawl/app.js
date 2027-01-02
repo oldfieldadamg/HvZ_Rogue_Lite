@@ -19,7 +19,7 @@
     const chip = (name, cls, i, b) => '<button' + (b === undefined ? ' disabled' : ' data-b="' + b + '"') + ' style="--c:' + CrawlView.COLORS[i] + '">' + esc(name) + '<small>' + Crawl.CLASSES[cls].name + '</small></button>';
     if (role === 'guest') { const L = net && net.lobby; $('bots').innerHTML = (L ? L.seats.map((q, i) => chip(q.name + (q.tok === tok ? ', you' : ''), q.cls, i)).concat(L.bots.slice(L.seats.length - 1).map((c, i) => chip(names[L.seats.length + i] + ', bot', c, L.seats.length + i))) : []).filter((h, i) => !L || !L.seats[i] || L.seats[i].tok !== tok).join(''); }
     else { const P = net ? [...net.people.values()] : []; $('bots').innerHTML = bots.map((c, i) => (P[i] ? chip(P[i].name, P[i].cls, i + 1) : chip(names[i + 1] + ', bot', c, i + 1, i))).join(''); }
-    $('online').hidden = !role; $('codeword').textContent = role ? code : ''; $('codehelp').textContent = role === 'host' ? 'Others tap Join a squad and type it.' : ''; $('go').disabled = role === 'guest' || (role && !net); $('go').textContent = role === 'host' && !net ? 'Connecting' : role !== 'guest' ? 'Ring the bell' : net && net.state === 'full' ? 'This squad is full' : net && net.lobby ? (net.lobby.seats.some((q) => q.tok === tok) ? 'You\'re in. Waiting for ' + net.lobby.seats[0].name : 'Joining ' + net.lobby.seats[0].name + '\'s squad') : 'Looking for squad ' + code;
+    $('online').hidden = !role; $('codeword').textContent = role ? code : ''; $('codehelp').textContent = role === 'host' ? 'Others tap Join a squad and type it.' : ''; $('go').disabled = role === 'guest' || (role && !net); $('go').textContent = role === 'host' && !net ? 'Connecting' : role !== 'guest' ? 'Ring the bell' : net && (net.state === 'full' || (net.lobby && net.lobby.seats.length > 3 && !net.lobby.seats.some((q) => q.tok === tok))) ? 'This squad is full' : net && net.lobby ? (net.lobby.seats.some((q) => q.tok === tok) ? 'You\'re in. Waiting for ' + net.lobby.seats[0].name : 'Joining ' + net.lobby.seats[0].name + '\'s squad') : 'Looking for squad ' + code;
   }
   $('classes').onclick = (e) => { const b = e.target.closest('[data-c]'); if (!b) return; const old = mine; mine = b.dataset.c; const i = bots.indexOf(mine); if (i >= 0) bots[i] = old; if (net) net.me.cls = mine; squad(); };      // you take a bot's class: it takes yours
   $('bots').onclick = (e) => { const b = e.target.closest('[data-b]'); if (b) { bots[+b.dataset.b] = ids[(ids.indexOf(bots[+b.dataset.b]) + 1) % 4]; squad(); } };
@@ -31,23 +31,28 @@
   async function meet(r, c) {
     hangUp(); role = r; code = c; myName = $('myname').value.trim().slice(0, 10) || 'Player'; save(Object.assign(load(), { name: myName })); show('squad'); let link = null; try { link = await CrawlNet.open(c); } catch (e) { link = null; }
     if (role !== r || code !== c) { if (link) link.close(); return; } if (!link) { show('menu'); $('joinbox').hidden = false; $('joinsay').textContent = 'Could not connect. Check that you are signed in, then try again.'; return; }
-    net = CrawlNet[r](link, { tok, name: myName, cls: mine, bots: () => bots }); names[0] = myName; net.onchange = () => { if (!S || (role === 'guest' && net.state === 'lobby')) { if (S) { S = null; show('squad'); } else squad(); } if (role === 'guest' && net.state === 'run' && !S) ring(); };
-    net.note = (k, p) => { if (S) note(p.name + { join: ' joined', back: ' is back', left: ' dropped out' }[k], k === 'left' ? 'A bot has their seat' : '', 2.4); }; squad();
+    attach(r, link); squad();
+  }
+  function attach(r, link) {
+    role = r; net = CrawlNet[r](link, { tok, name: myName, cls: mine, bots: () => bots }); names[0] = myName; net.onchange = () => { if (!S || (role === 'guest' && net.state === 'lobby')) { if (S) { S = null; show('squad'); } else squad(); } if (role === 'guest' && net.state === 'run' && !S) ring(); };
+    net.note = (k, p) => { if (!S) return; if (k === 'host') return note('The squad goes on', 'Back at the last checkpoint', 2.6); note(p.name + { join: ' joined', back: ' is back', left: ' dropped out' }[k], k === 'left' ? 'A bot has their seat' : '', 2.4); };
   }
   const ask = (r) => { $('joinbox').dataset.r = r; $('joinbox').hidden = false; $('myname').value = myName; $('coderow').hidden = r === 'host'; $('joinsay').textContent = ''; $('joingo').textContent = r === 'host' ? 'Get a code' : 'Join'; (r === 'host' || !myName ? $('myname') : $('thecode')).focus(); };
   $('host').onclick = () => ask('host'); $('join').onclick = () => ask('guest'); $('joinno').onclick = () => { $('joinbox').hidden = true; };
   $('joinform').onsubmit = (e) => { e.preventDefault(); const r = $('joinbox').dataset.r, c = r === 'host' ? CrawlNet.code() : $('thecode').value.toUpperCase().replace(/[^A-Z]/g, ''); if (c.length !== 4) { $('joinsay').textContent = 'The code has four letters.'; return; } $('joinbox').hidden = true; if (document.activeElement) document.activeElement.blur(); meet(r, c); };
   function ring() { show(''); CrawlView.reset(); paused = menuOpen = false; acc = 0; endT = 0; picked = null; html = {}; $('end').hidden = $('joinbox').hidden = true; Input.endFrame(); last = performance.now(); }      // a guest's run begins when the host's does
-  $('alone').onclick = () => { const c = net.carry(), i = net.seat; hangUp(); ME = i; S = Crawl.create(c); CrawlView.reset(); html = {}; acc = 0; last = performance.now(); };
+  // the host stays away: this phone runs the squad from here on, from the last checkpoint, and the others follow it
+  $('alone').onclick = () => { const old = net, c = old.carry(), i = old.seat; attach('host', old.link); ME = i; S = Crawl.create(c); net.takeOver(S, i, old.toks(), old.olds()); lost = false; $('waiting').hidden = true; CrawlView.reset(); html = {}; acc = 0; last = performance.now(); note('You run the squad now', 'Back at the last checkpoint', 2.6); };
   $('leave').onclick = () => show('menu');
+  const hostName = () => { const i = net.hostSeat(); return S.seats[i] ? S.seats[i].name : 'the host'; };
   function line(dt) {      // how the connection is doing
-    const g = role === 'guest', q = g ? net.quiet : 0; $('waiting').hidden = !(g && S && !S.over && q > 1500); if (g) { lost = q > 1500; $('waitwho').textContent = S ? S.seats[0].name : 'the host'; $('alone').hidden = q < 5000; }
+    const g = role === 'guest', q = g ? net.quiet : 0; $('waiting').hidden = !(g && S && !S.over && q > 1500); if (g) { lost = q > 1500; const H = S && q > 1500 && net.heir(), w = S && hostName(); if (H) { $('waitwho').textContent = w; $('alone').hidden = q < 5000 || !H.me; $('waitsay').textContent = q < 5000 || H.me ? 'Their phone has gone quiet. The run goes on when they are back.' : H.name + ' can carry on without ' + w + '. You will come along.'; } }
     lagT -= dt; if (lagT > 0) return; lagT = 0.5; const L = $('lag'); L.hidden = false; L.textContent = g ? 'Lag ' + Math.round(net.lag) + ' ms' : 'Squad ' + code;
   }
 
   function start(seed) {
     save(Object.assign(load(), { cls: mine })); show(''); CrawlView.reset(); paused = false; acc = 0; endT = 0; picked = null; html = {}; $('end').hidden = true; Input.endFrame();
-    const crew = bots.map((c, i) => ({ cls: c, name: names[i + 1] })); menuOpen = false; if (!net) ME = 0; S = Crawl.create({ seed, seats: net ? net.seats(crew) : [{ cls: mine, name: names[0], human: true }].concat(crew) }); if (net) net.begin(S); last = performance.now();
+    const crew = bots.map((c, i) => ({ cls: c, name: names[i + 1] })); menuOpen = false; ME = 0; S = Crawl.create({ seed, seats: net ? net.seats(crew) : [{ cls: mine, name: names[0], human: true }].concat(crew) }); if (net) net.begin(S); last = performance.now();
   }
   function pause(on) {      // the game itself only stops while nobody else's phone is in the run
     $('pausebox').querySelector('h2').textContent = net ? 'The game keeps going' : 'Paused'; $('quit').textContent = net ? 'Leave the squad' : 'Give up this run'; if (net) { menuOpen = on && !!S && !S.over; $('pausebox').hidden = !menuOpen; if (!menuOpen) Input.endFrame(); else help(); return; }
@@ -121,7 +126,7 @@
   function ended() {
     const k = load(), best = Math.max(k.best || 0, S.leg.n), isNew = S.leg.n > (k.best || 0); save(Object.assign(k, { best })); const q = S.t;
     $('end').firstElementChild.innerHTML = '<h1>Made it to ' + nth(S.leg.n) + ' period</h1><p>' + (isNew ? 'Your best run yet.' : 'Your best: ' + nth(best) + ' period.') + ' ' + S.cp + (S.cp === 1 ? ' checkpoint' : ' checkpoints') + ' in ' + Math.floor(q / 60) + ':' + String(Math.floor(q % 60)).padStart(2, '0') + '. Everyone got a tardy slip.</p><table><tr><th>Squad</th><th>Zombies out</th><th>Brought back</th><th>Tagged</th></tr>' + S.seats.map((s, i) => '<tr><td><i style="--c:' + CrawlView.COLORS[i] + '"></i>' + esc(s.name) + '</td><td>' + s.outs + '</td><td>' + s.saves + '</td><td>' + s.tags + '</td></tr>').join('') + '</table><button class="cta" id="again">Go again</button><button class="cta ghost" id="other">Change classes</button>';
-    $('end').hidden = false; $('again').onclick = () => start(); $('other').onclick = () => { if (net) net.lobby(); show('squad'); }; if (role === 'guest') { $('again').disabled = true; $('again').textContent = 'Waiting for ' + S.seats[0].name; $('other').textContent = 'Leave the squad'; $('other').onclick = () => show('menu'); }
+    $('end').hidden = false; $('again').onclick = () => start(); $('other').onclick = () => { if (net) net.lobby(); show('squad'); }; if (role === 'guest') { $('again').disabled = true; $('again').textContent = 'Waiting for ' + hostName(); $('other').textContent = 'Leave the squad'; $('other').onclick = () => show('menu'); }
   }
 
   // ---- a controller on the menus: stick or d-pad moves, the lowest button presses ----
@@ -134,7 +139,7 @@
   // ---- every frame ----
   let lastErr = ''; function frame(now) { requestAnimationFrame(frame); try { tick(now); } catch (e) { Input.endFrame(); if (lastErr !== String(e)) { lastErr = String(e); console.error(e); } } }
   function tick(now) {
-    const raw = Math.max(0, (now - last) / 1000), dt = Math.min(raw, 0.1); last = now; if (raw > 0 && raw < 1) { UI.fms = (UI.fms || 1 / 60) * 0.95 + raw * 0.05; UI.fps = 1 / UI.fms; } Music.tick(); if (net) { net.frame(role === 'host' ? S : now, now); if (role === 'guest' && net.state === 'run' && net.S) { if (!S) ring(); else if (S !== net.S) { CrawlView.reset(); html = {}; $('end').hidden = true; endT = 0; } S = net.S; ME = net.seat; } } if (!S) { Input.endFrame(); return; } if (net) line(dt);
+    const raw = Math.max(0, (now - last) / 1000), dt = Math.min(raw, 0.1); last = now; if (raw > 0 && raw < 1) { UI.fms = (UI.fms || 1 / 60) * 0.95 + raw * 0.05; UI.fps = 1 / UI.fms; } Music.tick(); if (net && net.replaced) { S = null; attach('guest', net.link); } if (net) { net.frame(role === 'host' ? S : now, now); if (role === 'guest' && net.state === 'run' && net.S) { if (!S) ring(); else if (S !== net.S) { CrawlView.reset(); html = {}; $('end').hidden = true; endT = 0; } S = net.S; ME = net.seat; } } if (!S) { Input.endFrame(); return; } if (net) line(dt);
     beginFrame(ctx, canvas); ctx.clearRect(0, 0, UI.w, UI.h); if (UI.w < UI.h) UI.z *= 0.88; UI.dt = Math.min(dt, 0.05); const play = !paused && !S.over && !menuOpen; Input.captureMove = play; if (!play) { Input.joy = null; Input.fireId = null; }
     Pad.tick(dt, { playing: play, place: play ? 'crawl' : 'crawl:p', act: (id) => { if (id === 'pause') pause(!(paused || menuOpen)); } }); for (const k of Input.pressed) { if (k === 'escape' || k === 'p') pause(!(paused || menuOpen)); else if (k === 'm') Music.toggle(); else if (S.seats[ME].cards && '123'.includes(k)) picked = S.seats[ME].cards[+k - 1] || null; }
     if (role === 'guest') {      // the host runs the rules: this phone sends what you press and shows what comes back

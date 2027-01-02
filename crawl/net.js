@@ -59,19 +59,24 @@ const CrawlNet = (() => {
   // ---------------------------------------------------------------- host ----
   function host(link, me) {
     const people = new Map();      // by their own token, so somebody whose page reloads gets their seat back
-    let t0 = -1e9, recent = [], count = 0, H = { me, people, started: false, onchange: null, note: null, bytes: 0 };
+    let t0 = -1e9, recent = [], count = 0, H = { me, people, link, seat: 0, olds: [], replaced: false, started: false, onchange: null, note: null, bytes: 0 };
+    const unique = (n, p) => { const used = (q) => q === me.name || [...people.values()].some((o) => o !== p && o.name === q); let k = 2, out = n; while (used(out)) out = n.slice(0, 8) + ' ' + k++; return out; };      // two of the same name: Sam and Sam 2
     const tell = (k, p) => { if (H.note) H.note(k, p); if (H.onchange) H.onchange(); };
     link.onmsg = (from, m) => {
+      if (m && m.v === V && typeof m.h === 'string' && m.h !== me.tok && Array.isArray(m.o) && m.o.includes(me.tok)) { H.replaced = true; return; }      // you were away and somebody else runs it now
       if (!m || m.v !== V || typeof m.g !== 'string' || m.g.length > 40 || m.g === me.tok) return; let p = people.get(m.g); const now = H.now();
-      if (!p) { if (people.size >= 3 && ![...people.values()].some((q) => q.away && people.delete(q.tok))) return; p = { tok: m.g, seat: -1, at: 0, top: 0, q: new Map(), last: null, starve: 0, away: false, press: {} }; people.set(m.g, p); p.from = from; p.name = nameOf(m.n); p.cls = clsOf(m.c); p.seen = now; tell('join', p); }
-      const back = p.away; p.from = from; p.seen = now; p.away = false; const n = nameOf(m.n), c = clsOf(m.c); if (n !== p.name || (c !== p.cls && !H.started)) { p.name = n; if (!H.started) p.cls = c; if (H.onchange) H.onchange(); } if (back) tell('back', p);
+      if (!p) { if (people.size >= 3 && ![...people.values()].some((q) => q.away && people.delete(q.tok))) return; p = { tok: m.g, seat: -1, at: 0, top: 0, q: new Map(), last: null, starve: 0, away: false, press: {} }; people.set(m.g, p); p.from = from; p.name = unique(nameOf(m.n), p); p.cls = clsOf(m.c); p.seen = now; tell('join', p); }
+      const back = p.away; p.from = from; p.seen = now; p.away = false; const n = unique(nameOf(m.n), p), c = clsOf(m.c); if (n !== p.name || (c !== p.cls && !H.started)) { p.name = n; if (!H.started) p.cls = c; if (H.onchange) H.onchange(); } if (back) tell('back', p);
       if (m.r !== p.run) { p.run = m.r; p.at = p.top = 0; p.q.clear(); }      // their page started counting again
       if (typeof m.i === 'string' && m.i.length < 2000) try { const r = R(m.i); let t = r.u32(); while (r.more) { const q = getInput(r); if (t > p.at) p.q.set(t, q); if (t > p.top) p.top = t; t++; } } catch (e) { /* half a message: the next one has it all again */ }
     };
     link.onleft = (from) => { for (const p of people.values()) if (p.from === from && !p.away) { p.away = true; tell('left', p); if (!H.started) { people.delete(p.tok); if (H.onchange) H.onchange(); } } };
     H.now = () => performance.now();
-    H.seats = (bots) => [{ cls: me.cls, name: me.name, human: true }].concat([0, 1, 2].map((i) => { const p = [...people.values()][i]; return p ? { cls: p.cls, name: p.name, human: true, tok: p.tok } : bots[i]; }));
-    H.begin = (S) => { H.started = true; recent = []; t0 = -1e9; let i = 1; for (const p of people.values()) { p.seat = i++; p.at = p.top; p.q.clear(); } };
+    H.seats = (bots) => { for (const p of people.values()) if (p.away) people.delete(p.tok); return crew(bots); };
+    const crew = (bots) => [{ cls: me.cls, name: me.name, human: true }].concat([0, 1, 2].map((i) => { const p = [...people.values()][i]; return p ? { cls: p.cls, name: p.name, human: true, tok: p.tok } : bots[i]; }));
+    H.begin = (S) => { H.started = true; H.seat = 0; recent = []; t0 = -1e9; let i = 1; for (const p of people.values()) { p.seat = i++; p.at = p.top; p.q.clear(); } };
+    // the host is gone: this phone goes on with the same squad. Everybody keeps their seat, the old host's too if they come back
+    H.takeOver = (S, seat, toks, olds) => { H.started = true; H.seat = seat; H.olds = olds; toks.forEach((tok, i) => { if (!tok || i === seat) return; const q = S.seats[i]; people.set(tok, { tok, seat: i, at: 0, top: 0, q: new Map(), last: null, starve: 0, away: olds.includes(tok), press: {}, from: '', name: q.name, cls: q.cls, seen: H.now() }); }); };
     H.lobby = () => { H.started = false; for (const p of people.values()) p.seat = -1; };
     const seatOf = (i) => { for (const p of people.values()) if (p.seat === i) return p; return null; };
     H.holds = (S, i) => { const p = seatOf(i); return !!(p && !p.away); };
@@ -86,12 +91,12 @@ const CrawlNet = (() => {
     H.frame = (S, now) => {
       if (S) for (const e of S.ev) if (e.k !== 'dart') recent.push({ t: S.tick, n: ++count, e });
       for (const p of people.values()) if (!p.away && now - p.seen > GONE) { p.away = true; if (!H.started) people.delete(p.tok); tell('left', p); }
-      if (S) { S.seats.forEach((s, i) => { if (i) s.human = H.holds(S, i); }); for (const p of people.values()) if (p.seat < 0 && !p.away) { const i = S.seats.findIndex((s, j) => j && !seatOf(j)); if (i < 0) for (const q of people.values()) { if (q.away) { p.seat = q.seat; people.delete(q.tok); break; } } else p.seat = i; if (p.seat > 0) { S.seats[p.seat].name = p.name; p.at = Math.max(0, p.top - 2); } } }
-      if (now - t0 < SEND - 4) return; t0 = now; const m = { v: V, h: me.tok, p: Math.floor(now / PULSE) };
+      if (S) { S.seats.forEach((s, i) => { if (i !== H.seat) s.human = H.holds(S, i); }); for (const p of people.values()) if (p.seat < 0 && !p.away) { const i = S.seats.findIndex((s, j) => j !== H.seat && !seatOf(j)); if (i < 0) for (const q of people.values()) { if (q.away) { p.seat = q.seat; people.delete(q.tok); break; } } else p.seat = i; if (p.seat >= 0) { S.seats[p.seat].name = p.name; p.at = Math.max(0, p.top - 2); } } }
+      if (now - t0 < SEND - 4) return; t0 = now; const m = { v: V, h: me.tok, p: Math.floor(now / PULSE) }; if (H.olds.length) m.o = H.olds;
       if (!S) { m.lobby = { s: [[me.name, me.cls, me.tok]].concat([...people.values()].map((p) => [p.name, p.cls, p.tok])), b: me.bots ? me.bots() : [] }; link.send(m); return; }
       recent = recent.filter((r) => S.tick - r.t < 36); const acks = [0, 1, 2, 3].map((i) => { const p = seatOf(i); return p ? p.at : 0; }), focus = [];
-      S.seats.forEach((s, i) => { if (!i || !seatOf(i)) return; focus.push(s); if (s.state !== 'up') { const o = S.seats.filter((q) => q.state === 'up').sort((a, b) => Math.hypot(a.x - s.x, a.y - s.y) - Math.hypot(b.x - s.x, b.y - s.y))[0]; if (o) focus.push(o); } }); if (!focus.length) { if (!people.size) { m.run = 1; link.send(m); return; } focus.push(S.seats[0]); }
-      m.s = slow(S, [me.tok].concat([1, 2, 3].map((i) => { const p = seatOf(i); return p ? p.tok : 0; })));
+      S.seats.forEach((s, i) => { if (i === H.seat || !seatOf(i)) return; focus.push(s); if (s.state !== 'up') { const o = S.seats.filter((q) => q.state === 'up').sort((a, b) => Math.hypot(a.x - s.x, a.y - s.y) - Math.hypot(b.x - s.x, b.y - s.y))[0]; if (o) focus.push(o); } }); if (!focus.length) { if (!people.size) { m.run = 1; link.send(m); return; } focus.push(S.seats[H.seat]); }
+      m.s = slow(S, [0, 1, 2, 3].map((i) => { if (i === H.seat) return me.tok; const p = seatOf(i); return p ? p.tok : 0; }));
       // words and sounds of the last half second, hits only the newest few
       let hits = 4; const ev = []; for (let i = recent.length - 1; i >= 0 && ev.length < 16; i--) { const { t, n, e } = recent[i]; if (BORING[e.k] && --hits < 0) continue; const o = { t, d: n, k: e.k }; for (const k in e) if ((k !== 'id' || typeof e.id === 'string') && !['k', 'name', 'tip', 'text'].includes(k)) o[k] = typeof e[k] === 'number' ? r1(e[k]) : e[k]; ev.push(o); } m.e = ev.reverse();
       for (let room = 250; ; room = Math.floor(Math.min(room, S.zombies.length) * 0.8)) { m.f = fast(S, acks, focus, room); H.bytes = JSON.stringify(m).length; if (H.bytes <= CAP || room < 8) break; }
@@ -104,15 +109,16 @@ const CrawlNet = (() => {
   // --------------------------------------------------------------- guest ----
   const mixA = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
   function guest(link, me) {
-    const G = { me, S: null, seat: -1, lobby: null, state: 'looking', lag: 0, quiet: 0, onchange: null, now: () => performance.now() }, run = Math.floor(Math.random() * 1e9);
-    let hostTok = null, hostFrom = null, snaps = [], slowText = '', slowNow = null, tick = 1, out = [], sent = -1e9, heard = -1e9, rt = null, last = null, gaps = [], evTop = 0, made = new Map(), shown = new Set(), ackDone = 0;
+    const G = { me, link, S: null, seat: -1, lobby: null, state: 'looking', lag: 0, quiet: 0, onchange: null, now: () => performance.now() }, run = Math.floor(Math.random() * 1e9);
+    let hostTok = null, hostFrom = null, snaps = [], slowText = '', slowNow = null, tick = 1, out = [], sent = -1e9, heard = -1e9, rt = null, last = null, gaps = [], evTop = 0, made = new Map(), shown = new Set(), ackDone = 0, olds = [], doneTop = null; const alive = new Map();
     link.onmsg = (from, m) => {
-      if (!m || m.v !== V || typeof m.h !== 'string') return; if (hostTok && m.h !== hostTok) return; hostTok = m.h; hostFrom = from; const now = G.now();
+      if (m && m.v === V && typeof m.g === 'string') { alive.set(m.g, G.now()); return; } if (!m || m.v !== V || typeof m.h !== 'string') return; const o = Array.isArray(m.o) ? m.o.filter((t) => typeof t === 'string').slice(0, 8) : [];
+      if (hostTok && m.h !== hostTok) { if (!o.includes(hostTok)) return; snaps = []; rt = null; evTop = 0; slowText = ''; doneTop = null; G.S = null; if (G.note) G.note('host', null); } olds = o; hostTok = m.h; hostFrom = from; const now = G.now();
       if (m.lobby && Array.isArray(m.lobby.s)) { const was = G.state; G.lobby = { seats: m.lobby.s.slice(0, 4).map((s) => ({ name: nameOf(s[0]), cls: clsOf(s[1]), tok: s[2] })), bots: (m.lobby.b || []).slice(0, 3).map(clsOf) }; heard = now; if (was !== 'lobby') { G.state = 'lobby'; G.S = null; snaps = []; } if (G.onchange) G.onchange(); return; }
       heard = now; if (!m.f || !m.s) return; let sn; try { sn = read(m.f); const t = JSON.stringify(m.s); if (t !== slowText) { slowNow = check(m.s); slowText = t; } } catch (e) { return; }
       sn.slow = slowNow; sn.ev = Array.isArray(m.e) ? m.e : []; sn.got = now; const top = snaps[snaps.length - 1]; if (top && (sn.slow.seed !== top.slow.seed || sn.tick < top.tick - 300)) { snaps = []; rt = null; evTop = 0; G.S = null; } else if (top && sn.tick <= top.tick) return;
       const before = snaps[snaps.length - 1]; if (before) { gaps.push([now, (now - before.got) / 1000 * 60]); while (gaps.length && now - gaps[0][0] > 3000) gaps.shift(); } snaps.push(sn); if (snaps.length > 30) snaps.shift();
-      const i = sn.slow.k.indexOf(me.tok); if (i < 0) { G.state = 'full'; return; } const fresh = G.state !== 'run' || G.seat !== i; G.seat = i; G.state = 'run';
+      const i = sn.slow.k.indexOf(me.tok); if (i < 0) { if (G.state !== 'full') { G.state = 'full'; if (G.onchange) G.onchange(); } return; } const fresh = G.state !== 'run' || G.seat !== i; G.seat = i; G.state = 'run';
       const a = sn.seats[i].ack, t1 = made.get(a); if (t1 && a > ackDone) G.lag = G.lag ? G.lag * 0.9 + (now - t1) * 0.1 : now - t1; for (const k of made.keys()) if (k <= a) made.delete(k); ackDone = Math.max(a, ackDone); out = out.filter((o) => o.t > a);
       if (fresh && G.onchange) G.onchange();
     };
@@ -151,11 +157,14 @@ const CrawlNet = (() => {
       for (const s2 of snaps.slice(0, j + 1)) for (const e of s2.ev) { if (!e || !(e.d > evTop) || typeof e.k !== 'string') continue; evTop = e.d; const o = Object.assign({}, e); if (o.k === 'boss' || o.k === 'bossout') { if (!Object.prototype.hasOwnProperty.call(C.BOSS, o.kind)) continue; o.tip = C.BOSS[o.kind].tip; } if (o.i !== undefined && !S.seats[o.i]) continue; S.ev.push(o); }
     };
     // your own seat: where the host says you were, plus every step since then. What is left of a difference fades away
-    let doneTop = null; function mySeat(S, top) {
+    function mySeat(S, top) {
       const s = S.seats[G.seat]; if (top.leg !== (S.leg.n & 255) || top.slow.leg.n !== S.leg.n) return; if (doneTop === top) return; const jump = !doneTop || doneTop.leg !== top.leg || doneTop.camp !== top.camp || s.state !== top.seats[G.seat].state; doneTop = top; const x = s.x, y = s.y, p = top.seats[G.seat]; Object.assign(s, p); s.gx = s.x; s.gy = s.y;
       const q = top.slow.seats[G.seat]; s.cards = q.cards; s.picks = q.picks; s.own = q.own; s.bonus = q.bonus; const m = C.map(S); if (s.state === 'up') for (const o of out) if (o.t > p.ack) C.walk(S, m, s, o.q);
       const dx = x - s.x, dy = y - s.y, d = Math.hypot(dx, dy); G.err = d; if (!jump && d < 90) { const keep = d > 30 ? 0.75 : 0.85; s.x += dx * keep; s.y += dy * keep; }
     }
+    // who goes on when the host stays away: the first of the squad whose phone still answers. Everybody works out the same one
+    G.heir = () => { const now = G.now(), i = slowNow ? slowNow.k.findIndex((t) => t && t !== hostTok && (t === me.tok || now - (alive.get(t) || -1e9) < GONE)) : -1; return i < 0 ? null : { i, me: i === G.seat, name: G.S ? G.S.seats[i].name : '' }; };
+    G.toks = () => slowNow.k; G.hostSeat = () => (slowNow ? slowNow.k.indexOf(hostTok) : 0); G.olds = () => olds.concat(hostTok).slice(-8);
     G.carry = () => { const S = G.S; return { seed: S.seed, leg: S.leg, cp: S.cp, seats: S.seats.map((s, i) => ({ cls: s.cls, name: s.name, human: i === G.seat, own: s.own, bonus: s.bonus })) }; };      // the host is gone for good: start this section again here
     G.close = () => link.close(); return G;
   }
