@@ -3,6 +3,17 @@
 // returning players see a "WHAT'S NEW" popup once per new version (title screen), and can reopen it any time.
 
 const CHANGELOG = [
+  { v: 'V33', date: '2027-01-02', title: 'Build your own class', items: [
+    'BUILD YOUR OWN CLASS in Late for Class: one perk, any blaster you have unlocked and its accessories. Keep up to five. The four quick classes are still there.',
+    'NEW JOBS: walk a freshman out, hold the room, grab the supplies, find the zombie with the key. The order is different every run, and a boss still waits every 4th period.',
+    'HALLWAYS between the rooms: lockers that shake, a dark tunnel, a wrong turn that pays off, and a stairwell you should run through.',
+    'DOORS tell you the place, the job and the reward. From the 5th period they also warn you about a twist, like lights out or a wet floor.',
+    'BLASTER UPGRADES behind some doors: a bigger magazine, a better barrel, or a swap to another of your blasters, for that run.',
+    'NEW PARTS OF CAMPUS after each boss: Sports Side, Back Lots and North Woods.',
+    'YOUR BANNER: your name and level on every start page, and one sign-in for the whole game. Your 4-digit PIN stays the same.',
+    'LEVELS come from time played in any mode and open blasters. Campaign and Late for Class open accessories. You keep everything you had.',
+    'ONLINE SQUADS now connect phone to phone when they can, and switch to the relay by themselves when they can\'t.',
+  ] },
   { v: 'V32', date: '2027-01-02', title: 'Late for Class, together', items: [
     'CO-OP is new on the start screen: LATE FOR CLASS. Four of you run through a campus that never ends. Every checkpoint locks behind you, and bosses wait on the way.',
     'PLAY ONLINE: tap Host a squad, give your friends the four letters, and up to four phones are in one run. Bots fill the empty seats, also when somebody drops out.',

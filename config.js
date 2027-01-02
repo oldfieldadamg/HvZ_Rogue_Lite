@@ -592,7 +592,7 @@ const CONFIG = {
     joinUrl: 'oldfieldadamg.github.io/HvZ_Rogue_Lite',           // e.g. 'yourname.github.io/hvz' (blank = this page's address)
   },
 
-  version: 'V32',
+  version: 'V33',
 
   // Online squads in Late for Class (crawl.html). The address of our relay on Cloudflare (folder relay/), for example
   //   'https://hvz-relay.YOUR-NAME.workers.dev'. Leave '' and Host a squad / Join a squad stay switched off.
