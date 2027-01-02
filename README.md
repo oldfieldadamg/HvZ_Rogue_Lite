@@ -10,11 +10,12 @@ A Christmas-themed survivors rogue-lite (Vampire Survivors style) based on Human
 
 ## Versions
 
-Current version: **V31**. In the game, returning players get a **WHAT'S NEW** popup the first time they open a new
-version; the **V31 - WHAT'S NEW** button (top right of the title screen) shows it again, with every older version below.
+Current version: **V32**. In the game, returning players get a **WHAT'S NEW** popup the first time they open a new
+version; the **V32 - WHAT'S NEW** button (top right of the title screen) shows it again, with every older version below.
 
 | Version | Date | Highlights | Details |
 |---|---|---|---|
+| **V32** | 2027-01-02 | New light in 3D: lamp shadows, mirror floors, surfaces with depth, softer shadows, richer colours, indoor lamps | [V32](#v32-new-light) |
 | **V31** | 2026-12-31 | The armory with 20 blasters, the firing range with a chronograph and gyro aiming, challenges and unlocks, five test missions, one-line tips, half the level-ups, jams only in rain | [V31](#v31-the-armory-opens) |
 | **V30** | 2026-12-29 | The whole campaign: six missions in order, stars and cards, live balancing, a real last stand, more music | [V30](#v30-the-whole-weekend) |
 | **V29** | 2026-12-28 | The campaign: start screen, two missions with 3D briefings on both sides | [V29](#v29-the-campaign) |
@@ -243,6 +244,13 @@ Push to GitHub, then Settings -> Pages -> "Deploy from a branch" -> `main` / roo
 - **Run stats**: every finished run sends anonymous numbers (no name) to the database's `runs` list:
   stage, mode, character, survival time, what turned you, level-up picks, special, phone or not, FPS.
   Open **`stats.html`** to see what is killing people and which picks work. Needs the `runs` rule (EVENT.md).
+
+## V32: new light
+
+- **Only the 3D look changed.** No rules, balance or save format. The 2D view is the same as before.
+- **`world3d-fx.js`** holds nine effects: depth and shine of surfaces, darker corners, soft shadows, mirror floors, light through leaves, lamp shadows, indoor lamps, colour grade. Each one has a switch in `World3D.fx`; the DEV panel (NEW tab) turns all of them on and off.
+- **Slow phones:** soft shadows and mirror floors are only drawn at the highest quality step, which the game leaves by itself when frames are slow.
+- **Test page:** `graphics.html` shows every map and effect, old and new.
 
 ## V31: the armory opens
 

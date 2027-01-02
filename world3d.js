@@ -120,7 +120,7 @@ const World3D = (function () {
     const sc = moon.shadow.camera; sc.left = sc.bottom = -820; sc.right = sc.top = 820; sc.near = 100; sc.far = 2300; scene.add(moon, moon.target);
     lamp = new T.PointLight('#ffd6a0', 200, 520, 1); flash = new T.PointLight('#ffb950', 0, 340, 1); scene.add(lamp, flash);
 
-    FX = typeof World3DFX === 'function' ? World3DFX(T, { hash, col }) : null;      // trial effects: only on the test page that loads world3d-fx.js
+    FX = typeof World3DFX === 'function' ? World3DFX(T, { hash, col }) : null;      // V32: surfaces, lamp shadows, mirror floors, colour grade. Without that file the view draws as in V31
     MOOD = World3DMood(T, { col, hash, sheet, uCam, LOOK, FX }); ENV = World3DEnv(T, { FX, col, hash, paint, at, merge, lam, seeThrough, scene, MOOD }); GUNS = World3DGuns(T, paint, merge); if (typeof Loadout !== 'undefined') Loadout.gun(T, GUNS); loadModels();
 
     // falling snow

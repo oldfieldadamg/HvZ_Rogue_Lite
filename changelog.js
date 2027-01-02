@@ -3,6 +3,13 @@
 // returning players see a "WHAT'S NEW" popup once per new version (title screen), and can reopen it any time.
 
 const CHANGELOG = [
+  { v: 'V32', date: '2027-01-02', title: 'New light', items: [
+    '3D GRAPHICS: lamps and fires light you from their own side and throw your shadow away from them.',
+    'WET AND POLISHED FLOORS mirror what stands on them. Bricks, grass and ice have depth and their own shine.',
+    'SOFTER SHADOWS, darker corners, light through the leaves, and richer colours on every map and in the campaign.',
+    'INDOORS the street lamps are now work lights, and small scoreboards in the gym. They still drop the same loot.',
+    'Only the look changed: no rules, no numbers. The campaign has it right away; for Z13, turn on 3D graphics in SETTINGS.',
+  ] },
   { v: 'V31', date: '2026-12-31', title: 'The armory opens', items: [
     'ARMORY: 20 blasters on the wall of a workshop, on the campus screen of the campaign. Swap barrels, sights, magazines and paint, pick one of four classes, and take it all into your missions.',
     'FIRING RANGE: over your shoulder, with scores and medals. Rev the flywheelers, prime the springers. The Proton Pack and the MOAB are there too.',

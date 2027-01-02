@@ -42,6 +42,7 @@ const Dev = {
       sky();
       add('theme', 'Christmas mode: ' + (Theme.xmas ? 'ON' : 'OFF'), Theme.xmas ? onCol : '#8a5a1a');
       add('3d', '3D graphics: ' + (UI.on3d ? 'ON' : 'off'), UI.on3d ? onCol : '#3a4656');
+      if (typeof World3D !== 'undefined' && World3D.fx) add('fx', 'V32: 3D light effects ' + (World3D.fx.grade ? 'ON' : 'off'), World3D.fx.grade ? onCol : '#3a4656');
       add('w:sentry', CONFIG.vs.weapons.sentry.name + lvl('w', 'sentry')); add('evo:sentry', CONFIG.vs.evolutions.find((e) => e.weapon === 'sentry').name, '#6b4a9a');
       add('p:scavenger', 'Scavenger +1' + lvl('p', 'scavenger')); add('litter', 'Drop 40 darts around me');
       add('lipo', 'LIPO FIRE now', '#a8481a');
@@ -137,6 +138,7 @@ const Dev = {
     if (k === 'toggle') { this.open = !this.open; this.note = ''; return; }
     if (k === 'tab') { this.tab = a; this.scroll = 0; return; }
     if (k === 'theme' || k === '3d') { Options.act(k); return; }
+    if (k === 'fx') { const F = World3D.fx, v = F.grade ? 0 : 1; for (const e in F) F[e] = v; return; }
     if (k === 'wx' || k === 'tod' || k === 'wxauto') { if (k === 'wx') Weather.pick(g, a); else if (k === 'tod') Weather.pick(g, undefined, a === 'day'); else Weather.pick(g, null, null); if (g && g.p && Weather.indoor(g)) banner(g, 'No weather indoors - it starts on the next outdoor map', '#9fd8ff', 3); return; }
     if (k === 'bug') { this.open = false; H.act('bug'); return; }
     if (k === 'zboomer' && !(g && g.zdtm && g.mode !== 'end')) { this.open = false; this.wantBoomer = true; H.startZdtm(3); return; }

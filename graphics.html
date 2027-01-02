@@ -6,7 +6,7 @@
   <meta name="claude:search" content="A private test version of a top-down foam blaster zombie game in 3D, for comparing its current graphics with new effects: surface relief, shine, shading in corners, soft shadows, mirror floors, light through leaves, lamp shadows and a colour grade. Pick a map, weather and time of day, switch each effect, and hold a button to see the old look.">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#0c0f0e">
-  <!-- The private graphics test page. It is the normal game plus world3d-fx.js and the panel below. The public game never links to it. -->
+  <!-- The private graphics test page. It is the normal game plus the panel below, with a switch for every effect of world3d-fx.js. The public game never links to it. -->
   <script>
     try { Object.defineProperty(navigator, 'serviceWorker', { value: undefined, configurable: true }); } catch (e) { /* no offline copy of a test page */ }
     (function () {      // nothing here may touch a real save: storage lives in memory and is gone when the page closes
@@ -87,7 +87,6 @@
   <script src="pin.js"></script>
   <script src="options.js"></script>
   <script src="main.js"></script>
-  <script src="world3d-fx.js"></script>
   <script>
   {
     const $ = (id) => document.getElementById(id), S = { map: 'quad', wx: 'day' };

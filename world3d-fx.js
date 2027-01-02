@@ -1,6 +1,6 @@
 'use strict';
-// Trial effects for the 3D view. NOT part of the public game: nothing there loads this file, and without it world3d.js,
-// world3d-mood.js and world3d-env.js draw exactly what they drew before. graphics.html (the private test page) loads it.
+// V32: surface and light effects for the 3D view. They only draw: no rule or number of the game is touched. Without this file
+// world3d.js, world3d-mood.js and world3d-env.js draw exactly what they drew in V31. graphics.html (a test page) has a switch for each.
 // Every effect has a switch in World3D.fx (0 or 1) that works at once, so old and new can be compared on the same frame.
 //   relief   normal maps, made from the painted ground pictures and the noise sheet      shine    roughness: highlights that differ per surface
 //   corners  ambient occlusion: darker where things meet the ground and under leaves     soft     wide, soft shadow edges
