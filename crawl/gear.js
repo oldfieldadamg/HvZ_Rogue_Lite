@@ -2,7 +2,7 @@
 // What you can carry in Late for Class: the blasters of the armory with numbers of their own, and what each part does here.
 // The idea: an unlock is another way to play, not more power. Every blaster gets about the same damage out in the long run
 // (tests/crawl.js checks power()), and every part that helps somewhere costs something somewhere else.
-// A gun is a plain list: ['diana', 'bcar', 'dot']. No list: the blaster of your class.
+// A build is a plain list: ['diana', 'bcar', 'dot']. No list: the blaster of your class.
 const CrawlGear = (() => {
   const A = typeof ARMORY !== 'undefined' ? ARMORY : require('../armory/data.js');
   // cd: seconds between darts, range and speed in px, dmg per dart, jit: how crooked, pierce: zombies a dart goes through, count and fan: darts at once, walk: how fast you are with it

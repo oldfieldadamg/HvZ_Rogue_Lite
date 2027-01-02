@@ -183,6 +183,6 @@
   }
   window.CrawlApp = { start, set auto(v) { auto = v; }, get S() { return S; }, set S(v) { S = v; }, get net() { return net; }, get role() { return role; }, get code() { return code; }, show, pause };
   Meta.use(Store.getName()); Bench.start();
-  Player.start({ on: () => best(), at: () => (!$('joinbox').hidden || !$('waiting').hidden ? '' : !$('menu').hidden ? 'crawl' : !$('squad').hidden && $('squad').scrollTop < 8 ? 'crawl' : ''), live: () => !!S && !S.over && !paused });
+  Player.start({ on: () => best(), at: () => (!$('bench').hidden || !$('joinbox').hidden || !$('waiting').hidden ? '' : !$('menu').hidden ? 'crawl' : !$('squad').hidden && $('squad').scrollTop < 8 ? 'crawl' : ''), live: () => !!S && !S.over && !paused });
   show('menu'); requestAnimationFrame(frame);
 })();
