@@ -36,7 +36,7 @@ const Meta = {
   // read one address: {ok, val}; ok false = the rules don't allow it. Throws without a connection or when the server has trouble.
   async _get(path) { const r = await fetch(this.base() + path + '.json'); if (r.ok) return { ok: true, val: await r.json() }; if (r.status === 401 || r.status === 403) return { ok: false }; throw new Error('server ' + r.status); },
   async _put(path, v) { const r = await fetch(this.base() + path + '.json', { method: 'PUT', body: JSON.stringify(v) }); if (r.ok) return true; if (r.status === 401 || r.status === 403) return false; throw new Error('server ' + r.status); },
-  _take(rem) { this.p = Object.assign(this.blank(), rem); this.p.up = this.p.up || {}; this.p.best = this.p.best || {}; this.p.chars = Object.assign({ survivor: 1 }, this.p.chars); this._saveLocal(); },
+  _take(rem) { const was = this.p; this.p = Object.assign(this.blank(), rem); Level.keep(this.p, was); this.p.up = this.p.up || {}; this.p.best = this.p.best || {}; this.p.chars = Object.assign({ survivor: 1 }, this.p.chars); this._saveLocal(); },
   _isSave(v) { return !!v && typeof v.rev === 'number'; },
 
   // Switch to the profile for this name (loads local, then merges the shared save if newer).
@@ -174,4 +174,20 @@ const Meta = {
     if (after.length > before) return { earned, total: this.p.brains, unlocked: after[after.length - 1].name };
     return { earned, total: this.p.brains };
   },
+};
+
+// V33: the player's level. It grows with the time played on campus (campaign, Late for Class, firing range) and opens blasters
+// in the armory; Z13 and Classic pay Brains instead. Lives in the profile next to them: play = seconds, crawl = Late for Class.
+const Level = {
+  // level 2 after 10 minutes, every further level takes 5 minutes longer than the one before
+  at(n) { let m = 0; for (let i = 2; i <= n; i++) m += 10 + 5 * (i - 2); return m * 60; },
+  of(sec) { let n = 1; while (sec >= this.at(n + 1)) n++; return n; },
+  OPENS: { 2: ['stryfe', 'Stryfe'], 3: ['blazer', 'Retro-Shot Blazer'], 4: ['praxis', 'Vortex Praxis'], 5: ['nexusx', 'Nexus Pro X'], 6: ['nightingale', 'Nightingale 2.0'], 7: ['pyragon', 'Vortex Pyragon'], 8: ['harrier', 'Harrier'], 9: ['diana', 'Diana'], 10: ['meowser', 'OFD Meowser'] },
+  // somebody who played before there were levels starts where those missions and rounds would have brought them
+  sec(p) { if (!p) return 0; if (typeof p.play === 'number' && p.play >= 0) return p.play; const c = (p.campaign && p.campaign.count) || {}, q = p.crawl || {}; return Math.round(300 * (+c.missions || 0) + 60 * (+c.rounds || 0) + 360 * (+q.runs || 0)); },
+  add(p, sec) { p.play = this.sec(p) + sec; },
+  // two copies of one player: the longer time and the better records count
+  keep(p, was) { if (!was) return; if (typeof p.play === 'number' || typeof was.play === 'number') p.play = Math.max(this.sec(p), this.sec(was)); if (typeof was.seen === 'number') p.seen = Math.max(+p.seen || 0, was.seen); if (was.crawl) { const r = Object.assign({}, p.crawl); for (const k in was.crawl) r[k] = Math.max(+r[k] || 0, +was.crawl[k] || 0); p.crawl = r; } },
+  // opens: what the next level brings. Nothing when they have it already, or while a save from V31 was not looked through yet (armory/profile.js)
+  state(p) { const s = this.sec(p), n = this.of(s), a = this.at(n), b = this.at(n + 1), o = this.OPENS[n + 1], c = p && p.campaign; return { n, part: (s - a) / (b - a), left: b - s, opens: o && !(c && (!(c.rules >= 2) || (c.kept || []).includes(o[0]))) ? o[1] : '' }; },
 };

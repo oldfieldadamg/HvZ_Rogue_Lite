@@ -84,7 +84,7 @@
   let from = 'humans';
   function test(g, o) {
     const id = g.invite.ms.test, list = Weekend.rate(g, o, level); stats = { n: null, title: $('overT').textContent }; Twists.finish(id, g.phase === 2 ? 'zombies' : 'humans', o.won === true, list.filter((s) => s.ok).length);
-    $('overS').innerHTML = row(list) + $('overS').innerHTML; $('over').classList.remove('late'); $('overS').hidden = $('over3').hidden = false; $('over').scrollTop = 0; $('cards').innerHTML = '<p>Test mission: it does not count for your weekend.</p><button class="go" data-again="1">Play it again</button>';
+    $('overS').innerHTML = row(list) + $('overS').innerHTML; $('over').classList.remove('late'); $('overS').hidden = $('over3').hidden = false; $('over').scrollTop = 0; $('cards').innerHTML = (typeof Player !== 'undefined' ? Player.line() : '') + '<p>Test mission: it does not count for your weekend.</p><button class="go" data-again="1">Play it again</button>';
   }
   function result(g, o) {
     if (g.invite.ms && g.invite.ms.test) return test(g, o);

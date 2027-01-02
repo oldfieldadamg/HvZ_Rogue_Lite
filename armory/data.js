@@ -122,17 +122,19 @@ const ARMORY = (() => {
   // ------------------------------------------------------------- unlocks ----
   // everything is a counter and a number to reach, so progress is always a percentage. No entry = yours from the start.
   const U = {
-    stryfe: ['missions', 1, 'Finish a mission'], blazer: ['streak', 6, 'Hit 6 targets in a row at the range'], nightingale: ['stars', 5, 'Earn 5 stars'], nexusx: ['won2', 1, 'Get the professor to the lab'], seagull: ['clean2', 1, 'Win the escort without being tagged'], diana: ['won3', 1, 'Light it up on Saturday night'],
-    meowser: ['bestTags', 3, 'Tag 3 people in one mission'], repeater: ['sharp', 1, 'Hit 80% at the range (20 shots or more)'], harrier: ['three', 1, 'Get all 3 stars in one mission'], breacher: ['won4', 1, 'Win the rescue'], vesper: ['weekStars', 10, 'Earn 10 stars in one weekend'], kunlun: ['oneDart', 1, 'Win a mission with a one-dart blaster'], fdl3: ['weekends', 1, 'Play a whole weekend'],
-    praxis: ['rounds', 2, 'Play 2 rounds at the range'], pyragon: ['hits', 120, 'Hit 120 targets at the range'], proton: ['hits', 150, 'Hit 150 targets at the range'], moab: ['won5', 1, 'Win the last stand'],
-    bcar: ['hits', 60, 'Hit 60 targets at the range'], sbcar: ['hits', 200, 'Hit 200 targets at the range'], pcar: ['hits', 20, 'Hit 20 targets at the range'], long: ['stars', 8, 'Earn 8 stars'], shroud: ['streak', 15, 'Hit 15 targets in a row'], horn: ['missions', 2, 'Finish 2 missions'], cone: ['won1', 1, 'Bring the snacks home'],
-    dot: ['stars', 3, 'Earn 3 stars'], scope: ['streak', 10, 'Hit 10 targets in a row'], duck: ['rounds', 5, 'Play 5 rounds at the range'],
-    angled: ['stars', 4, 'Earn 4 stars'], stub: ['missions', 3, 'Finish 3 missions'], bipod: ['hits', 100, 'Hit 100 targets at the range'], chicken: ['turned', 1, 'Get turned into a zombie'],
-    premium: ['wins', 3, 'Win 3 missions'], cheeks: ['rounds', 3, 'Play 3 rounds at the range'], maresleg: ['wins', 2, 'Win 2 missions'], noodle: ['tags', 5, 'Tag 5 people as a zombie'],
-    c18: ['wins', 2, 'Win 2 missions'], koda: ['wins', 4, 'Win 4 missions'], f22: ['missions', 2, 'Finish 2 missions'], h16: ['stars', 9, 'Earn 9 stars'], slug: ['stars', 11, 'Earn 11 stars'], hot: ['stars', 6, 'Earn 6 stars'], full: ['stars', 7, 'Earn 7 stars'], kit: ['wins', 1, 'Win a mission'], fauto: ['wins', 3, 'Win 3 missions'], s4: ['hard', 1, 'Win a mission on Hard'], low: ['missions', 6, 'Finish 6 missions'],
+    stryfe: ['level', 2, 'Reach level 2'], blazer: ['level', 3, 'Reach level 3'], nightingale: ['level', 6, 'Reach level 6'], nexusx: ['level', 5, 'Reach level 5'], seagull: ['clean2', 1, 'Win the escort without being tagged'], diana: ['level', 9, 'Reach level 9'],
+    meowser: ['level', 10, 'Reach level 10'], repeater: ['sharp', 1, 'Hit 80% at the range (20 shots or more)'], harrier: ['level', 8, 'Reach level 8'], breacher: ['won4', 1, 'Win the rescue'], vesper: ['weekStars', 10, 'Earn 10 stars in one weekend'], kunlun: ['oneDart', 1, 'Win a mission with a one-dart blaster'], fdl3: ['weekends', 1, 'Play a whole weekend'],
+    praxis: ['level', 4, 'Reach level 4'], pyragon: ['level', 7, 'Reach level 7'], proton: ['hits', 150, 'Hit 150 targets at the range'], moab: ['won5', 1, 'Win the last stand'],
+    bcar: ['crawlBest', 6, 'Reach 6th period in Late for Class'], sbcar: ['crawlBest', 8, 'Reach 8th period in Late for Class'], pcar: ['crawlBest', 3, 'Reach 3rd period in Late for Class'], long: ['stars', 8, 'Earn 8 stars'], shroud: ['crawlOuts', 400, 'Stop 400 zombies in Late for Class'], horn: ['missions', 2, 'Finish 2 missions'], cone: ['won1', 1, 'Bring the snacks home'],
+    dot: ['stars', 3, 'Earn 3 stars'], scope: ['crawlBest', 5, 'Reach 5th period in Late for Class'], duck: ['crawlRuns', 1, 'Play a run of Late for Class'],
+    angled: ['stars', 4, 'Earn 4 stars'], stub: ['missions', 3, 'Finish 3 missions'], bipod: ['crawlCps', 15, 'Pass 15 checkpoints in Late for Class'], chicken: ['turned', 1, 'Get turned into a zombie'],
+    premium: ['wins', 3, 'Win 3 missions'], cheeks: ['crawlCps', 5, 'Pass 5 checkpoints in Late for Class'], maresleg: ['wins', 2, 'Win 2 missions'], noodle: ['tags', 5, 'Tag 5 people as a zombie'],
+    c18: ['wins', 2, 'Win 2 missions'], koda: ['wins', 4, 'Win 4 missions'], f22: ['missions', 2, 'Finish 2 missions'], h16: ['stars', 9, 'Earn 9 stars'], slug: ['stars', 11, 'Earn 11 stars'], hot: ['stars', 6, 'Earn 6 stars'], full: ['stars', 7, 'Earn 7 stars'], kit: ['wins', 1, 'Win a mission'], fauto: ['wins', 3, 'Win 3 missions'], s4: ['hard', 1, 'Win a mission as a Junior'], low: ['missions', 6, 'Finish 6 missions'],
     bell: ['missions', 3, 'Finish 3 missions'], bandana: ['tags', 1, 'Tag somebody'], spork: ['won2', 1, 'Get the professor to the lab'],
-    beige: ['missions', 4, 'Finish 4 missions'], clear: ['hits', 80, 'Hit 80 targets at the range'], club: ['stars', 13, 'Earn 13 stars'], gold: ['fullStars', 1, 'Earn 15 of 15 stars in one weekend'], soup: ['won1', 1, 'Bring the snacks home'],
+    beige: ['missions', 4, 'Finish 4 missions'], clear: ['crawlSaves', 3, 'Bring 3 squadmates back in Late for Class'], club: ['stars', 13, 'Earn 13 stars'], gold: ['fullStars', 1, 'Earn 15 of 15 stars in one weekend'], soup: ['won1', 1, 'Bring the snacks home'],
   };
+  // what these took until V32. Somebody who had them by then keeps them (profile.js)
+  const BEFORE = { stryfe: ['missions', 1], blazer: ['streak', 6], praxis: ['rounds', 2], nexusx: ['won2', 1], nightingale: ['stars', 5], pyragon: ['hits', 120], harrier: ['three', 1], diana: ['won3', 1], meowser: ['bestTags', 3], duck: ['rounds', 5], pcar: ['hits', 20], cheeks: ['rounds', 3], clear: ['hits', 80], scope: ['streak', 10], bcar: ['hits', 60], bipod: ['hits', 100], shroud: ['streak', 15], sbcar: ['hits', 200] };
 
   // --------------------------------------------------------------- maths ----
   const get = (id) => B.find((b) => b.id === id) || B[0], part = (id) => P.find((p) => p.id === id) || null, cls = (id) => C.find((c) => c.id === id) || C[0];
@@ -157,6 +159,6 @@ const ARMORY = (() => {
   const hvz = (id, att) => { const a = clean(id, att); for (const k of ['tune', 'muzzle', 'mag']) if (!stats(id, a).legal) delete a[k]; return a; };
   // the bars on the screen, 0..1
   const bars = (s) => [['Accuracy', 1 - Math.min(1, Math.max(0, (s.spread - 0.4) / 5.8))], ['Speed', Math.min(1, s.fps / 140)], ['Rate of fire', Math.min(1, Math.log2(1 + s.rof) / 4.3)], ['Reach', Math.min(1, (s.game.range - 220) / 560)], ['Magazine', Math.min(1, Math.sqrt(s.mag / 24))], ['Easy to carry', Math.min(1, Math.max(0.05, (s.walk - 0.78) / 0.32))]];
-  return { version: 2, CAP, blasters: B, parts: P, slots: SLOTS, classes: C, unlocks: U, get, part, cls, options, fits, clean, stats, hvz, bars, why: (id, slot) => (get(id).adapter || {})[slot] || '' };
+  return { version: 2, CAP, blasters: B, parts: P, slots: SLOTS, classes: C, unlocks: U, before: BEFORE, get, part, cls, options, fits, clean, stats, hvz, bars, why: (id, slot) => (get(id).adapter || {})[slot] || '' };
 })();
 if (typeof module !== 'undefined') module.exports = ARMORY;

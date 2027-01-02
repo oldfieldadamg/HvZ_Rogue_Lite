@@ -39,7 +39,7 @@ function beginFrame(ctx, canvas) {
   }
   if (UI.rotT === undefined) { UI.rotT = 0; window.addEventListener('orientationchange', () => { safeCache = null; setTimeout(() => { safeCache = null; }, 350); }); }
   // keep everything clear of the notch / rounded corners / home bar (iPhone safe area)
-  const sa = safeInsets(), w = W - sa.l - sa.r, h = H - sa.t - sa.b;
+  const si = safeInsets(), sa = UI.bar ? Object.assign({}, si, { t: si.t + UI.bar }) : si, w = W - sa.l - sa.r, h = H - sa.t - sa.b;
   UI.w = w; UI.h = h; UI.dpr = dpr; UI.ox = sa.l; UI.oy = sa.t; UI.dox = sa.l * dpr; UI.doy = sa.t * dpr;
   UI.s = clamp(Math.min(w, h) / 700, 0.8, 1.4);   // UI scale
   UI.z = clamp(Math.min(w, h) / 640, 0.7, 1.25);  // world zoom
@@ -98,7 +98,7 @@ function drawLogo(ctx, cx, cy, size) {
   return true;
 }
 
-function drawTitle(ctx, nameEl) {
+function drawTitle(ctx) {
   backdrop(ctx);
   const s = UI.s, wide = UI.w > UI.h * 1.25 && UI.h < 620;   // short landscape phone: two columns
   const hard = Meta.mode === 'hardcore', ch = Meta.charDef(Meta.selected()), st = stageById(Meta.stage());
@@ -111,18 +111,7 @@ function drawTitle(ctx, nameEl) {
   text(ctx, Theme.xmas ? 'CHRISTMAS SURVIVORS' : 'SURVIVORS', L, y, wide ? 24 : 28, '#fff', 'center'); y += 26 * s;
   text(ctx, Theme.xmas ? 'Club Z13  -  Detroit' : 'Humans vs Zombies  -  Detroit', L, y, 13, '#ff9ecb', 'center'); y += 22 * s;
   fit(ctx, 'Z13 RUN: a ZTDM match, then 3 stages - beat each boss.', L, y, 13, '#cfe6ff', 'center', false, wide ? 2 * Math.min(L - 6, R - 134 * s - L) : UI.w - 16); y += 34 * s;
-  text(ctx, 'Your name', L, y - 6 * s, 13, '#cfe6ff', 'center', false);
-  nameEl.style.display = 'block';
-  nameEl.style.left = (UI.ox + L - 110 * s) + 'px'; nameEl.style.top = (UI.oy + y + 4 * s) + 'px';
-  nameEl.style.width = (220 * s) + 'px'; nameEl.style.fontSize = Math.round(18 * s) + 'px';
-  nameEl.placeholder = 'Name + numbers, e.g. Adam27';
-  const nk = Meta.key(nameEl.value || ''), mine = (Meta._all().profiles || {})[nk];
-  const pin = Meta.name === (nameEl.value || '') ? Meta.pinState : '';
-  if (pin === 'new' || pin === 'locked') button(ctx, 'pin', pin === 'new' ? 'SET A PIN TO SAVE ONLINE' : 'NAME HAS A PIN: ENTER IT', L, y + 61 * s, 220, 26, pin === 'new' ? '#33506b' : '#8a5a12', 11);
-  else if (pin === 'ok') text(ctx, 'PIN set: your progress is saved online.', L, y + 58 * s, 11, '#bfe9a6', 'center', false);
-  else if (Meta.name === (nameEl.value || '') && Meta.remoteTaken && !mine) text(ctx, 'This name already has saved progress. If it is not yours, add some numbers.', L, y + 58 * s, 11, '#ffd166', 'center', false);
-  else text(ctx, 'Add numbers to your name to keep your progress yours.', L, y + 58 * s, 11, '#9fc4e8', 'center', false);
-  y += (pin === 'new' || pin === 'locked' ? 88 : 76) * s;
+  // V33: who you are is in the banner above (player.js)
   const best = Store.getBest();
   if (wide) {
     if (best) text(ctx, 'Best: ' + fmtTime(best.sec) + (best.win ? ' (WIN)' : '') + ' - ' + best.name, L, y + 6 * s, 13, CONFIG.theme.gold, 'center');

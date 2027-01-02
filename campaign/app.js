@@ -157,7 +157,7 @@ function hand() { const id = deck()[side].steps[step][0]; if (!$('#loading').cla
 document.addEventListener('click', (e) => {
   if (!e.target.closest('#app')) return; const b = e.target.closest('button'), scr = app.dataset.screen;
   if (b) {
-    if (b.dataset.toast) return toast(b.dataset.toast); if (b.dataset.go) return go(b.dataset.go);
+    if (b.dataset.toast) return toast(b.dataset.toast); if (b.id === 'start' && typeof Player !== 'undefined' && Player.ask(() => go('brief'))) return; if (b.dataset.go) return go(b.dataset.go);
     if (b.id === 'next') return next(); if (b.id === 'hand') return hand(); if (b.id === 'skip') return go('deploy'); if (b.id === 'go') { app.hidden = true; return GAME.play(side, level, trick); }
     if (b.id === 'mockb') { const m = $('#mockm'); m.hidden = !m.hidden; b.setAttribute('aria-expanded', String(!m.hidden)); return; }
     if (b.dataset.list) { list = b.dataset.list; if (list === 'week' && isTest(mission)) choose(Weekend.complete() ? 5 : Weekend.next()); week(); GAME.pick(mission); return; } if (b.dataset.side) { from = b.dataset.side; week(); return; }
@@ -165,7 +165,7 @@ document.addEventListener('click', (e) => {
     if (b.id === 'fresh') { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Sure? Stars and cards will be gone. Tap again'; return; } Weekend.reset(); week(); $('.panel').scrollTop = 0; return toast('A new weekend. Everybody is human again.'); }
     if (b.dataset.mission) { const n = +b.dataset.mission; return can(n) ? choose(n) : toast(Weekend.entry(n) ? 'You played this one. Every mission is one go per weekend.' : Weekend.complete() ? 'The weekend is over. Start a new one.' : 'That one comes later this weekend.'); }
     if (b.dataset.m) { trick = b.dataset.m; moves(); return; }
-    if (b.dataset.d) { document.querySelectorAll('#level button').forEach((x) => { x.classList.toggle('on', x === b); x.setAttribute('aria-checked', String(x === b)); }); $('#dnote').textContent = b.dataset.d; level = b.textContent.toLowerCase(); }
+    if (b.dataset.d) { document.querySelectorAll('#level button').forEach((x) => { x.classList.toggle('on', x === b); x.setAttribute('aria-checked', String(x === b)); }); $('#dnote').textContent = b.dataset.d; level = b.dataset.l; }
     return;
   }
   $('#mockm').hidden = true; if (scr === 'brief') next();

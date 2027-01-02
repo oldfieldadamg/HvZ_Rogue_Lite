@@ -142,6 +142,7 @@
   <script src="resume.js"></script>
   <script src="pin.js"></script>
   <script src="options.js"></script>
+  <script src="player.js"></script>
   <script src="main.js"></script>
   <script>
     // V29: the start screen lies on top until you choose. Event, seed, board and dev links go straight to the game.
@@ -151,8 +152,9 @@
       z.onclick = function () { app.hidden = true; Input.endFrame(); window.CAMPUS_HOLD = false; };
       window.addEventListener('pageshow', function (e) { if (e.persisted) location.reload(); });
     })();
+    Player.start({ at: function () { var H = window.__hvz; return window.CAMPUS_HOLD ? (document.getElementById('app').hidden ? '' : 'splash') : H && H.screen === 'title' && !(typeof Dev !== 'undefined' && Dev.open) ? 'title' : ''; } });      // who is playing (Z13 pays Brains, no levels)
     (function () {      // a controller on these screens: d-pad or stick moves, A (or the lowest button) presses, B goes back
-      var was = 0, over = document.getElementById('over'), root = function () { return window.CAMPUS_HOLD ? document.getElementById('app') : over && !over.hidden ? over : null; };
+      var was = 0, over = document.getElementById('over'), root = function () { return Player.isOpen ? null : window.CAMPUS_HOLD ? document.getElementById('app') : over && !over.hidden ? over : null; };
       var list = function (r) { return Array.prototype.filter.call(r.querySelectorAll('button, a[href]'), function (b) { return b.getClientRects().length && !b.dataset.toast; }); };
       function move(d) { var r = root(); if (!r) return; var l = list(r), i = l.indexOf(document.activeElement); if (l.length) l[i < 0 ? 0 : (i + d + l.length) % l.length].focus({ focusVisible: true }); }
       setInterval(function () {
