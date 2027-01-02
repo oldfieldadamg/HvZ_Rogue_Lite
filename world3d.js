@@ -569,6 +569,8 @@ person('basic0', p.x, p.y, Math.atan2(p.dy, p.dx), 1.08, walk, p.wp, { bare: out
     // the theme changed: rebuild the stage, forget the colours and little pictures that were kept
     retheme() { if (ENV) ENV.reset(); for (const k in P.icon || {}) { const m = P.icon[k].m; scene.remove(m); m.geometry.dispose(); m.material.map.dispose(); m.material.dispose(); m.dispose(); } if (P.icon) P.icon = {}; },
     get canvas() { return cv; }, redraw() { if (R && !bad) R.render(scene, cam); },
+    // one more blaster than the game knows, under its own id (Late for Class: what players built). make(T) gives the shape
+    addGun(id, make) { if (!P.guns || P.guns[id]) return; const g = make(T); if (!g.boundingBox) g.computeBoundingBox(); GUNS[id] = { geo: g, len: g.boundingBox.max.x }; P.guns[id] = Pool(g, P.guns.outlaw.m.material, 8, { cast: true }); },
     look: LOOK, get fx() { return FX && FX.on; }, get info() { return { quality, calls: R && R.info.render.calls, tris: R && R.info.render.triangles, bad }; }, set quality(q) { quality = q; applyQuality(); }, get dbg() { return { T, R, scene, cam, ENV, env, GUNS, hemi, moon, lamp }; },
   };
 })();

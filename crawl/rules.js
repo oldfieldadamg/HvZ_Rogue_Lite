@@ -70,12 +70,8 @@ const Crawl = (() => {
     mule:     { name: 'Pack Mule', blaster: 'meowser', look: 'engineer', good: '50% bigger magazines', bad: 'Walks 8% slower', m: { mag: 1.5, speed: 0.92 } },
     marksman: { name: 'Marksman', blaster: 'seagull', look: 'sniper', good: '20% more range', bad: '20% less sprint', m: { range: 1.2, stamina: 0.8 } },
   };
-  const BLASTER = {
-    stryfe:  { name: 'Stryfe', cd: 0.24, mag: 14, reload: 1.4, range: 420, speed: 620, dmg: 1, jit: 0.05 },
-    outlaw:  { name: 'Dart Zone Outlaw', cd: 0.34, mag: 6, reload: 0.9, range: 400, speed: 620, dmg: 1.7, jit: 0.03 },
-    meowser: { name: 'OFD Meowser', cd: 0.14, mag: 22, reload: 2.0, range: 340, speed: 600, dmg: 0.65, jit: 0.1 },
-    seagull: { name: 'Worker Seagull', cd: 0.5, mag: 10, reload: 1.6, range: 480, speed: 760, dmg: 2.2, jit: 0.012, pierce: 1 },
-  };
+  // the blasters and their parts: crawl/gear.js. s.gun is what somebody built, without one they carry the blaster of their class
+  const Gear = typeof CrawlGear !== 'undefined' ? CrawlGear : require('./gear.js'), BLASTER = Gear.BLASTER;
   const K = { speed: 178, sprint: 1.5, stam: 100, drain: 30, regen: 22, bands: 4, safe: 1.6, revive: 3, reviveR: 62, socks: 3, sockR: 100, sockStun: 2.6, cap: 44, capMax: 70, tent: 36, tentUp: 9, room: 18, roomUp: 0.5, roomMax: 24, wake: 520, wakeR: 240, pop: 0.72, popUp: 0.018, popMin: 0.4, popNear: 13, pack: 4, zhp: 0.12, zhp2: 0.016, gateWait: 6, pickWait: 20, genSec: 11, genR: 120,
     dark: 260, tunnel: 200, tunnelWake: 150, locker: 130, chase: 12, chaseUp: 1.5, chaseFast: 1.2, holdSec: 30, holdUp: 2, holdMax: 50, drill: 24, slide: 2.6, vip: 4, vipSpeed: 170, keeper: 210 };
   const ZOMBIE = {
@@ -100,9 +96,11 @@ const Crawl = (() => {
     band:   { name: 'Spare bandana', text: 'Survive one more tag', max: 3 }, medic: { name: 'Team player', text: 'Bring squad-mates back twice as fast', max: 1 },
     sock:   { name: 'Laundry day', text: 'Carry one more sock bomb', max: 3 }, pierce: { name: 'Hard tips', text: 'Darts go through one more zombie', max: 2 },
     stam:   { name: 'Leg day', text: '30% more sprint', max: 3 },
+    // only behind a door that promises a blaster upgrade, and only for this run
+    gmag:   { name: 'Bigger magazine', text: '50% more darts per magazine', max: 3, gun: 1 }, gbar: { name: 'Better barrel', text: 'Twice as straight, 15% further, 10% harder', max: 3, gun: 1 }, gswap: { name: 'Another blaster', text: 'Darts hit 15% harder', max: 9, gun: 1 },
   };
   // what a door promises; you get it when you reach the next checkpoint
-  const REWARDS = { card: 'An extra card for everyone', heal: 'All bandanas back', socks: 'One more sock for everyone', darts: '8% harder darts for everyone' };
+  const REWARDS = { card: 'An extra card for everyone', heal: 'All bandanas back', socks: 'One more sock for everyone', darts: '8% harder darts for everyone', gun: 'A blaster upgrade for everyone' };
 
   // ---------------------------------------------------------------- dice ----
   function mulberry(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -256,15 +254,16 @@ const Crawl = (() => {
   function create(o) {
     const S = { v: 1, seed: (o.seed === undefined ? Math.floor(Math.random() * 2 ** 31) : o.seed) >>> 0, tick: 0, t: 0, id: 1, r: 0, phase: 'run', cp: 0, seats: [], leg: null, open: false, goal: null, zombies: [], shots: [], socks: [], balls: [], points: [], gens: [], loot: [], bosses: [], slams: [], vip: null, items: [], halls: [], shut: [], hold: null, drill: 0, been: 0, camp: null, gateT: 0, legT: 0, spawnT: 4, stress: 0, calm: 0, stall: 0, far: 1, ev: [], over: null };
     S.r = mix(S.seed, 77);
-    for (let i = 0; i < 4; i++) { const q = (o.seats || [])[i] || {}, cls = CLASSES[q.cls] ? q.cls : Object.keys(CLASSES)[i]; S.seats.push({ i, cls, name: q.name || CLASSES[cls].name, human: !!q.human, x: 0, y: 0, face: 0, aim: 0, state: 'up', cards: null, own: [], bands: 0, ammo: 0, reloadT: 0, fireT: 0, stam: 0, tired: false, vx: 0, vy: 0, kick: 0, safe: 0, stunT: 0, back: 0, socks: 0, sockT: 0, moving: 0, bonus: { dmg: 1, socks: 0 }, outs: 0, saves: 0, tags: 0 }); }
+    for (let i = 0; i < 4; i++) { const q = (o.seats || [])[i] || {}, cls = CLASSES[q.cls] ? q.cls : Object.keys(CLASSES)[i]; S.seats.push({ i, cls, name: q.name || CLASSES[cls].name, human: !!q.human, x: 0, y: 0, face: 0, aim: 0, state: 'up', cards: null, own: [], bands: 0, ammo: 0, reloadT: 0, fireT: 0, stam: 0, tired: false, vx: 0, vy: 0, kick: 0, safe: 0, stunT: 0, back: 0, socks: 0, sockT: 0, moving: 0, bonus: { dmg: 1, socks: 0 }, gun: Gear.clean(q.gun), swap: '', has: (Array.isArray(q.has) ? q.has : Object.values(CLASSES).map((c) => c.blaster)).filter((id) => Object.prototype.hasOwnProperty.call(BLASTER, id)).slice(0, 20), outs: 0, saves: 0, tags: 0 }); }
     enter(S, o.leg || { n: 1, place: 'quad', type: 'horde', reward: 'card', door: rnd(S) < 0.5 ? -1 : 1, twist: '', past: ['horde'] }); S.cp = o.cp || 0;
-    S.seats.forEach((s, i) => { const q = (o.seats || [])[i] || {}; if (q.own) s.own = q.own.slice(); if (q.bonus) Object.assign(s.bonus, q.bonus); }); for (const s of S.seats) { s.bands = stat(s, 'bands'); s.ammo = stat(s, 'mag'); s.stam = stat(s, 'stam'); s.socks = stat(s, 'socks'); } return S;
+    S.seats.forEach((s, i) => { const q = (o.seats || [])[i] || {}; if (q.own) s.own = q.own.slice(); if (q.swap && BLASTER[q.swap]) s.swap = q.swap; if (q.bonus) Object.assign(s.bonus, q.bonus); }); for (const s of S.seats) { s.bands = stat(s, 'bands'); s.ammo = stat(s, 'mag'); s.stam = stat(s, 'stam'); s.socks = stat(s, 'socks'); } return S;
   }
   const have = (s, id) => { let n = 0; for (const c of s.own) if (c === id) n++; return n; };
+  const gunOf = (s) => s.gun || [CLASSES[s.cls].blaster], gear = (s) => Gear.stats(gunOf(s));
   function stat(s, k) {
-    const b = BLASTER[CLASSES[s.cls].blaster], m = CLASSES[s.cls].m, h = (id) => have(s, id);
-    switch (k) { case 'speed': return K.speed * (m.speed || 1) * (1 + 0.07 * h('speed')); case 'stam': return K.stam * (m.stamina || 1) * (1 + 0.3 * h('stam')); case 'mag': return Math.round(b.mag * (m.mag || 1) * (1 + 0.4 * h('mag'))); case 'reload': return b.reload * (m.reload || 1) * Math.pow(0.82, h('reload'));
-      case 'range': return b.range * (m.range || 1) * (1 + 0.15 * h('range')); case 'cd': return b.cd / (1 + 0.15 * h('fire')); case 'dmg': return b.dmg * (1 + 0.2 * h('dmg')) * s.bonus.dmg; case 'pierce': return (b.pierce || 0) + h('pierce'); case 'bands': return K.bands + h('band'); case 'socks': return K.socks + h('sock') + s.bonus.socks; default: return 0; }
+    const b = gear(s), m = CLASSES[s.cls].m, h = (id) => have(s, id);
+    switch (k) { case 'speed': return K.speed * (m.speed || 1) * b.walk * (1 + 0.07 * h('speed')); case 'stam': return K.stam * (m.stamina || 1) * b.stam * (1 + 0.3 * h('stam')); case 'mag': return Math.min(250, Math.round(b.mag * (m.mag || 1) * (1 + 0.4 * h('mag') + 0.5 * h('gmag')))); case 'reload': return b.reload * (m.reload || 1) * Math.pow(0.82, h('reload'));
+      case 'range': return b.range * (m.range || 1) * (1 + 0.15 * h('range') + 0.15 * h('gbar')); case 'cd': return b.cd / (1 + 0.15 * h('fire')); case 'dmg': return b.dmg * (1 + 0.2 * h('dmg') + 0.1 * h('gbar') + 0.15 * h('gswap')) * s.bonus.dmg; case 'jit': return b.jit * Math.pow(0.5, h('gbar')); case 'pierce': return b.pierce + h('pierce'); case 'bands': return K.bands + h('band'); case 'socks': return K.socks + h('sock') + s.bonus.socks; default: return 0; }
   }
   const say = (S, k, o) => { if (S.ev.length < 400) S.ev.push(Object.assign({ id: S.id++, k }, o)); };
   function enter(S, leg) {
@@ -319,8 +318,8 @@ const Crawl = (() => {
     const own = inp.fire && inp.ax !== null && inp.ax !== undefined && (inp.ax || inp.ay); let a = null; if (own) a = Math.atan2(inp.ay, inp.ax); else if (T && T.hp > 0) a = Math.atan2(T.y - s.y, T.x - s.x); else if (inp.fire) a = s.face;
     s.aim = a === null ? s.face : a;
     if (a !== null && s.fireT <= 0 && s.reloadT <= 0 && s.ammo > 0) {
-      const b = BLASTER[CLASSES[s.cls].blaster], an = a + (rnd(S) - 0.5) * 2 * b.jit; s.ammo--; s.fireT = stat(s, 'cd'); s.kick = 1; const x = s.x + Math.cos(a) * 16, y = s.y + Math.sin(a) * 16;
-      if (S.shots.length < 160) S.shots.push({ id: S.id++, i: s.i, x, y, vx: Math.cos(an) * b.speed, vy: Math.sin(an) * b.speed, left: stat(s, 'range'), dmg: stat(s, 'dmg'), pierce: stat(s, 'pierce'), hit: [] }); say(S, 'dart', { i: s.i, x: s.x, y: s.y });
+      const b = gear(s), jit = stat(s, 'jit'); s.ammo--; s.fireT = stat(s, 'cd'); s.kick = 1; const x = s.x + Math.cos(a) * 16, y = s.y + Math.sin(a) * 16;
+      for (let n = 0; n < b.count; n++) { const an = a + (rnd(S) - 0.5) * 2 * jit + (n - (b.count - 1) / 2) * b.fan; if (S.shots.length < 160) S.shots.push({ id: S.id++, i: s.i, x, y, vx: Math.cos(an) * b.speed, vy: Math.sin(an) * b.speed, left: stat(s, 'range'), dmg: stat(s, 'dmg'), pierce: stat(s, 'pierce'), hit: [] }); } say(S, 'dart', { i: s.i, x: s.x, y: s.y });
     }
     if (inp.sock && s.socks > 0 && s.sockT <= 0) { const far = Math.hypot(inp.ax, inp.ay), g = own ? { x: s.x + Math.cos(a) * (far > 2 ? far : 230), y: s.y + Math.sin(a) * (far > 2 ? far : 230) } : crowd(S, s) || { x: s.x + Math.cos(s.aim) * 200, y: s.y + Math.sin(s.aim) * 200 }, d = dist(g, s), k = Math.min(1, 320 / (d || 1)); s.socks--; s.sockT = 0.8; S.socks.push({ id: S.id++, i: s.i, x: s.x, y: s.y, x0: s.x, y0: s.y, tx: s.x + (g.x - s.x) * k, ty: s.y + (g.y - s.y) * k, t: 0 }); say(S, 'throw', { i: s.i, x: s.x, y: s.y }); }
   }
@@ -463,7 +462,7 @@ const Crawl = (() => {
   function arrive(S, m) {
     S.cp++; S.phase = 'camp'; const rw = S.leg.reward; S.seats.forEach((s, i) => {
       if (s.state !== 'up' || m.at(s.x, s.y) !== m.last || s.x < m.camp.x + 34) { s.gx = s.x = m.camp.x + 110 + (i % 2) * 50; s.gy = s.y = m.camp.cy - 75 + i * 50; }
-      if (s.state !== 'up') revive(S, s, 2); else s.bands = Math.min(stat(s, 'bands'), s.bands + 1); if (rw === 'heal') s.bands = stat(s, 'bands'); if (rw === 'socks') s.bonus.socks++; if (rw === 'darts') s.bonus.dmg *= 1.08; s.socks = Math.max(s.socks, stat(s, 'socks')); s.ammo = stat(s, 'mag'); s.reloadT = 0; s.stunT = 0; s.stam = stat(s, 'stam'); s.picks = rw === 'card' ? 2 : 1; deal(S, s); });
+      if (s.state !== 'up') revive(S, s, 2); else s.bands = Math.min(stat(s, 'bands'), s.bands + 1); if (rw === 'heal') s.bands = stat(s, 'bands'); if (rw === 'socks') s.bonus.socks++; if (rw === 'darts') s.bonus.dmg *= 1.08; s.socks = Math.max(s.socks, stat(s, 'socks')); s.ammo = stat(s, 'mag'); s.reloadT = 0; s.stunT = 0; s.stam = stat(s, 'stam'); s.picks = rw === 'card' || rw === 'gun' ? 2 : 1; if (rw === 'gun') upgrade(S, s); else deal(S, s); });
     S.camp = { t: 0, n: S.leg.n + 1, doors: doorsOf(S), at: 0, hold: 0, area: (S.leg.n % LOOP) ? '' : areaOf(S.seed, S.leg.n + 1) }; say(S, 'camp', { cp: S.cp, reward: rw });
   }
   // which part of campus: the main campus first, then the others in an order of their own, and round again
@@ -473,8 +472,10 @@ const Crawl = (() => {
     const P = two(Object.keys(PLACES).filter((p) => PLACES[p].area === area && p !== S.leg.place)), big = n % LOOP === 0, J = big ? ['boss', 'boss'] : two(JOBS.filter((j) => !past.includes(j) && !(n < 3 && (j === 'seek' || j === 'hold')))), T = big || n < 5 ? ['', ''] : two(Object.keys(TWISTS).filter((t) => t !== S.leg.twist)), W2 = two(Object.keys(REWARDS));
     return [0, 1].map((i) => ({ door: i ? 1 : -1, place: P[i], type: J[i], twist: T[i], reward: W2[i], past: big ? past : past.concat(J[i]).slice(-3) }));
   }
-  function deal(S, s) { if (!s.picks) { s.cards = null; return; } const L = Object.keys(CARDS).filter((k) => have(s, k) < CARDS[k].max), out = []; while (out.length < 3 && L.length) out.push(L.splice(Math.floor(rnd(S) * L.length), 1)[0]); s.cards = out.length ? out : null; if (!out.length) s.picks = 0; }
-  function take(S, s, id) { const b0 = stat(s, 'bands'), s0 = stat(s, 'socks'); s.own.push(id); s.picks--; s.bands += stat(s, 'bands') - b0; s.socks += stat(s, 'socks') - s0; s.ammo = stat(s, 'mag'); s.stam = stat(s, 'stam'); say(S, 'card', { i: s.i, id }); deal(S, s); }
+  function deal(S, s) { if (!s.picks) { s.cards = null; return; } const L = Object.keys(CARDS).filter((k) => !CARDS[k].gun && have(s, k) < CARDS[k].max), out = []; while (out.length < 3 && L.length) out.push(L.splice(Math.floor(rnd(S) * L.length), 1)[0]); s.cards = out.length ? out : null; if (!out.length) s.picks = 0; }
+  // a door with a blaster upgrade: one of three, and then a card as always
+  function upgrade(S, s) { const now = gunOf(s)[0], L = s.has.filter((b) => b !== now); s.swap = L.length ? L[Math.floor(rnd(S) * L.length)] : ''; s.cards = ['gmag', 'gbar', 'gswap'].filter((k) => have(s, k) < CARDS[k].max && (k !== 'gswap' || s.swap)); if (!s.cards.length) deal(S, s); }
+  function take(S, s, id) { if (id === 'gswap') s.gun = [s.swap]; const b0 = stat(s, 'bands'), s0 = stat(s, 'socks'); s.own.push(id); s.picks--; s.bands += stat(s, 'bands') - b0; s.socks += stat(s, 'socks') - s0; s.ammo = stat(s, 'mag'); s.stam = stat(s, 'stam'); say(S, 'card', { i: s.i, id }); deal(S, s); }
   const padOf = (m, d) => ({ x: m.camp.x + CW - 75, y: m.camp.cy + d * DOORY, r: 64 });
   function camp(S, m) {
     const C = S.camp, U = ups(S), H2 = U.filter((s) => s.human), L = H2.length ? H2 : U.slice(0, 1); C.t += DT;
@@ -519,8 +520,8 @@ const Crawl = (() => {
     if (S.phase === 'camp' || S.over) return null; const m = map(S), s = S.seats[i], q = aimFor(S, m, s); if (!q) return null; const d = dist(q, s) || 1; let v = null;
     if (!clear(S, m, s, q, R)) { const f = field(S, 'to' + i, 30, () => [[q.x, q.y]], false); v = f && downhill(m, f, s); } v = v || [(q.x - s.x) / d, (q.y - s.y) / d]; return { x: q.x, y: q.y, id: q.id, d, dx: v[0], dy: v[1] };
   };
-  function choose(S, s) { const like = { regular: ['dmg', 'fire', 'band'], runner: ['medic', 'dmg', 'band'], mule: ['dmg', 'fire', 'pierce'], marksman: ['dmg', 'pierce', 'fire'] }[s.cls]; return like.find((c) => s.cards.includes(c)) || s.cards[0]; }
+  function choose(S, s) { if (CARDS[s.cards[0]].gun) return s.cls === 'mule' || stat(s, 'mag') > 12 ? s.cards.find((c) => c === 'gbar') || s.cards[0] : s.cards[0]; const like = { regular: ['dmg', 'fire', 'band'], runner: ['medic', 'dmg', 'band'], mule: ['dmg', 'fire', 'pierce'], marksman: ['dmg', 'pierce', 'fire'] }[s.cls]; return like.find((c) => s.cards.includes(c)) || s.cards[0]; }
 
-  return { DT, W, H, CW, CH, GAP, DOORY, LOOP, TYPES, PLACES, CLASSES, AREAS, JOBS, TWISTS, HALLS, HALF, areaOf, todo, inDark, BLASTER, K, BOSS, CARDS, REWARDS, ZOMBIE, create, step, walk, bot, map, mapOf, stat, have, progress, guide, padOf, clear, hits, lead, IDLE };
+  return { DT, W, H, CW, CH, GAP, DOORY, LOOP, TYPES, PLACES, CLASSES, AREAS, JOBS, TWISTS, HALLS, HALF, areaOf, todo, inDark, BLASTER, Gear, gunOf, K, BOSS, CARDS, REWARDS, ZOMBIE, create, step, walk, bot, map, mapOf, stat, have, progress, guide, padOf, clear, hits, lead, IDLE };
 })();
 if (typeof module !== 'undefined') module.exports = Crawl;

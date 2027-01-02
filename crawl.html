@@ -48,7 +48,20 @@
     #classes b { font-size: 26px; line-height: 1; font-weight: 800; } #classes i { font-style: normal; font-size: 14px; color: var(--dim); } #classes .g { color: #b9ec5a; font-size: 15px; } #classes .n { color: #ffb08a; font-size: 15px; }
     #classes [aria-pressed=true] { border-color: var(--hot); box-shadow: inset 0 0 0 2px var(--hot); }
     #bots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; } #bots button { padding: 6px 12px; background: rgba(12,15,14,.72); border: 1px solid rgba(242,239,230,.22); border-left: 5px solid var(--c); min-height: 52px; line-height: 1.15; } #bots small { display: block; color: var(--dim); font-size: 14px; }
+    #builds { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 8px; } #builds > div { display: flex; background: rgba(12,15,14,.78); border: 2px solid rgba(242,239,230,.18); min-height: 58px; } #builds > div.on { border-color: var(--hot); }
+    #builds button { padding: 5px 10px; line-height: 1.15; } #builds .use { flex: 1; min-width: 0; } #builds b { display: block; font-size: 20px; font-weight: 800; line-height: 1.05; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } #builds small { display: block; font-size: 13.5px; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } #builds .ed { flex: none; border-left: 1px solid rgba(242,239,230,.18); font-weight: 600; font-size: 14px; } #builds .new { border: 2px dashed rgba(242,239,230,.34); background: rgba(12,15,14,.6); min-height: 58px; }
+    /* your own class */
+    #bench { background-image: url(assets/campaign/art-hall.jpg); } #bench::before { background: rgba(6,8,8,.9); } #bench .in { width: min(100%, 1120px); margin: 0 auto; display: grid; grid-template-columns: 340px 1fr; gap: 8px 26px; align-items: start; }
+    #bench h2 { font-weight: 800; font-size: 32px; line-height: 1; text-transform: uppercase; } #bench h3 { margin: 12px 0 6px; font: 700 21px/1 "Barlow Condensed", Impact, sans-serif; } #bench .main h3:first-child { margin-top: 0; }
+    #bench .side { position: sticky; top: 0; display: grid; gap: 10px; } #bpic { background: linear-gradient(#26302d, #161c1a); padding: 8px 12px 10px; display: grid; } #bpic img { width: 100%; height: 130px; object-fit: contain; } #bpic b { font-size: 24px; line-height: 1; } #bpic span { color: var(--dim); font-size: 15px; }
+    #bbars { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; font-size: 14px; } #bbars div { display: grid; grid-template-columns: 1fr auto; } #bbars em { font-style: normal; font-weight: 600; } #bbars i { grid-column: 1/-1; position: relative; height: 6px; background: rgba(242,239,230,.18); } #bbars u { display: block; height: 100%; background: var(--hot); } #bbars s { position: absolute; top: -3px; width: 2px; height: 12px; background: #fff; } #bbars small { grid-column: 1/-1; color: var(--dim); font-size: 13px; }
+    #bench label { display: grid; gap: 4px; font-size: 15px; color: var(--dim); } #bench input { width: 100%; min-height: 48px; padding: 0 12px; font: 600 19px Barlow, sans-serif; color: var(--ink); background: var(--bone); border: 0; border-radius: 0; }
+    #bench .row { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 7px; } #bguns { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 7px; }
+    #bench .main button { display: flex; flex-direction: column; justify-content: flex-start; gap: 2px; padding: 7px 10px; background: rgba(30,37,35,.95); border: 2px solid rgba(242,239,230,.14); min-height: 52px; } #bench .main b { font-size: 19px; line-height: 1.02; font-weight: 700; } #bench .main span { font-size: 14px; line-height: 1.2; color: var(--dim); } #bench .main .g { color: #b9ec5a; } #bench .main .n { color: #ffb08a; }
+    #bench .main [aria-pressed=true] { border-color: var(--hot); background: #3a2415; } #bench .main button:disabled { opacity: .62; cursor: default; } #bguns img { width: 100%; height: 50px; object-fit: contain; } #bguns button:disabled img { filter: brightness(.25); }
     @media (max-width: 720px) {
+      #bench .in { grid-template-columns: 1fr; } #bench .side { display: contents; } #bench .side > * { order: 0; } #bench .main { order: 1; } #bench label, #bench .side .cta { order: 2; } #bpic { position: sticky; top: calc(-16px - var(--st)); z-index: 2; padding-top: calc(8px + var(--st)); grid-template-columns: 46% 1fr; column-gap: 12px; align-content: center; } #bpic img { grid-row: 1/3; height: 76px; } #bpic b { align-self: end; font-size: 21px; } #bpic span { font-size: 14px; line-height: 1.2; } #bench .row { grid-template-columns: 1fr 1fr; } #bguns { grid-template-columns: repeat(3, 1fr); } #bguns b { font-size: 16px; } #bguns span { font-size: 13px; }
+      #builds { grid-template-columns: 1fr 1fr; }
       #classes { grid-template-columns: 1fr 1fr; gap: 8px; } #classes button { min-height: min(27vh, 210px); padding: 8px 10px; } #classes b { font-size: 24px; } #classes .g, #classes .n { font-size: 14px; line-height: 1.2; }
       #squad .in { margin: 0 auto; gap: 10px; }
     }
@@ -104,8 +117,17 @@
     <div class="in">
       <div id="online" hidden><span>Squad code <b id="codeword"></b></span><small id="codehelp"></small></div>
       <h2>Pick your class</h2><div id="classes"></div>
+      <div id="builds" aria-label="Your own classes"></div>
       <div id="bots" aria-label="Your bots. Tap one to change its class"></div>
       <button class="cta" id="go">Ring the bell</button>
+    </div>
+  </section>
+
+  <section id="bench" class="screen" hidden aria-label="Build a class">
+    <button class="back" id="bback">Back</button>
+    <div class="in">
+      <div class="side"><h2>Your own class</h2><div id="bpic"></div><div id="bbars"></div><label for="bname">Name<input id="bname" maxlength="14" placeholder="Like Dart Queen" autocomplete="off" autocapitalize="words" spellcheck="false"></label><button class="cta" id="bsave">Save and use</button><button class="cta ghost" id="bdel">Delete this class</button></div>
+      <div class="main"><h3>Perk</h3><div id="bperk" class="row"></div><h3>Blaster</h3><div id="bguns"></div><div id="bparts"></div></div>
     </div>
   </section>
 
@@ -151,6 +173,8 @@
   <script src="rundraw.js"></script>
   <script src="menus.js"></script>
   <script src="options.js"></script>
+  <script src="armory/data.js"></script>
+  <script src="crawl/gear.js"></script>
   <script src="crawl/rules.js"></script>
   <script>CONFIG.arena.width = Crawl.W; CONFIG.arena.height = Crawl.H;      // this page only, and before the 3D view starts: it sizes its light to the map</script>
   <script src="lib/three.min.js"></script>
@@ -161,9 +185,10 @@
   <script src="world3d-models.js"></script>
   <script src="world3d-fx.js"></script>
   <script src="world3d.js"></script>
-  <script src="armory/data.js"></script>
   <script src="player.js"></script>
+  <script src="armory/guns.js"></script>
   <script src="crawl/net.js"></script>
+  <script src="crawl/bench.js"></script>
   <script src="crawl/view.js"></script>
   <script src="crawl/app.js"></script>
 </body>

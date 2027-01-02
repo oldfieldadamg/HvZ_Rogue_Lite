@@ -3,6 +3,7 @@
 // how to draw. No rules in here, and nothing is ever written into S. `me` is the seat this screen belongs to.
 const CrawlView = (() => {
   const COLORS = ['#ff5a4d', '#4da3ff', '#ffd23f', '#5fdc7a'], LOOT = { band: '#ff8a1c', sock: '#ffffff' };
+  const STOCK = ['stryfe', 'outlaw', 'meowser', 'seagull'];
   let base = null, g = null, legId = '', cam = null, swing = 0;
   const Z = new Map(), H = [], BO = new Map(), SK = new Map();
 
@@ -70,6 +71,8 @@ const c = o.door ? '#2f7d54' : '#8f3030', hi = o.door ? '#8dffb0' : '#ff8a6a'; f
     g.p = Object.assign({}, base.p, { eff: { speed: 0, rapid: 0, shield: 0, cloak: 0 }, items: [], stam: undefined }); g.crawl = (D, t) => things(D, t); g.crawlS = S; g.crawlM = m; Z.clear(); BO.clear(); SK.clear(); legId = m.id; if (!cam || n > 1) cam = null;
   }
 
+  // a blaster with its parts gets a model of its own, made the first time somebody carries it
+  function gunId(s) { if (!s.gun) return Crawl.CLASSES[s.cls].blaster; const id = s.gun.length > 1 || !STOCK.includes(s.gun[0]) ? 'own.' + s.gun.join('.') : s.gun[0]; if (id !== s.gun[0]) try { World3D.addGun(id, (T) => { const a = {}; for (const p of s.gun.slice(1)) a[ARMORY.part(p).slot] = p; return ARMORY.gameGeo(T, s.gun[0], a); }); } catch (e) { return STOCK.includes(s.gun[0]) ? s.gun[0] : 'outlaw'; } return id; }
   // ---- S -> what gets drawn ----
   const keep = (map, list, make, fill) => { const seen = new Set(), out = []; for (const e of list) { let v = map.get(e.id); if (!v) map.set(e.id, (v = make(e))); fill(v, e); seen.add(e.id); out.push(v); } for (const k of map.keys()) if (!seen.has(k)) map.delete(k); return out; };
   function sync(S, me, dt) {
@@ -78,7 +81,7 @@ const c = o.door ? '#2f7d54' : '#8f3030', hi = o.door ? '#8dffb0' : '#ff8a6a'; f
     let at = s; if (s.state !== 'up') { const L = S.seats.filter((o) => o.state === 'up').sort((a, b) => Math.hypot(a.x - s.x, a.y - s.y) - Math.hypot(b.x - s.x, b.y - s.y))[0]; if (L && Math.hypot(L.x - s.x, L.y - s.y) > 260) at = L; }
     if (!cam || Math.hypot(cam.x - at.x, cam.y - at.y) > 1500) cam = { x: at.x, y: at.y, on: at.i }; if (cam.on !== at.i) { const k = 1 - Math.exp(-dt * 5); cam.x += (at.x - cam.x) * k; cam.y += (at.y - cam.y) * k; if (Math.hypot(cam.x - at.x, cam.y - at.y) < 6) cam.on = at.i; } else { cam.x = at.x; cam.y = at.y; }
     Object.assign(g.p, { x: cam.x, y: cam.y, aim: s.aim, kick: s.state === 'up' ? s.kick : 0, r: 12 });
-    S.seats.forEach((q, i) => { const h = H[i] || (H[i] = { r: 12, look: i }); Object.assign(h, { seat: i, x: q.x, y: q.y, state: q.state === 'up' ? 'active' : 'tagged', char: Crawl.CLASSES[q.cls].look, gun: Crawl.CLASSES[q.cls].blaster, face: q.state === 'up' ? q.aim : q.face, kick: q.kick, stunT: q.stunT, outT: 1 - q.back, turnMax: 1, blink: q.safe > 0 && q.safe < 1.55 && Math.floor(t * 12) % 2 === 1 }); }); g.humans = H.slice(0, S.seats.length);
+    S.seats.forEach((q, i) => { const h = H[i] || (H[i] = { r: 12, look: i }); Object.assign(h, { seat: i, x: q.x, y: q.y, state: q.state === 'up' ? 'active' : 'tagged', char: Crawl.CLASSES[q.cls].look, gun: gunId(q), face: q.state === 'up' ? q.aim : q.face, kick: q.kick, stunT: q.stunT, outT: 1 - q.back, turnMax: 1, blink: q.safe > 0 && q.safe < 1.55 && Math.floor(t * 12) % 2 === 1 }); }); g.humans = H.slice(0, S.seats.length);
     g.zombies = keep(Z, S.zombies, (e) => { const z = zombieObj(e.x, e.y); initZombie(z, e.type === 'keeper' ? 'fast' : e.type); z.sk = e.look; z.wiggle = e.id; return z; }, (z, e) => { z.x = e.x; z.y = e.y; z.r = e.r; z.face = e.face; z.stun = e.hp > 0 ? e.stun : 0; z.flash = e.flash; z.state = e.hp > 0 ? 'active' : 'out'; z.hp = e.hp; z.maxHp = e.max; z.wind = e.wind; z.spitCd = e.spit < 3 ? 0 : 9; z.wiggle += dt * 10; z.swipeT = e.type === 'noodle' && e.hold > 0.7 ? 0.2 : 0; });
     const B = keep(BO, S.bosses.filter((b) => b.hp > 0 || b.gone > 0), (e) => ({ boss: e.kind, r: e.r, tier: 0, zanta: e.kind === 'dean' }), (b, e) => Object.assign(b, { x: e.x, y: e.y, face: e.face, hidden: e.hidden, stun: e.hp > 0 ? e.stun : 1, flash: e.flash, ward: e.ward, act: e.act === 'wind' ? 'crouch' : e.act === 'go' ? 'charge' : 'walk', cx: e.cx, cy: e.cy, speed: 0, swing: e.act === 'wind' ? swing * 4 : swing })); for (const b of B) if (b.act === 'crouch' || b.act === 'charge') b.fa = Math.atan2(b.cy, b.cx);
     g.bosses = B.filter((b) => !b.zanta); g.zanta = B.find((b) => b.zanta) || null;

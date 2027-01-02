@@ -5,26 +5,30 @@
   const MODE = 'Late for Class', KEEP = 'hvz-crawl-best';      // the mode's name lives here and in the page's title
   const $ = (id) => document.getElementById(id), canvas = $('c'), ctx = canvas.getContext('2d'), esc = (s) => String(s).replace(/[&<>"]/g, (c) => '&#' + c.charCodeAt(0) + ';');
   const ids = Object.keys(Crawl.CLASSES), FACE = { regular: 'survivor', runner: 'ofd', mule: 'engineer', marksman: 'sniper' }, nth = (n) => n + (n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
-  let ME = 0, S = null, net = null, role = '', code = '', menuOpen = false, lagT = 0, lost = false, tok = '', myName = '', mine = ids[0], bots = ids.slice(1), paused = false, acc = 0, last = performance.now(), noteT = 0, dipT = 0, endT = 0, picked = null, seen = '', html = {}, names = ['You', 'Bo', 'Remy', 'Tess'];
+  let ME = 0, S = null, net = null, role = '', code = '', menuOpen = false, lagT = 0, lost = false, tok = '', myName = '', mine = ids[0], build = -1, gun = null, bots = ids.slice(1), paused = false, acc = 0, last = performance.now(), noteT = 0, dipT = 0, endT = 0, picked = null, seen = '', html = {}, names = ['You', 'Bo', 'Remy', 'Tess'];
   Input.init(canvas); Pad.init(); Settings.init(); Theme.xmas = false; Theme.apply(); Weather.init(); Music.init();
   // ^ no Christmas in this mode, on any date and whatever the player chose for Z13 (Adam)
   document.title = MODE; for (const e of document.querySelectorAll('[data-name]')) e.textContent = MODE;
   const load = () => { try { return JSON.parse(localStorage.getItem(KEEP)) || {}; } catch (e) { return {}; } }, save = (o) => { try { localStorage.setItem(KEEP, JSON.stringify(o)); } catch (e) { /* private mode */ } };
-  { const k = load(); myName = k.name || ''; tok = Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2); try { tok = sessionStorage.getItem(KEEP) || tok; sessionStorage.setItem(KEEP, tok); } catch (e) { /* a reload then looks like somebody new */ } if (Crawl.CLASSES[k.cls]) { mine = k.cls; bots = ids.filter((c) => c !== mine); } }
+  { const k = load(); myName = k.name || ''; tok = Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2); try { tok = sessionStorage.getItem(KEEP) || tok; sessionStorage.setItem(KEEP, tok); } catch (e) { /* a reload then looks like somebody new */ } if (Crawl.CLASSES[k.cls]) { mine = k.cls; bots = ids.filter((c) => c !== mine); } build = typeof k.build === 'number' ? k.build : -1; }
   const set = (id, h) => { if (html[id] !== h) { html[id] = h; $(id).innerHTML = h; } };      // only touch the page when something changed
 
   // ---- menus ----
   // the run counts for the player: time for the level (player.js), and how far it went for accessories in the armory
   function credit() { const s = S.seats[ME]; return Player.crawl({ period: S.leg.n, cps: S.cp, saves: s.saves, outs: s.outs }); }
-  function show(id) { if (id && S && !S.over && S.cp) { credit(); Player.line(); } for (const s of ['menu', 'squad']) $(s).hidden = s !== id; $('hud').hidden = !!id; if (id) { S = null; World3D.hide(); $('end').hidden = $('pausebox').hidden = true; $('dip').style.opacity = 0; ctx.clearRect(0, 0, canvas.width, canvas.height); } const b = load(); $('best').hidden = !b.best; if (b.best) $('best').textContent = 'Your best: ' + nth(b.best) + ' period'; if (id === 'squad') squad(); if (id === 'menu') hangUp(); }
+  function show(id) { if (id && S && !S.over && S.cp) { credit(); Player.line(); } for (const s of ['menu', 'squad', 'bench']) $(s).hidden = s !== id; $('hud').hidden = !!id; if (id) { S = null; World3D.hide(); $('end').hidden = $('pausebox').hidden = true; $('dip').style.opacity = 0; ctx.clearRect(0, 0, canvas.width, canvas.height); } const b = load(); $('best').hidden = !b.best; if (b.best) $('best').textContent = 'Your best: ' + nth(b.best) + ' period'; if (id === 'squad') squad(); if (id === 'menu') hangUp(); }
   function squad() {
-    $('classes').innerHTML = ids.map((c) => { const q = Crawl.CLASSES[c]; return '<button data-c="' + c + '" aria-pressed="' + (c === mine) + '" style="background-image:url(assets/campaign/pt-' + FACE[c] + '.jpg)"><b>' + q.name + '</b><i>' + Crawl.BLASTER[q.blaster].name + '</i><span class="g">' + q.good + '</span><span class="n">' + q.bad + '</span></button>'; }).join('');
-    const chip = (name, cls, i, b) => '<button' + (b === undefined ? ' disabled' : ' data-b="' + b + '"') + ' style="--c:' + CrawlView.COLORS[i] + '">' + esc(name) + '<small>' + Crawl.CLASSES[cls].name + '</small></button>';
+    $('classes').innerHTML = ids.map((c) => { const q = Crawl.CLASSES[c]; return '<button data-c="' + c + '" aria-pressed="' + (c === mine && !gun) + '" style="background-image:url(assets/campaign/pt-' + FACE[c] + '.jpg)"><b>' + q.name + '</b><i>' + Crawl.BLASTER[q.blaster].name + '</i><span class="g">' + q.good + '</span><span class="n">' + q.bad + '</span></button>'; }).join('');
+    drawBuilds(); const chip = (name, cls, i, b) => '<button' + (b === undefined ? ' disabled' : ' data-b="' + b + '"') + ' style="--c:' + CrawlView.COLORS[i] + '">' + esc(name) + '<small>' + Crawl.CLASSES[cls].name + '</small></button>';
     if (role === 'guest') { const L = net && net.lobby; $('bots').innerHTML = (L ? L.seats.map((q, i) => chip(q.name + (q.tok === tok ? ', you' : ''), q.cls, i)).concat(L.bots.slice(L.seats.length - 1).map((c, i) => chip(names[L.seats.length + i] + ', bot', c, L.seats.length + i))) : []).filter((h, i) => !L || !L.seats[i] || L.seats[i].tok !== tok).join(''); }
     else { const P = net ? [...net.people.values()] : []; $('bots').innerHTML = bots.map((c, i) => (P[i] ? chip(P[i].name, P[i].cls, i + 1) : chip(names[i + 1] + ', bot', c, i + 1, i))).join(''); }
     $('online').hidden = !role; $('codeword').textContent = role ? code : ''; $('codehelp').textContent = role === 'host' ? 'Others tap Join a squad and type it.' : ''; $('go').disabled = role === 'guest' || (role && !net); $('go').textContent = role === 'host' && !net ? 'Connecting' : role !== 'guest' ? 'Ring the bell' : net && (net.state === 'full' || (net.lobby && net.lobby.seats.length > 3 && !net.lobby.seats.some((q) => q.tok === tok))) ? 'This squad is full' : net && net.lobby ? (net.lobby.seats.some((q) => q.tok === tok) ? 'You\'re in. Waiting for ' + net.lobby.seats[0].name : 'Joining ' + net.lobby.seats[0].name + '\'s squad') : 'Looking for squad ' + code;
   }
-  $('classes').onclick = (e) => { const b = e.target.closest('[data-c]'); if (!b) return; const old = mine; mine = b.dataset.c; const i = bots.indexOf(mine); if (i >= 0) bots[i] = old; if (net) net.me.cls = mine; squad(); };      // you take a bot's class: it takes yours
+  // your own classes, next to the four
+  function use(i) { const L = Bench.list(), b = L[i]; if (!b) { if (gun) { gun = null; if (net) net.me.gun = null; } build = -1; return; } const old = mine; build = i; gun = b.g; mine = b.c; const k = bots.indexOf(mine); if (k >= 0 && old !== mine) bots[k] = old; if (net) { net.me.cls = mine; net.me.gun = gun; net.me.has = Bench.has(); } }
+  function drawBuilds() { const L = Bench.list(); if (build >= 0) use(build); $('builds').innerHTML = L.map((b, i) => '<div class="' + (i === build ? 'on' : '') + '"><button class="use" data-u="' + i + '" aria-pressed="' + (i === build) + '"><b>' + esc(b.n) + '</b><small>' + Crawl.CLASSES[b.c].name + ', ' + esc(Crawl.BLASTER[b.g[0]].name) + '</small></button><button class="ed" data-e="' + i + '" aria-label="Change ' + esc(b.n) + '">Edit</button></div>').join('') + (L.length < Bench.MAX ? '<button class="new" data-e="-1"><b>+ Build your own</b><small>Perk, blaster and parts</small></button>' : ''); }
+  $('builds').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.u) { use(+b.dataset.u); return squad(); } Bench.open(+b.dataset.e, (r) => { if (r && r.i !== undefined) use(r.i); else if (r && r.gone !== undefined) use(r.gone === build ? -1 : r.gone < build ? build - 1 : build); squad(); }); };
+  $('classes').onclick = (e) => { const b = e.target.closest('[data-c]'); if (!b) return; build = -1; gun = null; if (net) net.me.gun = null; const old = mine; mine = b.dataset.c; const i = bots.indexOf(mine); if (i >= 0) bots[i] = old; if (net) net.me.cls = mine; squad(); };      // you take a bot's class: it takes yours
   $('bots').onclick = (e) => { const b = e.target.closest('[data-b]'); if (b) { bots[+b.dataset.b] = ids[(ids.indexOf(bots[+b.dataset.b]) + 1) % 4]; squad(); } };
   const first = (f) => () => { if (!Player.ask(f)) f(); };      // sign in? Asked once, before the first run
   $('solo').onclick = first(() => { hangUp(); show('squad'); }); $('tomenu').onclick = () => show('menu'); $('go').onclick = () => start(); $('pause').onclick = () => pause(true); $('resume').onclick = () => pause(false); $('quit').onclick = () => { pause(false); show('menu'); };
@@ -38,7 +42,7 @@
     attach(r, link); squad();
   }
   function attach(r, link) {
-    role = r; net = CrawlNet[r](link, { tok, name: myName, cls: mine, bots: () => bots }); names[0] = myName; net.onchange = () => { if (!S || (role === 'guest' && net.state === 'lobby')) { if (S) { S = null; show('squad'); } else squad(); } if (role === 'guest' && net.state === 'run' && !S) ring(); };
+    role = r; net = CrawlNet[r](link, { tok, name: myName, cls: mine, gun, has: Bench.has(), bots: () => bots }); names[0] = myName; net.onchange = () => { if (!S || (role === 'guest' && net.state === 'lobby')) { if (S) { S = null; show('squad'); } else squad(); } if (role === 'guest' && net.state === 'run' && !S) ring(); };
     net.note = (k, p) => { if (!S) return; if (k === 'host') return note('The squad goes on', 'Back at the last checkpoint', 2.6); note(p.name + { join: ' joined', back: ' is back', left: ' dropped out' }[k], k === 'left' ? 'A bot has their seat' : '', 2.4); };
   }
   const ask = (r) => { const who = Player.name; if (who) { myName = who.slice(0, 10); $('asname').textContent = 'You play as ' + who + '.'; } $('asname').hidden = !who; $('nameask').hidden = !!who; $('joinbox').dataset.r = r; $('joinbox').hidden = false; $('myname').value = myName; $('coderow').hidden = r === 'host'; $('joinsay').textContent = ''; $('joingo').textContent = r === 'host' ? 'Get a code' : 'Join'; (r === 'host' ? (who ? $('joingo') : $('myname')) : who || myName ? $('thecode') : $('myname')).focus(); };
@@ -55,8 +59,8 @@
   }
 
   function start(seed) {
-    save(Object.assign(load(), { cls: mine })); show(''); CrawlView.reset(); paused = false; acc = 0; endT = 0; picked = null; html = {}; $('end').hidden = true; Input.endFrame();
-    const crew = bots.map((c, i) => ({ cls: c, name: names[i + 1] })); menuOpen = false; ME = 0; S = Crawl.create({ seed, seats: net ? net.seats(crew) : [{ cls: mine, name: names[0], human: true }].concat(crew) }); if (net) net.begin(S); last = performance.now();
+    save(Object.assign(load(), { cls: mine, build })); show(''); CrawlView.reset(); paused = false; acc = 0; endT = 0; picked = null; html = {}; $('end').hidden = true; Input.endFrame();
+    const crew = bots.map((c, i) => ({ cls: c, name: names[i + 1] })); menuOpen = false; ME = 0; S = Crawl.create({ seed, seats: net ? net.seats(crew) : [{ cls: mine, name: names[0], human: true, gun, has: Bench.has() }].concat(crew) }); if (net) net.begin(S); last = performance.now();
   }
   function pause(on) {      // the game itself only stops while nobody else's phone is in the run
     $('pausebox').querySelector('h2').textContent = net ? 'The game keeps going' : 'Paused'; $('quit').textContent = net ? 'Leave the squad' : 'Give up this run'; if (net) { menuOpen = on && !!S && !S.over; $('pausebox').hidden = !menuOpen; if (!menuOpen) Input.endFrame(); else help(); return; }
@@ -98,7 +102,7 @@
     alarm() { Sfx.play('whistle'); note('Fire drill', 'Here it comes', 1.8, '#ff8a5a'); }, drill() { Sfx.play('bell'); CrawlView.shake(6); note('Everybody is awake', '', 1.4, '#ff8a5a'); },
     item(e) { Sfx.play('chest'); note(e.left ? e.left + ' to go' : 'Got everything', e.left ? 'More of them are coming' : '', 1.7, '#ffd166'); }, vip(e) { Sfx.play('pickup'); note(e.kind === 'moderator' ? 'The moderator follows you' : 'The freshman follows you', 'Keep the zombies off them', 2.6, '#c9a4ff'); }, viptag() { Sfx.play('armor'); note('They got tagged', 'Keep the zombies off them', 1.4, '#ff8a5a'); }, vipdown(e) { Sfx.play('tag'); note('The ' + e.kind + ' is down', 'Stand next to them', 2.6, '#ff5a4d'); }, vipup() { Sfx.play('level'); note('Back up', '', 1.3, '#c9a4ff'); },
     keeper(e) { Sfx.play('announce'); note('There is the key', 'Catch it! It stops to catch its breath', 2.8, '#ffd166'); }, holdon() { Sfx.play('crash'); CrawlView.shake(9); note('The doors lock', 'Last until the bell', 2.6, '#ff8a5a'); }, holdoff() { Sfx.play('bell'); },
-    open() { Sfx.play('bell'); note('The door is open', 'Get to the checkpoint', 2.6, '#8dffb0'); }, camp(e) { Sfx.play('level'); note('Checkpoint ' + e.cp, e.reward === 'card' ? 'Two cards each' : Crawl.REWARDS[e.reward], 2, '#8dffb0'); buzz(40); }, card: (e) => e.i === ME && Sfx.play('chest'), over: () => Sfx.play('lose'),
+    open() { Sfx.play('bell'); note('The door is open', 'Get to the checkpoint', 2.6, '#8dffb0'); }, camp(e) { Sfx.play('level'); note('Checkpoint ' + e.cp, e.reward === 'card' ? 'Two cards each' : e.reward === 'gun' ? 'An upgrade and a card each' : Crawl.REWARDS[e.reward], 2, '#8dffb0'); buzz(40); }, card: (e) => e.i === ME && Sfx.play('chest'), over: () => Sfx.play('lose'),
   };
   function happened() { for (const e of S.ev) if (ON[e.k]) ON[e.k](e); S.ev.length = 0; }
 
@@ -109,7 +113,7 @@
     set('mates', S.seats.map((s, i) => '<div class="mate' + (i === ME ? ' me' : '') + (s.state === 'up' ? '' : ' out') + '" style="--c:' + CrawlView.COLORS[i] + '"><b>' + esc(s.name) + '</b>' + (s.state === 'up' ? '<div class="pips">' + pips(s.bands, Crawl.stat(s, 'bands')) + '</div>' : s.back > 0 ? '<div class="bar"><u style="width:' + Math.round(s.back * 20) * 5 + '%"></u></div>' : '<div class="pips"><span>Tagged out</span></div>') + '</div>').join(''));
     set('goal', '<b>' + nth(S.leg.n) + ' period</b><span>' + (camp ? (me.cards ? 'Pick a card' : 'Walk to a door') : S.open ? (S.gateT > 0 ? 'Waiting for the squad' : 'Get to the checkpoint') : Crawl.todo(S)) + '</span>' + (camp || S.open || b < 2 ? '' : '<div class="pips">' + pips(a, b) + '</div>') + (!camp && Crawl.TWISTS[S.leg.twist] ? '<em>' + Crawl.TWISTS[S.leg.twist].name + '</em>' : ''));
     set('bosses', camp ? '' : S.bosses.filter((q) => q.awake && q.hp > 0).map((q) => '<div><b>' + bossName(q.kind) + '</b><div class="bar' + (q.ward > 0 ? ' ward' : '') + '"><u style="width:' + Math.ceil(100 * q.hp / q.max) + '%"></u></div>' + (q.ward > 0 ? '<span>Shield up. Throw a sock!</span>' : '') + '</div>').join(''));
-    const C = me.cards; $('cards').hidden = !C; if (C) { const k = C.join() + me.picks; if (k !== seen) { seen = k; $('cards').innerHTML = '<h2>' + (me.picks > 1 ? 'Pick two cards' : 'Pick a card') + '</h2><div>' + C.map((id) => { const q = Crawl.CARDS[id], n = Crawl.have(me, id); return '<button data-p="' + id + '"><b>' + q.name + '</b><span>' + q.text + '</span>' + (n ? '<small>You have ' + n + '</small>' : '') + '</button>'; }).join('') + '</div>'; } } else seen = '';
+    const C = me.cards; $('cards').hidden = !C; if (C) { const k = C.join() + me.picks; if (k !== seen) { seen = k; $('cards').innerHTML = '<h2>' + (Crawl.CARDS[C[0]].gun ? 'Upgrade your blaster' : me.picks > 1 ? 'Pick two cards' : 'Pick a card') + '</h2><div>' + C.map((id) => { const q = Crawl.CARDS[id], n = Crawl.have(me, id), sw = id === 'gswap' && Crawl.BLASTER[me.swap]; return '<button data-p="' + id + '"><b>' + (sw ? 'Swap to ' + sw.name : q.name) + '</b><span>' + (sw ? (sw.tip ? sw.tip + '. ' : '') + q.text : q.text) + '</span>' + (n ? '<small>You have ' + n + '</small>' : '') + '</button>'; }).join('') + '</div>'; } } else seen = '';
   }
   $('cards').addEventListener('click', (e) => { const b = e.target.closest('[data-p]'); if (b) picked = b.dataset.p; });
   const say2 = (str, x, y, size, c) => { ctx.font = '700 ' + size + 'px "Barlow Condensed", system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round'; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(8,12,12,.85)'; ctx.strokeText(str, x, y); ctx.fillStyle = c; ctx.fillText(str, x, y); };
@@ -154,7 +158,7 @@
   // ---- a controller on the menus: stick or d-pad moves, the lowest button presses ----
   let was = 0; setInterval(() => {
     if (Player.isOpen) { was = 1; return; }
-    const boxes = [$('end'), $('pausebox'), $('joinbox'), $('waiting'), $('menu'), $('squad')].filter((b) => !b.hidden), root = boxes[0] || (S && S.seats[ME].cards ? $('cards') : null); let now = 0; if (!navigator.getGamepads || !root) { was = 1; return; }
+    const boxes = [$('end'), $('pausebox'), $('joinbox'), $('waiting'), $('bench'), $('menu'), $('squad')].filter((b) => !b.hidden), root = boxes[0] || (S && S.seats[ME].cards ? $('cards') : null); let now = 0; if (!navigator.getGamepads || !root) { was = 1; return; }
     for (const p of navigator.getGamepads()) { if (!p) continue; const b = (i) => p.buttons[i] && p.buttons[i].pressed, x = p.axes[0] || 0, y = p.axes[1] || 0; now = now || (b(0) ? 1 : b(12) || b(14) || y < -0.6 || x < -0.6 ? 2 : b(13) || b(15) || y > 0.6 || x > 0.6 ? 3 : 0); }
     if (now && !was) { const l = [...root.querySelectorAll('button:not([disabled]), a[href]')], i = l.indexOf(document.activeElement); if (now === 1) { if (i >= 0) l[i].click(); else if (l[0]) l[0].focus({ focusVisible: true }); } else if (l.length) l[i < 0 ? 0 : (i + (now === 2 ? -1 : 1) + l.length) % l.length].focus({ focusVisible: true }); } was = now;
   }, 50);
@@ -175,7 +179,7 @@
     if (S.over) { endT += dt; if (endT > 1.4 && $('end').hidden) ended(); } Input.endFrame();
   }
   window.CrawlApp = { start, set auto(v) { auto = v; }, get S() { return S; }, set S(v) { S = v; }, get net() { return net; }, get role() { return role; }, get code() { return code; }, show, pause };
-  Meta.use(Store.getName());
+  Meta.use(Store.getName()); Bench.start();
   Player.start({ at: () => (!$('joinbox').hidden || !$('waiting').hidden ? '' : !$('menu').hidden ? 'crawl' : !$('squad').hidden && $('squad').scrollTop < 8 ? 'crawl' : ''), live: () => !!S && !S.over && !paused });
   show('menu'); requestAnimationFrame(frame);
 })();

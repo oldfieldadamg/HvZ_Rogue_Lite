@@ -187,7 +187,7 @@ const Level = {
   sec(p) { if (!p) return 0; if (typeof p.play === 'number' && p.play >= 0) return p.play; const c = (p.campaign && p.campaign.count) || {}, q = p.crawl || {}; return Math.round(300 * (+c.missions || 0) + 60 * (+c.rounds || 0) + 360 * (+q.runs || 0)); },
   add(p, sec) { p.play = this.sec(p) + sec; },
   // two copies of one player: the longer time and the better records count
-  keep(p, was) { if (!was) return; if (typeof p.play === 'number' || typeof was.play === 'number') p.play = Math.max(this.sec(p), this.sec(was)); if (typeof was.seen === 'number') p.seen = Math.max(+p.seen || 0, was.seen); if (was.crawl) { const r = Object.assign({}, p.crawl); for (const k in was.crawl) r[k] = Math.max(+r[k] || 0, +was.crawl[k] || 0); p.crawl = r; } },
+  keep(p, was) { if (!was) return; if (!Array.isArray(p.crawlBuilds) && Array.isArray(was.crawlBuilds)) p.crawlBuilds = was.crawlBuilds; if (typeof p.play === 'number' || typeof was.play === 'number') p.play = Math.max(this.sec(p), this.sec(was)); if (typeof was.seen === 'number') p.seen = Math.max(+p.seen || 0, was.seen); if (was.crawl) { const r = Object.assign({}, p.crawl); for (const k in was.crawl) r[k] = Math.max(+r[k] || 0, +was.crawl[k] || 0); p.crawl = r; } },
   // opens: what the next level brings. Nothing when they have it already, or while a save from V31 was not looked through yet (armory/profile.js)
   state(p) { const s = this.sec(p), n = this.of(s), a = this.at(n), b = this.at(n + 1), o = this.OPENS[n + 1], c = p && p.campaign; return { n, part: (s - a) / (b - a), left: b - s, opens: o && !(c && (!(c.rules >= 2) || (c.kept || []).includes(o[0]))) ? o[1] : '' }; },
 };

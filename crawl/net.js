@@ -7,7 +7,7 @@
 // pulse (p) that changes: that is how the others know you are still there, also while you only wait. And every message here stands on its own: nothing breaks when one goes missing.
 const CrawlNet = (() => {
   const C = typeof Crawl !== 'undefined' ? Crawl : require('./rules.js');
-  const V = 1, CAP = 3900, SEE = 1050, TAU = Math.PI * 2, clamp = (v, a, b) => (v < a ? a : v > b ? b : v), IDS = Object.keys(C.CARDS), TYPE = Object.keys(C.ZOMBIE), BK = Object.keys(C.BOSS), HOW = ['', 'slam', 'charge', 'lunge', 'check'], ACT = ['walk', 'wind', 'go', 'rest'];
+  const V = 2, CAP = 3900, SEE = 1050, TAU = Math.PI * 2, clamp = (v, a, b) => (v < a ? a : v > b ? b : v), IDS = Object.keys(C.CARDS), TYPE = Object.keys(C.ZOMBIE), GUNS = Object.keys(C.BLASTER), own = (o, k) => Object.prototype.hasOwnProperty.call(o, k), BK = Object.keys(C.BOSS), HOW = ['', 'slam', 'charge', 'lunge', 'check'], ACT = ['walk', 'wind', 'go', 'rest'], VS = ['wait', 'go', 'down'];
   const SEND = 50, GUEST = 50, IDLE = 250, GONE = 2500, PULSE = 400;      // ms: how often the host and a guest send (IDLE: in the lobby, or when nobody is in the run), and how long silence lasts before a bot steps in. The relay counts messages: see relay/README.md
 
   // ---- bytes, as text ----
@@ -22,15 +22,21 @@ const CrawlNet = (() => {
   const same = (q) => { const w = W(); putInput(w, q); return getInput(R(w.text())); };      // what the host will read: the guest walks with exactly that
 
   // ---- the run, in two parts: what seldom changes (text) and where everything is (bytes) ----
+  // a blaster somebody built, as a few letters; and which ones they have, for a swap during the run
+  const gunTo = (g) => (g ? g.join('.') : 0), gunFrom = (t) => (typeof t === 'string' && t.length < 90 ? C.Gear.clean(t.split('.')) : null), hasTo = (l) => (l || []).reduce((v, id) => v + (GUNS.includes(id) ? 2 ** GUNS.indexOf(id) : 0), 0), hasFrom = (v) => (v > 0 ? GUNS.filter((_, i) => Math.floor(v / 2 ** i) % 2) : undefined);
   const r1 = (v) => Math.round(v * 10) / 10;
   function slow(S, toks) {
-    const o = { seed: S.seed, leg: S.leg, cp: S.cp, k: toks, s: S.seats.map((s) => [s.cls, s.name, s.human ? 1 : 0, IDS.map((id) => C.have(s, id)).join(''), s.cards ? s.cards.map((c) => IDS.indexOf(c)) : 0, s.picks || 0, Math.round(s.bonus.dmg * 1000) / 1000, s.bonus.socks]) };
-    if (S.camp) o.camp = { n: S.camp.n, type: S.camp.type, doors: S.camp.doors }; if (S.over) { o.over = S.over; o.st = S.seats.map((s) => [s.outs, s.saves, s.tags]); } return o;
+    const o = { seed: S.seed, leg: S.leg, cp: S.cp, k: toks, s: S.seats.map((s) => [s.cls, s.name, s.human ? 1 : 0, IDS.map((id) => C.have(s, id)).join(''), s.cards ? s.cards.map((c) => IDS.indexOf(c)) : 0, s.picks || 0, Math.round(s.bonus.dmg * 1000) / 1000, s.bonus.socks, gunTo(s.gun), s.swap || 0]) };
+    if (S.camp) o.camp = { n: S.camp.n, area: S.camp.area, doors: S.camp.doors }; if (S.over) { o.over = S.over; o.st = S.seats.map((s) => [s.outs, s.saves, s.tags]); } return o;
   }
   function fast(S, acks, focus, room) {
     const w = W(), near = (e, d) => focus.some((f) => Math.abs(e.x - f.x) < d && Math.abs(e.y - f.y) < d), some = (l, max, put) => { l = l.slice(0, max); w.u8(l.length); for (const e of l) put(e); };
     w.u32(S.tick); w.u8(S.leg.n & 255); w.u8((S.phase === 'camp' ? 1 : 0) | (S.open ? 2 : 0)); w.u8(S.camp ? S.camp.at + 1 : 1); w.sec(S.camp ? S.camp.hold : 0); w.sec(S.gateT);
-    S.seats.forEach((s, i) => { w.u32(acks[i] || 0); w.pos(s.x); w.pos(s.y); w.ang(s.face); w.ang(s.aim); w.u8((s.state === 'up' ? 1 : 0) | (s.tired ? 2 : 0) | (s.moving ? 4 : 0)); w.u8(s.bands); w.u8(s.ammo); w.sec(s.reloadT); w.u16(clamp(s.stam, 0, 600) * 100); w.u8(s.socks); w.sec(s.safe); w.sec(s.stunT); w.u8(s.kick * 200); w.u8(s.back * 200); });
+    // the hallways and the job: what has opened, what is shut, who has been where
+    w.u8(S.halls.length); for (const h of S.halls) { w.u32(h.mask); w.u8(h.on ? 1 : 0); } w.u8(S.shut.reduce((v, k, i) => v | (k ? 1 << i : 0), 0)); w.u16(S.been); some(S.items, 3, (q) => { w.u16(q.id); w.pos(q.x); w.pos(q.y); w.u8(q.kind); });
+    w.u8(S.hold ? (S.hold.on ? 2 : 1) : 0); if (S.hold) { w.u16(S.hold.t * 100); w.u8(S.hold.max); }
+    { const v = S.vip; w.u8(v ? VS.indexOf(v.state) + 1 : 0); if (v) { w.u8((v.kind === 'moderator' ? 1 : 0) | (v.moving ? 2 : 0)); w.pos(v.x); w.pos(v.y); w.ang(v.face); w.u8(v.bands); w.u8(v.back * 200); } }
+    S.seats.forEach((s, i) => { w.u32(acks[i] || 0); w.pos(s.x); w.pos(s.y); w.ang(s.face); w.ang(s.aim); w.u8((s.state === 'up' ? 1 : 0) | (s.tired ? 2 : 0) | (s.moving ? 4 : 0)); w.u8(s.bands); w.u8(s.ammo); w.sec(s.reloadT); w.u16(clamp(s.stam, 0, 600) * 100); w.u8(s.socks); w.sec(s.safe); w.sec(s.stunT); w.u8(s.kick * 200); w.u8(s.back * 200); w.i16(s.vx * 20); w.i16(s.vy * 20); });
     some(S.bosses, 3, (b) => { w.u16(b.id); w.u8(BK.indexOf(b.kind)); w.pos(b.x); w.pos(b.y); w.ang(b.face); w.u16(b.hp > 0 ? Math.max(1, b.hp / b.max * 60000) : 0); w.u8((b.awake ? 1 : 0) | (b.hidden ? 2 : 0) | (b.ward > 0 ? 4 : 0) | (b.flash > 0 ? 8 : 0)); w.u8(ACT.indexOf(b.act) * 8 + Math.max(0, HOW.indexOf(b.how))); w.sec(b.actT); w.sec(b.stun); w.sec(b.gone); w.i8(b.cx * 127); w.i8(b.cy * 127); w.u8(b.r); });
     some(S.points, 12, (p) => { w.u16(p.id); w.pos(p.x); w.pos(p.y); w.u16(Math.max(1, p.hp / p.max * 60000)); w.sec(p.hit); });
     some(S.gens, 8, (g) => { w.u16(g.id); w.pos(g.x); w.pos(g.y); w.u8(g.k * 250); w.u8((g.on ? 1 : 0) | (g.busy ? 2 : 0)); });
@@ -39,18 +45,20 @@ const CrawlNet = (() => {
     some(S.socks, 8, (q) => { w.u16(q.id); w.pos(q.x); w.pos(q.y); w.pos(q.tx); w.pos(q.ty); });
     some(S.balls.filter((b) => near(b, SEE)), 20, (b) => { w.u16(b.id); w.pos(b.x); w.pos(b.y); w.i16(b.vx * 10); w.i16(b.vy * 10); w.sec(b.life); w.u16(b.d); });
     some(S.shots.filter((b) => near(b, SEE)), Math.min(70, room), (b) => { w.u16(b.id); w.u8(b.i); w.pos(b.x); w.pos(b.y); w.ang2(Math.atan2(b.vy, b.vx)); w.u8(Math.hypot(b.vx, b.vy) / 5); });
-    const d = (z) => Math.min(...focus.map((f) => Math.hypot(z.x - f.x, z.y - f.y)));
-    some(S.zombies.filter((z) => near(z, SEE)).map((z) => [d(z), z]).sort((a, b) => a[0] - b[0]).map((a) => a[1]), Math.min(250, room), (z) => { w.u16(z.id); w.u8(TYPE.indexOf(z.type) | (z.look & 3) << 3 | (z.flash > 0 ? 32 : 0) | (z.spit < 3 ? 64 : 0) | (z.hold > 0.7 ? 128 : 0)); w.pos(z.x); w.pos(z.y); w.ang(z.face); w.u8(z.hp > 0 ? Math.max(1, z.hp / z.max * 255) : 0); w.sec(z.stun); w.sec(z.wind); });
+    const d = (z) => (z.type === 'keeper' ? 0 : Math.min(...focus.map((f) => Math.hypot(z.x - f.x, z.y - f.y))));
+    some(S.zombies.filter((z) => z.type === 'keeper' || near(z, SEE)).map((z) => [d(z), z]).sort((a, b) => a[0] - b[0]).map((a) => a[1]), Math.min(250, room), (z) => { w.u16(z.id); w.u8(TYPE.indexOf(z.type) | (z.look & 3) << 3 | (z.flash > 0 ? 32 : 0) | (z.spit < 3 ? 64 : 0) | (z.hold > 0.7 || (z.type === 'keeper' && !z.idle) ? 128 : 0)); w.pos(z.x); w.pos(z.y); w.ang(z.face); w.u8(z.hp > 0 ? Math.max(1, z.hp / z.max * 255) : 0); w.sec(z.stun); w.sec(z.wind); });
     return w.text();
   }
   function read(t) {
     const r = R(t), L = (f) => Array.from({ length: r.u8() }, f), o = { tick: r.u32(), leg: r.u8() }, f = r.u8(); o.camp = !!(f & 1); o.open = !!(f & 2); o.at = r.u8() - 1; o.hold = r.sec(); o.gateT = r.sec();
-    o.seats = Array.from({ length: 4 }, () => { const s = { ack: r.u32(), x: r.pos(), y: r.pos(), face: r.ang(), aim: r.ang() }, g = r.u8(); return Object.assign(s, { state: g & 1 ? 'up' : 'out', tired: !!(g & 2), moving: g & 4 ? 1 : 0, bands: r.u8(), ammo: r.u8(), reloadT: r.sec(), stam: r.u16() / 100, socks: r.u8(), safe: r.sec(), stunT: r.sec(), kick: r.u8() / 200, back: r.u8() / 200 }); });
+    o.halls = L(() => ({ mask: r.u32(), on: !!r.u8() })); { const k = r.u8(); o.shut = [0, 1, 2, 3].map((i) => k >> i & 1); } o.been = r.u16(); o.items = L(() => ({ id: r.u16(), x: r.pos(), y: r.pos(), kind: r.u8() })); { const k = r.u8(); o.job = k ? { on: k === 2, t: r.u16() / 100, max: r.u8() } : null; }
+    { const k = r.u8(); if (k) { const b = r.u8(); o.vip = { id: 1, state: VS[k - 1] || 'wait', kind: b & 1 ? 'moderator' : 'freshman', moving: b & 2 ? 1 : 0, x: r.pos(), y: r.pos(), face: r.ang(), bands: r.u8(), back: r.u8() / 200, safe: 0 }; } else o.vip = null; }
+    o.seats = Array.from({ length: 4 }, () => { const s = { ack: r.u32(), x: r.pos(), y: r.pos(), face: r.ang(), aim: r.ang() }, g = r.u8(); return Object.assign(s, { state: g & 1 ? 'up' : 'out', tired: !!(g & 2), moving: g & 4 ? 1 : 0, bands: r.u8(), ammo: r.u8(), reloadT: r.sec(), stam: r.u16() / 100, socks: r.u8(), safe: r.sec(), stunT: r.sec(), kick: r.u8() / 200, back: r.u8() / 200, vx: r.i16() / 20, vy: r.i16() / 20 }); });
     o.bosses = L(() => { const b = { id: r.u16(), kind: BK[r.u8()] || BK[0], x: r.pos(), y: r.pos(), face: r.ang(), hp: r.u16() / 60000, max: 1 }, g = r.u8(), a = r.u8(); return Object.assign(b, { awake: !!(g & 1), hidden: !!(g & 2), ward: g & 4 ? 1 : 0, flash: g & 8 ? 0.1 : 0, act: ACT[a >> 3] || 'walk', how: HOW[a & 7] || '', actT: r.sec(), stun: r.sec(), gone: r.sec(), cx: r.i8() / 127, cy: r.i8() / 127, r: r.u8() }); });
     o.points = L(() => ({ id: r.u16(), x: r.pos(), y: r.pos(), hp: r.u16() / 60000, max: 1, hit: r.sec() })); o.gens = L(() => { const g = { id: r.u16(), x: r.pos(), y: r.pos(), k: r.u8() / 250 }, f2 = r.u8(); g.on = !!(f2 & 1); g.busy = f2 & 2 ? 1 : 0; return g; });
     o.loot = L(() => ({ id: r.u16(), x: r.pos(), y: r.pos(), kind: r.u8() ? 'sock' : 'band' })); o.slams = L(() => ({ id: r.u16(), x: r.pos(), y: r.pos(), r: r.u8(), t: r.sec(), max: r.sec() || 1 })); o.socks = L(() => ({ id: r.u16(), x: r.pos(), y: r.pos(), tx: r.pos(), ty: r.pos() }));
     o.balls = L(() => ({ id: r.u16(), x: r.pos(), y: r.pos(), vx: r.i16() / 10, vy: r.i16() / 10, life: r.sec(), d: r.u16() })); o.shots = L(() => { const b = { id: r.u16(), i: r.u8() & 3, x: r.pos(), y: r.pos() }, a = r.ang2(), v = r.u8() * 5; b.vx = Math.cos(a) * v; b.vy = Math.sin(a) * v; return b; });
-    o.zombies = L(() => { const id = r.u16(), k = r.u8(); const z = { id, type: TYPE[k & 7] || 'basic', look: k >> 3 & 3, flash: k & 32 ? 0.1 : 0, spit: k & 64 ? 1 : 9, hold: k & 128 ? 1 : 0, x: r.pos(), y: r.pos(), face: r.ang(), hp: r.u8() / 255, max: 1, stun: r.sec(), wind: r.sec() }; z.r = C.ZOMBIE[z.type].r; return z; });
+    o.zombies = L(() => { const id = r.u16(), k = r.u8(); const z = { id, type: TYPE[k & 7] || 'basic', look: k >> 3 & 3, flash: k & 32 ? 0.1 : 0, spit: k & 64 ? 1 : 9, hold: k & 128 ? 1 : 0, x: r.pos(), y: r.pos(), face: r.ang(), hp: r.u8() / 255, max: 1, stun: r.sec(), wind: r.sec() }; z.r = C.ZOMBIE[z.type].r; if (z.type === 'keeper') z.idle = !z.hold; return z; });
     return o;
   }
   const nameOf = (n) => (String(n || '').replace(/[^\p{L}\p{N} .'-]/gu, '').trim().slice(0, 10) || 'Player'), clsOf = (c) => (Object.prototype.hasOwnProperty.call(C.CLASSES, c) ? c : 'regular');
@@ -65,15 +73,15 @@ const CrawlNet = (() => {
     link.onmsg = (from, m) => {
       if (m && m.v === V && typeof m.h === 'string' && m.h !== me.tok && Array.isArray(m.o) && m.o.includes(me.tok)) { H.replaced = true; return; }      // you were away and somebody else runs it now
       if (!m || m.v !== V || typeof m.g !== 'string' || m.g.length > 40 || m.g === me.tok) return; let p = people.get(m.g); const now = H.now();
-      if (!p) { if (people.size >= 3 && ![...people.values()].some((q) => q.away && people.delete(q.tok))) return; p = { tok: m.g, seat: -1, at: 0, top: 0, q: new Map(), last: null, starve: 0, away: false, press: {} }; people.set(m.g, p); p.from = from; p.name = unique(nameOf(m.n), p); p.cls = clsOf(m.c); p.seen = now; tell('join', p); }
-      const back = p.away; p.from = from; p.seen = now; p.away = false; const n = unique(nameOf(m.n), p), c = clsOf(m.c); if (n !== p.name || (c !== p.cls && !H.started)) { p.name = n; if (!H.started) p.cls = c; if (H.onchange) H.onchange(); } if (back) tell('back', p);
+      if (!p) { if (people.size >= 3 && ![...people.values()].some((q) => q.away && people.delete(q.tok))) return; p = { tok: m.g, seat: -1, at: 0, top: 0, q: new Map(), last: null, starve: 0, away: false, press: {} }; people.set(m.g, p); p.from = from; p.name = unique(nameOf(m.n), p); p.cls = clsOf(m.c); p.gun = gunFrom(m.b); p.seen = now; tell('join', p); }
+      const back = p.away; p.from = from; p.seen = now; p.away = false; const n = unique(nameOf(m.n), p), c = clsOf(m.c), b = gunFrom(m.b); p.has = hasFrom(m.w); if (n !== p.name || ((c !== p.cls || gunTo(b) !== gunTo(p.gun)) && !H.started)) { p.name = n; if (!H.started) { p.cls = c; p.gun = b; } if (H.onchange) H.onchange(); } if (back) tell('back', p);
       if (m.r !== p.run) { p.run = m.r; p.at = p.top = 0; p.q.clear(); }      // their page started counting again
       if (typeof m.i === 'string' && m.i.length < 2000) try { const r = R(m.i); let t = r.u32(); while (r.more) { const q = getInput(r); if (t > p.at) p.q.set(t, q); if (t > p.top) p.top = t; t++; } } catch (e) { /* half a message: the next one has it all again */ }
     };
     link.onleft = (from) => { for (const p of people.values()) if (p.from === from && !p.away) { p.away = true; tell('left', p); if (!H.started) { people.delete(p.tok); if (H.onchange) H.onchange(); } } };
     H.now = () => performance.now();
     H.seats = (bots) => { for (const p of people.values()) if (p.away) people.delete(p.tok); return crew(bots); };
-    const crew = (bots) => [{ cls: me.cls, name: me.name, human: true }].concat([0, 1, 2].map((i) => { const p = [...people.values()][i]; return p ? { cls: p.cls, name: p.name, human: true, tok: p.tok } : bots[i]; }));
+    const crew = (bots) => [{ cls: me.cls, name: me.name, human: true, gun: me.gun, has: me.has }].concat([0, 1, 2].map((i) => { const p = [...people.values()][i]; return p ? { cls: p.cls, name: p.name, human: true, tok: p.tok, gun: p.gun, has: p.has } : bots[i]; }));
     H.begin = (S) => { H.started = true; H.seat = 0; recent = []; t0 = -1e9; let i = 1; for (const p of people.values()) { p.seat = i++; p.at = p.top; p.q.clear(); } };
     // the host is gone: this phone goes on with the same squad. Everybody keeps their seat, the old host's too if they come back
     H.takeOver = (S, seat, toks, olds) => { H.started = true; H.seat = seat; H.olds = olds; toks.forEach((tok, i) => { if (!tok || i === seat) return; const q = S.seats[i]; people.set(tok, { tok, seat: i, at: 0, top: 0, q: new Map(), last: null, starve: 0, away: olds.includes(tok), press: {}, from: '', name: q.name, cls: q.cls, seen: H.now() }); }); };
@@ -93,7 +101,7 @@ const CrawlNet = (() => {
       for (const p of people.values()) if (!p.away && now - p.seen > GONE) { p.away = true; if (!H.started) people.delete(p.tok); tell('left', p); }
       if (S) { S.seats.forEach((s, i) => { if (i !== H.seat) s.human = H.holds(S, i); }); for (const p of people.values()) if (p.seat < 0 && !p.away) { const i = S.seats.findIndex((s, j) => j !== H.seat && !seatOf(j)); if (i < 0) for (const q of people.values()) { if (q.away) { p.seat = q.seat; people.delete(q.tok); break; } } else p.seat = i; if (p.seat >= 0) { S.seats[p.seat].name = p.name; p.at = Math.max(0, p.top - 2); } } }
       if (now - t0 < (S && !S.over && people.size ? SEND : IDLE) - 4) return; t0 = now; const m = { v: V, h: me.tok, p: Math.floor(now / PULSE) }; if (H.olds.length) m.o = H.olds;
-      if (!S) { m.lobby = { s: [[me.name, me.cls, me.tok]].concat([...people.values()].map((p) => [p.name, p.cls, p.tok])), b: me.bots ? me.bots() : [] }; link.send(m); return; }
+      if (!S) { m.lobby = { s: [[me.name, me.cls, me.tok, gunTo(me.gun)]].concat([...people.values()].map((p) => [p.name, p.cls, p.tok, gunTo(p.gun)])), b: me.bots ? me.bots() : [] }; link.send(m); return; }
       recent = recent.filter((r) => S.tick - r.t < 36); const acks = [0, 1, 2, 3].map((i) => { const p = seatOf(i); return p ? p.at : 0; }), focus = [];
       S.seats.forEach((s, i) => { if (i === H.seat || !seatOf(i)) return; focus.push(s); if (s.state !== 'up') { const o = S.seats.filter((q) => q.state === 'up').sort((a, b) => Math.hypot(a.x - s.x, a.y - s.y) - Math.hypot(b.x - s.x, b.y - s.y))[0]; if (o) focus.push(o); } }); if (!focus.length) { if (!people.size) { m.run = 1; link.send(m); return; } focus.push(S.seats[H.seat]); }
       m.s = slow(S, [0, 1, 2, 3].map((i) => { if (i === H.seat) return me.tok; const p = seatOf(i); return p ? p.tok : 0; }));
@@ -114,7 +122,7 @@ const CrawlNet = (() => {
     link.onmsg = (from, m) => {
       if (m && m.v === V && typeof m.g === 'string') { alive.set(m.g, G.now()); return; } if (!m || m.v !== V || typeof m.h !== 'string') return; const o = Array.isArray(m.o) ? m.o.filter((t) => typeof t === 'string').slice(0, 8) : [];
       if (hostTok && m.h !== hostTok) { if (!o.includes(hostTok)) return; snaps = []; rt = null; evTop = 0; slowText = ''; doneTop = null; G.S = null; if (G.note) G.note('host', null); } olds = o; hostTok = m.h; hostFrom = from; const now = G.now();
-      if (m.lobby && Array.isArray(m.lobby.s)) { const was = G.state; G.lobby = { seats: m.lobby.s.slice(0, 4).map((s) => ({ name: nameOf(s[0]), cls: clsOf(s[1]), tok: s[2] })), bots: (m.lobby.b || []).slice(0, 3).map(clsOf) }; heard = now; if (was !== 'lobby') { G.state = 'lobby'; G.S = null; snaps = []; } if (G.onchange) G.onchange(); return; }
+      if (m.lobby && Array.isArray(m.lobby.s)) { const was = G.state; G.lobby = { seats: m.lobby.s.slice(0, 4).map((s) => ({ name: nameOf(s[0]), cls: clsOf(s[1]), tok: s[2], gun: gunFrom(s[3]) })), bots: (m.lobby.b || []).slice(0, 3).map(clsOf) }; heard = now; if (was !== 'lobby') { G.state = 'lobby'; G.S = null; snaps = []; } if (G.onchange) G.onchange(); return; }
       heard = now; if (!m.f || !m.s) return; let sn; try { sn = read(m.f); const t = JSON.stringify(m.s); if (t !== slowText) { slowNow = check(m.s); slowText = t; } } catch (e) { return; }
       sn.slow = slowNow; sn.ev = Array.isArray(m.e) ? m.e : []; sn.got = now; const top = snaps[snaps.length - 1]; if (top && (sn.slow.seed !== top.slow.seed || sn.tick < top.tick - 300)) { snaps = []; rt = null; evTop = 0; G.S = null; } else if (top && sn.tick <= top.tick) return;
       const before = snaps[snaps.length - 1]; if (before) { gaps.push([now, (now - before.got) / 1000 * 60]); while (gaps.length && now - gaps[0][0] > 3000) gaps.shift(); } snaps.push(sn); if (snaps.length > 30) snaps.shift();
@@ -123,21 +131,22 @@ const CrawlNet = (() => {
       if (fresh && G.onchange) G.onchange();
     };
     link.onleft = (from) => { if (from === hostFrom) heard = Math.min(heard, G.now() - 1500); };
+    const twist = (t) => (typeof t === 'string' && own(C.TWISTS, t) ? t : ''), past = (l) => (Array.isArray(l) ? l.filter((t) => C.JOBS.includes(t)).slice(-3) : []), type = (t) => (typeof t === 'string' && own(C.TYPES, t) ? t : 'horde');
     function check(s) {      // nothing from outside goes in as it is
       if (!s.leg || !Object.prototype.hasOwnProperty.call(C.PLACES, s.leg.place) || !Object.prototype.hasOwnProperty.call(C.TYPES, s.leg.type)) throw new Error('leg');
-      const leg = { n: s.leg.n | 0, place: s.leg.place, type: s.leg.type, reward: C.REWARDS[s.leg.reward] ? s.leg.reward : 'card', door: s.leg.door < 0 ? -1 : 1 };
-      return { seed: s.seed >>> 0, leg, cp: s.cp | 0, k: s.k.map((k) => k || ''), seats: s.s.slice(0, 4).map((q) => ({ cls: clsOf(q[0]), name: nameOf(q[1]), human: !!q[2], own: IDS.flatMap((id, i) => Array(Math.min(9, +String(q[3])[i] || 0)).fill(id)), cards: Array.isArray(q[4]) ? q[4].map((c) => IDS[c]).filter(Boolean) : null, picks: q[5] | 0, bonus: { dmg: +q[6] || 1, socks: q[7] | 0 } })),
-        camp: s.camp ? { n: s.camp.n | 0, type: C.TYPES[s.camp.type] ? s.camp.type : 'horde', doors: s.camp.doors.slice(0, 2).map((d) => ({ door: d.door < 0 ? -1 : 1, place: C.PLACES[d.place] ? d.place : 'quad', reward: C.REWARDS[d.reward] ? d.reward : 'card' })) } : null, over: s.over ? { cp: s.over.cp | 0, n: s.over.n | 0, t: +s.over.t || 0, place: '' } : null, st: s.st };
+      const leg = { n: s.leg.n | 0, place: s.leg.place, type: s.leg.type, reward: C.REWARDS[s.leg.reward] ? s.leg.reward : 'card', door: s.leg.door < 0 ? -1 : 1, twist: twist(s.leg.twist), past: past(s.leg.past) };
+      return { seed: s.seed >>> 0, leg, cp: s.cp | 0, k: s.k.map((k) => k || ''), seats: s.s.slice(0, 4).map((q) => ({ cls: clsOf(q[0]), name: nameOf(q[1]), human: !!q[2], own: IDS.flatMap((id, i) => Array(Math.min(9, +String(q[3])[i] || 0)).fill(id)), cards: Array.isArray(q[4]) ? q[4].map((c) => IDS[c]).filter(Boolean) : null, picks: q[5] | 0, bonus: { dmg: +q[6] || 1, socks: q[7] | 0 }, gun: gunFrom(q[8]), swap: GUNS.includes(q[9]) ? q[9] : '' })),
+        camp: s.camp ? { n: s.camp.n | 0, area: typeof s.camp.area === 'string' && own(C.AREAS, s.camp.area) ? s.camp.area : '', doors: s.camp.doors.slice(0, 2).map((d) => ({ door: d.door < 0 ? -1 : 1, place: own(C.PLACES, d.place) ? d.place : 'quad', type: type(d.type), twist: twist(d.twist), past: past(d.past), reward: C.REWARDS[d.reward] ? d.reward : 'card' })) } : null, over: s.over ? { cp: s.over.cp | 0, n: s.over.n | 0, t: +s.over.t || 0, place: '' } : null, st: s.st };
     }
     // one step of your own: walk at once, and remember it until the host has done it too
     G.press = (inp) => {
       const q = same(inp); tick++; out.push({ t: tick, q }); if (out.length > 60) out.shift(); made.set(tick, G.now()); if (made.size > 400) made.delete(made.keys().next().value);
       const S = G.S, s = S && S.seats[G.seat]; if (!s || S.over) return; const top = snaps[snaps.length - 1]; if (s.state === 'up' && top && top.slow.leg.n === S.leg.n && G.quiet < 1000) C.walk(S, C.map(S), s, q);
     };
-    G.post = (now) => { if (now - sent < (G.state === 'run' && !(G.S && G.S.over) ? GUEST : IDLE) - 4) return; sent = now; const m = { v: V, g: me.tok, n: me.name, c: me.cls, r: run, p: Math.floor(now / PULSE) }; if (out.length && G.state === 'run') { const w = W(), l = out.slice(-45); w.u32(l[0].t); for (const o of l) putInput(w, o.q); m.i = w.text(); } link.send(m); };
+    G.post = (now) => { if (now - sent < (G.state === 'run' && !(G.S && G.S.over) ? GUEST : IDLE) - 4) return; sent = now; const m = { v: V, g: me.tok, n: me.name, c: me.cls, b: gunTo(me.gun), w: hasTo(me.has), r: run, p: Math.floor(now / PULSE) }; if (out.length && G.state === 'run') { const w = W(), l = out.slice(-45); w.u32(l[0].t); for (const o of l) putInput(w, o.q); m.i = w.text(); } link.send(m); };
     function adopt(S, a) {
       const w = a.slow; if (!S || S.seed !== w.seed) { S = C.create({ seed: w.seed, seats: w.seats, leg: w.leg, cp: w.cp }); S.ev = []; }
-      if (S.slowNow !== w) { S.slowNow = w; if (S.leg.n !== w.leg.n || S.leg.place !== w.leg.place) S.leg = w.leg; S.cp = w.cp; w.seats.forEach((q, i) => Object.assign(S.seats[i], { cls: q.cls, name: q.name, human: q.human, own: q.own, cards: q.cards, picks: q.picks, bonus: q.bonus })); if (w.over && !S.over) { (w.st || []).forEach((q, i) => Object.assign(S.seats[i], { outs: q[0] | 0, saves: q[1] | 0, tags: q[2] | 0 })); S.over = w.over; } } return S;
+      if (S.slowNow !== w) { S.slowNow = w; if (S.leg.n !== w.leg.n || S.leg.place !== w.leg.place) S.leg = w.leg; S.cp = w.cp; w.seats.forEach((q, i) => Object.assign(S.seats[i], { cls: q.cls, name: q.name, human: q.human, own: q.own, cards: q.cards, picks: q.picks, bonus: q.bonus, gun: q.gun, swap: q.swap })); if (w.over && !S.over) { (w.st || []).forEach((q, i) => Object.assign(S.seats[i], { outs: q[0] | 0, saves: q[1] | 0, tags: q[2] | 0 })); S.over = w.over; } } return S;
     }
     G.frame = (now) => {
       G.post(now); G.quiet = now - heard; if (G.state !== 'run' || !snaps.length) return; const top = snaps[snaps.length - 1];
@@ -147,6 +156,7 @@ const CrawlNet = (() => {
       let j = 0; while (j < snaps.length - 1 && snaps[j + 1].tick <= rt) j++; const a = snaps[j], n = snaps[j + 1], b = n && n.leg === a.leg && n.camp === a.camp ? n : a, k = b === a ? 0 : clamp((rt - a.tick) / (b.tick - a.tick), 0, 1), S = G.S = adopt(G.S, a); if (j > 1) snaps.splice(0, j - 1);
       S.tick = Math.max(0, Math.round(rt)); S.t = S.over ? S.over.t : rt / 60; S.phase = a.camp ? 'camp' : 'run'; S.open = a.open; S.gateT = a.gateT; S.camp = a.camp && a.slow.camp ? Object.assign({}, a.slow.camp, { at: a.at, hold: a.hold, t: 0 }) : null;
       const ids = (l) => { const m = new Map(); for (const e of l) m.set(e.id, e); return m; }, ease = (l, m) => { const q = ids(m); return l.map((e) => { const o = q.get(e.id); return o && o !== e ? Object.assign({}, e, { x: e.x + (o.x - e.x) * k, y: e.y + (o.y - e.y) * k, face: e.face === undefined ? undefined : mixA(e.face, o.face, k) }) : e; }); }, age = (rt - a.tick) / 60, run2 = (l) => l.map((e) => Object.assign({}, e, { x: e.x + e.vx * age, y: e.y + e.vy * age }));
+      S.halls = a.halls; S.shut = a.shut; S.been = a.been; S.items = a.items; S.hold = a.job ? Object.assign({}, a.job, { t: a.job.t + (a.job.on ? age : 0) }) : null; S.vip = a.vip ? ease([a.vip], b.vip ? [b.vip] : [])[0] : null;
       S.zombies = ease(a.zombies, b.zombies); S.bosses = ease(a.bosses, b.bosses).map((e) => Object.assign({}, e, { actT: Math.max(0, e.actT - age) })); S.socks = ease(a.socks, b.socks); S.points = a.points; S.gens = a.gens; S.loot = a.loot; S.slams = a.slams.map((q) => Object.assign({}, q, { t: Math.max(0, q.t - age) })); S.balls = run2(a.balls);
       // darts fly straight: your own are shown where they are now, the others' with their blaster
       const on = Math.min(0.1, (now - top.got) / 1000), mine = top.leg === a.leg ? top.shots.filter((q) => q.i === G.seat).map((q) => Object.assign({}, q, { x: q.x + q.vx * on, y: q.y + q.vy * on })) : []; S.shots = run2(a.shots.filter((q) => q.i !== G.seat)).concat(mine);
@@ -159,13 +169,13 @@ const CrawlNet = (() => {
     // your own seat: where the host says you were, plus every step since then. What is left of a difference fades away
     function mySeat(S, top) {
       const s = S.seats[G.seat]; if (top.leg !== (S.leg.n & 255) || top.slow.leg.n !== S.leg.n) return; if (doneTop === top) return; const jump = !doneTop || doneTop.leg !== top.leg || doneTop.camp !== top.camp || s.state !== top.seats[G.seat].state; doneTop = top; const x = s.x, y = s.y, p = top.seats[G.seat]; Object.assign(s, p); s.gx = s.x; s.gy = s.y;
-      const q = top.slow.seats[G.seat]; s.cards = q.cards; s.picks = q.picks; s.own = q.own; s.bonus = q.bonus; const m = C.map(S); if (s.state === 'up') for (const o of out) if (o.t > p.ack) C.walk(S, m, s, o.q);
+      const q = top.slow.seats[G.seat]; s.cards = q.cards; s.picks = q.picks; s.own = q.own; s.bonus = q.bonus; s.gun = q.gun; s.swap = q.swap; const m = C.map(S); if (s.state === 'up') for (const o of out) if (o.t > p.ack) C.walk(S, m, s, o.q);
       const dx = x - s.x, dy = y - s.y, d = Math.hypot(dx, dy); G.err = d; if (!jump && d < 90) { const keep = d > 30 ? 0.75 : 0.85; s.x += dx * keep; s.y += dy * keep; }
     }
     // who goes on when the host stays away: the first of the squad whose phone still answers. Everybody works out the same one
     G.heir = () => { const now = G.now(), i = slowNow ? slowNow.k.findIndex((t) => t && t !== hostTok && (t === me.tok || now - (alive.get(t) || -1e9) < GONE)) : -1; return i < 0 ? null : { i, me: i === G.seat, name: G.S ? G.S.seats[i].name : '' }; };
     G.toks = () => slowNow.k; G.hostSeat = () => (slowNow ? slowNow.k.indexOf(hostTok) : 0); G.olds = () => olds.concat(hostTok).slice(-8);
-    G.carry = () => { const S = G.S; return { seed: S.seed, leg: S.leg, cp: S.cp, seats: S.seats.map((s, i) => ({ cls: s.cls, name: s.name, human: i === G.seat, own: s.own, bonus: s.bonus })) }; };      // the host is gone for good: start this section again here
+    G.carry = () => { const S = G.S; return { seed: S.seed, leg: S.leg, cp: S.cp, seats: S.seats.map((s, i) => ({ cls: s.cls, name: s.name, human: i === G.seat, own: s.own, bonus: s.bonus, gun: s.gun, swap: s.swap, has: i === G.seat ? me.has : undefined })) }; };      // the host is gone for good: start this section again here
     G.close = () => link.close(); return G;
   }
 
