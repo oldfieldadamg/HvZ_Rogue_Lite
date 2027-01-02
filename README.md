@@ -10,11 +10,12 @@ A Christmas-themed survivors rogue-lite (Vampire Survivors style) based on Human
 
 ## Versions
 
-Current version: **V32**. In the game, returning players get a **WHAT'S NEW** popup the first time they open a new
-version; the **V32 - WHAT'S NEW** button (top right of the title screen) shows it again, with every older version below.
+Current version: **V33**. In the game, returning players get a **WHAT'S NEW** popup the first time they open a new
+version; the **V33 - WHAT'S NEW** button (top right of the title screen) shows it again, with every older version below.
 
 | Version | Date | Highlights | Details |
 |---|---|---|---|
+| **V33** | 2027-01-02 | Custom classes, new jobs, hallways, twists and campus areas in Late for Class, a player banner with one sign-in, levels that unlock blasters, a harder Classic, direct connections between phones | [V33](#v33-build-your-own-class) |
 | **V32** | 2027-01-02 | Late for Class, an endless co-op run for up to four phones online, and new light in 3D: lamp shadows, mirror floors, surfaces with depth, softer shadows, richer colours, indoor lamps | [V32](#v32-late-for-class-and-new-light) |
 | **V31** | 2026-12-31 | The armory with 20 blasters, the firing range with a chronograph and gyro aiming, challenges and unlocks, five test missions, one-line tips, half the level-ups, jams only in rain | [V31](#v31-the-armory-opens) |
 | **V30** | 2026-12-29 | The whole campaign: six missions in order, stars and cards, live balancing, a real last stand, more music | [V30](#v30-the-whole-weekend) |
@@ -244,6 +245,21 @@ Push to GitHub, then Settings -> Pages -> "Deploy from a branch" -> `main` / roo
 - **Run stats**: every finished run sends anonymous numbers (no name) to the database's `runs` list:
   stage, mode, character, survival time, what turned you, level-up picks, special, phone or not, FPS.
   Open **`stats.html`** to see what is killing people and which picks work. Needs the `runs` rule (EVENT.md).
+
+## V33: build your own class
+
+- **Late for Class:** seven jobs in a shuffled order with a boss every 4th period, four kinds of hallway between the rooms, five twists from the 5th period, four campus areas. All in `crawl/rules.js`.
+- **Custom classes** (`crawl/bench.js`, numbers in `crawl/gear.js`): a perk, an unlocked blaster and its parts, up to five saved with the profile. A door can give a blaster upgrade for the run.
+- **Banner, sign-in and levels** (`player.js`, `Level` in `meta.js`): time played in any mode gives levels, levels open blasters, campaign and Late for Class open accessories. Nobody loses what they had.
+- **Direct connections** (`crawl/direct.js`): phones in a squad talk straight to each other where they can, and through the relay where they can't. Phones with V32 can't join a V33 squad.
+- **Harder Classic** (`CONFIG.classic`, also Hardcore Classic; `on: 0` brings the old one back):
+  - horde 34 all along, now growing from 2:30 to 61 at 8:00 and 88 at 8:45; new zombies join from 900 away, before 450
+  - special zombies get likelier from 5:00 (double at 7:30, triple at 10:00), and from 8:00 twice as many can be up at once
+  - column rushes of 14 every 20 s, before 9 every 28 s
+  - mini bosses at 4:00, 6:30 and 9:00, before one at 5:00; the last boss has 1,180 health and a shield, before 400
+  - antidote and armor in gift boxes at weight 0.75, before 1.5
+  - with the whole Workshop bought: horde +30%, zombies 25% faster, a level costs 4 times the XP; half the upgrades give half of it
+- **Balance elsewhere:** no number in Z13 Run, ZTDM or the campaign changed.
 
 ## V32: Late for Class and new light
 

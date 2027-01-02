@@ -481,7 +481,7 @@ person('basic0', p.x, p.y, Math.atan2(p.dy, p.dx), 1.08, walk, p.wp, { bare: out
     if (g.bosses) for (const b of g.bosses) if (!b.dead) boss(b, t);
     if (g.krampus) boss(g.krampus, t);
     for (const q of g.humans) if (!q.dead && (near(q.x, q.y, 40) || q.state === 'snatched')) { up3 = q.wxUp || 0; human(g, q, t); up3 = 0; }
-    if (g.crawl) g.crawl({ put, part, stick, person, ring, glow, halo, stars, col, P, B, near }, t); else { up3 = p.wxUp || 0; player(g, p, t); up3 = 0; } weather3(g, t);      // crawl: crawl/view.js draws its own things and has no single player
+    if (g.crawl) g.crawl({ person, put, part, stick, person, ring, glow, halo, stars, col, P, B, near }, t); else { up3 = p.wxUp || 0; player(g, p, t); up3 = 0; } weather3(g, t);      // crawl: crawl/view.js draws its own things and has no single player
     for (const k in P) if (P[k].m) flush(P[k]); for (const k in P.guns) flush(P.guns[k]); for (const c of CP) flush(c); flushFigs(); for (const k in P.icon) flush(P.icon[k]);
     if (FX) FX.mirror(R, scene, cam, moon, quality, P, { x: fx + shakeX, z: fy + shakeY }, g);
     R.render(scene, cam);
@@ -569,6 +569,8 @@ person('basic0', p.x, p.y, Math.atan2(p.dy, p.dx), 1.08, walk, p.wp, { bare: out
     // the theme changed: rebuild the stage, forget the colours and little pictures that were kept
     retheme() { if (ENV) ENV.reset(); for (const k in P.icon || {}) { const m = P.icon[k].m; scene.remove(m); m.geometry.dispose(); m.material.map.dispose(); m.material.dispose(); m.dispose(); } if (P.icon) P.icon = {}; },
     get canvas() { return cv; }, redraw() { if (R && !bad) R.render(scene, cam); },
+    // one more blaster than the game knows, under its own id (Late for Class: what players built). make(T) gives the shape
+    addGun(id, make) { if (!P.guns || P.guns[id]) return; const g = make(T); if (!g.boundingBox) g.computeBoundingBox(); GUNS[id] = { geo: g, len: g.boundingBox.max.x }; P.guns[id] = Pool(g, P.guns.outlaw.m.material, 8, { cast: true }); },
     look: LOOK, get fx() { return FX && FX.on; }, get info() { return { quality, calls: R && R.info.render.calls, tris: R && R.info.render.triangles, bad }; }, set quality(q) { quality = q; applyQuality(); }, get dbg() { return { T, R, scene, cam, ENV, env, GUNS, hemi, moon, lamp }; },
   };
 })();

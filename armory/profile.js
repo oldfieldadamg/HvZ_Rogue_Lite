@@ -16,11 +16,14 @@ const Profile = (() => {
   M.hasRemote = () => !!(CONFIG.leaderboard && CONFIG.leaderboard.remoteUrl);
   M.testCopy = () => test || Store.isLocalTest();
 
-  const blank = () => ({ v: 1, at: 0, sent: 0, count: {}, best: {}, use: {}, arm: { at: 0, sel: 'outlaw', cls: 'regular', att: {} }, week: null });
+  const blank = () => ({ v: 1, rules: 2, at: 0, sent: 0, count: {}, best: {}, use: {}, kept: [], arm: { at: 0, sel: 'outlaw', cls: 'regular', att: {} }, week: null });
   const obj = (o) => (o && typeof o === 'object' && !Array.isArray(o) ? o : {});
   const nums = (o) => { const r = {}; o = obj(o); for (const k in o) if (num(o[k])) r[k] = o[k]; return r; };
   function tidy(c) {      // whatever comes out of a file or the database: only what we know, in the shape we know
-    const r = blank(); c = obj(c); r.at = num(c.at); r.sent = num(c.sent); r.count = nums(c.count); r.best = nums(c.best); for (const k in obj(c.use)) if (ARMORY.get(k).id === k) r.use[k] = nums(c.use[k]);
+    const r = blank(); c = obj(c); r.at = num(c.at); r.sent = num(c.sent); r.count = nums(c.count); r.best = nums(c.best);
+    // V33 changed what opens some things. Whatever was open by the old list stays open
+    r.kept = ARMORY.kept(c);
+    for (const k in obj(c.use)) if (ARMORY.get(k).id === k) r.use[k] = nums(c.use[k]);
     const a = obj(c.arm); r.arm.at = num(a.at); if (a.sel && ARMORY.get(a.sel).id === a.sel) r.arm.sel = a.sel; r.arm.cls = ARMORY.cls(a.cls).id; for (const k in obj(a.att)) if (ARMORY.get(k).id === k) r.arm.att[k] = ARMORY.clean(k, a.att[k]);
     const w = c.week; if (w && typeof w === 'object' && w.v === 1) r.week = Object.assign({}, w, { at: num(w.at), done: w.done && typeof w.done === 'object' ? w.done : {} });
     return r;
@@ -29,7 +32,7 @@ const Profile = (() => {
   // the later of two weekends. One from V30 carries no time: then the one with more missions in it
   const later = (a, b) => { if (!a || !b) return a || b; const d = b.at - a.at, n = (w) => Object.keys(w.done).length; return d > 0 || (!d && n(b) > n(a)) ? b : a; };
   function merge(a, b) {      // two devices: counters and records keep the higher number, the weekend and the loadout are the later ones
-    a = tidy(a); b = tidy(b); const r = blank(); r.at = Math.max(a.at, b.at); r.sent = Math.max(a.sent, b.sent); r.count = most(a.count, b.count); r.best = most(a.best, b.best);
+    a = tidy(a); b = tidy(b); const r = blank(); r.at = Math.max(a.at, b.at); r.sent = Math.max(a.sent, b.sent); r.count = most(a.count, b.count); r.best = most(a.best, b.best); r.kept = [...new Set(a.kept.concat(b.kept))];
     for (const k of new Set(Object.keys(a.use).concat(Object.keys(b.use)))) r.use[k] = most(a.use[k] || {}, b.use[k] || {});
     r.arm = b.arm.at > a.arm.at ? b.arm : a.arm; r.week = later(a.week, b.week); return r;
   }
@@ -56,14 +59,15 @@ const Profile = (() => {
   function use(name) {
     name = String(name || '').slice(0, 16); if (M.p && M.key(name) === id()) { M.name = name; return; }
     C = blank(); M.p = null; const k = M.key(name), saved = (M._all().profiles || {})[k]; C = merge(copies()[k], saved && saved.campaign);
-    M.use(name); C = merge(C, M.p.campaign); keep(); week(); tell();
+    M.use(name); C = merge(C, M.p.campaign); take(); keep(); week(); tell();
   }
 
   // ------------------------------------------------------- challenges ----
-  const has = (n) => C.count[n] || 0, items = () => ARMORY.blasters.concat(ARMORY.parts), real = (i) => { const u = ARMORY.unlocks[i]; return !u || has(u[0]) >= u[1]; };
+  // the level and Late for Class are kept next to the Brains, because the other pages write them too (meta.js)
+  const me = () => Object.assign({}, M.p, { campaign: C }), has = (n) => ARMORY.count(me(), n), items = () => ARMORY.blasters.concat(ARMORY.parts), real = (i) => ARMORY.unlocked(me(), i);
   const open = () => (test || (typeof Dev !== 'undefined' && Dev.on)) && !preview;
   const owned = (i) => open() || real(i);
-  const goal = (i) => { const u = ARMORY.unlocks[i]; return u ? { text: u[2], now: Math.min(u[1], has(u[0])), of: u[1], part: Math.min(1, has(u[0]) / u[1]), done: has(u[0]) >= u[1] } : { text: 'Yours from the start', now: 1, of: 1, part: 1, done: true }; };
+  const goal = (i) => { const u = ARMORY.unlocks[i]; return u ? { text: u[2], now: Math.min(u[1], has(u[0])), of: u[1], part: Math.min(1, has(u[0]) / u[1]), done: real(i) } : { text: 'Yours from the start', now: 1, of: 1, part: 1, done: true }; };
   const share = (list) => { const n = list.filter((x) => real(x.id)).length; return { n, of: list.length, pct: Math.floor(n / list.length * 100) }; };
   const progress = () => ({ all: share(items()), blasters: share(ARMORY.blasters), parts: share(ARMORY.parts.filter((p) => p.slot !== 'charm' && p.slot !== 'skin')), extras: share(ARMORY.parts.filter((p) => p.slot === 'charm' || p.slot === 'skin')) });
   // f changes the counters; you get back what that opened
@@ -75,10 +79,16 @@ const Profile = (() => {
     r = obj(r); const hits = Math.round(num(r.hits)), shots = Math.max(hits, Math.round(num(r.shots))); if (!shots) return [];
     return record(() => { const acc = hits / shots, m = 'range-' + String(r.mode || 'free').toLowerCase().replace(/[^a-z0-9]+/g, '-'); add('rounds'); add('hits', hits); add('shots', shots); top('streak', Math.round(num(r.streak))); if (shots >= 20 && acc >= 0.8) add('sharp'); C.best[m] = Math.max(C.best[m] || 0, Math.round(num(r.score))); if (ARMORY.get(r.id).id === r.id) { const u = useOf(r.id); u.shots = (u.shots || 0) + shots; u.hits = (u.hits || 0) + hits; u.rounds = (u.rounds || 0) + 1; } });
   }
+  // what somebody did without a name comes along when they pick one: counted on top, records stay records (player.js puts it in `bring`)
+  const TOPS = ['streak', 'bestTags', 'weekStars'];
+  function take() {
+    const g = M.p.bring; if (!g) return; delete M.p.bring; const b = tidy(g), was = C.count, r = merge(C, b); for (const k in b.count) if (!TOPS.includes(k)) r.count[k] = (was[k] || 0) + b.count[k]; C = r; C.at = Date.now();
+  }
+  function played(sec) { Level.add(M.p, sec); M._saveLocal(); }
   function arm(f) { f(C.arm); C.arm.at = Date.now(); save(); }
 
   return {
-    test, use, week(w) { C.week = tidy({ week: Object.assign({ v: 1 }, w, { at: Date.now() }) }).week; if (M.p) save(); }, on(f) { heard.push(f); }, busy(f) { busy = f; }, record, add, top, useOf, range, arm, owned, real, goal, progress, merge, tidy, count: has,
+    test, use, week(w) { C.week = tidy({ week: Object.assign({ v: 1 }, w, { at: Date.now() }) }).week; if (M.p) save(); }, on(f) { heard.push(f); }, busy(f) { busy = f; }, played, save, take() { take(); keep(); week(); save(); tell(); }, record, add, top, useOf, range, arm, owned, real, goal, progress, merge, tidy, count: has,
     get data() { return C; }, get name() { return M.name; }, get status() { return { sync: M.syncStatus, pin: M.pinState, nameless: M.nameless() }; }, get open() { return open(); }, get preview() { return preview; }, set preview(v) { preview = !!v; tell(); },
     setPin: async (pin) => { const r = await M.setPin(pin); tell(); return r; }, meta: M,
   };

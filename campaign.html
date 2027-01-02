@@ -269,7 +269,7 @@
 #app .week li{padding-top:3px;padding-bottom:3px}
 #app .week b{font-size:19px}
 #app .dnote{margin:6px 0 10px}
-#app .credit{bottom:auto;top:calc(12px + var(--st));left:auto;right:14px;max-width:120px;text-align:right;line-height:1.3}
+#app .credit{bottom:auto;top:calc(66px + var(--st));left:auto;right:14px;max-width:120px;text-align:right;line-height:1.3}
 #app .tag-in{flex-direction:column;align-items:flex-start}
 #app .tag-in img{width:52vw;max-height:38vh}
 #app .wide .lb{height:0}
@@ -385,8 +385,8 @@
         </ol>
         <div class="diff two" id="sides" role="radiogroup" aria-label="Your side"><button role="radio" aria-checked="true" class="on" data-side="humans">Human</button><button role="radio" aria-checked="false" data-side="zombies">Zombie</button></div>
       </div>
-      <div class="diff" id="level" role="radiogroup" aria-label="Difficulty"><button role="radio" aria-checked="false" data-d="Fewer zombies. More forgiving tags.">Easy</button><button role="radio" aria-checked="true" class="on" data-d="How a real invite feels.">Medium</button><button role="radio" aria-checked="false" data-d="A bigger, smarter horde.">Hard</button></div>
-      <p class="dnote" id="dnote">How a real invite feels.</p>
+      <div class="diff" id="level" role="radiogroup" aria-label="Difficulty"><button role="radio" aria-checked="false" data-l="easy" data-d="Easy. Fewer zombies, more forgiving tags.">Freshman</button><button role="radio" aria-checked="true" class="on" data-l="medium" data-d="Medium. How a real invite feels.">Sophomore</button><button role="radio" aria-checked="false" data-l="hard" data-d="Hard. A bigger, smarter horde.">Junior</button></div>
+      <p class="dnote" id="dnote">Medium. How a real invite feels.</p>
       <button class="big" id="start" data-go="brief">Go to the briefing</button>
       <button id="armb" data-go="armory"><b>Armory</b><span></span></button>
       <button id="fresh" hidden>Start a new weekend</button>
@@ -488,6 +488,7 @@
   <script src="armory/guns.js"></script>
   <script src="armory/profile.js"></script>
   <script src="armory/campaign.js"></script>
+  <script src="player.js"></script>
   <script>
     // no scores, run statistics or online profile from the campaign: only bug reports go out
     Meta.hasRemote = () => false; Store.postRemote = Store.postStats = () => {}; Store.fetchRemote = () => {};
@@ -499,8 +500,12 @@
   <script src="campaign/app.js"></script>
   <script src="armory/page.js"></script>
   <script>
+    Player.start({      // who is playing, and when the clock for the levels runs: on a mission or at the range
+      at: function () { var a = document.getElementById('app'), s = a.dataset.screen; return window.CAMPUS_HOLD && !a.hidden && !(window.Range && Range.isOpen) && (s === 'campus' || s === 'armory') ? s : ''; },
+      live: function () { var H = window.__hvz, g = H && H.game; return !(typeof Dev !== 'undefined' && Dev.on) && (window.Range && Range.isOpen ? true : !window.CAMPUS_HOLD && !!g && !!g.invite && !g.invite.over && g.mode === 'playing' && !H.paused); }
+    });
     (function () {      // a controller on these screens: d-pad or stick moves, A (or the lowest button) presses, B goes back
-      var was = 0, over = document.getElementById('over'), root = function () { return over && !over.hidden ? over : window.CAMPUS_HOLD ? document.getElementById('app') : over && !over.hidden ? over : null; };
+      var was = 0, over = document.getElementById('over'), root = function () { return Player.isOpen ? null : over && !over.hidden ? over : window.CAMPUS_HOLD ? document.getElementById('app') : over && !over.hidden ? over : null; };
       var list = function (r) { return Array.prototype.filter.call(r.querySelectorAll('button, a[href]'), function (b) { return b.getClientRects().length && !b.dataset.toast; }); };
       function move(d) { var r = root(); if (!r) return; var l = list(r), i = l.indexOf(document.activeElement); if (l.length) l[i < 0 ? 0 : (i + d + l.length) % l.length].focus({ focusVisible: true }); }
       setInterval(function () {

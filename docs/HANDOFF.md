@@ -47,6 +47,7 @@ Read this first, then README.md (Versions table and per-version notes) and chang
 - Push with `GIT_TERMINAL_PROMPT=0 timeout 90 git push origin main`. A plain push once hung.
 
 ## Still open
+- **Classic (V33):** `CONFIG.classic` holds all of the harder Classic, `on: 0` switches it off. Tuned with robot players (`tests/classicbots.js`): a good one wins about a third to half of its runs, a weak one none.
 - **To reassess in a future version (user, 2026-12-31):** Classic mode, and the ZTDM match that opens Z13 Run. Both stay for now.
 - **V31 open points:** nobody has played the new level-up pace (`xp.levelNeeded`, `perPick`); robots only. Jams are off when it is dry (`Weather.jam`), so nothing jams in the campaign, and the `jam` numbers of armory parts do nothing there.
 - **V29 open points:** the campaign was never tried on a real phone. Stars and cards (V30, `campaign/stars.js`): one card per star, no level-ups in missions; all numbers are first guesses, nobody has played them. Changes from the user's play notes of 2026-12-29: live balancing is on (`RULES.live` in `campaign/mod.js`; it can also send up to `C.late` extra zombies when a mission is too easy); missions are played in order, once each per weekend, and the last one deals no cards (`Weekend.next()`, `complete()`, `total()`; the Test menu may still pick any mission); BASE sits on the left, away from the trick button, and a second tap cancels it; one short line instead of the squad list (tap it for the squads), fewer names and radio lines; `campaign/radio.js` has six more songs and a mood per mission. A copy of the campaign page needs `assets/music/`, or only the synthesized songs play. Known gap: leaving a mission before it ends lets you start it again. Fixed only in the campaign, still in the normal game: squad-mates bunch up behind you when they catch up, and swap bodies in 3D now and then (`allyId`).
@@ -113,6 +114,7 @@ Read this first, then README.md (Versions table and per-version notes) and chang
 - Browser-pane trap: `localhost:8137` kept running old files even after a forced refetch. Use a server that sends `Cache-Control: no-store`, on another port.
 
 ## Rolling back
+- **Back to V32:** `git revert --no-edit -m 1 <the V33 merge>` (V32 is commit `512367b`), then `VERSION`, `CONFIG.version` and a NEW `CACHE` name as below. V33 adds `play`, `seen`, `crawl`, `crawlBuilds` and `kept` to the profiles.
 - **Back to V31:** take `world3d-fx.js` out of the list in `main.js` and out of `FILES3D` in `sw.js`, then `VERSION`, `CONFIG.version` and a NEW `CACHE` name as below. Only the 3D look changed in V32.
 - **Back to V30:** `git revert --no-edit -m 1 <the V31 merge>` (V30 is commit `ef00dc3`), then `VERSION`, `CONFIG.version` and a NEW `CACHE` name as below. V31 adds `campaign` to the profiles and `hvz-armory-v1`, `hvz-campaign-who`, `hvz-range-v1` and `hvz-campaign-test-v1` to the device: V30 ignores all of them and keeps the weekend of whoever played last.
 - **Back to V27:** revert `v27..HEAD` as below. No rules or save format changed in V28. Only the look: remove `world3d-mood.js` from `main.js` and `sw.js` is NOT enough, `world3d-env.js` uses it. Only the music: empty `Music.TRACKS`.
@@ -134,7 +136,20 @@ Read this first, then README.md (Versions table and per-version notes) and chang
 - `graphics.html` is a test page with a switch for each effect; DEV panel, NEW tab turns all of them on and off. Mirror floors and soft shadows cost the most.
 
 ## Online squads (V32)
+- `crawl/gear.js`: the blasters and parts of Late for Class with its own numbers; `crawl/bench.js`: the build screen. Saved builds: `Meta.p.crawlBuilds = [{ n: name, c: perk class, g: [blaster, ...parts] }]`, at most 5. Ownership is `ARMORY.owned`. Take the `stairs` line out of `HALLS` in `crawl/rules.js` and the stairwell is gone. `V` in `crawl/net.js` is 2: phones with the V32 version can't join a newer squad.
 - `crawl/net.js`: host-authoritative. `CrawlNet.host` / `CrawlNet.guest` work over any link with `send`, `onmsg`, `onleft`, `close`; the links are `socket` (the relay), `room` (a private claude.ai test page) and `local` (`?net=local&lag=60&jitter=40&loss=0.03`, two tabs on localhost). Tests: `tests/net.js`, `relay/test.js`.
 - A relay of your own: `npm run dev` in `relay/`, then open `http://localhost:<port>/crawl.html?net=http://localhost:8787` in several browser profiles.
 - The host's phone has to stay on: a locked phone stops the run. After 5 seconds the first of the others who still answers gets Carry on without them, and the old host comes back as a guest in their own seat.
+- `crawl/direct.js` (V33): wraps the relay link, and only that one; `room` and `local` stay as they are. Phones meet through the relay, then open direct WebRTC lines to each other (STUN from Cloudflare and Google finds the addresses). While all lines are open the relay gets one message in 10 seconds. A line that fails or goes quiet falls back to the relay within about 2 seconds, for that one player, and is tried again later. `?link=relay` forces the relay, for comparing. The corner text says "direct" or "through the relay". An older page without the file still works, through the relay. Test: `tests/direct.js`.
+- `linecheck.html` is linked from nowhere: up to four devices open it, type the code, and see whether they talk directly and how fast. The live relay only answers pages from `oldfieldadamg.github.io`, so on real devices it works there only.
 - **Switch online play off:** set `CONFIG.online.relay` to `''` (with a new version number, as for any release).
+
+## Player banner and levels (V33)
+- `player.js`: the banner, the one box for name and PIN on every page, and the clock for the levels. `Player.start({ at, live })`: `at()` names the menu the banner is on ('' hides it), `live()` is true while time counts. The title screen has no name field any more; `pin.js` is only left for the DEV practice.
+- `Level` in `meta.js`: profile fields `play` (seconds), `seen` (what the last result screen showed) and `crawl` (Late for Class records). Level n+1 takes 5 minutes longer than level n, starting with 10.
+- Unlocks in `armory/data.js`: `level` for 9 blasters, `crawl...` for 9 accessories. `BEFORE` is the old list: a save with `rules` below 2 gets everything it had by then into `kept` (`armory/profile.js`). The accessories that need a period take the 3rd (Worker PCAR), 7th (Faux scope), 11th (Metal BCAR) and 15th (Super BCAR).
+- `ARMORY.owned(p, id)` answers on any page whether a player has a blaster or part, from the profile alone (`p = Meta.p`); `ARMORY.unlocked` is the same without the test version's "everything is open".
+- V32 kept the best period only on the device (`hvz-crawl-best`). `Player.first` counts it once, for whoever opens the new version there first.
+- A guest's progress moves to the name on sign-in (`Player.bring`; campaign counts go through `bring` in the profile, picked up by `armory/profile.js`).
+- On every address except the public one, sign-in is only practice (Store key `practice`) and the player box has a button that adds 10 minutes.
+- Class years are names for the difficulty (Freshman = easy, Sophomore = medium, Junior = hard); the code still says easy, medium, hard. Senior is not built.

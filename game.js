@@ -136,7 +136,7 @@ function newGame(run) {
   if (g.stage.id !== 'yard' && typeof buildStageObstacles === 'function') { const b = buildStageObstacles(g.stage); g.obstacles = b.obs; g.zones = b.zones; }
   else { g.obstacles = buildObstacles(); if (typeof placeProps === 'function') placeProps(g.stage, g.obstacles, []); }
   const st = run.start, S = run.story || null, ZD = run.zdtm || null;
-  g.story = S; g.zdtm = ZD; g.tOff = S ? S.tOff || 0 : 0; g.xpMult = S ? S.xpMult || CONFIG.story.xpMult : 1;
+  g.story = S; g.zdtm = ZD; g.tOff = S ? S.tOff || 0 : 0; g.xpMult = S ? S.xpMult || CONFIG.story.xpMult : classicRules(g) ? 1 + CONFIG.classic.workshop.xp * (run.shop || 0) : 1;
   g.char = (typeof Meta !== 'undefined' && Meta.charDef) ? Meta.charDef(run.char) : (CONFIG.meta.characters.find((c) => c.id === run.char) || CONFIG.meta.characters[0]);
   g.p.blaster = st.blaster; g.p.ammo = magOf(g, CONFIG.blasters[st.blaster]); g.p.antidote = !!st.antidote; g.p.armor = !!st.armor; g.p.sockLvl = Math.max(1, (st.sock || 0) + (st.sock ? 1 : 0));
   g.p.socks = sockCarry(g); g.sockDrops = [];   // everyone carries 3 recoverable socks (the Sock Ninja: 10)
@@ -367,13 +367,13 @@ const boomerCap = (g) => (g.story && g.story.sink ? CONFIG.zombies.types.boomer.
 function rollType(g, self) {
   const types = CONFIG.zombies.types, counts = {}, w = {};
   for (const z of g.zombies) if (z !== self && !z.dead) counts[z.type] = (counts[z.type] || 0) + 1;
-  const sink = g.story && g.story.sink ? 1 + g.t / 150 : 1;   // stage 4: the kitchen sink, piling on as it goes
+  const K = classicRules(g), sink = g.story && g.story.sink ? 1 + g.t / 150 : K ? 1 + Math.max(0, g.t - K.specials.fromSec) / K.specials.perSec : 1;   // stage 4: the kitchen sink, piling on as it goes
   for (const k in types) {
     const d = types[k];
     const tm = (g.stage && g.stage.typeMult && g.stage.typeMult[k]) || 1;
     if (k === 'demon' && (g.demonDone || activeHumans(g) < 2)) continue;   // the Demon: one possession and gone; never with < 2 humans
     if (k === 'jack' && g.jackDone) continue;                              // he got his rum and sailed off
-    if (typeOk(g, k) && d.weight > 0 && (d.max == null || (counts[k] || 0) < (d.plants ? boomerCap(g) : d.max * Math.max(1, tm)))) w[k] = d.weight * tm * (k === 'basic' ? 1 : sink);
+    if (typeOk(g, k) && d.weight > 0 && (d.max == null || (counts[k] || 0) < (d.plants ? boomerCap(g) : d.max * Math.max(1, tm) * (K && d.max >= 3 && g.t >= K.finale.atSec ? K.finale.caps : 1)))) w[k] = d.weight * tm * (k === 'basic' ? 1 : sink);
   }
   if (!Object.keys(w).length) w.basic = 1;
   return pickWeighted(w);
@@ -421,7 +421,7 @@ function nearestPrey(g, x, y, maxR) {
   return best;
 }
 
-function zombieSpeedScale(g) { return 1 + CONFIG.zombies.speedScalePerMin * ageOf(g) / 60; }
+function zombieSpeedScale(g) { const K = classicRules(g); return (1 + CONFIG.zombies.speedScalePerMin * ageOf(g) / 60) * (K ? 1 + K.workshop.speed * (g.run.shop || 0) : 1); }
 
 function enemies(g) {
   const b = g.bosses && g.bosses.length;
@@ -503,7 +503,7 @@ function seenByHumans(g, z) {
 }
 // ---- late-game tactics: tank escorts and column rushes ----
 function updateTactics(g, dt) {
-  const T = CONFIG.zombies.tactics;
+  const K = classicRules(g), T = K ? Object.assign({}, CONFIG.zombies.tactics, { columnSize: K.column.size, columnEverySec: K.column.everySec }) : CONFIG.zombies.tactics;
   if (ageOf(g) < T.fromSec || g.zdtm) return;
   const zs = g.zombies, F = g.formation;
   const ok = (z) => z && !z.dead && !z.conga && z.state === 'active';
@@ -645,6 +645,13 @@ function stunEnemy(e, sec, bossSec) {
   e.stun = Math.max(e.stun, sec);
 }
 
+// Classic's own rules (CONFIG.classic), or null: a run stage, ZTDM and the campaign keep theirs
+const classicRules = (g) => (CONFIG.classic && CONFIG.classic.on && !g.story && !g.zdtm && !g.invite && !(g.stage && g.stage.id === 'campus') ? CONFIG.classic : null);
+function classicHorde(g) {
+  const K = classicRules(g), n = CONFIG.zombies.count; if (!K) return n;
+  const shop = 1 + K.workshop.horde * (g.run.shop || 0), H = K.horde, E = K.finale, up = (a, b) => clamp((g.t - a) / (b - a), 0, 1);
+  return Math.round(n * shop * (1 + (H.mult - 1) * up(H.fromSec, H.toSec) + (E.mult - H.mult) * up(E.atSec, E.atSec + E.growSec)));
+}
 // V26: how many zombies a campaign stage keeps on the map; stage 2 starts smaller and builds up
 const hordeSize = (S, t) => (S.ramp ? Math.round(S.ramp.from + (S.zcount - S.ramp.from) * clamp(t / S.ramp.sec, 0, 1)) : S.zcount);
 function updateZombies(g, dt) {
@@ -652,8 +659,8 @@ function updateZombies(g, dt) {
   // keep the population at the fixed count
   let alive = 0; for (const z of g.zombies) if (!z.dead && !z.debug) alive++;
   g.spawnT -= dt;
-  const want = g.sandbox ? 0 : (g.zdtm ? 2 : g.story ? hordeSize(g.story, g.t) : Z.count) + g.converts;   // dev sandbox: no horde   // converted humans join the horde permanently
-  if (alive < want && g.spawnT <= 0) { spawnZombie(g); g.spawnT = 0.12; }
+  const want = g.sandbox ? 0 : (g.zdtm ? 2 : g.story ? hordeSize(g.story, g.t) : classicHorde(g)) + g.converts;   // dev sandbox: no horde   // converted humans join the horde permanently
+  if (alive < want && g.spawnT <= 0) { if (g.t > 5 && classicRules(g)) spawnZombie(g, 900, 1700); else spawnZombie(g); g.spawnT = 0.12; }   // Classic: reinforcements come from off screen
   else if (alive > want) {
     let victim = null, vs = -1;
     for (const z of g.zombies) {
@@ -829,7 +836,7 @@ function spawnZanta(g) {
   const cx = p.x < A.width / 2 ? A.width - 160 : 160, cy = p.y < A.height / 2 ? A.height - 160 : 160;
   const pos = freeSpot(g, cx, cy, 0, 120, Zc.radius);
   g.zanta = { zanta: true, big: true, stunImm: 0, name: CONFIG.zanta.name, x: pos.x, y: pos.y, r: Zc.radius, hp: Zc.hp, maxHp: Zc.hp, speed: Zc.speed, stun: 0, flash: 0, wa: 0, wt: 1, idle: false };
-  if (g.story) bossTier(g.zanta, 'zanta', g.story.idx - 1);
+  if (g.story) bossTier(g.zanta, 'zanta', g.story.idx - 1); else if (classicRules(g)) { bossTier(g.zanta, 'zanta', CONFIG.classic.zantaTier); g.zanta.name = CONFIG.zanta.name; }
   banner(g, CONFIG.words.zantaIn, '#ff4d4d', 4); introduce(g, 'zanta');
   return g.zanta;
 }
@@ -878,7 +885,7 @@ function applyPowerup(g, kind) {
 
 function spawnPresent(g, x, y, kind) {
   if (g.presents.length >= CONFIG.presents.maxOnMap + (kind ? 2 : 0)) return;
-  const W = Object.assign({}, CONFIG.presents.weights);
+  const W = Object.assign({}, CONFIG.presents.weights), K = classicRules(g); if (K) W.antidote = W.armor = K.layers.weight;
   if (tagsLeft(g) >= CONFIG.player.maxTags) { delete W.antidote; delete W.armor; }
   if (g.ammoLim && !isNinja(g)) W.ammo = CONFIG.ammo.presentWeight;          // hardcore: gift boxes can be dart resupplies
   g.presents.push({ x, y, kind: kind || pickWeighted(W), life: CONFIG.presents.lifetimeSec, bob: rand(0, 6) });

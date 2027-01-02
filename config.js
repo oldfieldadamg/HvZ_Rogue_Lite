@@ -19,6 +19,19 @@ const CONFIG = {
     debugSkipSec: 60,      // debug key ] skips this much time
   },
 
+  // Classic only (the 10-minute single-map game). Z13 Run, ZTDM and the campaign never read this block.
+  classic: {
+    on: 1,                 // 0 = Classic as it was in V31
+    horde: { fromSec: 150, toSec: 480, mult: 1.8 },   // zombies.count grows to this many times itself between these times (34 -> 61)
+    specials: { fromSec: 300, perSec: 150 },          // from 5:00 special zombies get likelier: x2 at 7:30, x3 at 10:00; V31: no change
+    column: { size: 14, everySec: 20 },               // column rushes (from 5:00); V31: 9 zombies, every 28 s
+    bosses: [{ at: 240, tier: 0 }, { at: 390, tier: 1 }, { at: 540, tier: 1 }],   // mini bosses, versions from bossTiers; V31: one plain one at 5:00
+    finale: { atSec: 480, growSec: 45, mult: 2.6, caps: 2 },   // the last boss brings more: the horde grows on to x2.6 (88) and twice as many of each special may be up (tanks 3 -> 6)
+    zantaTier: 2,                                     // the last boss in the campaign's stage 4 version; V31: the plain one
+    workshop: { horde: 0.3, speed: 0.25, xp: 3 },    // with every Workshop upgrade: horde +30%, zombies +25% faster, a level costs 4x the XP (about as many level-ups as without upgrades). Half the upgrades = half of it. V31: none
+    layers: { weight: 0.75 },                         // antidote and body armor in gift boxes; V31: 1.5 each
+  },
+
   arena: {
     width: 3200,
     height: 2000,
@@ -592,7 +605,7 @@ const CONFIG = {
     joinUrl: 'oldfieldadamg.github.io/HvZ_Rogue_Lite',           // e.g. 'yourname.github.io/hvz' (blank = this page's address)
   },
 
-  version: 'V32',
+  version: 'V33',
 
   // Online squads in Late for Class (crawl.html). The address of our relay on Cloudflare (folder relay/), for example
   //   'https://hvz-relay.YOUR-NAME.workers.dev'. Leave '' and Host a squad / Join a squad stay switched off.

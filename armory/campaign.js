@@ -43,7 +43,7 @@ const Loadout = (() => {
   }
   function after(r) {
     const n = news.length ? '<p class="kept"><b class="star">Unlocked in the armory:</b> ' + news.map(name).join(', ') + '.</p>' : '', e = Weekend.entry(r.n);
-    return n + (e && e.score ? '<p>Points: <b class="star">' + e.score + '</b>' + (r.last ? '. The whole weekend: <b class="star">' + Weekend.score() + '</b>. Your best: ' + (Profile.data.best.weekend || 0) : '') + '.</p>' : '') + (r.last ? '<div id="carry">' + carry() + '</div>' : '');
+    return (typeof Player !== 'undefined' ? Player.line() : '') + n + (e && e.score ? '<p>Points: <b class="star">' + e.score + '</b>' + (r.last ? '. The whole weekend: <b class="star">' + Weekend.score() + '</b>. Your best: ' + (Profile.data.best.weekend || 0) : '') + '.</p>' : '') + (r.last ? '<div id="carry">' + carry() + '</div>' : '');
   }
   if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('click', (ev) => { const b = ev.target.closest && ev.target.closest('[data-keep]'); if (!b) return; ev.stopPropagation(); Weekend.keep(b.dataset.keep); const c = document.getElementById('carry'); c.innerHTML = carry(); const f = c.querySelector('[data-keep="' + b.dataset.keep + '"]'); if (f) f.focus({ preventScroll: true }); }, true);
 
