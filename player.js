@@ -23,13 +23,13 @@ const Player = (() => {
   const save = () => (hasProfile() ? Profile.save() : Meta.save());
 
   // what somebody did without a name
-  const some = (p) => !!p && (p.brains > 0 || p.runs > 0 || Level.sec(p) > 0 || Object.keys((p.campaign && p.campaign.count) || {}).length > 0 || !!(p.campaign && p.campaign.week && Object.keys(p.campaign.week.done || {}).length));
+  const some = (p) => !!p && (p.brains > 0 || p.runs > 0 || Level.sec(p) > 0 || Object.keys((p.campaign && p.campaign.count) || {}).length > 0 || (Array.isArray(p.crawlBuilds) && p.crawlBuilds.length > 0) || !!(p.campaign && p.campaign.week && Object.keys(p.campaign.week.done || {}).length));
   const copy = (o) => JSON.parse(JSON.stringify(o));
   function bring(g) {      // ... comes along, and is gone from the guest, so it never counts twice
     const m = B(), p = m.p, sum = Level.sec(p) + Level.sec(g); p.brains += g.brains || 0; p.runs = (p.runs || 0) + (g.runs || 0); p.up = p.up || {}; p.best = p.best || {};
     for (const k in g.up) p.up[k] = Math.max(p.up[k] || 0, g.up[k]); for (const k in g.best) p.best[k] = Math.max(p.best[k] || 0, g.best[k]); for (const k in g.chars) p.chars[k] = 1; if (p.sel === 'survivor' && g.sel) p.sel = g.sel;
     const q = Object.assign({}, p.crawl); for (const k in g.crawl) q[k] = k === 'best' ? Math.max(q[k] || 0, g.crawl[k]) : (q[k] || 0) + g.crawl[k]; if (Object.keys(q).length) p.crawl = q;
-    p.play = sum; p.seen = sum; if (g.campaign) p.bring = g.campaign;
+    p.play = sum; p.seen = sum; if (g.campaign) p.bring = g.campaign; if (Array.isArray(g.crawlBuilds)) p.crawlBuilds = (Array.isArray(p.crawlBuilds) ? p.crawlBuilds : []).concat(g.crawlBuilds).slice(0, 5);
     m._device((d) => { if (d.profiles) delete d.profiles.anonymous; }); try { const k = 'hvz-armory-v1', c = JSON.parse(localStorage.getItem(k) || '{}'); delete c.anonymous; localStorage.setItem(k, JSON.stringify(c)); } catch (e) { /* no storage */ }
     if (hasProfile()) Profile.take(); else Meta.save();
   }

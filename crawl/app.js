@@ -15,8 +15,10 @@
 
   // ---- menus ----
   // the run counts for the player: time for the level (player.js), and how far it went for accessories in the armory
-  function credit() { const s = S.seats[ME]; return Player.crawl({ period: S.leg.n, cps: S.cp, saves: s.saves, outs: s.outs }); }
-  function show(id) { if (id && S && !S.over && S.cp) { credit(); Player.line(); } for (const s of ['menu', 'squad', 'bench']) $(s).hidden = s !== id; $('hud').hidden = !!id; if (id) { S = null; World3D.hide(); $('end').hidden = $('pausebox').hidden = true; $('dip').style.opacity = 0; ctx.clearRect(0, 0, canvas.width, canvas.height); } const b = load(); $('best').hidden = !b.best; if (b.best) $('best').textContent = 'Your best: ' + nth(b.best) + ' period'; if (id === 'squad') squad(); if (id === 'menu') hangUp(); }
+  let since = { seed: null, cp: 0 };      // somebody who joins a run halfway counts their own checkpoints
+  function credit() { const s = S.seats[ME], cps = S.cp - (since.seed === S.seed ? since.cp : 0); since = { seed: S.seed, cp: S.cp }; return Player.crawl({ period: S.leg.n, cps, saves: s.saves, outs: s.outs }); }
+  const record = () => (Meta.p && Meta.p.crawl && Meta.p.crawl.best) || 0, best = () => { const b = record(); $('best').hidden = !b; if (b) $('best').textContent = 'Your best: ' + nth(b) + ' period'; };
+  function show(id) { if (id && S && !S.over && S.cp) { credit(); Player.line(); } for (const s of ['menu', 'squad', 'bench']) $(s).hidden = s !== id; $('hud').hidden = !!id; if (id) { S = null; World3D.hide(); $('end').hidden = $('pausebox').hidden = true; $('dip').style.opacity = 0; ctx.clearRect(0, 0, canvas.width, canvas.height); } best(); if (id === 'squad') squad(); if (id === 'menu') hangUp(); }
   function squad() {
     $('classes').innerHTML = ids.map((c) => { const q = Crawl.CLASSES[c]; return '<button data-c="' + c + '" aria-pressed="' + (c === mine && !gun) + '" style="background-image:url(assets/campaign/pt-' + FACE[c] + '.jpg)"><b>' + q.name + '</b><i>' + Crawl.BLASTER[q.blaster].name + '</i><span class="g">' + q.good + '</span><span class="n">' + q.bad + '</span></button>'; }).join('');
     drawBuilds(); const chip = (name, cls, i, b) => '<button' + (b === undefined ? ' disabled' : ' data-b="' + b + '"') + ' style="--c:' + CrawlView.COLORS[i] + '">' + esc(name) + '<small>' + Crawl.CLASSES[cls].name + '</small></button>';
@@ -42,7 +44,7 @@
     attach(r, link); squad();
   }
   function attach(r, link) {
-    role = r; net = CrawlNet[r](link, { tok, name: myName, cls: mine, gun, has: Bench.has(), bots: () => bots }); names[0] = myName; net.onchange = () => { if (!S || (role === 'guest' && net.state === 'lobby')) { if (S) { S = null; show('squad'); } else squad(); } if (role === 'guest' && net.state === 'run' && !S) ring(); };
+    role = r; net = CrawlNet[r](link, { tok, name: myName, cls: mine, gun, has: Bench.has(), bots: () => bots }); names[0] = myName; net.onchange = () => { if (!S || (role === 'guest' && net.state === 'lobby')) { if (S) show('squad'); else squad(); } if (role === 'guest' && net.state === 'run' && !S) ring(); };
     net.note = (k, p) => { if (!S) return; if (k === 'host') return note('The squad goes on', 'Back at the last checkpoint', 2.6); note(p.name + { join: ' joined', back: ' is back', left: ' dropped out' }[k], k === 'left' ? 'A bot has their seat' : '', 2.4); };
   }
   const ask = (r) => { const who = Player.name; if (who) { myName = who.slice(0, 10); $('asname').textContent = 'You play as ' + who + '.'; } $('asname').hidden = !who; $('nameask').hidden = !!who; $('joinbox').dataset.r = r; $('joinbox').hidden = false; $('myname').value = myName; $('coderow').hidden = r === 'host'; $('joinsay').textContent = ''; $('joingo').textContent = r === 'host' ? 'Get a code' : 'Join'; (r === 'host' ? (who ? $('joingo') : $('myname')) : who || myName ? $('thecode') : $('myname')).focus(); };
@@ -150,7 +152,7 @@
     const j = Input.joy; if (j) { const dx = j.x - j.ox, dy = j.y - j.oy, l = Math.hypot(dx, dy) || 1, R = Input.joyRange(), run = !!Input.joySprint, mm = Math.min(l, R.on * 1.08); ctx.beginPath(); ctx.arc(j.ox, j.oy, R.full, 0, 7); ctx.strokeStyle = 'rgba(255,255,255,.6)'; ctx.lineWidth = 3; ctx.stroke(); ctx.beginPath(); ctx.arc(j.ox, j.oy, R.on, 0, 7); ctx.strokeStyle = run ? 'rgba(123,240,160,.9)' : 'rgba(123,240,160,.45)'; ctx.lineWidth = 2; ctx.setLineDash([6, 6]); ctx.stroke(); ctx.setLineDash([]); ctx.beginPath(); ctx.arc(j.ox + dx / l * mm, j.oy + dy / l * mm, 24, 0, 7); ctx.fillStyle = run ? 'rgba(123,240,160,.8)' : 'rgba(255,255,255,.6)'; ctx.fill(); }
   }
   function ended() {
-    const k = load(), best = Math.max(k.best || 0, S.leg.n), isNew = S.leg.n > (k.best || 0); save(Object.assign(k, { best })); const q = S.t, got = credit();
+    const old = record(), best = Math.max(old, S.leg.n), isNew = S.leg.n > old, q = S.t, got = credit();
     $('end').firstElementChild.innerHTML = '<h1>Made it to ' + nth(S.leg.n) + ' period</h1><p>' + (isNew ? 'Your best run yet.' : 'Your best: ' + nth(best) + ' period.') + ' ' + S.cp + (S.cp === 1 ? ' checkpoint' : ' checkpoints') + ' in ' + Math.floor(q / 60) + ':' + String(Math.floor(q % 60)).padStart(2, '0') + '. Everyone got a tardy slip.</p><table><tr><th>Squad</th><th>Zombies out</th><th>Brought back</th><th>Tagged</th></tr>' + S.seats.map((s, i) => '<tr><td><i style="--c:' + CrawlView.COLORS[i] + '"></i>' + esc(s.name) + '</td><td>' + s.outs + '</td><td>' + s.saves + '</td><td>' + s.tags + '</td></tr>').join('') + '</table>' + Player.line(got) + '<button class="cta" id="again">Go again</button><button class="cta ghost" id="other">Change classes</button>';
     $('end').hidden = false; $('again').onclick = () => start(); $('other').onclick = () => { if (net) net.lobby(); show('squad'); }; if (role === 'guest') { $('again').disabled = true; $('again').textContent = 'Waiting for ' + hostName(); $('other').textContent = 'Leave the squad'; $('other').onclick = () => show('menu'); }
   }
@@ -176,10 +178,11 @@
     }
     happened(); const g = CrawlView.sync(S, ME, paused ? 0 : UI.dt); if (World3D.can(g)) World3D.draw(ctx, g); gloom(dt); hallway(); over(); hud();
     noteT -= dt; $('note').style.opacity = noteT > 0 && !S.seats[ME].cards ? 1 : 0; if (!paused) dipT -= dt; const C = S.camp; $('dip').style.opacity = S.over ? 0 : Math.max(0, Math.min(1, Math.max(dipT / 0.6, C && C.at ? (C.hold - 0.6) / 0.45 : 0)));
+    if (since.seed !== S.seed) since = { seed: S.seed, cp: S.cp };
     if (S.over) { endT += dt; if (endT > 1.4 && $('end').hidden) ended(); } Input.endFrame();
   }
   window.CrawlApp = { start, set auto(v) { auto = v; }, get S() { return S; }, set S(v) { S = v; }, get net() { return net; }, get role() { return role; }, get code() { return code; }, show, pause };
   Meta.use(Store.getName()); Bench.start();
-  Player.start({ at: () => (!$('joinbox').hidden || !$('waiting').hidden ? '' : !$('menu').hidden ? 'crawl' : !$('squad').hidden && $('squad').scrollTop < 8 ? 'crawl' : ''), live: () => !!S && !S.over && !paused });
+  Player.start({ on: () => best(), at: () => (!$('joinbox').hidden || !$('waiting').hidden ? '' : !$('menu').hidden ? 'crawl' : !$('squad').hidden && $('squad').scrollTop < 8 ? 'crawl' : ''), live: () => !!S && !S.over && !paused });
   show('menu'); requestAnimationFrame(frame);
 })();

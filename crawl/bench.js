@@ -1,13 +1,10 @@
 'use strict';
 // Your own classes for Late for Class: a class perk, a blaster from the armory and its parts, kept under a name in your player.
-// What everything does is in crawl/gear.js; what you own follows the armory's list (armory/data.js), read from the player's save.
+// What everything does is in crawl/gear.js; what you own is ARMORY.owned (armory/data.js).
 const Bench = (() => {
-  const A = ARMORY, G = CrawlGear, MAX = 5, LIVE = 'oldfieldadamg.github.io', all = typeof location === 'undefined' || location.hostname !== LIVE;      // away from the public site everything is open, as in the armory
+  const A = ARMORY, G = CrawlGear, MAX = 5;
   const $ = (id) => document.getElementById(id), esc = (s) => String(s).replace(/[&<>"]/g, (c) => '&#' + c.charCodeAt(0) + ';'), P = () => Meta.p || {};
-  const CR = { crawlRuns: 'runs', crawlBest: 'best', crawlCps: 'cps', crawlSaves: 'saves', crawlOuts: 'outs' };
-  const count = (n) => { const p = P(), c = p.campaign; return n === 'level' ? Level.of(Level.sec(p)) : +(CR[n] ? p.crawl && p.crawl[CR[n]] : c && c.count && c.count[n]) || 0; };
-  const kept = (id) => { const c = P().campaign, b = A.before[id]; return !!c && ((Array.isArray(c.kept) && c.kept.includes(id)) || (!(c.rules >= 2) && !!b && count(b[0]) >= b[1])); };
-  const owned = (id) => { const u = A.unlocks[id]; return all || !u || count(u[0]) >= u[1] || kept(id); }, how = (id) => A.unlocks[id][2];
+  const owned = (id) => A.owned(P(), id), how = (id) => A.unlocks[id][2];
   const blasters = () => Object.keys(G.BLASTER).filter(owned).sort((a, b) => A.blasters.findIndex((x) => x.id === a) - A.blasters.findIndex((x) => x.id === b));
 
   // ---- what is saved ----
