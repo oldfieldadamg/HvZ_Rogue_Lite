@@ -3,11 +3,12 @@
 //   host:  const h = CrawlNet.host(link, me)     each step: h.input(S, i) for a seat somebody else holds; each frame: h.frame(S, now)
 //   guest: const g = CrawlNet.guest(link, me)    each step: g.press(input); each frame: g.frame(now) fills in g.S, which the view draws
 // A link only has to do this: send(obj) replaces what the others see from you (the newest one counts, older ones may get lost),
-// onmsg(from, obj), onleft(from), close(). So every message here stands on its own: nothing breaks when one goes missing.
+// onmsg(from, obj), onleft(from), close(). A link may stay silent when the same thing is sent twice, so every message carries a
+// pulse (p) that changes: that is how the others know you are still there, also while you only wait. And every message here stands on its own: nothing breaks when one goes missing.
 const CrawlNet = (() => {
   const C = typeof Crawl !== 'undefined' ? Crawl : require('./rules.js');
   const V = 1, CAP = 3900, SEE = 1050, TAU = Math.PI * 2, clamp = (v, a, b) => (v < a ? a : v > b ? b : v), IDS = Object.keys(C.CARDS), TYPE = Object.keys(C.ZOMBIE), BK = Object.keys(C.BOSS), HOW = ['', 'slam', 'charge', 'lunge', 'check'], ACT = ['walk', 'wind', 'go', 'rest'];
-  const SEND = 50, GUEST = 33, GONE = 2500;      // ms: how often the host and a guest send, and how long silence lasts before a bot steps in
+  const SEND = 50, GUEST = 33, GONE = 2500, PULSE = 400;      // ms: how often the host and a guest send, and how long silence lasts before a bot steps in
 
   // ---- bytes, as text ----
   const b64 = { to: (a, n) => { let s = ''; for (let i = 0; i < n; i++) s += String.fromCharCode(a[i]); return btoa(s); }, from: (t) => { const s = atob(t), a = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return a; } };
@@ -86,7 +87,7 @@ const CrawlNet = (() => {
       if (S) for (const e of S.ev) if (e.k !== 'dart') recent.push({ t: S.tick, n: ++count, e });
       for (const p of people.values()) if (!p.away && now - p.seen > GONE) { p.away = true; if (!H.started) people.delete(p.tok); tell('left', p); }
       if (S) { S.seats.forEach((s, i) => { if (i) s.human = H.holds(S, i); }); for (const p of people.values()) if (p.seat < 0 && !p.away) { const i = S.seats.findIndex((s, j) => j && !seatOf(j)); if (i < 0) for (const q of people.values()) { if (q.away) { p.seat = q.seat; people.delete(q.tok); break; } } else p.seat = i; if (p.seat > 0) { S.seats[p.seat].name = p.name; p.at = Math.max(0, p.top - 2); } } }
-      if (now - t0 < SEND - 4) return; t0 = now; const m = { v: V, h: me.tok };
+      if (now - t0 < SEND - 4) return; t0 = now; const m = { v: V, h: me.tok, p: Math.floor(now / PULSE) };
       if (!S) { m.lobby = { s: [[me.name, me.cls, me.tok]].concat([...people.values()].map((p) => [p.name, p.cls, p.tok])), b: me.bots ? me.bots() : [] }; link.send(m); return; }
       recent = recent.filter((r) => S.tick - r.t < 36); const acks = [0, 1, 2, 3].map((i) => { const p = seatOf(i); return p ? p.at : 0; }), focus = [];
       S.seats.forEach((s, i) => { if (!i || !seatOf(i)) return; focus.push(s); if (s.state !== 'up') { const o = S.seats.filter((q) => q.state === 'up').sort((a, b) => Math.hypot(a.x - s.x, a.y - s.y) - Math.hypot(b.x - s.x, b.y - s.y))[0]; if (o) focus.push(o); } }); if (!focus.length) { if (!people.size) { m.run = 1; link.send(m); return; } focus.push(S.seats[0]); }
@@ -127,7 +128,7 @@ const CrawlNet = (() => {
       const q = same(inp); tick++; out.push({ t: tick, q }); if (out.length > 60) out.shift(); made.set(tick, G.now()); if (made.size > 400) made.delete(made.keys().next().value);
       const S = G.S, s = S && S.seats[G.seat]; if (!s || S.over) return; const top = snaps[snaps.length - 1]; if (s.state === 'up' && top && top.slow.leg.n === S.leg.n && G.quiet < 1000) C.walk(S, C.map(S), s, q);
     };
-    G.post = (now) => { if (now - sent < GUEST - 4) return; sent = now; const m = { v: V, g: me.tok, n: me.name, c: me.cls, r: run }; if (out.length && G.state === 'run') { const w = W(), l = out.slice(-45); w.u32(l[0].t); for (const o of l) putInput(w, o.q); m.i = w.text(); } link.send(m); };
+    G.post = (now) => { if (now - sent < GUEST - 4) return; sent = now; const m = { v: V, g: me.tok, n: me.name, c: me.cls, r: run, p: Math.floor(now / PULSE) }; if (out.length && G.state === 'run') { const w = W(), l = out.slice(-45); w.u32(l[0].t); for (const o of l) putInput(w, o.q); m.i = w.text(); } link.send(m); };
     function adopt(S, a) {
       const w = a.slow; if (!S || S.seed !== w.seed) { S = C.create({ seed: w.seed, seats: w.seats, leg: w.leg, cp: w.cp }); S.ev = []; }
       if (S.slowNow !== w) { S.slowNow = w; if (S.leg.n !== w.leg.n || S.leg.place !== w.leg.place) S.leg = w.leg; S.cp = w.cp; w.seats.forEach((q, i) => Object.assign(S.seats[i], { cls: q.cls, name: q.name, human: q.human, own: q.own, cards: q.cards, picks: q.picks, bonus: q.bonus })); if (w.over && !S.over) { (w.st || []).forEach((q, i) => Object.assign(S.seats[i], { outs: q[0] | 0, saves: q[1] | 0, tags: q[2] | 0 })); S.over = w.over; } } return S;
