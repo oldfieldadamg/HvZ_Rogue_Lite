@@ -8,7 +8,11 @@ A small Cloudflare Worker that passes messages between the phones of one online 
 
 ## What the free plan carries
 
-Cloudflare's free plan allows 100,000 Durable Object requests a day, and 20 incoming messages count as one request; outgoing messages are free. In a run every phone sends 20 messages a second, so a full squad of four uses about 14,400 requests an hour: about 7 hours of four-player runs a day, or 14 hours for two players, all squads together. In the lobby and after a run phones send 4 a second. Past the limit online play stops until midnight UTC; the rest of the game is not affected, and nothing is charged on the free plan.
+Cloudflare's free plan allows 100,000 Durable Object requests a day, and 20 incoming messages count as one request; outgoing messages are free. In a run every phone sends 20 messages a second, so a full squad of four uses about 14,400 requests an hour: about 7 hours of four-player runs a day, or 14 hours for two players, all squads together. In the lobby and after a run phones send 4 a second.
+
+That is the count for squads that stay on the relay. From the version with `crawl/direct.js` on, phones use the relay to find each other and then talk directly, one message in 10 seconds each, so the allowance lasts far longer; only players whose network blocks direct lines still use the relay for the whole run.
+
+Past the limit online play stops until midnight UTC; the rest of the game is not affected, and nothing is charged on the free plan.
 
 ## Try it here
 

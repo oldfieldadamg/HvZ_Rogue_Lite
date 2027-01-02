@@ -57,7 +57,7 @@
   const hostName = () => { const i = net.hostSeat(); return S.seats[i] ? S.seats[i].name : 'the host'; };
   function line(dt) {      // how the connection is doing
     const g = role === 'guest', q = g ? net.quiet : 0; $('waiting').hidden = !(g && S && !S.over && q > 1500); if (g) { lost = q > 1500; const H = S && q > 1500 && net.heir(), w = S && hostName(); if (H) { $('waitwho').textContent = w; $('alone').hidden = q < 5000 || !H.me; $('waitsay').textContent = q < 5000 || H.me ? 'Their phone has gone quiet. The run goes on when they are back.' : H.name + ' can carry on without ' + w + '. You will come along.'; } }
-    lagT -= dt; if (lagT > 0) return; lagT = 0.5; const L = $('lag'); L.hidden = false; L.textContent = g ? 'Lag ' + Math.round(net.lag) + ' ms' : 'Squad ' + code;
+    lagT -= dt; if (lagT > 0) return; lagT = 0.5; const L = $('lag'); L.hidden = false; const V = net.link.via ? { direct: ', direct', relay: ', through the relay' }[net.link.via()] || '' : ''; L.textContent = (g ? 'Lag ' + Math.round(net.lag) + ' ms' : 'Squad ' + code) + V;
   }
 
   function start(seed) {

@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <title>Squad connection check</title>
+  <link rel="icon" href="assets/z13-logo.jpg">
+  <!-- Not part of the game and not linked anywhere. Two to four devices open it, one starts, the others type the code. It sends about what a run sends
+       and says whether they talk directly or through the relay. Uses the game's own crawl/direct.js, saves nothing. -->
+  <style>
+    * { box-sizing: border-box; } body { margin: 0; min-height: 100vh; background: #141c1a; color: #f2efe6; font: 18px/1.45 system-ui, sans-serif; }
+    main { max-width: 480px; margin: 0 auto; padding: 28px 18px; display: grid; gap: 14px; } h1 { margin: 0; font-size: 28px; line-height: 1.1; } p { margin: 0; }
+    button, input { font: inherit; min-height: 52px; width: 100%; border: 0; border-radius: 0; padding: 0 16px; } button { background: #ff6a13; color: #141414; font-weight: 700; text-align: left; } button.b { background: #33413d; color: inherit; }
+    input { background: #f2efe6; color: #141414; text-transform: uppercase; letter-spacing: .2em; } form { display: grid; gap: 10px; } #code { font-size: 46px; font-weight: 800; letter-spacing: .12em; color: #ffd166; line-height: 1; }
+    .row { background: #20302b; padding: 12px 14px; } .row b { display: block; font-size: 21px; } .ok b { color: #8dffb0; } .mid b { color: #ffd166; } .no b { color: #ff8a5a; } small { color: #c6cec9; font-size: 15px; } [hidden] { display: none !important; }
+    :focus-visible { outline: 3px solid #ffd166; outline-offset: 2px; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Squad connection check</h1>
+  <p>See if your devices can play directly with each other.</p>
+  <div id="pick" style="display:grid;gap:14px"><button id="start">Start on this device</button>
+    <form id="join"><label>Or type the code from the other device<input id="typed" maxlength="4" autocapitalize="characters" autocomplete="off" spellcheck="false"></label><button class="b">Join</button></form></div>
+  <div id="on" hidden style="display:grid;gap:14px"><p>Open this page on another device and type</p><div id="code"></div><div id="list" aria-live="polite"><p class="row">Waiting for another device.</p></div><small>Keep the page open on every device. Give it 10 seconds to settle.</small></div>
+  <p id="say" role="alert"></p>
+</main>
+<script src="crawl/direct.js"></script>
+<script>
+(() => {
+  const RELAY = new URLSearchParams(location.search).get('net') && /^(localhost|127\.)/.test(location.hostname) ? new URLSearchParams(location.search).get('net') : 'https://hvz-relay.oldfieldadamg.workers.dev', $ = (id) => document.getElementById(id), rnd = () => Math.random().toString(36).slice(2, 12);
+  const LET = 'BCDFGHJKMNPQRTVWXY', make = () => Array.from({ length: 4 }, () => LET[Math.floor(Math.random() * LET.length)]).join(''), me = rnd(), host = { on: false }, seen = new Map(), fill = 'x'.repeat(2200);
+  function socket(code) {      // the relay, in its simplest form
+    const id = (rnd() + rnd()).slice(0, 16), L = { id, others: 0, lost: 0, send(m) { if (L.ws && L.ws.readyState === 1 && L.ws.bufferedAmount < 9000) L.ws.send(JSON.stringify(m)); }, close() { L.shut = true; if (L.ws) L.ws.close(); } };
+    return new Promise((done, no) => { const go = () => { const w = L.ws = new WebSocket(RELAY.replace(/^http/, 'ws') + '/r/' + code + '?id=' + id); w.onclose = () => { if (!L.met) no(new Error('closed')); else if (!L.shut) { L.lost++; setTimeout(go, 1000); } };
+      w.onmessage = (e) => { const t = String(e.data); if (t[0] === '!') { if (!L.met) { L.met = true; L.others = +t.slice(1); done(L); } return; } const i = t.indexOf(' '); if (i < 0) { if (L.onleft) L.onleft(t); return; } try { L.onmsg(t.slice(0, i), JSON.parse(t.slice(i + 1))); } catch (x) { /* not ours */ } }; }; go(); });
+  }
+  async function meet(code) {
+    $('say').textContent = ''; let R; try { R = await socket(code); } catch (e) { $('say').textContent = 'Could not reach the relay. Try again in a moment.'; return; }
+    const L = CrawlDirect.wrap(R); $('pick').hidden = true; $('on').hidden = false; $('code').textContent = code; let n = 0;
+    L.onmsg = (from, m) => { if (!m.t) return; let s = seen.get(from); if (!s) seen.set(from, s = { dev: '', got: [], lag: 0 }); s.dev = String(m.w || 'Device').slice(0, 20); s.at = performance.now(); s.got.push([s.at, m.n]); while (s.got.length && s.at - s.got[0][0] > 5000) s.got.shift(); s.t = m.t; const b = m.back && m.back[me]; if (b) { const d = performance.now() - b[0] - (b[1] || 0); s.lag = s.lag ? s.lag * 0.9 + d * 0.1 : d; } };
+    L.onleft = (from) => seen.delete(from);
+    const w = /iPhone/.test(navigator.userAgent) ? 'iPhone' : /iPad/.test(navigator.userAgent) ? 'iPad' : /Android/.test(navigator.userAgent) ? 'Android' : /Mac/.test(navigator.userAgent) ? 'Mac' : /Windows/.test(navigator.userAgent) ? 'Windows PC' : 'Device';
+    setInterval(() => { const back = {}; for (const s of seen.values()) if (s.who) back[s.who] = [s.t, Math.round(performance.now() - s.at)]; L.send(Object.assign({ n: ++n, t: performance.now(), me, w, back }, host.on ? { h: me, fill } : { g: me })); }, 50);
+    const on = L.onmsg; L.onmsg = (from, m) => { on(from, m); const s = seen.get(from); if (s && typeof m.me === 'string') s.who = m.me.slice(0, 16); };
+    setInterval(() => {
+      const l = [...seen].map(([id, s]) => { const p = L.peers && L.peers.get(id), quiet = performance.now() - s.at > 2500, direct = p && p.dc && p.dc.readyState === 'open' && performance.now() - p.heard < 1500, ns = s.got.map((g) => g[1]), span = ns.length ? Math.max(...ns) - Math.min(...ns) + 1 : 1, gone = Math.max(0, Math.round(100 - 100 * new Set(ns).size / span)); return '<p class="row ' + (quiet ? 'no' : direct ? 'ok' : 'mid') + '"><b>' + s.dev.replace(/[<&]/g, '') + ': ' + (quiet ? 'gone quiet' : direct ? 'direct' : 'through the relay') + '</b><small>' + Math.round(s.lag) + ' ms there and back' + (direct ? ', ' + gone + '% lost' : '') + '</small></p>'; });
+      $('list').innerHTML = l.join('') || '<p class="row">Waiting for another device.</p>'; document.body.dataset.state = [...seen.keys()].map((id) => { const p = L.peers && L.peers.get(id); return p && p.dc ? p.dc.readyState : 'relay'; }).join();
+    }, 500);
+  }
+  $('start').onclick = () => { host.on = true; meet(make()); }; $('join').onsubmit = (e) => { e.preventDefault(); const c = $('typed').value.toUpperCase().replace(/[^A-Z]/g, ''); if (c.length === 4) meet(c); else $('say').textContent = 'The code has four letters.'; };
+})();
+</script>
+</body>
+</html>

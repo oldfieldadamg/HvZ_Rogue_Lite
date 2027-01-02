@@ -190,11 +190,11 @@ const CrawlNet = (() => {
     const r = await window.claude.use('room'); if (!r) return null; const q = await r.join('late-' + code.toLowerCase()), seen = new Map(), L = { send(m) { q.presence({ m }).catch((e) => { L.error = e.code; }); }, close() { q.leave().catch(() => {}); } };
     q.onPeers(({ peers, left }) => { for (const p of peers) { if (p.sameTab) continue; const m = p.presence && p.presence.m; if (m && seen.get(p.peer) !== m) { seen.set(p.peer, m); if (L.onmsg) L.onmsg(p.peer, m); } } for (const p of left) { seen.delete(p.peer); if (L.onleft) L.onleft(p.peer); } }, (e) => { L.error = e.code; if (L.onleft) for (const k of seen.keys()) L.onleft(k); }); return L;
   }
-  // the public game: our relay on Cloudflare (relay/). A lost connection comes back by itself, under the same id, so the others notice nothing but a pause
+  // the public game: our relay on Cloudflare (relay/). crawl/direct.js then lets the phones talk straight to each other; ?link=relay keeps everything on the relay. A lost connection comes back by itself, under the same id, so the others notice nothing but a pause
   function socket(c, base) {
     const id = (Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2)).slice(0, 16), url = base.replace(/^http/, 'ws').replace(/\/$/, '') + '/r/' + c + '?id=' + id, WAIT = 8000;
     return new Promise((done) => {
-      let ws = null, shut = false, tries = 0, timer = 0, stuck = 0, hid = 0, up = false; const L = { others: 0, lost: 0, send(m) { if (!up) return; if (ws.bufferedAmount > 9000) { const now = Date.now(); if (!stuck) stuck = now; else if (now - stuck > 3000) again(); return; } stuck = 0; ws.send(JSON.stringify(m)); }, close() { shut = true; clearTimeout(timer); document.removeEventListener('visibilitychange', seen); drop(); } };
+      let ws = null, shut = false, tries = 0, timer = 0, stuck = 0, hid = 0, up = false; const L = { id, others: 0, lost: 0, send(m) { if (!up) return; if (ws.bufferedAmount > 9000) { const now = Date.now(); if (!stuck) stuck = now; else if (now - stuck > 3000) again(); return; } stuck = 0; ws.send(JSON.stringify(m)); }, close() { shut = true; clearTimeout(timer); document.removeEventListener('visibilitychange', seen); drop(); } };
       const drop = () => { up = false; if (!ws) return; ws.onopen = ws.onmessage = ws.onclose = null; try { ws.close(); } catch (e) { /* was not open yet */ } ws = null; };
       const again = () => { drop(); stuck = 0; clearTimeout(timer); if (!shut) go(); };      // an old line that leads nowhere: take a new one
       const seen = () => { if (document.hidden) hid = Date.now(); else if (hid && (!up || Date.now() - hid > 3000)) { tries = 0; again(); } };      // a phone that was locked often does not notice that its line is dead
@@ -208,7 +208,7 @@ const CrawlNet = (() => {
   const LETTERS = 'BCDFGHJKMNPQRTVWXY', code = () => Array.from({ length: 4 }, () => LETTERS[Math.floor(Math.random() * LETTERS.length)]).join('');
   const query = new URLSearchParams(typeof location !== 'undefined' ? location.search : ''), here = typeof location !== 'undefined' && /^(localhost|127\.)/.test(location.hostname), trial = here ? query.get('net') : '';      // on this computer: ?net=local, or ?net=http://localhost:8787 for a relay of your own
   const relay = () => (/^http/.test(trial || '') ? trial : (typeof CONFIG !== 'undefined' && CONFIG.online && CONFIG.online.relay) || ''), claude = () => typeof window !== 'undefined' && !!(window.claude && window.claude.use);
-  const open = async (c) => (trial === 'local' ? local(c, { lag: +query.get('lag') || 0, jitter: +query.get('jitter') || 0, loss: +query.get('loss') || 0 }) : claude() ? room(c) : relay() ? socket(c, relay()) : null);
+  const open = async (c) => (trial === 'local' ? local(c, { lag: +query.get('lag') || 0, jitter: +query.get('jitter') || 0, loss: +query.get('loss') || 0 }) : claude() ? room(c) : relay() ? socket(c, relay()).then((L) => (typeof CrawlDirect === 'undefined' || query.get('link') === 'relay' ? L : CrawlDirect.wrap(L))) : null);
   const offered = () => trial === 'local' || claude() || !!relay();
   return { host, guest, open, offered, code, fast, slow, read, putInput, getInput, W, R, CAP, GONE };
 })();
