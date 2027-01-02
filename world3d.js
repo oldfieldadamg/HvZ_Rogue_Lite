@@ -137,6 +137,7 @@ const World3D = (function () {
     P.box = Pool(new T.BoxGeometry(1, 1, 1), body, 700, S); P.ball = Pool(sph(1, 10, 8), body, 320, S);
     P.gem = Pool(new T.OctahedronGeometry(1), shiny, 240);
     P.dart = Pool(merge([paint(at(new T.CylinderGeometry(1.5, 1.5, 7, 6).rotateZ(Math.PI / 2), -1.6, 0, 0), '#e23434'), paint(at(new T.CylinderGeometry(1.75, 1.75, 3, 6).rotateZ(Math.PI / 2), 3.4, 0, 0), '#35d84a')]), lam({ vertexColors: true, emissive: '#241010' }), 620);
+    P.dartC = Pool(merge([paint(at(new T.CylinderGeometry(1.5, 1.5, 7, 6).rotateZ(Math.PI / 2), -1.6, 0, 0), '#2f74d8'), paint(at(new T.CylinderGeometry(1.75, 1.75, 3, 6).rotateZ(Math.PI / 2), 3.4, 0, 0), '#ff7a1c')]), lam({ vertexColors: true, emissive: '#101824' }), 240);      // Late for Class: blue foam, orange tip
     P.fx = Pool(new T.BoxGeometry(1, 1, 1), shiny, 420);
     P.guns = {}; const gm = MOOD.patch(lam({ vertexColors: true, emissive: '#14141c' }), { rim: 1 }); for (const id in GUNS) P.guns[id] = Pool(GUNS[id].geo, gm, 26, S);
     const flat = new T.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), add = (map, o) => new T.MeshBasicMaterial(Object.assign({ map, transparent: true, depthWrite: false, blending: T.AdditiveBlending, fog: false }, o));
@@ -389,7 +390,7 @@ person('basic0', p.x, p.y, Math.atan2(p.dy, p.dx), 1.08, walk, p.wp, { bare: out
     for (const q of g.gems) if (near(q.x, q.y, 10)) { const k = q.big ? 9 : 5, c = q.big ? '#ff3b5c' : q.xp >= 5 ? '#ffd166' : q.xp >= 2 ? '#7bdcb5' : '#3ddc84'; put(P.gem, q.x, k + 2 + Math.sin(t * 3 + q.x) * 1.5, q.y, k * 0.75, k * 1.15, k * 0.75, t * 2 + q.x, col(c), 1.1); glow(c, q.x, q.y, 24, 0.4); }
     const dg = dartsGlow(g);
     for (const d of g.darts) if (near(d.x, d.y, 10)) { if (d.ball) put(P.ball, d.x, 3, d.y, 3.4, 3.4, 3.4, 0, col('#ffe600')); else put(P.dart, d.x, 1.6, d.y, 1, 1, 1, d.a, WHITE, 0.45); if (dg && ((d.mine && g.ammoLim) || g.zdtm || g.sweep)) glow('#ffe9a0', d.x, d.y, 15, g.sweep ? 0.8 : 0.5); }
-    for (const b of g.bullets) if (near(b.x, b.y, 10)) { if (b.ball) put(P.ball, b.x, GH, b.y, 3.6, 3.6, 3.6, 0, col('#ffe600'), 1.3); else put(P.dart, b.x, GH, b.y, b.long ? 2.3 : 1.15, 1.15, 1.15, Math.atan2(b.vy, b.vx), WHITE, 0.62); }
+    for (const b of g.bullets) if (near(b.x, b.y, 10)) { if (b.ball) put(P.ball, b.x, GH, b.y, 3.6, 3.6, 3.6, 0, col('#ffe600'), 1.3); else put(g.crawl ? P.dartC : P.dart, b.x, GH, b.y, b.long ? 2.3 : 1.15, 1.15, 1.15, Math.atan2(b.vy, b.vx), WHITE, 0.62); }
     if (g.rum) { const R = g.rum, up = R.held ? 66 : 4 + Math.abs(Math.sin(R.bob)) * 5; root(Hd, R.x, up, R.y, t * 1.6, 1.28); prop('p_rum', Hd, 0, 0, 0); if (!R.held) { glow('#7bf0a0', R.x, R.y, 60, 0.7); ring('#7bf0a0', R.x, R.y, 20 + 3 * Math.sin(t * 4)); } }      // V21
     for (const b of g.balls) {                            // V19: lobbed at the target, then it bounces on
       const D = b.dist || 320, u = Math.max(0, (2.2 - b.life) * Math.hypot(b.vx, b.vy) / D), y = u < 1 ? 24 + 4 * u * (1 - u) * clamp(D * 0.24, 20, 90) - 6 * u : 7 + 34 * Math.abs(Math.cos((u - 1) * 7)) * Math.exp(-(u - 1) * 2.6) * 0.4;

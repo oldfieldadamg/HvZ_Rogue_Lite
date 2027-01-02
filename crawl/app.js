@@ -6,7 +6,8 @@
   const $ = (id) => document.getElementById(id), canvas = $('c'), ctx = canvas.getContext('2d'), esc = (s) => String(s).replace(/[&<>"]/g, (c) => '&#' + c.charCodeAt(0) + ';');
   const ids = Object.keys(Crawl.CLASSES), FACE = { regular: 'survivor', runner: 'ofd', mule: 'engineer', marksman: 'sniper' }, nth = (n) => n + (n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
   let ME = 0, S = null, net = null, role = '', code = '', menuOpen = false, lagT = 0, lost = false, tok = '', myName = '', mine = ids[0], bots = ids.slice(1), paused = false, acc = 0, last = performance.now(), noteT = 0, dipT = 0, endT = 0, picked = null, seen = '', html = {}, names = ['You', 'Bo', 'Remy', 'Tess'];
-  Input.init(canvas); Pad.init(); Settings.init(); Theme.init(); Weather.init(); Music.init();
+  Input.init(canvas); Pad.init(); Settings.init(); Theme.xmas = false; Theme.apply(); Weather.init(); Music.init();
+  // ^ no Christmas in this mode, on any date and whatever the player chose for Z13 (Adam)
   document.title = MODE; for (const e of document.querySelectorAll('[data-name]')) e.textContent = MODE;
   const load = () => { try { return JSON.parse(localStorage.getItem(KEEP)) || {}; } catch (e) { return {}; } }, save = (o) => { try { localStorage.setItem(KEEP, JSON.stringify(o)); } catch (e) { /* private mode */ } };
   { const k = load(); myName = k.name || ''; tok = Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2); try { tok = sessionStorage.getItem(KEEP) || tok; sessionStorage.setItem(KEEP, tok); } catch (e) { /* a reload then looks like somebody new */ } if (Crawl.CLASSES[k.cls]) { mine = k.cls; bots = ids.filter((c) => c !== mine); } }
@@ -75,7 +76,7 @@
   // ---- what happened: sounds, words, shaking ----
   function note(a, b, sec, c) { set('note', '<b style="color:' + (c || '#f2efe6') + '">' + esc(a) + '</b>' + (b ? '<span>' + esc(b) + '</span>' : '')); noteT = sec || 2; }
   const near = (e) => { const s = CrawlView.g && CrawlView.g.p; return s && Math.hypot(e.x - s.x, e.y - s.y) < 620; }, buzz = (ms) => { if (!CONFIG.haptics.on) return; Pad.rumble(ms); if (navigator.vibrate) try { navigator.vibrate(ms); } catch (e) { /* not allowed */ } };
-  const bossName = (k) => (k === 'dean' && Theme.xmas ? 'Zanta' : Crawl.BOSS[k].name);
+  const bossName = (k) => Crawl.BOSS[k].name;
   const ON = {
     leg(e) { const P = Crawl.PLACES[S.leg.place]; $('dip').innerHTML = '<i>' + nth(S.leg.n) + ' period</i><b>' + P.name + '</b><span>' + Crawl.TYPES[S.leg.type].goal + '</span>'; dipT = 1.7; Sfx.play('bell'); },
     dart: (e) => near(e) && Sfx.play('dart'), reload: (e) => e.i === ME && Sfx.play('reload'), hit(e) { if (near(e)) { Sfx.play('hit'); CrawlView.dust(e.x, e.y, '#ffe9a0', 2, 70, 0.25); } }, clank(e) { if (near(e)) { Sfx.play('zap'); CrawlView.dust(e.x, e.y, '#9cc8ff', 3, 90, 0.25); } },
