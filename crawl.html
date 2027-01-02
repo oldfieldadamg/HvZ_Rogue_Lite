@@ -77,6 +77,10 @@
     .box { position: fixed; z-index: 25; inset: 0; display: grid; place-items: center; background: rgba(6,8,8,.74); padding: calc(10px + var(--st)) 12px calc(10px + var(--sb)); overflow: auto; } .box > div { width: min(100%, 500px); background: #141a18; border-top: 6px solid var(--hot); padding: 20px; display: grid; gap: 12px; }
     #end h1 { font-size: clamp(50px, 13vw, 88px); } #end table { width: 100%; border-collapse: collapse; font-size: 15px; font-variant-numeric: tabular-nums; } #end td, #end th { padding: 5px 4px; text-align: right; border-bottom: 1px solid rgba(242,239,230,.14); } #end th { color: var(--dim); font-weight: 500; } #end td:first-child, #end th:first-child { text-align: left; white-space: nowrap; } #end td i { display: inline-block; width: 10px; height: 10px; margin-right: 8px; background: var(--c); }
     #pausebox ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; color: #e4e1d6; } #pausebox li b { color: var(--gold); font-size: 18px; }
+    /* online */
+    #online { background: rgba(8,12,12,.72); padding: 6px 12px 8px; display: flex; align-items: center; flex-wrap: wrap; gap: 4px 16px; } #online b { font-weight: 800; font-size: 40px; line-height: 1; letter-spacing: .06em; color: var(--gold); margin-left: 8px; } #online small { color: var(--dim); font-size: 15px; } #bots button:disabled { cursor: default; }
+    #joinform, #waiting > div { display: grid; gap: 12px; } #joinform h2, #waiting h2 { font-weight: 800; font-size: 34px; line-height: 1; text-transform: uppercase; } #joinform label { display: grid; gap: 4px; color: var(--dim); } #joinform input { font: 600 20px Barlow, sans-serif; min-height: 50px; padding: 0 14px; width: 100%; color: var(--ink); background: var(--bone); border: 0; border-radius: 0; } #joinform input:focus-visible { outline: 3px solid var(--gold); } #thecode { text-transform: uppercase; letter-spacing: .2em; } #joinsay { color: #ffb08a; } #joinsay:empty { display: none; }
+    #lag { position: absolute; left: var(--sl); bottom: calc(10px + var(--sb)); font-size: 14px; }
     @media (prefers-reduced-motion: reduce) { * { transition-duration: .01s !important; } }
   </style>
 </head>
@@ -91,13 +95,14 @@
       <p class="line">Four of you, one very long school day. Fight from checkpoint to checkpoint through a campus that is different every run. The door behind you locks.</p>
       <p class="best" id="best" hidden></p>
       <button class="cta" id="solo">Play with bots</button>
-      <div class="two" style="display:grid;gap:10px"><button class="cta" disabled>Host a squad <small>Later</small></button><button class="cta" disabled>Join a squad <small>Later</small></button></div>
+      <div class="two" style="display:grid;gap:10px"><button class="cta plain" id="host" disabled>Host a squad <small>Later</small></button><button class="cta plain" id="join" disabled>Join a squad <small>Later</small></button></div>
     </div>
   </main>
 
   <section id="squad" class="screen" hidden aria-label="Choose your class">
     <button class="back" id="tomenu">Back</button>
     <div class="in">
+      <div id="online" hidden><span>Squad code <b id="codeword"></b></span><small id="codehelp"></small></div>
       <h2>Pick your class</h2><div id="classes"></div>
       <div id="bots" aria-label="Your bots. Tap one to change its class"></div>
       <button class="cta" id="go">Ring the bell</button>
@@ -106,10 +111,15 @@
 
   <div id="hud" hidden>
     <div id="mates"></div><div id="goal"></div><button id="pause" aria-label="Pause"></button><div id="bosses"></div>
-    <div id="note" aria-live="polite"></div><div id="cards" hidden></div>
+    <div id="lag" hidden></div><div id="note" aria-live="polite"></div><div id="cards" hidden></div>
   </div>
   <div id="dip"></div>
   <div id="pausebox" class="box" hidden><div><h2>Paused</h2><ul id="help"></ul><button class="cta" id="resume">Keep going</button><button class="cta ghost" id="quit">Give up this run</button></div></div>
+  <div id="joinbox" class="box" hidden><div><form id="joinform" autocomplete="off">
+    <h2>Play together</h2><label for="myname">Your name<input id="myname" maxlength="10" autocapitalize="words" spellcheck="false"></label>
+    <div id="coderow"><label for="thecode">Squad code<input id="thecode" maxlength="4" autocapitalize="characters" spellcheck="false"></label></div>
+    <p id="joinsay" role="alert"></p><button class="cta" id="joingo" type="submit">Join</button><button class="cta ghost" id="joinno" type="button">Cancel</button></form></div></div>
+  <div id="waiting" class="box" hidden><div><h2>Waiting for <span id="waitwho"></span></h2><p>Their phone has gone quiet. The run goes on when they are back.</p><button class="cta" id="alone" hidden>Carry on with bots</button><button class="cta ghost" id="leave">Leave the squad</button></div></div>
   <div id="end" class="box" hidden><div></div></div>
 
   <script src="config.js"></script>
@@ -150,6 +160,7 @@
   <script src="world3d-env.js"></script>
   <script src="world3d-models.js"></script>
   <script src="world3d.js"></script>
+  <script src="crawl/net.js"></script>
   <script src="crawl/view.js"></script>
   <script src="crawl/app.js"></script>
 </body>

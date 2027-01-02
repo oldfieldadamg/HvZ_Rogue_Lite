@@ -193,8 +193,8 @@ const Crawl = (() => {
     const S = { v: 1, seed: (o.seed === undefined ? Math.floor(Math.random() * 2 ** 31) : o.seed) >>> 0, tick: 0, t: 0, id: 1, r: 0, phase: 'run', cp: 0, seats: [], leg: null, open: false, goal: null, zombies: [], shots: [], socks: [], balls: [], points: [], gens: [], loot: [], bosses: [], slams: [], camp: null, gateT: 0, legT: 0, spawnT: 4, stress: 0, calm: 0, stall: 0, far: 1, ev: [], over: null };
     S.r = mix(S.seed, 77);
     for (let i = 0; i < 4; i++) { const q = (o.seats || [])[i] || {}, cls = CLASSES[q.cls] ? q.cls : Object.keys(CLASSES)[i]; S.seats.push({ i, cls, name: q.name || CLASSES[cls].name, human: !!q.human, x: 0, y: 0, face: 0, aim: 0, state: 'up', cards: null, own: [], bands: 0, ammo: 0, reloadT: 0, fireT: 0, stam: 0, tired: false, kick: 0, safe: 0, stunT: 0, back: 0, socks: 0, sockT: 0, moving: 0, bonus: { dmg: 1, socks: 0 }, outs: 0, saves: 0, tags: 0 }); }
-    enter(S, { n: 1, place: 'quad', type: LOOP[0], reward: 'card', door: rnd(S) < 0.5 ? -1 : 1 });
-    for (const s of S.seats) { s.bands = stat(s, 'bands'); s.ammo = stat(s, 'mag'); s.stam = stat(s, 'stam'); s.socks = stat(s, 'socks'); } return S;
+    enter(S, o.leg || { n: 1, place: 'quad', type: LOOP[0], reward: 'card', door: rnd(S) < 0.5 ? -1 : 1 }); S.cp = o.cp || 0;
+    S.seats.forEach((s, i) => { const q = (o.seats || [])[i] || {}; if (q.own) s.own = q.own.slice(); if (q.bonus) Object.assign(s.bonus, q.bonus); }); for (const s of S.seats) { s.bands = stat(s, 'bands'); s.ammo = stat(s, 'mag'); s.stam = stat(s, 'stam'); s.socks = stat(s, 'socks'); } return S;
   }
   const have = (s, id) => { let n = 0; for (const c of s.own) if (c === id) n++; return n; };
   function stat(s, k) {
@@ -226,6 +226,15 @@ const Crawl = (() => {
     shots(S, m); socks(S, m); zombies(S, m); balls(S, m); for (const b of S.bosses) boss(S, m, b); slams(S); if (S.phase === 'run') { points(S, m); gens(S); director(S, m); goal(S, m); } else camp(S, m, inputs || []);
     if (!ups(S).length) { S.over = { cp: S.cp, n: S.leg.n, place: PLACES[S.leg.place].name, t: S.t }; say(S, 'over'); }
   }
+  // only the walking: a phone that plays along online does this for its own seat at once, and the host's answer corrects it
+  function walk(S, m, s, inp) {
+    const l = Math.hypot(inp.mx, inp.my), mv = Math.min(1, l), run = inp.sprint && !s.tired && mv > 0.2 && s.stunT <= 0; let v = stat(s, 'speed') * mv; if (s.stunT > 0) v = 0;
+    if (run) { v *= K.sprint; s.stam -= K.drain * DT; if (s.stam <= 0) { s.stam = 0; s.tired = true; } } else { const M = stat(s, 'stam'); s.stam = Math.min(M, s.stam + K.regen * DT); if (s.stam > M * 0.35) s.tired = false; }
+    if (v > 1) { s.x += inp.mx / l * v * DT; s.y += inp.my / l * v * DT; s.face = Math.atan2(inp.my, inp.mx); } s.moving = v > 1 ? 1 : 0;
+    for (const o of S.seats) if (o !== s && o.state === 'up' && !s.human) { const d = dist(o, s) || 0.1, k = 26 - d; if (k > 0) { s.x += (s.x - o.x) / d * k * 0.3 + (d < 1 ? 0.3 * (s.i - 1.5) : 0); s.y += (s.y - o.y) / d * k * 0.3; } }      // bots step aside, people are never pushed
+    for (const p of S.points) { const d = dist(p, s), k = 34 - d; if (k > 0) { s.x += (s.x - p.x) / (d || 1) * k; s.y += (s.y - p.y) / (d || 1) * k; } } for (const p of S.gens) push(s, { shape: 'circle', x: p.x, y: p.y, r: 26 }, R);
+    settle(S, m, s, R);
+  }
   // the one thing every seat does, whoever steers it
   function seat(S, m, s, inp) {
     s.kick = Math.max(0, s.kick - DT * 7); s.safe = Math.max(0, s.safe - DT); s.stunT = Math.max(0, s.stunT - DT); s.fireT = Math.max(0, s.fireT - DT); s.sockT = Math.max(0, s.sockT - DT);
@@ -233,12 +242,7 @@ const Crawl = (() => {
     if (s.state !== 'up') {      // tagged out: a squad-mate next to you brings you back
       const pal = nearest(ups(S), s, K.reviveR); if (pal) { s.back += DT / (K.revive / (have(pal, 'medic') ? 2 : 1)); if (s.back >= 1) { revive(S, s, 1); pal.saves++; say(S, 'back', { i: s.i, x: s.x, y: s.y }); } } else s.back = Math.max(0, s.back - DT * 0.3); return;
     }
-    const l = Math.hypot(inp.mx, inp.my), mv = Math.min(1, l), run = inp.sprint && !s.tired && mv > 0.2 && s.stunT <= 0; let v = stat(s, 'speed') * mv; if (s.stunT > 0) v = 0;
-    if (run) { v *= K.sprint; s.stam -= K.drain * DT; if (s.stam <= 0) { s.stam = 0; s.tired = true; } } else { const M = stat(s, 'stam'); s.stam = Math.min(M, s.stam + K.regen * DT); if (s.stam > M * 0.35) s.tired = false; }
-    if (v > 1) { s.x += inp.mx / l * v * DT; s.y += inp.my / l * v * DT; s.face = Math.atan2(inp.my, inp.mx); } s.moving = v > 1 ? 1 : 0;
-    for (const o of S.seats) if (o !== s && o.state === 'up' && !s.human) { const d = dist(o, s) || 0.1, k = 26 - d; if (k > 0) { s.x += (s.x - o.x) / d * k * 0.3 + (d < 1 ? 0.3 * (s.i - 1.5) : 0); s.y += (s.y - o.y) / d * k * 0.3; } }      // bots step aside, people are never pushed
-    for (const p of S.points) { const d = dist(p, s), k = 34 - d; if (k > 0) { s.x += (s.x - p.x) / (d || 1) * k; s.y += (s.y - p.y) / (d || 1) * k; } } for (const p of S.gens) push(s, { shape: 'circle', x: p.x, y: p.y, r: 26 }, R);
-    settle(S, m, s, R);
+    walk(S, m, s, inp);
     for (let i = S.loot.length - 1; i >= 0; i--) if (dist(S.loot[i], s) < 34) { const q = S.loot.splice(i, 1)[0]; for (const o of S.seats) if (q.kind === 'sock') o.socks = Math.min(stat(o, 'socks') + 1, o.socks + 1); else if (o.state === 'up') o.bands = Math.min(stat(o, 'bands'), o.bands + 1); say(S, 'loot', { x: q.x, y: q.y, kind: q.kind }); }
     // darts
     if (s.reloadT > 0) { s.reloadT -= DT; if (s.reloadT <= 0) { s.reloadT = 0; s.ammo = stat(s, 'mag'); } } else if (s.ammo <= 0 || (inp.reload && s.ammo < stat(s, 'mag'))) { s.reloadT = stat(s, 'reload'); say(S, 'reload', { i: s.i, x: s.x, y: s.y }); }
@@ -396,6 +400,6 @@ const Crawl = (() => {
   };
   function choose(S, s) { const like = { regular: ['dmg', 'fire', 'band'], runner: ['medic', 'dmg', 'band'], mule: ['dmg', 'fire', 'pierce'], marksman: ['dmg', 'pierce', 'fire'] }[s.cls]; return like.find((c) => s.cards.includes(c)) || s.cards[0]; }
 
-  return { DT, W, H, CW, CH, GAP, DOORY, LOOP, TYPES, PLACES, CLASSES, BLASTER, K, BOSS, CARDS, REWARDS, ZOMBIE, create, step, bot, map, mapOf, stat, have, progress, guide, padOf, clear, hits, lead, IDLE };
+  return { DT, W, H, CW, CH, GAP, DOORY, LOOP, TYPES, PLACES, CLASSES, BLASTER, K, BOSS, CARDS, REWARDS, ZOMBIE, create, step, walk, bot, map, mapOf, stat, have, progress, guide, padOf, clear, hits, lead, IDLE };
 })();
 if (typeof module !== 'undefined') module.exports = Crawl;
