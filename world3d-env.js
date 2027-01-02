@@ -211,6 +211,7 @@ function World3DEnv(T, H) {
       lakeA: X9 ? NEW.icehut : NEW.mudtruck, lakeB: X9 ? NEW.rowboat : NEW.haybales, press: X9 ? OB.bench : NEW.dartpress, gazebo: NEW.bandstand, cartcorral: NEW.cartreturn,
       car(o, s, f, len, wd) { if (o.old) { OLDCAR(o, s, f, len, wd); return; } NEW.car2(o, s, f, len, wd); if (!st.indoor) add('ball', o.x + o.w / 2, 40, o.y + o.h / 2, o.w * 0.24, 3.4, o.h * 0.24, SN); (env.cars = env.cars || []).push(o); },
     });
+    const crawl = st.crawl ? st.crawl({ add, fr, lamp, hash, X9, SN }) : null; if (crawl) Object.assign(OB, crawl.kinds);      // the endless crawl: walls, roofs and gates (crawl/view.js)
     OB.building = () => {}; if (st.id === 'campus') CampusWorld.windows(add, fr, hash);
     for (const o of g.obstacles) {
       const s = Math.floor(o.x * 7 + o.y * 13), rect = o.shape !== 'circle', h = !rect || o.w >= o.h, f = rect ? fr(o.x + o.w / 2, o.y + o.h / 2, h ? 0 : Math.PI / 2) : null;
@@ -268,7 +269,8 @@ function World3DEnv(T, H) {
     const lampPost = (x, z) => { add('cyl', x, 70, z, 3, 140, 3, '#3a4250'); add('box', x, 140, z + 10, 6, 4, 30, '#3a4250'); add('lit', x, 137, z + 20, 12, 3, 12, '#fff0c8'); lamp(x, 2, z + 26, '#ffe2a8', 170, 0.5); };
     const houses = () => { house(520, -230, 300, 190, 130, '#7c5a50', 0); house(1330, -260, 340, 200, 140, '#56708c', 0.05); house(2150, -240, 300, 190, 125, '#6f7f5c', -0.04); house(2870, -250, 320, 200, 135, '#8c6a4a', 0); house(-260, 640, 300, 190, 130, '#6a5a80', Math.PI / 2); house(-250, 1450, 300, 190, 130, '#7c5a50', Math.PI / 2); house(Wd + 250, 560, 300, 190, 130, '#56708c', -Math.PI / 2); house(Wd + 260, 1400, 320, 190, 135, '#6f7f5c', -Math.PI / 2); };
     const near = (x, z) => (z < 0 && z > -400) || ((x < 0 || x > Wd) && z > 0 && z < Ht && [640, 1450, 560, 1400].some((q) => Math.abs(z - q) < 220) && (x > -440 && x < Wd + 440));
-    if (th.edge === 'walls') {
+    if (crawl) crawl.edge();
+    else if (th.edge === 'walls') {
       const h = 190, c = sid === st.id ? th.wall : '#75706a', t = sid === st.id ? th.trim : '#ff7a1a', seg = 200, lk = '#ffffff';
       const wall = (x, z, ry, len, H2) => { const f = fr(x, z, ry), n = Math.ceil(len / seg); for (let i = 0; i < n; i++) { const u = (i + 0.5) / n * len - len / 2, w = len / n; f.a('box', u, H2 / 2, -12, w + 1, H2, 24, i % 2 ? c : c).a('box', u, 8, 1, w + 1, 16, 4, '#3a2a20').a('box', u, H2 - 5, 1, w + 1, 10, 5, t); if (H2 < 60) continue; f.a('box', u - w / 2, H2 / 2, 1, 12, H2, 8, sid === 'shop' ? '#5a3418' : '#4d555d');
         if (sid === 'shop') { f.a(i % 2 ? 'lit' : 'box', u, 105, 1, 74, 66, 3, i % 2 ? '#2a4a86' : '#7a4a28').a('box', u, 105, 2, 78, 5, 5, '#5a3418').a('box', u, 105, 2, 5, 70, 5, '#5a3418').a('box', u, 139, 2, 86, 6, 8, SN); for (let j = 0; j < 7; j++) { const uu = (j / 6 - 0.5) * w, [a, b] = f.p(u + uu, 6); bulb(a, 170 - Math.sin((j / 6) * Math.PI) * 18, b, 4.4, j + i, j + i); if (j < 6) f.a('ball', u + uu + w / 12, 172 - Math.sin(((j + 0.5) / 6) * Math.PI) * 18, 4, w / 11, 6, 5, '#14805a'); } if (i % 2 === 0) { f.a('box', u, 62, 9, 110, 6, 22, '#6b3f1d'); for (let j = 0; j < 4; j++) f.a('box', u + (j - 1.5) * 26, 74, 9, 18, 18, 16, WR[(i + j) % 5]); } }

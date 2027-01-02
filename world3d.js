@@ -478,7 +478,7 @@ person('basic0', p.x, p.y, Math.atan2(p.dy, p.dx), 1.08, walk, p.wp, { bare: out
     if (g.bosses) for (const b of g.bosses) if (!b.dead) boss(b, t);
     if (g.krampus) boss(g.krampus, t);
     for (const q of g.humans) if (!q.dead && (near(q.x, q.y, 40) || q.state === 'snatched')) { up3 = q.wxUp || 0; human(g, q, t); up3 = 0; }
-    up3 = p.wxUp || 0; player(g, p, t); up3 = 0; weather3(g, t);
+    if (g.crawl) g.crawl({ put, part, stick, person, ring, glow, halo, stars, col, P, B, near }, t); else { up3 = p.wxUp || 0; player(g, p, t); up3 = 0; } weather3(g, t);      // crawl: crawl/view.js draws its own things and has no single player
     for (const k in P) if (P[k].m) flush(P[k]); for (const k in P.guns) flush(P.guns[k]); for (const c of CP) flush(c); flushFigs(); for (const k in P.icon) flush(P.icon[k]);
     R.render(scene, cam);
     overlay(ctx, g, t);

@@ -16,17 +16,17 @@ const Crawl = (() => {
   const LOOP = ['horde', 'mini', 'power', 'boss'];
   const TYPES = {
     horde: { name: 'Horde', goal: 'Shut down every respawn point', cells: 5, points: 4, crowd: 1, ambient: 1 },
-    mini:  { name: 'Hunt', goal: 'Find the mini boss and take it out', cells: 5, points: 2, crowd: 0.7, ambient: 0.75 },
-    power: { name: 'Squeeze', goal: 'Start the generators: stand next to them', cells: 5, points: 2, gens: 3, crowd: 0.85, ambient: 0.8 },
-    boss:  { name: 'Boss', goal: 'Beat the boss', cells: 3, points: 1, crowd: 0.6, ambient: 0.4 },
+    mini:  { name: 'Hunt', goal: 'Find the mini boss and take it out', cells: 5, points: 2, crowd: 0.9, ambient: 0.9 },
+    power: { name: 'Squeeze', goal: 'Start the generators: stand next to them', cells: 5, points: 2, gens: 3, crowd: 0.9, ambient: 0.9 },
+    boss:  { name: 'Boss', goal: 'Beat the boss', cells: 3, points: 1, crowd: 0.8, ambient: 0.6 },
   };
   // the places. stage: whose floor and light the 3D view borrows; B big, R round, L low, O odd cover: [kind, w, h] or [kind, r]
   const PLACES = {
-    quad:      { name: 'The Quad', stage: 'quad', B: ['planter', 130, 62], R: ['tree', 30], L: ['pbench', 90, 26], O: ['statue', 44], wall: '#8a4a3a', roof: '#6d3a2e', trim: '#efe9dc', h: 74 },
-    garage:    { name: 'Parking Deck', stage: 'garage', B: ['car', 92, 46], R: ['tires', 26], L: ['barrier', 130, 22], O: ['cpillar', 40, 40], wall: '#777b80', roof: '#3a3d42', trim: '#e8b70a', h: 66 },
-    gym:       { name: 'The Gym', stage: 'gym', B: ['bleacher', 230, 70], R: ['mat', 90, 64], L: ['ballcart', 46, 34], O: ['mat', 110, 80], wall: '#b9a182', roof: '#4a3423', trim: '#c8102e', h: 66 },
-    warehouse: { name: 'Loading Dock', stage: 'warehouse', B: ['crate', 124, 66], R: ['tires', 28], L: ['pallets', 100, 60], O: ['forklift', 104, 50], wall: '#5d6a74', roof: '#2b3238', trim: '#ff7a1a', h: 66 },
-    dining:    { name: 'Dining Hall', stage: 'gym', B: ['picnic', 110, 50], R: ['picnic', 110, 50], L: ['planter', 90, 40], O: ['foodtruck', 160, 62], wall: '#9a5b3c', roof: '#3d2519', trim: '#ffd166', h: 66 },
+    quad:      { name: 'The Quad', stage: 'quad', B: ['planter', 130, 62], R: ['tree', 30], L: ['pbench', 90, 26], O: ['statue', 44], wall: '#8a4a3a', roof: '#6d3a2e', trim: '#efe9dc', cap: '#a39a8a', h: 74 },
+    garage:    { name: 'Parking Deck', stage: 'garage', B: ['car', 92, 46], R: ['tires', 26], L: ['barrier', 130, 22], O: ['cpillar', 40, 40], wall: '#777b80', roof: '#3a3d42', trim: '#e8b70a', cap: '#5b6066', h: 66 },
+    gym:       { name: 'The Gym', stage: 'gym', B: ['bleacher', 230, 70], R: ['mat', 90, 64], L: ['ballcart', 46, 34], O: ['mat', 110, 80], wall: '#b9a182', roof: '#4a3423', trim: '#c8102e', cap: '#7d5a3c', h: 66 },
+    warehouse: { name: 'Loading Dock', stage: 'warehouse', B: ['crate', 124, 66], R: ['tires', 28], L: ['pallets', 100, 60], O: ['forklift', 104, 50], wall: '#5d6a74', roof: '#2b3238', trim: '#ff7a1a', cap: '#3c454c', h: 66 },
+    dining:    { name: 'Dining Hall', stage: 'gym', B: ['picnic', 110, 50], R: ['picnic', 110, 50], L: ['planter', 90, 40], O: ['foodtruck', 160, 62], wall: '#9a5b3c', roof: '#3d2519', trim: '#ffd166', cap: '#6b4630', h: 66 },
     trail:     { name: 'Nature Trail', stage: 'forest', B: ['hollowlog', 140, 46], R: ['pine', 30], L: ['rock', 24], O: ['camp', 150, 84], wall: '#2f5a34', roof: '#1f4327', trim: '#3f7a40', h: 46, hedge: true },
   };
   // the four classes of the armory (armory/data.js): same multipliers, each with the blaster it brings
@@ -42,7 +42,7 @@ const Crawl = (() => {
     meowser: { name: 'OFD Meowser', cd: 0.14, mag: 22, reload: 2.0, range: 340, speed: 600, dmg: 0.65, jit: 0.1 },
     seagull: { name: 'Worker Seagull', cd: 0.5, mag: 10, reload: 1.6, range: 480, speed: 760, dmg: 2.2, jit: 0.012, pierce: 1 },
   };
-  const K = { speed: 178, sprint: 1.5, stam: 100, drain: 30, regen: 22, bands: 3, safe: 1.6, revive: 3, reviveR: 62, socks: 2, sockR: 100, sockStun: 2.6, cap: 34, capMax: 70, gateWait: 6, pickWait: 20, genSec: 11, genR: 120 };
+  const K = { speed: 178, sprint: 1.5, stam: 100, drain: 30, regen: 22, bands: 4, safe: 1.6, revive: 3, reviveR: 62, socks: 2, sockR: 100, sockStun: 2.6, cap: 44, capMax: 70, tent: 36, tentUp: 9, room: 18, roomUp: 0.5, roomMax: 24, wake: 520, wakeR: 240, pop: 0.72, popUp: 0.018, popMin: 0.4, popNear: 13, pack: 4, zhp: 0.12, zhp2: 0.016, gateWait: 6, pickWait: 20, genSec: 11, genR: 120 };
   const ZOMBIE = {
     basic:   { hp: 1, speed: 92, r: 12 }, fast: { hp: 0.8, speed: 142, r: 10 }, noodle: { hp: 1.2, speed: 92, r: 12, reach: 32 },
     shield:  { hp: 2, speed: 74, r: 14 }, spitter: { hp: 1.2, speed: 82, r: 12 },
@@ -207,11 +207,12 @@ const Crawl = (() => {
     const old = S.leg && map(S).camp; S.leg = leg; const m = map(S), T = TYPES[leg.type], n = leg.n;
     S.seats.forEach((s, i) => { if (old) { s.x += m.start.x - old.cx; s.y += m.start.y - old.cy; s.gx = s.x; s.gy = s.y; } else { s.x = m.start.x - 40 - (i >> 1) * 60; s.y = m.start.y + (i % 2 ? 45 : -45); } });
     S.phase = 'run'; S.open = false; S.camp = null; S.gateT = 0; S.legT = 0; S.stall = 0; S.far = 1; S.spawnT = 5; S.stress = 0; S.calm = 0; S.zombies = []; S.shots = []; S.socks = []; S.balls = []; S.slams = []; S.bosses = [];
-    S.points = m.points.map((p) => { const hp = 40 + 14 * n + 2 * n * n; return { id: S.id++, x: p.x, y: p.y, hp, max: hp, t: 1, hit: 0 }; }); S.gens = m.gens.map((p) => ({ id: S.id++, x: p.x, y: p.y, k: 0, on: false, t: 0, busy: 0 })); S.loot = m.loot.map((p) => ({ id: S.id++, x: p.x, y: p.y, kind: rnd(S) < 0.5 ? 'band' : 'sock' }));
+    S.points = m.points.map((p) => { const hp = K.tent + K.tentUp * n + n * n; return { id: S.id++, x: p.x, y: p.y, hp, max: hp, t: 1, hit: 0 }; }); S.gens = m.gens.map((p) => ({ id: S.id++, x: p.x, y: p.y, k: 0, on: false, t: 0, busy: 0 })); S.loot = m.loot.map((p) => ({ id: S.id++, x: p.x, y: p.y, kind: rnd(S) < 0.5 ? 'band' : 'sock' }));
     if (m.boss) {      // the same mini bosses take turns; from the third loop on they come in pairs
       const loop = Math.ceil(n / LOOP.length), big = leg.type === 'boss', L = big ? BOSSES : MINIS, kinds = [L[(loop - 1 + (big ? 0 : S.seed % L.length)) % L.length]]; if (!big && loop > 2) kinds.push(L[(loop + (S.seed % L.length)) % L.length]);
       kinds.forEach((kind, i) => { const D = BOSS[kind], hp = Math.round(D.hp * (big ? 1 + 0.2 * (n - 4) + 0.03 * (n - 4) ** 2 : 1 + 0.2 * (n - 2) + 0.03 * (n - 2) ** 2) * (kinds.length > 1 ? 0.7 : 1)); S.bosses.push({ id: S.id++, kind, x: m.boss.x, y: m.boss.y + (kinds.length > 1 ? (i - 0.5) * 90 : 0), hp, max: hp, r: D.r, face: Math.PI, awake: false, act: 'walk', how: '', actT: 2.5, cx: 0, cy: 0, flash: 0, stun: 0, calls: 0, moves: i, hidden: false, ward: 0, wardT: 5, hideT: 3 }); });
     }
+    for (const o of m.rooms) { if (leg.type === 'boss' && o === m.rooms[m.rooms.length - 1]) continue; const k = Math.round(Math.min(K.roomMax, K.room + K.roomUp * (n - 1)) * T.crowd * (o === m.rooms[0] ? 0.6 : 1)); for (let i = 0; i < k; i++) { const x = o.x + rr(S, -0.38, 0.38) * CW, y = o.y + rr(S, -0.38, 0.38) * CH; if (!hits(S, m, x, y, 18) && !S.points.some((p) => dist(p, { x, y }) < 60)) spawn(S, roll(S), x, y).idle = true; } }      // zombies hanging about in every room: they wake when they see you
     say(S, 'leg', { n, text: T.goal });
   }
 
@@ -280,19 +281,20 @@ const Crawl = (() => {
     for (const q of S.socks) { q.t += DT / 0.5; const k = Math.min(1, q.t); q.x = q.x0 + (q.tx - q.x0) * k; q.y = q.y0 + (q.ty - q.y0) * k; if (q.t < 1) continue; say(S, 'sock', { x: q.x, y: q.y, r: K.sockR }); for (const z of foes(S)) if (dist(z, q) < K.sockR + z.r) { if (z.ward > 0) { z.ward = 0; z.wardT = 9; z.stun = 2; say(S, 'ward', { x: z.x, y: z.y, off: true }); continue; } z.stun = Math.max(z.stun || 0, z.kind ? 1.1 : K.sockStun); hurt(S, z, z.kind ? 12 + S.leg.n : 1.5 + 0.25 * S.leg.n, q.i); } for (const p of S.points) if (dist(p, q) < K.sockR) p.hp -= 10; }
     S.socks = S.socks.filter((q) => q.t < 1);
   }
-  const cap = (S) => Math.min(K.capMax, (K.cap + 4 * S.leg.n)) * TYPES[S.leg.type].crowd;
-  function spawn(S, type, x, y) { const D = ZOMBIE[type], hp = D.hp * (1 + 0.24 * (S.leg.n - 1) + 0.035 * (S.leg.n - 1) ** 2); const z = { id: S.id++, type, x, y, r: D.r, hp, max: hp, speed: D.speed * Math.min(1.5, 1 + 0.03 * (S.leg.n - 1)) * rr(S, 0.92, 1.08), face: rr(S, 0, TAU), stun: 0, flash: 0, gone: 0, hold: 0, wind: 0, spit: rr(S, 1, 3), los: 0, look: Math.floor(rnd(S) * 3) }; S.zombies.push(z); return z; }
+  const awake = (S) => { let n = 0; for (const z of S.zombies) if (!z.idle && z.hp > 0) n++; return n; };
+  const cap = (S) => Math.min(K.capMax, (K.cap + 3 * S.leg.n)) * TYPES[S.leg.type].crowd;
+  function spawn(S, type, x, y) { const D = ZOMBIE[type], hp = D.hp * (1 + K.zhp * (S.leg.n - 1) + K.zhp2 * (S.leg.n - 1) ** 2); const z = { id: S.id++, type, x, y, r: D.r, hp, max: hp, speed: D.speed * Math.min(1.5, 1 + 0.03 * (S.leg.n - 1)) * rr(S, 0.92, 1.08), face: rr(S, 0, TAU), stun: 0, flash: 0, gone: 0, hold: 0, wind: 0, spit: rr(S, 1, 3), los: 0, idle: false, look: Math.floor(rnd(S) * 3) }; S.zombies.push(z); return z; }
   function roll(S) { let t = 0; const n = S.leg.n; for (const k in FROM) if (n >= FROM[k][0]) t += FROM[k][1]; let q = rnd(S) * t; for (const k in FROM) if (n >= FROM[k][0]) { q -= FROM[k][1]; if (q <= 0) return k; } return 'basic'; }
   function zombies(S, m) {
     const U = ups(S), Z = S.zombies; if (S.phase === 'camp') { for (const z of Z) if (z.hp > 0) { z.hp = 0; z.gone = 1; } } const f = U.length && S.phase === 'run' ? field(S, 'z', 18, () => U.map((s) => [s.x, s.y]), true) : null;
     for (const z of Z) {
       z.flash = Math.max(0, z.flash - DT); if (z.hp <= 0) { z.gone -= DT; const a = z.face + Math.PI; z.x += Math.cos(a) * 46 * DT; z.y += Math.sin(a) * 46 * DT; settle(S, m, z, 8); continue; } if (z.stun > 0) { z.stun -= DT; continue; } z.hold = Math.max(0, z.hold - DT);
-      const s = nearest(U, z); if (!s) continue; const d = dist(z, s); if ((S.tick + z.id) % 8 === 0) z.los = d < 560 && clear(S, m, z, s, 9) ? 1 : 0;
+      const s = nearest(U, z); if (!s) continue; const d = dist(z, s); if (z.idle) { if ((S.tick + z.id) % 10) continue; if (z.hp < z.max || (d < K.wake && clear(S, m, z, s, 9))) { z.idle = false; for (const o of Z) if (o.idle && dist(o, z) < K.wakeR) o.idle = false; } else continue; } if ((S.tick + z.id) % 8 === 0) z.los = d < 560 && clear(S, m, z, s, 9) ? 1 : 0;
       if (z.type === 'spitter' && z.los && d < 380) { z.face = turn(z.face, Math.atan2(s.y - z.y, s.x - z.x), 6 * DT); z.spit -= DT; if (z.spit < 0.6) z.wind = Math.max(0, z.spit); if (z.spit <= 0) { z.spit = 4; z.wind = 0; const a = Math.atan2(s.y - z.y, s.x - z.x); S.balls.push({ id: S.id++, x: z.x, y: z.y, vx: Math.cos(a) * 250, vy: Math.sin(a) * 250, life: 2, d }); say(S, 'spit', { x: z.x, y: z.y }); } if (d > 190) continue; }
       let v = null; if (z.los || d < 40) v = [(s.x - z.x) / (d || 1), (s.y - z.y) / (d || 1)]; else if (f) v = downhill(m, f, z); if (!v) v = [(s.x - z.x) / (d || 1), (s.y - z.y) / (d || 1)]; z.face = turn(z.face, Math.atan2(v[1], v[0]), (z.type === 'shield' ? 1.6 : 9) * DT); const k = z.hold > 0 ? 0.25 : z.type === 'spitter' && d < 190 ? -0.8 : 1; z.x += v[0] * z.speed * k * DT; z.y += v[1] * z.speed * k * DT;
       if (d < z.r + R + 3 + (ZOMBIE[z.type].reach || 0) && z.hold <= 0 && z.los | (d < 30) && tag(S, s, z)) z.hold = 1;
     }
-    for (let i = 0; i < Z.length; i++) { const a = Z[i]; if (a.hp <= 0) continue; for (let j = i + 1; j < Z.length; j++) { const b = Z[j], dx = b.x - a.x, dy = b.y - a.y, w = a.r + b.r; if (b.hp <= 0 || dx > w || dx < -w || dy > w || dy < -w) continue; const d = Math.hypot(dx, dy) || 0.1, k = (w - d) * 0.25; if (k > 0) { a.x -= dx / d * k; a.y -= dy / d * k; b.x += dx / d * k; b.y += dy / d * k; } } settle(S, m, a, a.r); const c = m.at(a.x, a.y); if (c === 0) a.x = Math.max(a.x, CW + 24); else if (c === m.last) a.x = Math.min(a.x, m.camp.x - 24); }
+    for (let i = 0; i < Z.length; i++) { const a = Z[i]; if (a.hp <= 0 || a.idle) continue; for (let j = 0; j < Z.length; j++) { const b = Z[j]; if (j <= i && !b.idle) continue; const dx = b.x - a.x, dy = b.y - a.y, w = a.r + b.r; if (b.hp <= 0 || dx > w || dx < -w || dy > w || dy < -w) continue; const d = Math.hypot(dx, dy) || 0.1, k = (w - d) * 0.25; if (k > 0) { a.x -= dx / d * k; a.y -= dy / d * k; b.x += dx / d * k; b.y += dy / d * k; } } settle(S, m, a, a.r); const c = m.at(a.x, a.y); if (c === 0) a.x = Math.max(a.x, CW + 24); else if (c === m.last) a.x = Math.min(a.x, m.camp.x - 24); }
     S.zombies = Z.filter((z) => z.hp > 0 || z.gone > 0);
   }
   const turn = (a, b, k) => { const d = Math.atan2(Math.sin(b - a), Math.cos(b - a)); return a + clamp(d, -k, k); };
@@ -320,21 +322,21 @@ const Crawl = (() => {
   function slams(S) { for (const q of S.slams) { q.t -= DT; if (q.t <= 0) { say(S, 'slam', { x: q.x, y: q.y, r: q.r }); for (const o of ups(S)) if (dist(o, q) < q.r + 4) tag(S, o); } } S.slams = S.slams.filter((q) => q.t > 0); }
   // Gauntlet's trick: they keep coming until you break what they come out of
   function points(S, m) {
-    for (const p of S.points) { p.hit = Math.max(0, p.hit - DT); const s = nearest(ups(S), p); if (!s || dist(s, p) > 760) continue; p.t -= DT; if (p.t > 0) continue; p.t = Math.max(0.7, 2.6 - 0.16 * S.leg.n) * (S.calm > 0 ? 1.7 : 1); let n = 0; for (const z of S.zombies) if (z.hp > 0 && dist(z, p) < 420) n++; if (n < 7 + S.leg.n && S.zombies.length < cap(S)) { const a = Math.atan2(s.y - p.y, s.x - p.x) + rr(S, -0.9, 0.9); spawn(S, roll(S), p.x + Math.cos(a) * 42, p.y + Math.sin(a) * 42); say(S, 'pop', { x: p.x, y: p.y }); } }
+    for (const p of S.points) { p.hit = Math.max(0, p.hit - DT); const s = nearest(ups(S), p); if (!s || dist(s, p) > 820) continue; p.t -= DT; if (p.t > 0) continue; p.t = Math.max(K.popMin, K.pop - K.popUp * S.leg.n) * (S.calm > 0 ? 1.8 : 1); let n = 0; for (const z of S.zombies) if (z.hp > 0 && dist(z, p) < 420) n++; if (n < K.popNear + S.leg.n * 0.7 && awake(S) < cap(S)) { const a = Math.atan2(s.y - p.y, s.x - p.x) + rr(S, -0.9, 0.9); spawn(S, roll(S), p.x + Math.cos(a) * 42, p.y + Math.sin(a) * 42); say(S, 'pop', { x: p.x, y: p.y }); } }
   }
   function gens(S) {
-    for (const g of S.gens) { if (g.on) continue; const n = ups(S).filter((s) => dist(s, g) < K.genR).length; g.busy = n; if (!n) { g.k = Math.max(0, g.k - DT * 0.01); continue; } if (!g.k) say(S, 'genstart', { x: g.x, y: g.y }); g.k += DT / K.genSec * (0.7 + 0.3 * Math.min(4, n)); g.t -= DT; if (g.t <= 0) { g.t = Math.max(1.3, 2.6 - 0.1 * S.leg.n); ambush(S, 2 + Math.floor(S.leg.n / 4)); } if (g.k >= 1) { g.k = 1; g.on = true; say(S, 'genon', { x: g.x, y: g.y }); } }
+    for (const g of S.gens) { if (g.on) continue; const n = ups(S).filter((s) => dist(s, g) < K.genR).length; g.busy = n; if (!n) { g.k = Math.max(0, g.k - DT * 0.01); continue; } if (!g.k) say(S, 'genstart', { x: g.x, y: g.y }); g.k += DT / K.genSec * (0.7 + 0.3 * Math.min(4, n)); g.t -= DT; if (g.t <= 0) { g.t = Math.max(1.3, 2.6 - 0.1 * S.leg.n); ambush(S, K.pack + Math.floor(S.leg.n / 4)); } if (g.k >= 1) { g.k = 1; g.on = true; say(S, 'genon', { x: g.x, y: g.y }); } }
   }
   // a few zombies out of sight but not far, in front or behind
   function ambush(S, n) {
     const m = map(S), U = ups(S); if (!U.length) return; const at0 = m.at(U[0].x, U[0].y);
-    for (let t = 0; t < 14; t++) { const o = m.rooms[Math.floor(rnd(S) * m.rooms.length)], i = m.at(o.x, o.y); if (at0 > 0 && i > 0 && Math.abs(i - at0) > 2) continue; const x = o.x + rr(S, -0.4, 0.4) * CW, y = o.y + rr(S, -0.38, 0.38) * CH, s = nearest(U, { x, y }); if (dist(s, { x, y }) < 560 || dist(s, { x, y }) > 1300 || hits(S, m, x, y, 24)) continue; for (let k = 0; k < n && S.zombies.length < cap(S); k++) { const a = rr(S, 0, TAU), X = x + Math.cos(a) * 30 * (k ? 1 : 0), Y = y + Math.sin(a) * 30 * (k ? 1 : 0); if (!hits(S, m, X, Y, 14)) spawn(S, roll(S), X, Y); } return; }
+    for (let t = 0; t < 14; t++) { const o = m.rooms[Math.floor(rnd(S) * m.rooms.length)], i = m.at(o.x, o.y); if (at0 > 0 && i > 0 && Math.abs(i - at0) > 2) continue; const x = o.x + rr(S, -0.4, 0.4) * CW, y = o.y + rr(S, -0.38, 0.38) * CH, s = nearest(U, { x, y }); if (dist(s, { x, y }) < 560 || dist(s, { x, y }) > 1300 || hits(S, m, x, y, 24)) continue; for (let k = 0; k < n && awake(S) < cap(S); k++) { const a = rr(S, 0, TAU), X = x + Math.cos(a) * 30 * (k ? 1 : 0), Y = y + Math.sin(a) * 30 * (k ? 1 : 0); if (!hits(S, m, X, Y, 14)) spawn(S, roll(S), X, Y); } return; }
   }
   // Left 4 Dead's trick: it eases off when the squad is hurting and sends company when nothing happens
   function director(S, m) {
     S.stress = Math.max(0, S.stress - DT * 0.045); if (S.calm > 0) S.calm -= DT; else if (S.stress > 1) { S.calm = 9; S.stress = 0.4; }
     let far = 0; for (const s of ups(S)) far = Math.max(far, m.at(s.x, s.y)); if (far > S.far) { S.far = far; S.stall = 0; } else S.stall += DT; if (!far && !S.zombies.length && S.legT < 20) return;
-    S.spawnT -= DT * TYPES[S.leg.type].ambient; if (S.spawnT > 0 || S.calm > 0 || S.open && S.gateT > 0) return; S.spawnT = Math.max(1.6, 6 - 0.4 * S.leg.n) * rr(S, 0.8, 1.2); ambush(S, 2 + Math.floor(S.leg.n / 3) + (S.stall > 50 ? 3 : 0));
+    S.spawnT -= DT * TYPES[S.leg.type].ambient; if (S.spawnT > 0 || S.calm > 0 || S.open && S.gateT > 0) return; S.spawnT = Math.max(1.6, 6 - 0.4 * S.leg.n) * rr(S, 0.8, 1.2); ambush(S, K.pack + Math.floor(S.leg.n / 3) + (S.stall > 50 ? 3 : 0));
   }
   // what is left to do: [done, of]
   function progress(S) { const t = S.leg.type; if (t === 'horde') { const n = map(S).points.length; return [n - S.points.length, n]; } if (t === 'power') return [S.gens.filter((g) => g.on).length, S.gens.length]; return [S.bosses.filter((b) => b.hp <= 0).length, S.bosses.length]; }
@@ -388,7 +390,10 @@ const Crawl = (() => {
   }
   const nearPath = (S, m, s, l) => { const f = field(S, 'me' + s.i, 30, () => [[s.x, s.y]], false); let b = null, d = 1e9; for (const o of l) { const v = f ? at(f, o.x, o.y) : 0, k = v === 65535 ? 60000 : v; if (k < d) { d = k; b = o; } } return b; };
   // the spot an arrow should point to for somebody at seat i
-  const guide = (S, i) => { const q = aimFor(S, map(S), S.seats[i]); return S.phase === 'camp' ? null : q; };
+  const guide = (S, i) => {      // dx, dy: which way to walk, around the walls
+    if (S.phase === 'camp' || S.over) return null; const m = map(S), s = S.seats[i], q = aimFor(S, m, s); if (!q) return null; const d = dist(q, s) || 1; let v = null;
+    if (!clear(S, m, s, q, R)) { const f = field(S, 'to' + i, 30, () => [[q.x, q.y]], false); v = f && downhill(m, f, s); } v = v || [(q.x - s.x) / d, (q.y - s.y) / d]; return { x: q.x, y: q.y, id: q.id, d, dx: v[0], dy: v[1] };
+  };
   function choose(S, s) { const like = { regular: ['dmg', 'fire', 'band'], runner: ['medic', 'dmg', 'band'], mule: ['dmg', 'fire', 'pierce'], marksman: ['dmg', 'pierce', 'fire'] }[s.cls]; return like.find((c) => s.cards.includes(c)) || s.cards[0]; }
 
   return { DT, W, H, CW, CH, GAP, DOORY, LOOP, TYPES, PLACES, CLASSES, BLASTER, K, BOSS, CARDS, REWARDS, ZOMBIE, create, step, bot, map, mapOf, stat, have, progress, guide, padOf, clear, hits, lead, IDLE };
