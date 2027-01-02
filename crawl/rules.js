@@ -42,7 +42,7 @@ const Crawl = (() => {
     meowser: { name: 'OFD Meowser', cd: 0.14, mag: 22, reload: 2.0, range: 340, speed: 600, dmg: 0.65, jit: 0.1 },
     seagull: { name: 'Worker Seagull', cd: 0.5, mag: 10, reload: 1.6, range: 480, speed: 760, dmg: 2.2, jit: 0.012, pierce: 1 },
   };
-  const K = { speed: 178, sprint: 1.5, stam: 100, drain: 30, regen: 22, bands: 4, safe: 1.6, revive: 3, reviveR: 62, socks: 2, sockR: 100, sockStun: 2.6, cap: 44, capMax: 70, tent: 36, tentUp: 9, room: 18, roomUp: 0.5, roomMax: 24, wake: 520, wakeR: 240, pop: 0.72, popUp: 0.018, popMin: 0.4, popNear: 13, pack: 4, zhp: 0.12, zhp2: 0.016, gateWait: 6, pickWait: 20, genSec: 11, genR: 120 };
+  const K = { speed: 178, sprint: 1.5, stam: 100, drain: 30, regen: 22, bands: 4, safe: 1.6, revive: 3, reviveR: 62, socks: 3, sockR: 100, sockStun: 2.6, cap: 44, capMax: 70, tent: 36, tentUp: 9, room: 18, roomUp: 0.5, roomMax: 24, wake: 520, wakeR: 240, pop: 0.72, popUp: 0.018, popMin: 0.4, popNear: 13, pack: 4, zhp: 0.12, zhp2: 0.016, gateWait: 6, pickWait: 20, genSec: 11, genR: 120 };
   const ZOMBIE = {
     basic:   { hp: 1, speed: 92, r: 12 }, fast: { hp: 0.8, speed: 142, r: 10 }, noodle: { hp: 1.2, speed: 92, r: 12, reach: 32 },
     shield:  { hp: 2, speed: 74, r: 14 }, spitter: { hp: 1.2, speed: 82, r: 12 },
